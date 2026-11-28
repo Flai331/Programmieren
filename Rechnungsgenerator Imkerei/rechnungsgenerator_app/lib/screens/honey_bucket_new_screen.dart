@@ -81,9 +81,11 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
     setState(() => _nextNumber = BucketCode.nextNumber(hoechste));
   }
 
+  /// Der Code, wie er nachher auf dem Eimer steht. Zieht mit, wenn du Sorte
+  /// oder Schleuderdatum änderst – das Jahr darin kommt aus dem Datum.
   String get _codePreview => _nextNumber == null
       ? '…'
-      : BucketCode.format(_variety, _nextNumber!);
+      : BucketCode.format(_variety, _nextNumber!, _date.year);
 
   String? _nullable(String s) => s.trim().isEmpty ? null : s.trim();
 

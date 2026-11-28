@@ -3,15 +3,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:beebrain/models/honey_bucket_model.dart';
 import 'package:beebrain/utils/bucket_code.dart';
 
-/// Die Codes, die die App vergibt und die von Hand auf den Eimern stehen.
+/// Die Codes aus der Zeit vor dem Schleuderjahr – wie sie heute noch im
+/// Keller stehen. Umschreiben kann die App sie nicht: da ist Permanentmarker.
+/// Dass jeder Test dieser Datei weiter mit ihnen rechnet, ist die Zusicherung,
+/// dass die alten Eimer gültig bleiben.
 const _vergeben = ['SO-042', 'FR-017', 'LI-103', 'WA-256'];
 
 void main() {
   group('Ausgabe', () {
-    test('setzt den Code mit drei Stellen zusammen', () {
-      expect(BucketCode.format('SO', 42), 'SO-042');
-      expect(BucketCode.format('FR', 7), 'FR-007');
-      expect(BucketCode.format('WA', 256), 'WA-256');
+    test('setzt Kürzel, Schleuderjahr und drei Stellen zusammen', () {
+      expect(BucketCode.format('SO', 42, 2026), 'SO-26-042');
+      expect(BucketCode.format('FR', 7, 2026), 'FR-26-007');
+      expect(BucketCode.format('WA', 256, 2025), 'WA-25-256');
+    });
+
+    test('das Jahr steht zweistellig im Code', () {
+      expect(BucketCode.format('SO', 1, 2026), 'SO-26-001');
+      expect(BucketCode.format('SO', 1, 2030), 'SO-30-001');
+      // Ein Jahr mit einstelligem Rest wird aufgefüllt, sonst verschöbe sich
+      // die Stellenzählung, auf der das Zurücklesen beruht.
+      expect(BucketCode.format('SO', 1, 2009), 'SO-09-001');
+      expect(BucketCode.format('SO', 1, 2100), 'SO-00-001');
     });
 
     test('zählt global weiter, nicht je Sorte', () {
@@ -28,13 +40,20 @@ void main() {
     });
 
     test('prüft die Gestalt einer Eingabe von Hand', () {
+      expect(BucketCode.isWellFormed('SO-26-042'), isTrue);
+      // Die alte Form bleibt gültig – die Eimer dazu stehen im Keller.
       expect(BucketCode.isWellFormed('SO-042'), isTrue);
       expect(BucketCode.isWellFormed('so42'), isTrue);
       // Kürzel, das es nicht gibt.
+      expect(BucketCode.isWellFormed('ZZ-26-042'), isFalse);
       expect(BucketCode.isWellFormed('ZZ-042'), isFalse);
       // Ohne Kürzel ist es keine vollständige Eingabe.
       expect(BucketCode.isWellFormed('042'), isFalse);
+      expect(BucketCode.isWellFormed('26-042'), isFalse);
       expect(BucketCode.isWellFormed('Unsinn'), isFalse);
+      // Ein vierstelliges Jahr passt nicht: sieben Ziffern sind keine
+      // Eimernummer mehr, und die Stellenzählung käme ins Rutschen.
+      expect(BucketCode.isWellFormed('SO-2026-042'), isFalse);
     });
   });
 
@@ -86,11 +105,16 @@ void main() {
     });
 
     test('zieht die laufende Nummer aus einer Lesung', () {
+      expect(BucketCode.extractNumber('SO-26-042'), 42);
       expect(BucketCode.extractNumber('SO-042'), 42);
       expect(BucketCode.extractNumber('so 42'), 42);
       expect(BucketCode.extractNumber('kein Code'), isNull);
-      // Mehr als vier Ziffern ist keine Eimernummer, sondern Lesemüll.
-      expect(BucketCode.extractNumber('12345'), isNull);
+      // Hier hat sich etwas geändert: fünf Ziffern waren vor dem
+      // Schleuderjahr Lesemüll und gaben null. Jetzt sind sie Jahr und
+      // Nummer – `12345` ist Eimer 345 aus 2012.
+      expect(BucketCode.extractNumber('12345'), 345);
+      // Mehr als sechs Ziffern bleibt Lesemüll.
+      expect(BucketCode.extractNumber('1234567'), isNull);
     });
   });
 
@@ -147,7 +171,8 @@ void main() {
       // dichtes Nummernfeld.
       final alle = <String>[
         for (final sorte in HoneyVarieties.all)
-          for (var n = 1; n <= 120; n++) BucketCode.format(sorte, n),
+          for (var jahr = 2024; jahr <= 2026; jahr++)
+            for (var n = 1; n <= 40; n++) BucketCode.format(sorte, n, jahr),
       ];
 
       // Zwei Codes gelten als „gleich gefaltet", wenn Stufe 2 sie beide
@@ -309,7 +334,7 @@ void main() {
       // auch wieder – zwischen anderem Text und in Stücke zerlegt.
       final alle = <String>[
         for (final sorte in HoneyVarieties.all)
-          for (var n = 1; n <= 25; n++) BucketCode.format(sorte, n),
+          for (var n = 1; n <= 25; n++) BucketCode.format(sorte, n, 2026),
       ];
       for (final code in alle) {
         final lesung = BucketCode.fragments([
@@ -322,6 +347,137 @@ void main() {
             reason: '$code muss sich in der Lesung wiederfinden');
         expect(treffer.confidence, BucketCodeConfidence.exact);
       }
+    });
+
+    test('auch wenn der Code in alle fünf Stücke zerfallen ist', () {
+      // Der schlimmste Fall der Texterkennung bei der neuen Form: Kürzel,
+      // Trenner, Jahr, Trenner, Nummer kommen einzeln an. Genau deswegen
+      // ist das Fenster von drei auf fünf gewachsen.
+      //
+      // Dass noch etwas anderes auf der Zeile steht, ist der Kern des Tests
+      // und nicht Beiwerk: `fragments` setzt jede Zeile zuerst als Ganzes
+      // zusammen. Stünde dort nur der Code, läge er dadurch schon fertig vor
+      // und das Fenster käme nie zum Zug – der Test bewiese dann nichts.
+      final lesung = BucketCode.fragments([
+        ['Honig', 'SO', '-', '26', '-', '042', '25kg'],
+      ]);
+      final treffer = BucketCode.matchAny(lesung, ['SO-26-042', 'FR-26-017']);
+      expect(treffer.code, 'SO-26-042');
+      expect(treffer.confidence, BucketCodeConfidence.exact,
+          reason: 'mit einem Fenster von drei käme der Code nur über die '
+              'Ziffern zusammen, also „korrigiert" statt zeichengenau');
+    });
+  });
+
+  group('Das Schleuderjahr im Code', () {
+    // Der Keller nach der Umstellung: beide Formen stehen nebeneinander.
+    const gemischt = ['SO-042', 'FR-26-017', 'LI-103', 'WA-26-256'];
+
+    test('wird zurückgelesen', () {
+      expect(BucketCode.yearOf('SO-26-042'), 2026);
+      expect(BucketCode.yearOf('WA-25-256'), 2025);
+      expect(BucketCode.yearOf('FR-09-007'), 2009);
+    });
+
+    test('fehlt bei einem Code von früher', () {
+      expect(BucketCode.yearOf('SO-042'), isNull,
+          reason: 'ein alter Code behauptet kein Jahr, er hat keines');
+      expect(BucketCode.yearOf('Unsinn'), isNull);
+    });
+
+    test('die Nummer kommt aus beiden Formen gleich heraus', () {
+      expect(BucketCode.numberOf('SO-26-042'), 42);
+      expect(BucketCode.numberOf('SO-042'), 42);
+      // Und das ist der Grund: unter global laufender Zählung benennt die
+      // Nummer allein den Eimer – darauf beruht Stufe 3 des Abgleichs.
+    });
+
+    test('auch aus einer Lesung, von der nur Ziffern übrig sind', () {
+      expect(BucketCode.extractNumber('26042'), 42);
+      expect(BucketCode.extractNumber('042'), 42);
+      expect(BucketCode.extractNumber('42'), 42);
+    });
+
+    test('sieben Ziffern sind keine Eimernummer mehr', () {
+      expect(BucketCode.extractNumber('2026042'), isNull);
+      expect(BucketCode.yearOf('2026042'), isNull);
+    });
+
+    test('ein alter Eimer wird weiter zeichengenau getroffen', () {
+      final treffer = BucketCode.match('SO-042', gemischt);
+      expect(treffer.code, 'SO-042');
+      expect(treffer.confidence, BucketCodeConfidence.exact);
+    });
+
+    test('ein neuer Eimer auch', () {
+      final treffer = BucketCode.match('FR-26-017', gemischt);
+      expect(treffer.code, 'FR-26-017');
+      expect(treffer.confidence, BucketCodeConfidence.exact);
+    });
+
+    test('jeder Code im gemischten Keller trifft sich selbst', () {
+      for (final code in gemischt) {
+        final treffer = BucketCode.match(code, gemischt);
+        expect(treffer.code, code, reason: '$code muss sich selbst finden');
+        expect(treffer.confidence, BucketCodeConfidence.exact);
+      }
+    });
+
+    test('ein verwischtes Jahr verhindert die Zuordnung nicht', () {
+      // Vom Deckel war das Jahr nicht mehr zu lesen – die Nummer schon.
+      final treffer = BucketCode.match('FR-017', gemischt);
+      expect(treffer.code, 'FR-26-017');
+      expect(treffer.confidence, BucketCodeConfidence.corrected,
+          reason: 'die App zeigt, worauf sie gekommen ist, statt es zu '
+              'verschweigen');
+    });
+
+    test('ein falsch gelesenes Jahr führt zum richtigen Eimer', () {
+      // Weil die Nummer global läuft, kann es 017 nur einmal geben. Ein
+      // Lesefehler im Jahr darf den Eimer daher nicht verstecken.
+      final treffer = BucketCode.match('FR-25-017', gemischt);
+      expect(treffer.code, 'FR-26-017');
+      expect(treffer.confidence, BucketCodeConfidence.corrected);
+    });
+
+    test('die bloßen Ziffern finden den neuen Eimer', () {
+      expect(BucketCode.match('017', gemischt).code, 'FR-26-017');
+      expect(BucketCode.match('26017', gemischt).code, 'FR-26-017');
+    });
+
+    test('und den alten', () {
+      expect(BucketCode.match('042', gemischt).code, 'SO-042');
+    });
+
+    test('kein alter Code wird für einen neuen gehalten', () {
+      // `SO-042` und `SO-26-042` dürfen nie als derselbe Code durchgehen,
+      // denn dann wäre nicht mehr zu sagen, welcher Eimer gemeint ist.
+      // Unter global laufender Zählung können sie nicht beide vergeben
+      // sein – gegeneinander gestellt muss die App dennoch fragen.
+      final treffer = BucketCode.match('SO-042', ['SO-042', 'SO-26-042']);
+      expect(treffer.confidence, BucketCodeConfidence.exact);
+      expect(treffer.code, 'SO-042',
+          reason: 'zeichengenau schlägt alles andere');
+
+      // Umgekehrt genauso.
+      final zurueck = BucketCode.match('SO-26-042', ['SO-042', 'SO-26-042']);
+      expect(zurueck.code, 'SO-26-042');
+      expect(zurueck.confidence, BucketCodeConfidence.exact);
+    });
+
+    test('das Jahr in einer Lesung landet nicht als Nummer im Abgleich', () {
+      // Die Gefahr bei der neuen Form: `26` ist für sich genommen eine
+      // gültige Eimernummer. Steht Eimer 26 im Keller, darf ein Foto von
+      // SO-26-042 nicht bei ihm landen.
+      final kandidaten = ['SO-26-042', 'FR-026'];
+      final lesung = BucketCode.fragments([
+        ['SO', '-', '26', '-', '042'],
+      ]);
+      final treffer = BucketCode.matchAny(lesung, kandidaten);
+      expect(treffer.code, 'SO-26-042',
+          reason: 'der zeichengenaue Treffer schlägt die Jahreszahl, die '
+              'über die Ziffern-Stufe auf Eimer 26 passen würde');
+      expect(treffer.confidence, BucketCodeConfidence.exact);
     });
   });
 }

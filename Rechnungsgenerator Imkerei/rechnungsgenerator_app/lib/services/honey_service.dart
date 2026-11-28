@@ -172,7 +172,9 @@ class HoneyService {
     final nummer = BucketCode.nextNumber(await _db.getHighestBucketNumber());
     final bucket = HoneyBucketModel(
       id: const Uuid().v4(),
-      code: BucketCode.format(variety, nummer),
+      // Das Jahr aus dem Schleuderdatum, nicht aus heute: ein nachgetragener
+      // Eimer soll sein Erntejahr auf dem Deckel tragen.
+      code: BucketCode.format(variety, nummer, harvestDate.year),
       number: nummer,
       variety: variety,
       varietyName: varietyName,

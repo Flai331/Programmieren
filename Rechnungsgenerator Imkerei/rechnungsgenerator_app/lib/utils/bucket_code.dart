@@ -62,9 +62,26 @@ class BucketCode {
   /// mit dickem Stift gut lesbar.
   static const int numberDigits = 3;
 
-  /// Code zusammensetzen: `format('SO', 42)` → `'SO-042'`.
-  static String format(String variety, int number) =>
-      '$variety-${number.toString().padLeft(numberDigits, '0')}';
+  /// Stellen des Schleuderjahres: `26`, nicht `2026`.
+  ///
+  /// Zwei, weil der Code mit dickem Stift auf den Deckel geschrieben wird und
+  /// jede Ziffer eine ist, die verwischen kann.
+  static const int yearDigits = 2;
+
+  /// Code zusammensetzen: `format('SO', 42, 2026)` → `'SO-26-042'`.
+  ///
+  /// Das Schleuderjahr steht in der Mitte, nicht am Ende. Das ist keine
+  /// Geschmacksfrage: [normalize] wirft die Trenner weg, Jahr und Zähler
+  /// stehen danach als ein Ziffernblock da (`SO26042`). Von vorn gelesen
+  /// heißt das „zwei Stellen Jahr, der Rest ist der Zähler" – stünde das Jahr
+  /// hinten, wäre bei einer Lesung mit fehlender Ziffer nicht mehr zu sagen,
+  /// wo der Zähler aufhört und das Jahr anfängt.
+  ///
+  /// Das Jahr kommt aus dem Schleuderdatum des Eimers, nicht aus dem Tag der
+  /// Eingabe: ein im Januar nachgetragener Eimer vom August trägt den August.
+  static String format(String variety, int number, int year) =>
+      '$variety-${(year % 100).toString().padLeft(yearDigits, '0')}'
+      '-${number.toString().padLeft(numberDigits, '0')}';
 
   /// Nächste freie Nummer. Global laufend, nicht je Sorte – dadurch genügen
   /// die Ziffern allein zur Identifikation.
@@ -110,21 +127,64 @@ class BucketCode {
     return buffer.toString();
   }
 
-  /// Die laufende Nummer aus einer Lesung ziehen – der letzte Ziffernblock.
+  /// Einen Ziffernblock in Schleuderjahr und laufende Nummer zerlegen.
+  ///
+  /// Die Grenze liegt bei fünf Ziffern, und zwar aus einem nachprüfbaren
+  /// Grund: der Zähler läuft global und fängt bei 1 an, für eine fünfstellige
+  /// Nummer bräuchte es über zehntausend Eimer. Ein Block von fünf oder sechs
+  /// Ziffern trägt deshalb vorn das Jahr. Vier und weniger ist der Zähler
+  /// allein – so sehen die Codes aus, die vor dem Schleuderjahr vergeben
+  /// wurden, und so kommt eine Lesung an, von der nur die Ziffern übrig sind.
+  ///
+  /// Mehr als sechs Ziffern ist keine Eimernummer, sondern Lesemüll.
+  static ({int? jahr, int nummer})? _teileZiffern(String ziffern) {
+    // Bis hierher reicht der Zähler allein: drei Stellen plus eine Reserve,
+    // falls je ein vierstelliger vergeben wurde.
+    const ohneJahr = numberDigits + 1; // 4
+    const hoechstens = yearDigits + ohneJahr; // 6
+    if (ziffern.isEmpty || ziffern.length > hoechstens) return null;
+    if (ziffern.length <= ohneJahr) {
+      final nummer = int.tryParse(ziffern);
+      return nummer == null ? null : (jahr: null, nummer: nummer);
+    }
+    final jahr = int.tryParse(ziffern.substring(0, yearDigits));
+    final nummer = int.tryParse(ziffern.substring(yearDigits));
+    if (jahr == null || nummer == null) return null;
+    return (jahr: jahr, nummer: nummer);
+  }
+
+  /// Die laufende Nummer aus einer Lesung ziehen – der letzte Ziffernblock,
+  /// bei fünf Ziffern ohne das Schleuderjahr davor.
   ///
   /// Hilft, wenn vom Kürzel nichts mehr zu erkennen war und nur die Ziffern
   /// ankamen. Null, wenn kein brauchbarer Block gefunden wurde.
   static int? extractNumber(String raw) {
     final treffer = RegExp(r'\d+').allMatches(normalize(raw)).toList();
     if (treffer.isEmpty) return null;
-    final letzter = treffer.last.group(0)!;
-    // Mehr als vier Ziffern ist keine Eimernummer, sondern Lesemüll.
-    if (letzter.length > 4) return null;
-    return int.tryParse(letzter);
+    return _teileZiffern(treffer.last.group(0)!)?.nummer;
   }
 
-  /// Nummer aus einem gültigen Code lesen: `'SO-042'` → 42.
+  /// Nummer aus einem gültigen Code lesen: `'SO-26-042'` → 42, und `'SO-042'`
+  /// von früher ebenso → 42.
+  ///
+  /// Dass die Nummer allein den Eimer benennt, ist die Eigenschaft, auf der
+  /// Stufe 3 des Abgleichs beruht: der Zähler läuft global, jede Nummer gibt
+  /// es genau einmal – auch über die Jahre hinweg. Deshalb darf ein verwischtes
+  /// Jahr die Zuordnung nicht verhindern, und deshalb kann es `SO-25-042` und
+  /// `SO-26-042` nie beide geben.
   static int? numberOf(String code) => extractNumber(code);
+
+  /// Das Schleuderjahr aus einem Code: `'SO-26-042'` → 2026.
+  ///
+  /// Null bei einem Code aus der Zeit davor. Die gibt es im Keller weiter:
+  /// was mit Permanentmarker auf dem Deckel steht, kann die App nicht
+  /// umschreiben, also wird auch nichts migriert.
+  static int? yearOf(String code) {
+    final treffer = RegExp(r'\d+').allMatches(normalize(code)).toList();
+    if (treffer.isEmpty) return null;
+    final jahr = _teileZiffern(treffer.last.group(0)!)?.jahr;
+    return jahr == null ? null : 2000 + jahr;
+  }
 
   /// Eine Lesung den vergebenen Codes zuordnen.
   ///
@@ -227,9 +287,10 @@ class BucketCode {
   // ── Kamera-Lesung ──────────────────────────────────────────────
 
   /// Länge der längsten Zeichengruppe, die aus Nachbar-Stücken gebildet
-  /// wird. Drei genügt: `SO`, `-`, `042` ist der schlimmste Fall, in dem
-  /// ein Code in Einzelteilen ankommt.
-  static const int _maxFenster = 3;
+  /// wird. Fünf, seit das Schleuderjahr mit im Code steht: `SO`, `-`, `26`,
+  /// `-`, `042` ist der schlimmste Fall, in dem ein Code in Einzelteilen
+  /// ankommt. Vorher genügten drei.
+  static const int _maxFenster = 5;
 
   /// Aus einer Kamera-Lesung alle Bruchstücke bilden, die einen Code
   /// enthalten könnten.
@@ -353,10 +414,14 @@ class BucketCode {
 
   /// Taugt der Code als Eingabe von Hand? Prüft nur die Gestalt, nicht ob
   /// es den Eimer gibt.
+  ///
+  /// Beide Formen gelten: `SO-26-042` und das `SO-042` von früher. Die alte
+  /// abzulehnen hieße, die Eimer im Keller für ungültig zu erklären.
   static bool isWellFormed(String raw) {
     final n = normalize(raw);
-    final treffer = RegExp(r'^([A-Z]{2})(\d{1,4})$').firstMatch(n);
+    final treffer = RegExp(r'^([A-Z]{2})(\d+)$').firstMatch(n);
     if (treffer == null) return false;
-    return HoneyVarieties.isKnown(treffer.group(1)!);
+    if (!HoneyVarieties.isKnown(treffer.group(1)!)) return false;
+    return _teileZiffern(treffer.group(2)!) != null;
   }
 }

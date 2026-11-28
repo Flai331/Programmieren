@@ -389,7 +389,7 @@ void main() {
       await dienst.add(Catalogs.honeyVariety, key: 'LZ', label: 'Löwenzahn');
 
       expect(BucketCode.isWellFormed('LZ-001'), isTrue);
-      expect(BucketCode.format('LZ', 1), 'LZ-001');
+      expect(BucketCode.format('LZ', 1, 2026), 'LZ-26-001');
     });
 
     test('eine geänderte Stundenzahl gilt sofort', () async {
