@@ -16,11 +16,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import ausgabe, schichten
+from . import ausgabe, nachrichten, quellen, schichten
 from .konfig import lese_json
 
 log = logging.getLogger(__name__)
 SEITE = (Path(__file__).parent / "kalender.html").read_text(encoding="utf-8")
+QUELLEN_SEITE = (Path(__file__).parent / "quellen.html").read_text(encoding="utf-8")
 
 
 def _monat(cfg: dict, jahr: int, monat: int) -> dict:
@@ -92,6 +93,10 @@ def _handler(cfg: dict):
             q = parse_qs(url.query)
             if url.path == "/":
                 return self._senden(SEITE, "text/html")
+            if url.path == "/quellen":
+                return self._senden(QUELLEN_SEITE, "text/html")
+            if url.path == "/api/quellen":
+                return self._senden({"auswahl": quellen.auswahl(cfg), "katalog": quellen.katalog()})
             if url.path == "/api/info":
                 return self._senden(_info(cfg))
             if url.path == "/api/monat":
@@ -113,7 +118,7 @@ def _handler(cfg: dict):
                 return
             try:
                 laenge = int(self.headers.get("Content-Length", 0))
-                daten = json.loads(self.rfile.read(min(laenge, 10_000)) or b"{}")
+                daten = json.loads(self.rfile.read(min(laenge, 200_000)) or b"{}")
             except (ValueError, json.JSONDecodeError):
                 return self._fehler("Ungültige Anfrage")
             pfad = urlparse(self.path).path
@@ -131,13 +136,20 @@ def _handler(cfg: dict):
                         return self._fehler("Muster ungültig")
                     schichten.setze_muster(dt.date.fromisoformat(daten["start"]), muster, tage)
                     return self._senden({"ok": True})
+                if pfad == "/api/quellen":
+                    return self._senden({"ok": True, "auswahl": quellen.speichere(daten)})
+                if pfad == "/api/feedtest":
+                    eintrag = quellen._feed(daten)
+                    if not eintrag:
+                        return self._fehler("Bitte eine http(s)-Adresse oder ein Thema angeben")
+                    return self._senden(nachrichten.teste_feed(eintrag))
                 if pfad == "/api/drucken":
                     drucken = bool(daten.get("drucken", True))
                     threading.Thread(target=ausgabe.erstelle_ausgabe, args=(cfg, drucken),
                                      daemon=True).start()
                     return self._senden({"ok": True, "meldung":
                                          "Zeitung wird erstellt – dauert 1–3 Minuten."})
-            except (KeyError, ValueError):
+            except (KeyError, ValueError, TypeError, AttributeError):
                 return self._fehler("Ungültige Daten")
             self._senden({"ok": False}, status=HTTPStatus.NOT_FOUND)
 

@@ -57,28 +57,35 @@ regeln:
 nachholen_stunden: 3
 
 # ---------------------------------------------------------------------------
-# Nachrichtenquellen (RSS)
+# Nachrichtenquellen – Startauswahl
 # ---------------------------------------------------------------------------
+# Am bequemsten stellst du die Quellen im Browser ein:  http://<pi-adresse>:8765/quellen
+# Dort gibt es fertige Quellensammlungen nach Themen (zeitung/quellen_katalog.yaml),
+# eigene RSS-Adressen, Suchbegriffe (Google News) und einen Test-Knopf.
+# Sobald du dort einmal speicherst, gilt die Auswahl von der Webseite
+# (state/quellen.json) und die folgenden Einträge werden nicht mehr benutzt.
+#
+# Ein Feed ist  { name, url }  oder  { name, thema }  (= Google-News-Suche).
 rubriken:
   - name: "Deutschland & Welt"
     feeds:
-      - https://www.tagesschau.de/index~rss2.xml
-      - https://www.deutschlandfunk.de/nachrichten-100.rss
+      - { name: "tagesschau", url: "https://www.tagesschau.de/index~rss2.xml" }
+      - { name: "Deutschlandfunk", url: "https://www.deutschlandfunk.de/nachrichten-100.rss" }
   - name: "Wirtschaft"
     feeds:
-      - https://www.tagesschau.de/wirtschaft/index~rss2.xml
+      - { name: "tagesschau Wirtschaft", url: "https://www.tagesschau.de/wirtschaft/index~rss2.xml" }
   - name: "Technik & Wissen"
     feeds:
-      - https://www.heise.de/rss/heise-top-atom.xml
-      - https://www.tagesschau.de/wissen/index~rss2.xml
+      - { name: "heise online", url: "https://www.heise.de/rss/heise-top-atom.xml" }
+      - { name: "tagesschau Wissen", url: "https://www.tagesschau.de/wissen/index~rss2.xml" }
   - name: "Aus der Region"
     feeds:
-      - https://www.ndr.de/nachrichten/niedersachsen/index-rss.xml
+      - { name: "NDR Niedersachsen", url: "https://www.ndr.de/nachrichten/niedersachsen/index-rss.xml" }
   - name: "Sport"
     feeds:
-      - https://www.sportschau.de/index~rss2.xml
+      - { name: "sportschau", url: "https://www.sportschau.de/index~rss2.xml" }
 
-# Persönliche Interessen – die KI gewichtet diese Themen höher
+# Persönliche Interessen – die KI gewichtet diese Themen höher (auch auf der Quellen-Seite änderbar)
 interessen:
   - "Rettungshunde und Katastrophenschutz"
   - "Imkerei"

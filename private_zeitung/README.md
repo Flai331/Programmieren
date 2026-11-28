@@ -88,13 +88,27 @@ regeln:
   höchstens 36 Stunden zurück). Nach der Nachtschicht steht also drin, was nachts passiert ist.
 * War der Pi zur Druckzeit aus, wird bis zu 3 Stunden später nachgedruckt (`nachholen_stunden`).
 
-## Inhalte anpassen
+## Nachrichtenquellen einstellen
 
-In `config.yaml`:
+Öffne **`http://<pi-adresse>:8765/quellen`** (oder oben auf der Kalenderseite den Reiter „Quellen“).
 
-* **`rubriken`**: Rubriken mit beliebigen RSS-Feeds (tagesschau, Deutschlandfunk, heise, NDR,
-  sportschau sind voreingestellt). Viele Lokalzeitungen haben ebenfalls RSS-Feeds.
-* **`interessen`** / **`weniger_davon`**: Diese Themen gewichtet die KI höher bzw. kürzt sie weg.
+* **Meine Zeitung:** Hier stehen deine Rubriken, und jede wird ein eigener Abschnitt in der Zeitung.
+  Du kannst Rubriken umbenennen, mit ↑/↓ sortieren und löschen sowie einzelne Quellen entfernen.
+* **Eigene Quelle hinzufügen:** Entweder eine **RSS-Adresse** (fast jede Nachrichtenseite und
+  viele Lokalzeitungen und Blogs haben eine) oder einen **Suchbegriff**, z. B. „Rettungshundestaffel“.
+  Ein Suchbegriff wird über Google News gesucht und liefert passende Artikel aus vielen Medien.
+* **Testen:** Prüft sofort, ob die Quelle Meldungen liefert, und zeigt eine Beispiel-Schlagzeile.
+* **Quellensammlungen:** Fertige Pakete nach Themen, nämlich Allgemein, Politik & Wirtschaft,
+  Technik, Maker/Raspberry Pi, Wissen, Natur & Bienen, Sport, Kultur, Gute Nachrichten,
+  Rettungshunde & Katastrophenschutz und Regional. Mit „Hinzufügen“ übernimmst du ein Paket als Rubrik.
+  Die Pakete stehen in `zeitung/quellen_katalog.yaml`, dort kannst du auch eigene ergänzen.
+* **Was dich interessiert:** Themen, die die KI höher gewichtet oder kürzt.
+* Englische Quellen übersetzt die KI automatisch ins Deutsche.
+
+Erst nach **Speichern** gilt die Auswahl, und zwar ab der nächsten Ausgabe.
+
+## Weitere Einstellungen (`config.yaml`)
+
 * **`wetter`**: Ort und Koordinaten.
 * **`ki.modell`**: Voreingestellt ist `claude-opus-5-5`. Das kostet bei 2–3 Seiten grob
   15–20 US-Cent pro Ausgabe. Mit `claude-haiku-5-5` liegst du bei unter 1 Cent, die Texte
@@ -120,13 +134,15 @@ private_zeitung/
 ├── installieren.sh       Einrichtung auf dem Pi
 ├── requirements.txt
 ├── systemd/              Dienst + Timer
-├── state/                (wird angelegt) schichten.json, status.json
+├── state/                (wird angelegt) schichten.json, quellen.json, status.json
 ├── ausgaben/             (wird angelegt) die letzten 30 PDFs
 └── zeitung/
     ├── __main__.py       Kommandozeile
     ├── ausgabe.py        Ablauf: Nachrichten → KI → PDF → Druck
     ├── schichten.py      Schichten + Druckregeln
-    ├── kalender.py/.html Schichtkalender-Webseite
+    ├── kalender.py/.html Webseite: Schichtkalender
+    ├── quellen.py/.html  Webseite: Nachrichtenquellen
+    ├── quellen_katalog.yaml  fertige Quellensammlungen
     ├── nachrichten.py    RSS-Feeds
     ├── ki.py             Zusammenfassung mit Claude
     ├── wetter.py         Open-Meteo

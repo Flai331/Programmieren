@@ -6,6 +6,7 @@ import logging
 import os
 from collections import defaultdict
 
+from . import quellen
 from .nachrichten import Meldung
 
 log = logging.getLogger(__name__)
@@ -66,6 +67,7 @@ nichts erfinden, was nicht in den Meldungen steht. Wenn eine Meldung nur eine Sc
 hergibt, bleibt der Artikel kurz oder wandert in "kurz_notiert".
 - Das wichtigste Ereignis wird der Aufmacher. Danach die Rubriken in der vorgegebenen \
 Reihenfolge; leere Rubriken lässt du weg.
+- Meldungen in anderen Sprachen übersetzt du ins Deutsche.
 - "quellen" sind die Namen der Medien (z. B. "tagesschau.de"), keine Links.
 - "kurz_notiert": 4–8 Einzeiler zu weiteren Meldungen.
 - "gute_nachricht": eine erfreuliche Meldung aus dem Material, falls vorhanden, sonst eine \
@@ -120,13 +122,14 @@ def zusammenfassen(cfg: dict, meldungen: list[Meldung], seiten: int, situation: 
     import anthropic
 
     ki = cfg.get("ki", {})
-    rubriken = [r["name"] for r in cfg.get("rubriken", [])]
+    wahl = quellen.auswahl(cfg)
+    rubriken = [r["name"] for r in wahl["rubriken"]]
     auftrag = (
         f"Situation des Lesers: {situation}\n"
         f"Umfang: ca. {seiten} DIN-A4-Seite(n), also etwa {seiten * WOERTER_PRO_SEITE} Wörter insgesamt.\n"
         f"Reihenfolge der Rubriken: {', '.join(rubriken)}\n"
-        f"Besonders interessiert an: {', '.join(cfg.get('interessen', [])) or '–'}\n"
-        f"Bitte nur kurz oder gar nicht: {', '.join(cfg.get('weniger_davon', [])) or '–'}\n\n"
+        f"Besonders interessiert an: {', '.join(wahl['interessen']) or '–'}\n"
+        f"Bitte nur kurz oder gar nicht: {', '.join(wahl['weniger_davon']) or '–'}\n\n"
         f"Rohmeldungen:\n{_material(meldungen)}"
     )
 

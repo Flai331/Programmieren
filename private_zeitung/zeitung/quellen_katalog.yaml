@@ -1,0 +1,201 @@
+# Vorgefertigte Quellensammlungen. Auf der Quellen-Seite (http://<pi>:8765/quellen)
+# kannst du ein Paket mit einem Klick als Rubrik übernehmen und danach einzelne Feeds
+# entfernen oder eigene ergänzen.
+# Feeds ändern sich ab und zu. Mit dem Knopf "Testen" auf der Quellen-Seite prüfst du,
+# ob ein Feed noch liefert.
+# sprache: en -> die KI übersetzt die Meldungen ins Deutsche.
+
+pakete:
+  # ------------------------------------------------------------- Allgemein
+  - id: top_de
+    thema: "Allgemein"
+    name: "Top-Nachrichten Deutschland"
+    beschreibung: "Die wichtigsten Meldungen der großen Nachrichtenhäuser."
+    rubrik: "Deutschland & Welt"
+    feeds:
+      - { name: "tagesschau", url: "https://www.tagesschau.de/index~rss2.xml" }
+      - { name: "Deutschlandfunk", url: "https://www.deutschlandfunk.de/nachrichten-100.rss" }
+      - { name: "SPIEGEL Schlagzeilen", url: "https://www.spiegel.de/schlagzeilen/index.rss" }
+      - { name: "ZEIT ONLINE", url: "https://newsfeed.zeit.de/index" }
+      - { name: "FAZ", url: "https://www.faz.net/rss/aktuell/" }
+      - { name: "Süddeutsche", url: "https://rss.sueddeutsche.de/rss/Topthemen" }
+
+  - id: oeffentlich_rechtlich
+    thema: "Allgemein"
+    name: "Nur öffentlich-rechtlich"
+    beschreibung: "tagesschau Inland/Ausland und Deutschlandfunk."
+    rubrik: "Deutschland & Welt"
+    feeds:
+      - { name: "tagesschau Inland", url: "https://www.tagesschau.de/inland/index~rss2.xml" }
+      - { name: "tagesschau Ausland", url: "https://www.tagesschau.de/ausland/index~rss2.xml" }
+      - { name: "Deutschlandfunk", url: "https://www.deutschlandfunk.de/nachrichten-100.rss" }
+
+  - id: international
+    thema: "Allgemein"
+    name: "Internationale Presse (englisch)"
+    beschreibung: "Der Blick von außen – wird automatisch übersetzt."
+    rubrik: "Internationaler Blick"
+    feeds:
+      - { name: "BBC World", url: "https://feeds.bbci.co.uk/news/world/rss.xml", sprache: en }
+      - { name: "The Guardian World", url: "https://www.theguardian.com/world/rss", sprache: en }
+      - { name: "NPR News", url: "https://feeds.npr.org/1001/rss.xml", sprache: en }
+
+  # ------------------------------------------------------------- Politik & Wirtschaft
+  - id: politik
+    thema: "Politik & Wirtschaft"
+    name: "Politik"
+    beschreibung: "Politikressorts von SPIEGEL und ZEIT."
+    rubrik: "Politik"
+    feeds:
+      - { name: "SPIEGEL Politik", url: "https://www.spiegel.de/politik/index.rss" }
+      - { name: "ZEIT Politik", url: "https://newsfeed.zeit.de/politik/index" }
+
+  - id: wirtschaft
+    thema: "Politik & Wirtschaft"
+    name: "Wirtschaft & Finanzen"
+    beschreibung: "Konjunktur, Unternehmen, Börse."
+    rubrik: "Wirtschaft"
+    feeds:
+      - { name: "tagesschau Wirtschaft", url: "https://www.tagesschau.de/wirtschaft/index~rss2.xml" }
+      - { name: "SPIEGEL Wirtschaft", url: "https://www.spiegel.de/wirtschaft/index.rss" }
+      - { name: "Handelsblatt", url: "https://www.handelsblatt.com/contentexport/feed/schlagzeilen" }
+
+  # ------------------------------------------------------------- Technik
+  - id: technik
+    thema: "Technik & Digitales"
+    name: "Technik-News"
+    beschreibung: "IT, Internet, Gadgets."
+    rubrik: "Technik"
+    feeds:
+      - { name: "heise online", url: "https://www.heise.de/rss/heise-top-atom.xml" }
+      - { name: "Golem", url: "https://rss.golem.de/rss.php?feed=RSS2.0" }
+      - { name: "t3n", url: "https://t3n.de/rss.xml" }
+      - { name: "SPIEGEL Netzwelt", url: "https://www.spiegel.de/netzwelt/index.rss" }
+
+  - id: maker
+    thema: "Technik & Digitales"
+    name: "Maker, Raspberry Pi & Elektronik"
+    beschreibung: "Basteln, Mikrocontroller, 3D-Druck (teils englisch)."
+    rubrik: "Werkstatt"
+    feeds:
+      - { name: "Raspberry Pi News", url: "https://www.raspberrypi.com/news/feed/", sprache: en }
+      - { name: "Hackaday", url: "https://hackaday.com/blog/feed/", sprache: en }
+      - { name: "heise Make", url: "https://www.heise.de/make/rss/hardware-hacks-atom.xml" }
+
+  - id: netzpolitik
+    thema: "Technik & Digitales"
+    name: "Netzpolitik & Datenschutz"
+    beschreibung: "Digitale Grundrechte, Überwachung, Regulierung."
+    rubrik: "Netzpolitik"
+    feeds:
+      - { name: "netzpolitik.org", url: "https://netzpolitik.org/feed/" }
+
+  # ------------------------------------------------------------- Wissen
+  - id: wissen
+    thema: "Wissen & Umwelt"
+    name: "Wissenschaft"
+    beschreibung: "Forschung, Medizin, Raumfahrt."
+    rubrik: "Wissen"
+    feeds:
+      - { name: "tagesschau Wissen", url: "https://www.tagesschau.de/wissen/index~rss2.xml" }
+      - { name: "SPIEGEL Wissenschaft", url: "https://www.spiegel.de/wissenschaft/index.rss" }
+      - { name: "scinexx", url: "https://www.scinexx.de/feed/" }
+
+  - id: natur
+    thema: "Wissen & Umwelt"
+    name: "Natur, Bienen & Umwelt"
+    beschreibung: "Themensuche über Google News – liefert Artikel aus vielen Medien."
+    rubrik: "Natur & Umwelt"
+    feeds:
+      - { name: "Thema: Imkerei", thema: "Imkerei OR Bienen OR Honigbienen" }
+      - { name: "Thema: Naturschutz", thema: "Naturschutz Deutschland" }
+
+  # ------------------------------------------------------------- Sport
+  - id: sport
+    thema: "Sport"
+    name: "Sport allgemein"
+    beschreibung: "Ergebnisse und Schlagzeilen."
+    rubrik: "Sport"
+    feeds:
+      - { name: "sportschau", url: "https://www.sportschau.de/index~rss2.xml" }
+      - { name: "SPIEGEL Sport", url: "https://www.spiegel.de/sport/index.rss" }
+
+  - id: fussball
+    thema: "Sport"
+    name: "Fußball"
+    beschreibung: "Bundesliga & Co."
+    rubrik: "Fußball"
+    feeds:
+      - { name: "kicker", url: "https://newsfeed.kicker.de/news/aktuell" }
+
+  # ------------------------------------------------------------- Kultur
+  - id: kultur
+    thema: "Kultur & Leben"
+    name: "Kultur"
+    beschreibung: "Film, Musik, Bücher."
+    rubrik: "Kultur"
+    feeds:
+      - { name: "SPIEGEL Kultur", url: "https://www.spiegel.de/kultur/index.rss" }
+      - { name: "ZEIT Kultur", url: "https://newsfeed.zeit.de/kultur/index" }
+
+  - id: gute_nachrichten
+    thema: "Kultur & Leben"
+    name: "Gute Nachrichten"
+    beschreibung: "Damit der Morgen nicht nur aus Krisen besteht (englisch)."
+    rubrik: "Gute Nachrichten"
+    feeds:
+      - { name: "Good News Network", url: "https://www.goodnewsnetwork.org/feed/", sprache: en }
+      - { name: "Positive News", url: "https://www.positive.news/feed/", sprache: en }
+
+  # ------------------------------------------------------------- Ehrenamt
+  - id: einsatz
+    thema: "Ehrenamt & Einsatz"
+    name: "Rettungshunde, Katastrophenschutz & Feuerwehr"
+    beschreibung: "Themensuche über Google News."
+    rubrik: "Einsatz & Ehrenamt"
+    feeds:
+      - { name: "Thema: Rettungshunde", thema: "Rettungshunde OR Rettungshundestaffel" }
+      - { name: "Thema: Katastrophenschutz", thema: "Katastrophenschutz OR THW" }
+
+  # ------------------------------------------------------------- Regional
+  - id: regional_nord
+    thema: "Regional"
+    name: "Norddeutschland (NDR)"
+    beschreibung: "Niedersachsen, Hamburg, Schleswig-Holstein."
+    rubrik: "Aus der Region"
+    feeds:
+      - { name: "NDR Niedersachsen", url: "https://www.ndr.de/nachrichten/niedersachsen/index-rss.xml" }
+      - { name: "NDR Hamburg", url: "https://www.ndr.de/nachrichten/hamburg/index-rss.xml" }
+      - { name: "NDR Schleswig-Holstein", url: "https://www.ndr.de/nachrichten/schleswig-holstein/index-rss.xml" }
+
+  - id: regional_west
+    thema: "Regional"
+    name: "Nordrhein-Westfalen (WDR)"
+    beschreibung: "WDR-Nachrichten."
+    rubrik: "Aus der Region"
+    feeds:
+      - { name: "WDR", url: "https://www1.wdr.de/uebersicht-100.feed" }
+
+  - id: regional_hessen
+    thema: "Regional"
+    name: "Hessen (hessenschau)"
+    beschreibung: "hessenschau.de"
+    rubrik: "Aus der Region"
+    feeds:
+      - { name: "hessenschau", url: "https://www.hessenschau.de/index.rss" }
+
+  - id: regional_berlin
+    thema: "Regional"
+    name: "Berlin & Brandenburg (rbb24)"
+    beschreibung: "rbb24"
+    rubrik: "Aus der Region"
+    feeds:
+      - { name: "rbb24", url: "https://www.rbb24.de/aktuell/index.xml/feed=rss.xml" }
+
+  - id: regional_eigener_ort
+    thema: "Regional"
+    name: "Mein Ort (Google News)"
+    beschreibung: "Nach dem Hinzufügen den Ortsnamen im Thema anpassen."
+    rubrik: "Aus der Region"
+    feeds:
+      - { name: "Thema: Hannover", thema: "Hannover" }

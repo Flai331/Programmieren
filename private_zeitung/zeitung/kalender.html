@@ -16,6 +16,10 @@
          font:15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
   main { max-width:720px; margin:0 auto; padding:16px; }
   h1 { font:700 22px/1.2 Georgia, serif; margin:0 0 4px; }
+  nav { display:flex; gap:6px; margin:0 0 12px; }
+  nav a { text-decoration:none; color:var(--text); border:1px solid var(--linie); border-radius:999px; padding:5px 12px; font-size:14px; }
+  nav a.an { background:var(--akzent); color:var(--bg); border-color:var(--akzent); }
+
   .leise { color:var(--leise); font-size:13px; }
   .kopf { display:flex; align-items:center; justify-content:space-between; margin:16px 0 8px; }
   .kopf b { font-size:18px; }
@@ -52,6 +56,7 @@
 </head>
 <body>
 <main>
+  <nav><a href="/" class="an">Schichten</a><a href="/quellen">Quellen</a></nav>
   <h1 id="titel">Schichtkalender</h1>
   <div class="leise">Schicht oben auswählen, dann auf die Tage tippen. Unter jedem Tag steht, wann die Zeitung gedruckt wird.</div>
 

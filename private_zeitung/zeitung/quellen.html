@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nachrichtenquellen</title>
+<style>
+  :root { --bg:#f6f5f2; --karte:#fff; --text:#1c1c1c; --leise:#6b6b6b; --linie:#e2e0db;
+          --akzent:#1c1c1c; --gut:#1f7a3a; --schlecht:#b3261e; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#161616; --karte:#222; --text:#eee; --leise:#9a9a9a; --linie:#333;
+            --akzent:#eee; --gut:#5cc27a; --schlecht:#ff8a80; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font:15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:16px 16px 96px; }
+  h1 { font:700 22px/1.2 Georgia, serif; margin:0 0 4px; }
+  h2 { font-size:17px; margin:24px 0 8px; }
+  h3 { font-size:14px; margin:16px 0 6px; color:var(--leise); text-transform:uppercase; letter-spacing:.6px; }
+  nav { display:flex; gap:6px; margin:0 0 12px; }
+  nav a { text-decoration:none; color:var(--text); border:1px solid var(--linie); border-radius:999px; padding:5px 12px; font-size:14px; }
+  nav a.an { background:var(--akzent); color:var(--bg); border-color:var(--akzent); }
+  .leise { color:var(--leise); font-size:13px; }
+  button { font:inherit; border:1px solid var(--linie); background:var(--karte); color:var(--text);
+           border-radius:9px; padding:6px 11px; cursor:pointer; }
+  button.klein { padding:3px 8px; font-size:13px; }
+  button.haupt { background:var(--akzent); color:var(--bg); border-color:var(--akzent); }
+  button:disabled { opacity:.5; cursor:default; }
+  input, select, textarea { font:inherit; padding:6px 8px; border:1px solid var(--linie); border-radius:8px;
+          background:var(--bg); color:var(--text); min-width:0; }
+  textarea { width:100%; min-height:90px; resize:vertical; }
+  .karte { background:var(--karte); border:1px solid var(--linie); border-radius:12px; padding:12px; margin-bottom:10px; }
+  .rkopf { display:flex; gap:6px; align-items:center; }
+  .rkopf input { flex:1; font-weight:600; }
+  .feed { display:flex; gap:8px; align-items:flex-start; padding:7px 0; border-top:1px solid var(--linie); }
+  .feed:first-child { border-top:0; }
+  .feed .txt { flex:1; min-width:0; }
+  .feed .adr { font-size:12px; color:var(--leise); overflow-wrap:anywhere; }
+  .test { font-size:12px; margin-top:2px; }
+  .test.ok { color:var(--gut); } .test.nein { color:var(--schlecht); }
+  .neu { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .neu input { flex:1 1 200px; }
+  .feeds { margin-top:6px; }
+  .paket { display:flex; gap:10px; align-items:flex-start; }
+  .paket .txt { flex:1; min-width:0; }
+  .paket .feedliste { font-size:12px; color:var(--leise); }
+  .zwei { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:560px) { .zwei { grid-template-columns:1fr; } }
+  .leiste { position:fixed; left:0; right:0; bottom:0; background:var(--karte); border-top:1px solid var(--linie);
+            padding:10px 16px; display:flex; justify-content:center; gap:10px; align-items:center; }
+  #meldung { position:fixed; left:50%; bottom:70px; transform:translateX(-50%); background:var(--akzent);
+             color:var(--bg); padding:10px 16px; border-radius:10px; opacity:0; transition:opacity .3s;
+             max-width:calc(100% - 32px); pointer-events:none; }
+  #meldung.an { opacity:1; }
+</style>
+</head>
+<body>
+<main>
+  <nav><a href="/">Schichten</a><a href="/quellen" class="an">Quellen</a></nav>
+  <h1>Nachrichtenquellen</h1>
+  <div class="leise">Hier legst du fest, woher die Zeitung ihre Nachrichten holt. Jede Rubrik wird ein eigener Abschnitt in der Zeitung, in der Reihenfolge von oben nach unten.</div>
+
+  <h2>Meine Zeitung</h2>
+  <div id="rubriken"></div>
+  <button id="neueRubrik">+ Neue Rubrik</button>
+
+  <h2>Was dich interessiert</h2>
+  <div class="zwei">
+    <div><div class="leise">Wichtiger für mich (eine Zeile pro Thema)</div><textarea id="interessen"></textarea></div>
+    <div><div class="leise">Bitte weniger davon</div><textarea id="weniger"></textarea></div>
+  </div>
+
+  <h2>Quellensammlungen</h2>
+  <div class="leise">Fertige Pakete nach Themen. Mit „Hinzufügen“ übernimmst du ein Paket als Rubrik in deine Zeitung. Danach kannst du oben einzelne Feeds wieder entfernen.</div>
+  <div id="katalog"></div>
+</main>
+
+<div class="leiste">
+  <span class="leise" id="stand">Alles gespeichert</span>
+  <button class="haupt" id="speichern" disabled>Speichern</button>
+</div>
+<div id="meldung"></div>
+
+<script>
+let auswahl = null, katalog = [], geaendert = false;
+
+function meldung(text) {
+  const m = document.getElementById("meldung");
+  m.textContent = text; m.classList.add("an");
+  clearTimeout(meldung.t); meldung.t = setTimeout(() => m.classList.remove("an"), 2800);
+}
+async function api(pfad, daten) {
+  const opt = daten ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(daten)} : {};
+  const r = await fetch(pfad, opt);
+  const j = await r.json().catch(() => ({ok:false}));
+  if (!r.ok) throw new Error(j.meldung || "Fehler " + r.status);
+  return j;
+}
+function el(tag, attrs = {}, ...kinder) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k.startsWith("on")) e[k] = v; else if (k === "class") e.className = v; else e.setAttribute(k, v);
+  }
+  for (const k of kinder) if (k != null) e.append(k);
+  return e;
+}
+function markiere() {
+  geaendert = true;
+  document.getElementById("speichern").disabled = false;
+  document.getElementById("stand").textContent = "Nicht gespeicherte Änderungen";
+}
+const schluessel = f => f.url || ("thema:" + f.thema);
+const adresse = f => f.url || `Google-News-Suche: „${f.thema}“`;
+
+// ------------------------------------------------------------ Meine Rubriken
+function zeichneRubriken() {
+  const box = document.getElementById("rubriken"); box.innerHTML = "";
+  if (!auswahl.rubriken.length)
+    box.append(el("div", {class:"karte leise"}, "Noch keine Rubrik – füge unten eine Quellensammlung hinzu."));
+  auswahl.rubriken.forEach((r, i) => {
+    const name = el("input", {value:r.name, "aria-label":"Name der Rubrik"});
+    name.oninput = () => { r.name = name.value; markiere(); };
+    const kopf = el("div", {class:"rkopf"}, name,
+      el("button", {class:"klein", title:"nach oben", onclick:() => verschiebe(i, -1)}, "↑"),
+      el("button", {class:"klein", title:"nach unten", onclick:() => verschiebe(i, 1)}, "↓"),
+      el("button", {class:"klein", title:"Rubrik entfernen", onclick:() => {
+        if (confirm(`Rubrik „${r.name}“ entfernen?`)) { auswahl.rubriken.splice(i, 1); markiere(); zeichneAlles(); }
+      }}, "✕"));
+
+    const feeds = el("div", {class:"feeds"});
+    r.feeds.forEach((f, j) => {
+      const ergebnis = el("div", {class:"test"});
+      feeds.append(el("div", {class:"feed"},
+        el("div", {class:"txt"}, el("div", {}, f.name + (f.sprache && f.sprache !== "de" ? ` (${f.sprache})` : "")),
+                                 el("div", {class:"adr"}, adresse(f)), ergebnis),
+        el("button", {class:"klein", onclick:() => teste(f, ergebnis)}, "Testen"),
+        el("button", {class:"klein", title:"Feed entfernen", onclick:() => {
+          r.feeds.splice(j, 1); markiere(); zeichneAlles(); }}, "✕")));
+    });
+    if (!r.feeds.length) feeds.append(el("div", {class:"leise"}, "Noch keine Quellen in dieser Rubrik."));
+
+    const art = el("select", {"aria-label":"Art"},
+      el("option", {value:"url"}, "RSS-Adresse"), el("option", {value:"thema"}, "Suchbegriff (Google News)"));
+    const eingabe = el("input", {placeholder:"https://… oder z. B. „Rettungshunde“"});
+    const plus = el("button", {onclick:() => {
+      const wert = eingabe.value.trim(); if (!wert) return;
+      const istUrl = art.value === "url";
+      if (istUrl && !/^https?:\/\//.test(wert)) { meldung("Die Adresse muss mit http:// oder https:// beginnen"); return; }
+      const f = istUrl ? {name: new URL(wert).hostname.replace(/^www\./, ""), url: wert}
+                       : {name: "Thema: " + wert, thema: wert};
+      if (r.feeds.some(x => schluessel(x) === schluessel(f))) { meldung("Ist schon drin."); return; }
+      r.feeds.push(f); markiere(); zeichneAlles();
+    }}, "Hinzufügen");
+    eingabe.onkeydown = e => { if (e.key === "Enter") plus.click(); };
+    eingabe.onfocus = () => { if (/^https?:/.test(eingabe.value)) art.value = "url"; };
+    eingabe.oninput = () => { art.value = /^https?:/.test(eingabe.value) ? "url" : (eingabe.value ? "thema" : art.value); };
+
+    box.append(el("div", {class:"karte"}, kopf, feeds, el("div", {class:"neu"}, eingabe, art, plus)));
+  });
+}
+function verschiebe(i, d) {
+  const j = i + d; if (j < 0 || j >= auswahl.rubriken.length) return;
+  [auswahl.rubriken[i], auswahl.rubriken[j]] = [auswahl.rubriken[j], auswahl.rubriken[i]];
+  markiere(); zeichneRubriken();
+}
+async function teste(f, ziel) {
+  ziel.className = "test"; ziel.textContent = "teste …";
+  try {
+    const j = await api("/api/feedtest", f);
+    if (j.ok) { ziel.className = "test ok";
+      ziel.textContent = `✓ ${j.anzahl} Meldungen` + (j.beispiele.length ? ` – z. B. „${j.beispiele[0]}“` : ""); }
+    else { ziel.className = "test nein"; ziel.textContent = "✗ " + j.meldung; }
+  } catch (e) { ziel.className = "test nein"; ziel.textContent = "✗ " + e.message; }
+}
+
+// ------------------------------------------------------------ Katalog
+function enthalten(p) {
+  const da = new Set(auswahl.rubriken.flatMap(r => r.feeds.map(schluessel)));
+  return p.feeds.every(f => da.has(schluessel(f)));
+}
+function fuegeHinzu(p) {
+  let r = auswahl.rubriken.find(x => x.name.toLowerCase() === p.rubrik.toLowerCase());
+  if (!r) { r = {name:p.rubrik, feeds:[]}; auswahl.rubriken.push(r); }
+  for (const f of p.feeds) if (!r.feeds.some(x => schluessel(x) === schluessel(f))) r.feeds.push({...f});
+  markiere(); zeichneAlles(); meldung(`„${p.name}“ in Rubrik „${r.name}“ übernommen.`);
+}
+function zeichneKatalog() {
+  const box = document.getElementById("katalog"); box.innerHTML = "";
+  const themen = [...new Set(katalog.map(p => p.thema))];
+  for (const t of themen) {
+    box.append(el("h3", {}, t));
+    for (const p of katalog.filter(x => x.thema === t)) {
+      const drin = enthalten(p);
+      box.append(el("div", {class:"karte paket"},
+        el("div", {class:"txt"}, el("b", {}, p.name), el("div", {class:"leise"}, p.beschreibung || ""),
+           el("div", {class:"feedliste"}, p.feeds.map(f => f.name).join(" · ") + `  →  Rubrik „${p.rubrik}“`)),
+        el("button", drin ? {disabled:"", class:"klein"} : {class:"klein", onclick:() => fuegeHinzu(p)},
+           drin ? "✓ enthalten" : "Hinzufügen")));
+    }
+  }
+}
+
+function zeichneAlles() { zeichneRubriken(); zeichneKatalog(); }
+
+async function start() {
+  const j = await api("/api/quellen");
+  auswahl = j.auswahl; katalog = j.katalog;
+  const iv = document.getElementById("interessen"), wv = document.getElementById("weniger");
+  iv.value = auswahl.interessen.join("\n"); wv.value = auswahl.weniger_davon.join("\n");
+  iv.oninput = wv.oninput = markiere;
+  zeichneAlles();
+}
+document.getElementById("neueRubrik").onclick = () => {
+  auswahl.rubriken.push({name:"Neue Rubrik", feeds:[]}); markiere(); zeichneRubriken();
+};
+document.getElementById("speichern").onclick = async () => {
+  const zeilen = id => document.getElementById(id).value.split("\n").map(s => s.trim()).filter(Boolean);
+  auswahl.interessen = zeilen("interessen"); auswahl.weniger_davon = zeilen("weniger");
+  try {
+    const j = await api("/api/quellen", auswahl);
+    auswahl = j.auswahl; geaendert = false; zeichneAlles();
+    document.getElementById("speichern").disabled = true;
+    document.getElementById("stand").textContent = "Alles gespeichert";
+    meldung("Gespeichert – gilt ab der nächsten Ausgabe.");
+  } catch (e) { meldung(e.message); }
+};
+window.onbeforeunload = e => { if (geaendert) { e.preventDefault(); return ""; } };
+start().catch(e => meldung(e.message));
+</script>
+</body>
+</html>
