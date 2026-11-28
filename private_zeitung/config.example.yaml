@@ -1,0 +1,120 @@
+# Private Morgenzeitung – Konfiguration
+# Kopieren nach config.yaml und anpassen:  cp config.example.yaml config.yaml
+
+zeitung:
+  titel: "Die Morgenpost"
+  untertitel: "Deine private Tageszeitung"
+  leser: "Klaas"                 # erscheint im Kopf ("Ausgabe für ...")
+  zeitzone: "Europe/Berlin"
+
+# ---------------------------------------------------------------------------
+# Schichten
+# ---------------------------------------------------------------------------
+# Kürzel -> Anzeigename. "frei" muss es immer geben.
+schichten:
+  F: "Frühschicht"
+  S: "Spätschicht"
+  N: "Nachtschicht"
+  frei: "Frei"
+
+# Die Schichten trägst du im Kalender ein, den der Raspberry Pi im WLAN
+# bereitstellt:  http://<pi-adresse>:8765   (siehe Abschnitt "kalender" unten).
+# Tage ohne Eintrag gelten als "frei".
+# "farben" bestimmt nur, wie die Schicht im Kalender aussieht.
+farben:
+  F: "#f5b942"
+  S: "#4a90d9"
+  N: "#6b4fa8"
+
+# ---------------------------------------------------------------------------
+# Wann wird gedruckt und wie dick wird die Zeitung?
+# ---------------------------------------------------------------------------
+# "vorher" = Schicht vom Vortag, "heute" = Schicht des heutigen Tages.
+# Die ERSTE passende Regel gewinnt. Regeln ohne Bedingung passen immer.
+#   druck:  Uhrzeit, zu der die Zeitung im Drucker liegen soll
+#           (ca. 10 Minuten vor deinem Wecker einstellen)
+#   seiten: Umfang in DIN-A4-Seiten (ungefähr)
+regeln:
+  - heute: F                     # heute Frühschicht -> sehr früh, kurz und knapp
+    druck: "04:20"
+    seiten: 1
+  - vorher: N                    # nach der Nachtschicht ausgeschlafen -> was lief in der Nacht?
+    druck: "13:00"
+    seiten: 2
+  - vorher: S                    # nach der Spätschicht
+    druck: "09:15"
+    seiten: 2
+  - heute: S                     # heute Spätschicht (vorher frei/früh)
+    druck: "08:30"
+    seiten: 2
+  - heute: N                     # heute Nachtschicht -> lang schlafen vorher ist nicht dein Problem :)
+    druck: "09:30"
+    seiten: 2
+  - druck: "08:00"               # alles andere (frei)
+    seiten: 3
+
+# Bis wie lange nach der Druckzeit soll noch nachgeholt werden (z. B. Pi war aus)?
+nachholen_stunden: 3
+
+# ---------------------------------------------------------------------------
+# Nachrichtenquellen (RSS)
+# ---------------------------------------------------------------------------
+rubriken:
+  - name: "Deutschland & Welt"
+    feeds:
+      - https://www.tagesschau.de/index~rss2.xml
+      - https://www.deutschlandfunk.de/nachrichten-100.rss
+  - name: "Wirtschaft"
+    feeds:
+      - https://www.tagesschau.de/wirtschaft/index~rss2.xml
+  - name: "Technik & Wissen"
+    feeds:
+      - https://www.heise.de/rss/heise-top-atom.xml
+      - https://www.tagesschau.de/wissen/index~rss2.xml
+  - name: "Aus der Region"
+    feeds:
+      - https://www.ndr.de/nachrichten/niedersachsen/index-rss.xml
+  - name: "Sport"
+    feeds:
+      - https://www.sportschau.de/index~rss2.xml
+
+# Persönliche Interessen – die KI gewichtet diese Themen höher
+interessen:
+  - "Rettungshunde und Katastrophenschutz"
+  - "Imkerei"
+  - "Programmieren, ESP32, Raspberry Pi"
+# Themen, die nur ganz kurz oder gar nicht vorkommen sollen
+weniger_davon:
+  - "Promi-Klatsch"
+
+# ---------------------------------------------------------------------------
+# Wetter (Open-Meteo, kostenlos, kein Schlüssel nötig)
+# ---------------------------------------------------------------------------
+wetter:
+  ort: "Hannover"
+  breite: 52.37
+  laenge: 9.73
+
+# ---------------------------------------------------------------------------
+# KI-Zusammenfassung (Claude API)
+# ---------------------------------------------------------------------------
+# API-Schlüssel NICHT hier eintragen, sondern in /etc/private-zeitung.env:
+#   ANTHROPIC_API_KEY=sk-ant-...
+# Ohne Schlüssel druckt der Bot eine einfache Schlagzeilen-Ausgabe.
+ki:
+  modell: "claude-opus-5-5"
+  aufwand: "medium"              # low | medium | high – mehr = gründlicher, teurer
+
+# ---------------------------------------------------------------------------
+# Drucker (CUPS)
+# ---------------------------------------------------------------------------
+drucker:
+  name: ""                       # leer = Standarddrucker (lpstat -d)
+  duplex: true                   # beidseitig, falls der Drucker das kann
+
+# ---------------------------------------------------------------------------
+# Schichtkalender im Browser (läuft auf dem Raspberry Pi)
+# ---------------------------------------------------------------------------
+kalender:
+  port: 8765
+  passwort: ""                   # leer = kein Passwort (nur im Heim-WLAN benutzen!)

@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schichtkalender</title>
+<style>
+  :root { --bg:#f6f5f2; --karte:#fff; --text:#1c1c1c; --leise:#6b6b6b; --linie:#e2e0db;
+          --akzent:#1c1c1c; --heute:#d33; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#161616; --karte:#222; --text:#eee; --leise:#9a9a9a; --linie:#333;
+            --akzent:#eee; --heute:#ff6b6b; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font:15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:16px; }
+  h1 { font:700 22px/1.2 Georgia, serif; margin:0 0 4px; }
+  .leise { color:var(--leise); font-size:13px; }
+  .kopf { display:flex; align-items:center; justify-content:space-between; margin:16px 0 8px; }
+  .kopf b { font-size:18px; }
+  button { font:inherit; border:1px solid var(--linie); background:var(--karte); color:var(--text);
+           border-radius:10px; padding:8px 12px; cursor:pointer; }
+  button:active { transform:scale(.97); }
+  .pinsel { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 12px; }
+  .pinsel button { display:flex; align-items:center; gap:6px; }
+  .pinsel button.aktiv { outline:2px solid var(--akzent); outline-offset:1px; font-weight:600; }
+  .punkt { width:12px; height:12px; border-radius:50%; display:inline-block; border:1px solid var(--linie); }
+  .raster { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:4px; }
+  .wt { text-align:center; font-size:12px; color:var(--leise); padding:2px 0; }
+  .tag { background:var(--karte); border:1px solid var(--linie); border-radius:10px; min-height:64px;
+         padding:4px; cursor:pointer; display:flex; flex-direction:column; justify-content:space-between;
+         user-select:none; }
+  .tag.leer { visibility:hidden; }
+  .tag .nr { font-size:13px; font-weight:600; }
+  .tag.heute .nr { color:var(--heute); }
+  .tag .sch { font-size:12px; font-weight:700; border-radius:6px; padding:1px 4px; text-align:center;
+              color:#fff; }
+  .tag .dr { font-size:10.5px; color:var(--leise); text-align:center; white-space:nowrap; overflow:hidden; }
+  .karte { background:var(--karte); border:1px solid var(--linie); border-radius:12px; padding:14px; margin-top:16px; }
+  .karte h2 { font-size:16px; margin:0 0 8px; }
+  .reihe { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  input { font:inherit; padding:7px 9px; border:1px solid var(--linie); border-radius:8px;
+          background:var(--bg); color:var(--text); }
+  #muster { flex:1; min-width:180px; }
+  #meldung { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:var(--akzent);
+             color:var(--bg); padding:10px 16px; border-radius:10px; opacity:0; transition:opacity .3s;
+             max-width:calc(100% - 32px); pointer-events:none; }
+  #meldung.an { opacity:1; }
+  @media (max-width:480px) { .tag { min-height:56px; padding:3px 2px; } .tag .dr { font-size:9px; } .tag .dr .s { display:none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="titel">Schichtkalender</h1>
+  <div class="leise">Schicht oben auswählen, dann auf die Tage tippen. Unter jedem Tag steht, wann die Zeitung gedruckt wird.</div>
+
+  <div class="pinsel" id="pinsel"></div>
+
+  <div class="kopf">
+    <button id="zurueck" aria-label="Vormonat">‹</button>
+    <b id="monatName"></b>
+    <button id="vor" aria-label="Nächster Monat">›</button>
+  </div>
+  <div class="raster" id="raster"></div>
+
+  <div class="karte">
+    <h2>Rhythmus eintragen</h2>
+    <div class="leise" style="margin-bottom:8px">Kürzel mit Komma, z. B. <code>F,F,S,S,N,N,frei,frei</code> – wird ab dem Startdatum wiederholt.</div>
+    <div class="reihe">
+      <input id="muster" placeholder="F,F,S,S,N,N,frei,frei">
+      <input id="start" type="date">
+      <input id="tage" type="number" value="56" min="1" max="400" style="width:80px" title="Anzahl Tage">
+      <button id="musterOk">Eintragen</button>
+    </div>
+  </div>
+
+  <div class="karte">
+    <h2>Zeitung</h2>
+    <div class="leise" id="letzte" style="margin-bottom:8px"></div>
+    <div class="reihe">
+      <button id="drucken">Jetzt drucken</button>
+      <button id="probe">Nur PDF erstellen</button>
+      <a id="pdfLink" href="/ausgabe.pdf" target="_blank"><button>Letzte Ausgabe ansehen</button></a>
+    </div>
+  </div>
+</main>
+<div id="meldung"></div>
+
+<script>
+const MONATE = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+let info = null, pinsel = "frei", jahr, monat;
+const heute = new Date();
+jahr = heute.getFullYear(); monat = heute.getMonth() + 1;
+
+function meldung(text) {
+  const m = document.getElementById("meldung");
+  m.textContent = text; m.classList.add("an");
+  clearTimeout(meldung.t); meldung.t = setTimeout(() => m.classList.remove("an"), 2600);
+}
+async function api(pfad, daten) {
+  const opt = daten ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(daten)} : {};
+  const r = await fetch(pfad, opt);
+  const j = await r.json().catch(() => ({ok:false}));
+  if (!r.ok) throw new Error(j.meldung || "Fehler " + r.status);
+  return j;
+}
+const farbe = c => (info.farben && info.farben[c]) || "#888";
+function isoHeute() {
+  const d = heute; return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+
+function zeichnePinsel() {
+  const box = document.getElementById("pinsel"); box.innerHTML = "";
+  for (const [code, name] of Object.entries(info.schichten)) {
+    const b = document.createElement("button");
+    b.innerHTML = `<span class="punkt" style="background:${code === "frei" ? "transparent" : farbe(code)}"></span>${name}`;
+    if (code === pinsel) b.classList.add("aktiv");
+    b.onclick = () => { pinsel = code; zeichnePinsel(); };
+    box.appendChild(b);
+  }
+}
+
+async function zeichneMonat() {
+  document.getElementById("monatName").textContent = `${MONATE[monat-1]} ${jahr}`;
+  const daten = await api(`/api/monat?jahr=${jahr}&monat=${monat}`);
+  const r = document.getElementById("raster"); r.innerHTML = "";
+  for (const wt of ["Mo","Di","Mi","Do","Fr","Sa","So"]) {
+    const e = document.createElement("div"); e.className = "wt"; e.textContent = wt; r.appendChild(e);
+  }
+  const versatz = (new Date(jahr, monat-1, 1).getDay() + 6) % 7;
+  for (let i = 0; i < versatz; i++) { const e = document.createElement("div"); e.className = "tag leer"; r.appendChild(e); }
+  const iso = isoHeute();
+  for (const t of daten.tage) {
+    const e = document.createElement("div");
+    e.className = "tag" + (t.datum === iso ? " heute" : "");
+    const nr = Number(t.datum.slice(8));
+    const sch = t.schicht === "frei" ? `<div class="sch" style="color:var(--leise)">–</div>`
+                                     : `<div class="sch" style="background:${farbe(t.schicht)}">${t.schicht}</div>`;
+    e.innerHTML = `<div class="nr">${nr}</div>${sch}<div class="dr">🖨 ${t.druck}<span class="s"> · ${t.seiten}S</span></div>`;
+    e.title = `${info.schichten[t.schicht] || t.schicht} – Druck ${t.druck} Uhr, ${t.seiten} Seite(n)`;
+    e.onclick = async () => {
+      const neu = (t.schicht === pinsel) ? "frei" : pinsel;
+      try { await api("/api/schicht", {datum:t.datum, code:neu}); zeichneMonat(); }
+      catch (err) { meldung(err.message); }
+    };
+    r.appendChild(e);
+  }
+}
+
+function zeigeLetzte() {
+  const l = document.getElementById("letzte");
+  l.textContent = info.letzte_ausgabe
+    ? "Letzte Ausgabe: " + new Date(info.letzte_ausgabe).toLocaleString("de-DE", {dateStyle:"medium", timeStyle:"short"})
+    : "Noch keine Ausgabe erstellt.";
+  document.getElementById("pdfLink").style.display = info.hat_pdf ? "" : "none";
+}
+
+async function start() {
+  info = await api("/api/info");
+  document.getElementById("titel").textContent = info.titel + " – Schichtkalender";
+  pinsel = Object.keys(info.schichten)[0];
+  document.getElementById("start").value = isoHeute();
+  zeichnePinsel(); zeigeLetzte(); zeichneMonat();
+}
+
+document.getElementById("zurueck").onclick = () => { monat--; if (monat < 1) { monat = 12; jahr--; } zeichneMonat(); };
+document.getElementById("vor").onclick = () => { monat++; if (monat > 12) { monat = 1; jahr++; } zeichneMonat(); };
+document.getElementById("musterOk").onclick = async () => {
+  const muster = document.getElementById("muster").value.split(",").map(s => s.trim()).filter(Boolean);
+  try {
+    await api("/api/muster", {muster, start:document.getElementById("start").value,
+                              tage:Number(document.getElementById("tage").value)});
+    meldung("Rhythmus eingetragen."); zeichneMonat();
+  } catch (err) { meldung(err.message + " – erlaubt: " + Object.keys(info.schichten).join(", ")); }
+};
+async function ausgabe(drucken) {
+  try { const j = await api("/api/drucken", {drucken}); meldung(j.meldung); }
+  catch (err) { meldung(err.message); }
+  setTimeout(async () => { info = await api("/api/info"); zeigeLetzte(); }, 90000);
+}
+document.getElementById("drucken").onclick = () => ausgabe(true);
+document.getElementById("probe").onclick = () => ausgabe(false);
+start().catch(err => meldung(err.message));
+</script>
+</body>
+</html>

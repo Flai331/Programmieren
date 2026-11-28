@@ -1,0 +1,15 @@
+[Unit]
+Description=Private Morgenzeitung – Schichtkalender (Webseite)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=__USER__
+WorkingDirectory=__DIR__
+EnvironmentFile=-/etc/private-zeitung.env
+ExecStart=__DIR__/.venv/bin/python -m zeitung kalender
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+[Unit]
+Description=Private Morgenzeitung – prüfen, ob gedruckt werden muss
+After=network-online.target cups.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=__USER__
+WorkingDirectory=__DIR__
+EnvironmentFile=-/etc/private-zeitung.env
+ExecStart=__DIR__/.venv/bin/python -m zeitung pruefen
+TimeoutStartSec=15min
