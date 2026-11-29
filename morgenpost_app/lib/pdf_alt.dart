@@ -186,9 +186,18 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
         pw.SizedBox(height: 6),
       ]);
 
-  pw.Widget fuss(int seite) => pw.Padding(
+  // Der Hinweis "ohne KI" steht in der Fußzeile der letzten Seite – früher
+  // landete er manchmal allein auf einer eigenen Seite.
+  pw.Widget fuss(int seite, {bool letzte = false}) => pw.Padding(
         padding: const pw.EdgeInsets.only(top: 4),
-        child: pw.Center(child: pw.Text('— $seite —', style: pw.TextStyle(font: s.kapitaelchen, fontSize: 8, color: _blass))),
+        child: pw.Row(children: [
+          pw.Expanded(
+            child: pw.Text(letzte && a.ohneKi ? 'Ohne Zusammenfassung durch die KI gesetzt.' : '',
+                style: kursiv.copyWith(fontSize: 7, color: _blass)),
+          ),
+          pw.Text('— $seite —', style: pw.TextStyle(font: s.kapitaelchen, fontSize: 8, color: _blass)),
+          pw.Expanded(child: pw.SizedBox()),
+        ]),
       );
 
   // ----------------------------------------------------------------- Inhalt als Blöcke
@@ -285,10 +294,6 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
     absaetze(gut['text']);
     quelle(gut);
   }
-  if (a.ohneKi) {
-    bloecke.add(_Absatz('Diese Ausgabe wurde ohne Zusammenfassung durch die KI gesetzt.',
-        kursiv.copyWith(fontSize: 7.5, color: _blass), einzug: false));
-  }
 
   // ----------------------------------------------------------------- Spaltenfluss
   final fussHoehe = hoehe(fuss(1), breite);
@@ -375,6 +380,10 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
     }
   }
 
+  while (seiten.length > 1 && seiten.last.every((sp) => sp.isEmpty)) {
+    seiten.removeLast();
+  }
+
   // ----------------------------------------------------------------- Seiten bauen
   final doc = pw.Document(title: '${e.titel} ${a.datum}', author: e.titel);
   for (var p = 0; p < seiten.length; p++) {
@@ -402,7 +411,7 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
             ],
           ]),
         ),
-        fuss(p + 1),
+        fuss(p + 1, letzte: p == seiten.length - 1),
       ]),
     ));
   }
