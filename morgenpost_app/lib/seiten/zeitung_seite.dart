@@ -8,6 +8,8 @@ import '../protokoll.dart';
 import '../redaktion.dart';
 import '../stand.dart';
 import 'alte_zeitung.dart';
+import 'raetsel_ansicht.dart';
+import 'streichen_seite.dart';
 
 class ZeitungSeite extends StatefulWidget {
   const ZeitungSeite({super.key, required this.stand, this.automatisch = true});
@@ -36,7 +38,17 @@ class _ZeitungSeiteState extends State<ZeitungSeite> {
     }
   }
 
-  Future<void> _erstellen() async {
+  Future<void> _streichen(Ausgabe a) async {
+    if (!s.einstellungen.mitKi) {
+      _hinweis('Dafür braucht es eine KI – trag in den Einstellungen einen Gemini- oder Claude-Schlüssel ein.');
+      return;
+    }
+    final neu = await Navigator.of(context)
+        .push<bool>(MaterialPageRoute(builder: (_) => StreichenSeite(stand: s, ausgabe: a)));
+    if (neu == true) await _erstellen(neuSetzen: true);
+  }
+
+  Future<void> _erstellen({bool neuSetzen = false}) async {
     if (_schritt != null) return;
     if (!await s.sperren()) {
       _hinweis('Die Ausgabe wird gerade im Hintergrund erstellt – gleich nochmal schauen.');
@@ -47,7 +59,7 @@ class _ZeitungSeiteState extends State<ZeitungSeite> {
     // Internetverbindung, sobald die App im Hintergrund ist.
     if (widget.automatisch) WakelockPlus.enable().catchError((_) {});
     try {
-      await erstelleAusgabe(s, fortschritt: (t) {
+      await erstelleAusgabe(s, neuSetzen: neuSetzen, fortschritt: (t) {
         if (mounted) setState(() => _schritt = t);
       });
       _gewaehlt = null;
@@ -104,6 +116,12 @@ class _ZeitungSeiteState extends State<ZeitungSeite> {
             actions: [
               if (s.ausgaben.isNotEmpty)
                 IconButton(tooltip: 'Frühere Ausgaben', icon: const Icon(Icons.history), onPressed: _archiv),
+              if (a != null && !a.vorschau)
+                IconButton(
+                  tooltip: 'Gestrichene Artikel fotografieren',
+                  icon: const Icon(Icons.document_scanner_outlined),
+                  onPressed: _schritt == null ? () => _streichen(a) : null,
+                ),
               if (a != null)
                 PopupMenuButton<String>(
                   tooltip: 'Drucken / Teilen',
@@ -124,7 +142,7 @@ class _ZeitungSeiteState extends State<ZeitungSeite> {
               IconButton(
                 tooltip: 'Jetzt neue Ausgabe erstellen',
                 icon: const Icon(Icons.refresh),
-                onPressed: _schritt == null ? _erstellen : null,
+                onPressed: _schritt == null ? () => _erstellen() : null,
               ),
             ],
           ),
@@ -144,7 +162,7 @@ class _ZeitungSeiteState extends State<ZeitungSeite> {
                 ),
               Expanded(
                 child: a == null
-                    ? _Leer(naechste: naechste, onErstellen: _schritt == null ? _erstellen : null, stand: s)
+                    ? _Leer(naechste: naechste, onErstellen: _schritt == null ? () => _erstellen() : null, stand: s)
                     : s.einstellungen.stil == 'alt'
                         ? AlteZeitungAnsicht(
                             ausgabe: a,
@@ -340,6 +358,7 @@ class ZeitungAnsicht extends StatelessWidget {
             ),
           ),
         ],
+        RaetselVorschau(ausgabe: ausgabe, einstellungen: einstellungen),
         if (fussnote != null)
           Padding(
             padding: const EdgeInsets.only(top: 24),

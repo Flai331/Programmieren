@@ -1,8 +1,11 @@
+import 'package:http/http.dart' as http;
+
 import 'claude.dart';
 import 'feeds.dart';
 import 'gemini.dart';
 import 'modelle.dart';
 import 'protokoll.dart';
+import 'schach.dart';
 import 'stand.dart';
 import 'wetter.dart';
 
@@ -66,17 +69,26 @@ Map<String, dynamic> ohneKi(List<Meldung> meldungen, int seiten, String gruss) {
 }
 
 /// Erstellt eine Ausgabe für heute und speichert sie.
+/// [neuSetzen]: die heutige Ausgabe noch einmal setzen (z. B. nachdem Artikel
+/// durchgestrichen wurden) – gleiche Nummer, gleicher Zeitraum.
 Future<Ausgabe> erstelleAusgabe(
   AppStand stand, {
   void Function(String schritt)? fortschritt,
   DateTime? jetzt,
+  bool neuSetzen = false,
+  http.Client? client,
 }) async {
   final now = jetzt ?? DateTime.now();
   final plan = stand.planFuer(now);
   final e = stand.einstellungen;
+  final seiten = plan.regel.seiten.clamp(mindestSeiten, hoechstSeiten);
+  final ersetzt = neuSetzen && stand.neuesteEchte?.datum == isoDatum(now) ? stand.neuesteEchte : null;
 
   // Nachrichten seit der letzten Ausgabe – mindestens 12 h, höchstens 36 h zurück
-  var seit = stand.neuesteEchte?.erstellt ?? now.subtract(const Duration(hours: 24));
+  final vorige = ersetzt == null
+      ? stand.neuesteEchte
+      : stand.ausgaben.where((a) => !a.vorschau && a.erstellt.isBefore(ersetzt.erstellt) && a.datum != ersetzt.datum).firstOrNull;
+  var seit = vorige?.erstellt ?? now.subtract(const Duration(hours: 24));
   final min = now.subtract(const Duration(hours: 12));
   final max = now.subtract(const Duration(hours: 36));
   if (seit.isAfter(min)) seit = min;
@@ -109,10 +121,10 @@ Future<Ausgabe> erstelleAusgabe(
   var ohne = true;
   String? hinweis;
   if (meldungen.isEmpty) {
-    inhalt = ohneKi(meldungen, plan.regel.seiten, grussOhne);
+    inhalt = ohneKi(meldungen, seiten, grussOhne);
     hinweis = 'Es kamen keine Meldungen an. Besteht eine Internetverbindung? Liefern die Quellen (Quellen → Testen)?';
   } else if (!e.mitKi) {
-    inhalt = ohneKi(meldungen, plan.regel.seiten, grussOhne);
+    inhalt = ohneKi(meldungen, seiten, grussOhne);
     if (e.modell != 'aus') hinweis = 'Ohne KI erstellt – trag in den Einstellungen einen ${e.istGemini ? 'Gemini-' : 'API-'}Schlüssel ein.';
   } else {
     fortschritt?.call('${e.istGemini ? 'Gemini' : 'Claude'} schreibt die Zeitung … (1–3 Minuten)');
@@ -123,31 +135,38 @@ Future<Ausgabe> erstelleAusgabe(
               apiKey: e.geminiKey,
               modell: e.geminiModell,
               meldungen: meldungen,
-              seiten: plan.regel.seiten,
+              seiten: seiten,
               situation: situation,
               rubriken: rubrikNamen,
               interessen: stand.interessen,
               wenigerDavon: stand.wenigerDavon,
+              gestrichen: stand.gestrichen,
+              client: client,
               fortschritt: (n) => fortschritt?.call('Gemini schreibt die Zeitung … $n Zeichen'),
             )
           : await zusammenfassen(
               apiKey: e.apiKey,
               modell: e.modell,
               meldungen: meldungen,
-              seiten: plan.regel.seiten,
+              seiten: seiten,
               situation: situation,
               rubriken: rubrikNamen,
               interessen: stand.interessen,
               wenigerDavon: stand.wenigerDavon,
+              gestrichen: stand.gestrichen,
+              client: client,
             );
       ohne = false;
       await Protokoll.info('KI', '${e.istGemini ? 'Gemini ${e.geminiModell}' : e.modell}: Zeitung geschrieben');
     } on KiFehler catch (f) {
-      inhalt = ohneKi(meldungen, plan.regel.seiten, grussOhne);
+      inhalt = ohneKi(meldungen, seiten, grussOhne);
       hinweis = 'KI-Zusammenfassung fehlgeschlagen: ${f.meldung}';
       await Protokoll.fehler('KI', '${e.istGemini ? 'Gemini ${e.geminiModell}' : e.modell}: ${f.meldung}');
     }
   }
+  fortschritt?.call('Hole die Schachaufgabe …');
+  inhalt['schach'] = (await holeSchach(now, client: client)).toJson();
+
   if (kaputt.isNotEmpty) {
     final nicht = 'Nicht erreichbar: ${kaputt.join(', ')}.';
     hinweis = hinweis == null ? nicht : '$hinweis $nicht';
@@ -156,8 +175,9 @@ Future<Ausgabe> erstelleAusgabe(
   final ausgabe = Ausgabe(
     erstellt: now,
     datum: isoDatum(now),
-    info: info,
+    info: ersetzt == null ? info : '$info · neu gesetzt',
     inhalt: inhalt,
+    seiten: seiten,
     meldungen: [
       for (var i = 0; i < meldungen.length; i++)
         {'id': i, 'titel': meldungen[i].titel, 'quelle': meldungen[i].quelle, 'link': meldungen[i].link},
@@ -165,7 +185,7 @@ Future<Ausgabe> erstelleAusgabe(
     wetter: wetter,
     ohneKi: ohne,
     hinweis: hinweis,
-    nummer: (stand.neuesteEchte?.nummer ?? 0) + 1,
+    nummer: ersetzt?.nummer ?? (stand.neuesteEchte?.nummer ?? 0) + 1,
   );
   await stand.ausgabeSpeichern(ausgabe);
   fortschritt?.call('Fertig');

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../modelle.dart';
+import 'raetsel_ansicht.dart';
 
 /// Zeitungsblatt im Stil um 1890: Fraktur-Kopf, Kapitälchen, feine Linien,
 /// Blocksatz in einer klassischen Antiqua auf vergilbtem Papier.
@@ -253,6 +254,7 @@ class AlteZeitungAnsicht extends StatelessWidget {
               ...absaetze(gut['text']),
               quelle(gut),
             ],
+            RaetselVorschau(ausgabe: ausgabe, einstellungen: einstellungen),
             const SizedBox(height: 18),
             const _Doppellinie(),
             if (fussnote != null)

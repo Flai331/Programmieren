@@ -24,14 +24,16 @@ installieren darf. Deine Daten bleiben erhalten.
 
 | Reiter | Was du dort machst |
 |---|---|
-| **Zeitung** | Die aktuelle Ausgabe lesen. Tippst du auf eine Quellenangabe, öffnet sich der Originalartikel. Oben findest du 🕘 frühere Ausgaben, 🖨 Drucken/als PDF teilen und ⟳ für eine neue Ausgabe. |
+| **Zeitung** | Die aktuelle Ausgabe lesen. Tippst du auf eine Quellenangabe, öffnet sich der Originalartikel. Oben findest du 🕘 frühere Ausgaben, das Scan-Symbol zum **Wegstreichen** (siehe unten), 🖨 Drucken/als PDF teilen und ⟳ für eine neue Ausgabe. |
 | **Schichten** | Oben eine Schicht wählen und auf die Tage tippen. Unter jedem Tag steht, wann die Zeitung kommt. ⟳ oben trägt ein festes Muster (z. B. F F S S N N – –) für viele Wochen ein. |
 | **Quellen** | Rubriken und Nachrichtenquellen festlegen. Du kannst eigene **RSS-Adressen** eintragen oder **Suchbegriffe** (über Google News, z. B. „Rettungshundestaffel“). Unter **Quellensammlungen** gibt es 20 fertige Pakete nach Themen. Antippen einer Quelle testet sie. Dort trägst du auch deine Interessen ein. |
 | **Einstellungen** | Name, Wetter-Ort, Benachrichtigung, KI-Modell, API-Schlüssel und **Zeiten & Umfang** (die Regeln je Schicht). |
 
 **Standardregeln** (unter Einstellungen → Zeiten & Umfang änderbar):
-heute Frühschicht → 04:20 kurz · nach Nachtschicht → 13:00 normal · nach Spätschicht → 09:15 normal ·
-heute Spätschicht → 08:30 · heute Nachtschicht → 09:30 · sonst → 08:00 ausführlich.
+heute Frühschicht → 04:20 · nach Nachtschicht → 13:00 · nach Spätschicht → 09:15 ·
+heute Spätschicht → 08:30 · heute Nachtschicht → 09:30 (je 3 Seiten) · sonst → 08:00 (4 Seiten).
+Jede Ausgabe hat **mindestens 3 Seiten Nachrichten** (höchstens 5). Schreibt die KI zu wenig, füllt
+„In aller Kürze“ mit weiteren Schlagzeilen auf. Dazu kommt immer die **Rätselseite** (siehe unten).
 Die erste passende Regel von oben gilt.
 
 Etwa 25 Minuten vor der Druckzeit holt das Handy im Hintergrund die Nachrichten seit der letzten
@@ -52,8 +54,30 @@ Unter **Einstellungen → Aussehen** wählst du zwischen zwei Stilen:
   von Spalte zu Spalte und über die Seiten weiterläuft.
 * **Modern**: schlicht und einspaltig.
 
-Schriften: UnifrakturMaguntia, Old Standard TT, IM Fell English SC (alle SIL Open Font License,
-siehe `fonts/`).
+Schriften: UnifrakturMaguntia, Old Standard TT, IM Fell English SC und die Schachfiguren aus
+Noto Sans Symbols 2 (alle SIL Open Font License, siehe `fonts/`).
+
+## Rätselseite (letzte Seite)
+
+* **Schachaufgabe:** das kostenlose „Puzzle des Tages“ von lichess.org (Stellung und Lösung in
+  deutscher Notation). Ist lichess nicht erreichbar, kommt eine Aufgabe aus der eingebauten
+  Sammlung klassischer Mattbilder (alle per Test geprüft).
+* **Comic:** ein Streifen aus vier Bildern mit Inspektor Grübel und Wachtmeister Plump. Den Text
+  schreibt die KI jeden Tag neu, die Figuren zeichnet die App.
+* **Kriminalrätsel:** ein kurzer Fall zum Mitraten im Stil um 1890, von der KI erfunden.
+* Die Auflösungen stehen kopfüber am Fuß der Seite. Ohne KI kommen Comic und Krimi aus einer
+  kleinen eingebauten Sammlung.
+
+## Artikel wegstreichen
+
+Streich auf dem Ausdruck alles durch, was dich nicht interessiert (ein dickes Kreuz reicht). Dann
+tippst du in der Zeitung oben auf das **Scan-Symbol** und fotografierst die Seiten (oder wählst Fotos
+aus der Galerie). Die KI (Gemini oder Claude) erkennt die gestrichenen Artikel und schlägt zu jedem
+eine Themenart vor, z. B. „Fußball-Transfergerüchte“. Was du bestätigst, landet bei
+Quellen → **„Bitte weniger davon“**. Die gestrichenen Artikel selbst kommen nicht wieder.
+Mit **„Merken und Zeitung neu setzen“** wird die heutige Ausgabe sofort ohne diese Artikel neu
+erstellt, mit anderen Meldungen an ihrer Stelle.
+Die Fotos werden nur an die eingestellte KI geschickt und nicht gespeichert.
 
 ## Welche Quellen ab Werk dabei sind
 

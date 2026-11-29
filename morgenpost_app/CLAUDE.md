@@ -21,6 +21,14 @@
 - Selbst-Update (`lib/update.dart`, wie Suchgebiet-Karten v103): Workflow lädt `version.json`
   (`code` = run_number) neben die APK; App vergleicht mit `PackageInfo.buildNumber`, lädt per `ota_update`
   und öffnet den Installer. FileProvider-Eintrag ergänzt der Workflow im Manifest.
+- Umfang: `mindestSeiten` 3 (bis `hoechstSeiten` 5) Seiten Nachrichten, `pdf_alt.dart` füllt mit „In aller Kürze“
+  (unbenutzte Rohmeldungen) auf. Danach immer die Rätselseite (`pdf_raetsel.dart`, auch für Stil 'modern' und die
+  App-Ansicht `seiten/raetsel_ansicht.dart` per `Printing.raster`): Schach (`schach.dart`, lichess-Puzzle des Tages,
+  Paket `chess`, Ersatz `schachSammlung` per Test geprüft), Comic + Krimi aus dem KI-Schema (`raetsel.dart`,
+  `raetselSchema`/`raetselAuftrag`), sonst aus der Sammlung. Figuren werden in PDF-Koordinaten gezeichnet (y nach oben).
+- Wegstreichen (`streichen.dart`, `seiten/streichen_seite.dart`): Fotos (image_picker) → Gemini/Claude mit Bild →
+  `{gestrichen:[{titel, thema}]}` → `stand.streichungenMerken` (Themen zu wenigerDavon, Titel in `gestrichen`, gehen
+  per `auftragText(gestrichen:)` an die KI) → optional `erstelleAusgabe(neuSetzen: true)` (gleiche Nummer).
 - Texte Deutsch, Anrede „du“. Neue Funktionen auch in der Hilfe (Einstellungen → Hilfe) und im README.
 - Kein Android-SDK im Container: nur `android/app/build.gradle.kts` ist eingecheckt, den Rest erzeugt
   der Workflow (`flutter create` + Manifest-Rechte INTERNET/POST_NOTIFICATIONS).

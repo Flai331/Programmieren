@@ -78,6 +78,11 @@ class Rubrik {
       );
 }
 
+/// Jede Ausgabe hat mindestens so viele DIN-A4-Seiten Nachrichten –
+/// dazu kommt immer die Rätselseite (Schach, Comic, Krimi).
+const mindestSeiten = 3;
+const hoechstSeiten = 5;
+
 /// Druckregel: die erste passende Regel bestimmt Uhrzeit und Umfang.
 class Regel {
   Regel({this.vorher, this.heute, required this.stunde, required this.minute, required this.seiten});
@@ -90,7 +95,7 @@ class Regel {
   int stunde;
   int minute;
 
-  /// Umfang in DIN-A4-Seiten (1 = kurz, 2 = normal, 3 = ausführlich)
+  /// Umfang in DIN-A4-Seiten Nachrichten (3–5), ohne die Rätselseite
   int seiten;
 
   bool passt(String vorherSchicht, String heuteSchicht) =>
@@ -113,17 +118,17 @@ class Regel {
         heute: j['heute'] as String?,
         stunde: (j['stunde'] as num?)?.toInt() ?? 8,
         minute: (j['minute'] as num?)?.toInt() ?? 0,
-        seiten: (j['seiten'] as num?)?.toInt() ?? 2,
+        seiten: ((j['seiten'] as num?)?.toInt() ?? mindestSeiten).clamp(mindestSeiten, hoechstSeiten),
       );
 }
 
 List<Regel> standardRegeln() => [
-      Regel(heute: 'F', stunde: 4, minute: 20, seiten: 1),
-      Regel(vorher: 'N', stunde: 13, minute: 0, seiten: 2),
-      Regel(vorher: 'S', stunde: 9, minute: 15, seiten: 2),
-      Regel(heute: 'S', stunde: 8, minute: 30, seiten: 2),
-      Regel(heute: 'N', stunde: 9, minute: 30, seiten: 2),
-      Regel(stunde: 8, minute: 0, seiten: 3),
+      Regel(heute: 'F', stunde: 4, minute: 20, seiten: 3),
+      Regel(vorher: 'N', stunde: 13, minute: 0, seiten: 3),
+      Regel(vorher: 'S', stunde: 9, minute: 15, seiten: 3),
+      Regel(heute: 'S', stunde: 8, minute: 30, seiten: 3),
+      Regel(heute: 'N', stunde: 9, minute: 30, seiten: 3),
+      Regel(stunde: 8, minute: 0, seiten: 4),
     ];
 
 List<Rubrik> standardRubriken() => [
@@ -233,7 +238,11 @@ class Ausgabe {
     this.hinweis,
     this.nummer = 1,
     this.vorschau = false,
+    this.seiten = mindestSeiten,
   });
+
+  /// Geplanter Umfang in Seiten Nachrichten (ohne Rätselseite)
+  final int seiten;
 
   /// Von Claude im Chat zusammengestellte Probe-Ausgabe: zählt nicht als
   /// echte Ausgabe (blockiert also nicht die automatische Zeitung).
@@ -283,6 +292,7 @@ class Ausgabe {
         'hinweis': hinweis,
         'nummer': nummer,
         'vorschau': vorschau,
+        'seiten': seiten,
       };
 
   static Ausgabe fromJson(Map j) => Ausgabe(
@@ -298,6 +308,7 @@ class Ausgabe {
         hinweis: j['hinweis'] as String?,
         nummer: (j['nummer'] as num?)?.toInt() ?? 1,
         vorschau: (j['vorschau'] as bool?) ?? false,
+        seiten: ((j['seiten'] as num?)?.toInt() ?? mindestSeiten).clamp(mindestSeiten, hoechstSeiten),
       );
 
   String alsText() => jsonEncode(toJson());

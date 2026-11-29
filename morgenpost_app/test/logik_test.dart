@@ -22,21 +22,21 @@ void main() {
     final s = AppStand.imSpeicher();
     s.schichten = {'2026-12-01': 'F', '2026-12-03': 'N', '2026-12-05': 'S'};
 
-    test('heute Frühschicht -> 04:20, 1 Seite', () {
+    test('heute Frühschicht -> 04:20, 3 Seiten', () {
       final p = s.planFuer(DateTime(2026, 12, 1));
       expect(p.heute, 'F');
       expect(p.regel.uhrzeit, '04:20');
-      expect(p.regel.seiten, 1);
+      expect(p.regel.seiten, 3);
     });
     test('nach Nachtschicht -> 13:00', () {
       final p = s.planFuer(DateTime(2026, 12, 4));
       expect(p.vorher, 'N');
       expect(p.druckzeit, DateTime(2026, 12, 4, 13, 0));
     });
-    test('frei -> Standardregel 08:00, 3 Seiten', () {
+    test('frei -> Standardregel 08:00, 4 Seiten', () {
       final p = s.planFuer(DateTime(2026, 12, 10));
       expect(p.regel.uhrzeit, '08:00');
-      expect(p.regel.seiten, 3);
+      expect(p.regel.seiten, 4);
     });
     test('Rhythmus wird wiederholt, frei löscht Einträge', () {
       final t = AppStand.imSpeicher();

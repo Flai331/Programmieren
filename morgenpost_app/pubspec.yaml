@@ -24,6 +24,8 @@ dependencies:
   package_info_plus: ^10.2.2
   share_plus: ^13.3.1
   wakelock_plus: ^1.8.0
+  chess: ^0.8.1
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:
@@ -48,6 +50,10 @@ flutter:
     - family: FellSC
       fonts:
         - asset: fonts/IMFeENsc28P.ttf
+    # Schachfiguren aus Noto Sans Symbols 2 (OFL), nur die 12 Figuren
+    - family: Schachfiguren
+      fonts:
+        - asset: fonts/Schachfiguren.ttf
 
 dependency_overrides:
   image: 4.5.4

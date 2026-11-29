@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import 'feeds.dart';
+import 'raetsel.dart';
 
 /// Für Dart gibt es kein offizielles Anthropic-SDK – daher direkter HTTP-Aufruf
 /// der Messages API.
@@ -67,8 +68,9 @@ const schema = {
       'additionalProperties': false,
     },
     'gruss': _text,
+    ...raetselSchema,
   },
-  'required': ['aufmacher', 'rubriken', 'kurz_notiert', 'gute_nachricht', 'gruss'],
+  'required': ['aufmacher', 'rubriken', 'kurz_notiert', 'gute_nachricht', 'gruss', 'krimi', 'comic'],
   'additionalProperties': false,
 };
 
@@ -96,7 +98,9 @@ wichtige Artikel 150–250 Wörter, kleinere Artikel mindestens 80 Wörter. Nutz
 aus den Meldungen (wer, was, wann, wo, Hintergrund, Zitate, Hinweise wie Zeugentelefone) und führe \
 mehrere Meldungen zum selben Thema zusammen. Erfinde nichts dazu – reicht das Material nicht, bleibt \
 der Artikel kürzer.
-- Halte dich an den Umfang: Alle Texte zusammen sollen ungefähr die angegebene Wortzahl haben.''';
+- Halte dich an den Umfang: Alle Nachrichtentexte zusammen sollen ungefähr die angegebene Wortzahl haben.
+- Hat der Leser Artikel durchgestrichen (siehe Auftrag), lässt du diese Ereignisse und ähnliche Themen weg und nimmst stattdessen andere Meldungen aus dem Material.
+$raetselAuftrag''';
 
 String material(List<Meldung> meldungen) {
   final b = StringBuffer();
@@ -123,12 +127,15 @@ String auftragText({
   required List<String> rubriken,
   required List<String> interessen,
   required List<String> wenigerDavon,
+  List<String> gestrichen = const [],
 }) =>
     'Situation des Lesers: $situation\n'
-    'Umfang: ca. $seiten DIN-A4-Seite(n), also etwa ${seiten * woerterProSeite} Wörter insgesamt.\n'
+    'Umfang: ca. $seiten DIN-A4-Seiten Nachrichten, also etwa ${seiten * woerterProSeite} Wörter '
+    '(Krimi und Comic kommen extra auf die Rätselseite).\n'
     'Reihenfolge der Rubriken: ${rubriken.join(', ')}\n'
     'Besonders interessiert an: ${interessen.isEmpty ? '–' : interessen.join(', ')}\n'
-    'Bitte nur kurz oder gar nicht: ${wenigerDavon.isEmpty ? '–' : wenigerDavon.join(', ')}\n\n'
+    'Bitte nur kurz oder gar nicht: ${wenigerDavon.isEmpty ? '–' : wenigerDavon.join(', ')}\n'
+    '${gestrichen.isEmpty ? '' : 'Vom Leser durchgestrichen (nicht wieder bringen, durch andere Meldungen ersetzen): ${gestrichen.join(' | ')}\n'}\n'
     'Rohmeldungen:\n${material(meldungen)}';
 
 Future<Map<String, dynamic>> zusammenfassen({
@@ -140,6 +147,7 @@ Future<Map<String, dynamic>> zusammenfassen({
   required List<String> rubriken,
   required List<String> interessen,
   required List<String> wenigerDavon,
+  List<String> gestrichen = const [],
   http.Client? client,
 }) async {
   final auftrag = auftragText(
@@ -148,12 +156,13 @@ Future<Map<String, dynamic>> zusammenfassen({
       situation: situation,
       rubriken: rubriken,
       interessen: interessen,
-      wenigerDavon: wenigerDavon);
+      wenigerDavon: wenigerDavon,
+      gestrichen: gestrichen);
 
   final opus = modell.startsWith('claude-opus');
   final body = <String, dynamic>{
     'model': modell,
-    'max_tokens': 16000,
+    'max_tokens': 24000,
     'system': system,
     'messages': [
       {'role': 'user', 'content': auftrag},

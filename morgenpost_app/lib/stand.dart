@@ -31,6 +31,9 @@ class AppStand extends ChangeNotifier {
   List<Rubrik> rubriken = standardRubriken();
   List<String> interessen = [];
   List<String> wenigerDavon = [];
+
+  /// Auf dem Ausdruck durchgestrichene Artikel (Titel) – kommen nicht wieder.
+  List<String> gestrichen = [];
   List<Regel> regeln = standardRegeln();
   Einstellungen einstellungen = Einstellungen();
   List<Ausgabe> ausgaben = [];
@@ -84,6 +87,18 @@ class AppStand extends ChangeNotifier {
           'Polizeimeldungen aus Braunschweig-Mitte (Innenstadt)',
         ];
     wenigerDavon = _prefs?.getStringList('weniger_davon') ?? ['Promi-Klatsch'];
+    gestrichen = _prefs?.getStringList('gestrichen') ?? [];
+  }
+
+  /// Ergebnis der Foto-Auswertung übernehmen: Titel merken (die letzten 60),
+  /// neue Themen bei „Bitte weniger davon“ ergänzen.
+  Future<void> streichungenMerken(List<String> titel, List<String> themen) async {
+    gestrichen = [...titel, ...gestrichen.where((t) => !titel.contains(t))].take(60).toList();
+    for (final t in themen) {
+      final klein = t.trim().toLowerCase();
+      if (klein.isNotEmpty && !wenigerDavon.any((w) => w.toLowerCase() == klein)) wenigerDavon.add(t.trim());
+    }
+    await speichern();
   }
 
   Future<void> _ausgabenLesen() async {
@@ -112,6 +127,7 @@ class AppStand extends ChangeNotifier {
       await p.setString('einstellungen', jsonEncode(einstellungen.toJson()));
       await p.setStringList('interessen', interessen);
       await p.setStringList('weniger_davon', wenigerDavon);
+      await p.setStringList('gestrichen', gestrichen);
     }
     notifyListeners();
   }
@@ -166,7 +182,7 @@ class AppStand extends ChangeNotifier {
     final vorher = schichtAm(DateTime(d.year, d.month, d.day - 1));
     final heute = schichtAm(d);
     final regel = regeln.firstWhere((r) => r.passt(vorher, heute),
-        orElse: () => Regel(stunde: 8, minute: 0, seiten: 2));
+        orElse: () => Regel(stunde: 8, minute: 0, seiten: mindestSeiten));
     return Tagesplan(d, vorher, heute, regel);
   }
 

@@ -1,11 +1,11 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import 'modelle.dart';
+import 'pdf_raetsel.dart';
 import 'seiten/alte_zeitung.dart' show roemisch;
 
 /// DIN-A4-Zeitungsblatt im Stil um 1890: Fraktur-Kopf und drei Spalten,
@@ -21,22 +21,6 @@ const _blass = PdfColor.fromInt(0xFF4A4238);
 const _rand = 28.0;
 const _spalten = 3;
 const _abstand = 12.0;
-
-class _Schriften {
-  _Schriften(this.fraktur, this.normal, this.fett, this.kursiv, this.kapitaelchen);
-  final pw.Font fraktur, normal, fett, kursiv, kapitaelchen;
-}
-
-Future<_Schriften> _laden() async {
-  Future<pw.Font> f(String datei) async => pw.Font.ttf(await rootBundle.load('fonts/$datei'));
-  return _Schriften(
-    await f('UnifrakturMaguntia-Book.ttf'),
-    await f('OldStandard-Regular.ttf'),
-    await f('OldStandard-Bold.ttf'),
-    await f('OldStandard-Italic.ttf'),
-    await f('IMFeENsc28P.ttf'),
-  );
-}
 
 /// Ein Stück Inhalt im Spaltenfluss.
 sealed class _Block {}
@@ -110,7 +94,7 @@ pw.Widget _zierlinie({double breite = 60}) => pw.Center(
     );
 
 Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
-  final s = await _laden();
+  final s = await ladeAlteSchriften();
   final format = PdfPageFormat.a4;
   final breite = format.width - 2 * _rand;
   final spaltenBreite = (breite - (_spalten - 1) * _abstand) / _spalten;
@@ -295,6 +279,49 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
     quelle(gut);
   }
 
+  // Füllmaterial: weitere Schlagzeilen, bis die Mindestseitenzahl voll ist
+  final benutzt = <Object?>{};
+  void merke(Object? ids) => benutzt.addAll((ids as List?) ?? const []);
+  merke(auf['ids']);
+  for (final r in ((i['rubriken'] as List?) ?? []).cast<Map>()) {
+    for (final art in ((r['artikel'] as List?) ?? []).cast<Map>()) {
+      merke(art['ids']);
+    }
+  }
+  merke((gut ?? const {})['ids']);
+  final fueller = <_Block>[];
+  final uebrig = a.meldungen.where((m) => !benutzt.contains(m['id'])).toList();
+  if (uebrig.isNotEmpty) {
+    fueller.add(_Fest(
+      () => pw.Padding(
+        padding: const pw.EdgeInsets.only(top: 6, bottom: 5),
+        child: pw.Column(children: [
+          _doppellinie(),
+          pw.Padding(
+            padding: const pw.EdgeInsets.symmetric(vertical: 2.5),
+            child: pw.Text('In aller Kürze', textAlign: pw.TextAlign.center, style: pw.TextStyle(font: s.kapitaelchen, fontSize: 12.5)),
+          ),
+          _doppellinie(),
+        ]),
+      ),
+      mitNaechstem: true,
+    ));
+    for (final m in uebrig) {
+      final t = '— ${m['titel']} ';
+      final q = '(${m['quelle']})';
+      fueller.add(_Fest(() => pw.Padding(
+            padding: const pw.EdgeInsets.only(bottom: 2.5),
+            child: pw.RichText(
+              textAlign: pw.TextAlign.left,
+              text: pw.TextSpan(style: text.copyWith(fontSize: 8.5), children: [
+                pw.TextSpan(text: t),
+                pw.TextSpan(text: q, style: kursiv.copyWith(fontSize: 7.5, color: _blass)),
+              ]),
+            ),
+          )));
+    }
+  }
+
   // ----------------------------------------------------------------- Spaltenfluss
   final fussHoehe = hoehe(fuss(1), breite);
   final ersteHoehe = hoeheGesamt - hoehe(kopf(), breite) - fussHoehe;
@@ -323,7 +350,16 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
     rest -= h;
   }
 
+  final ziel = math.max(mindestSeiten, a.seiten);
+  final hauptBloecke = bloecke.length;
+  bloecke.addAll(fueller);
+  var seitenVorFueller = 0;
   for (var k = 0; k < bloecke.length; k++) {
+    if (k == hauptBloecke) {
+      seitenVorFueller = seiten.length;
+      if (seiten.length > ziel) break; // Zeitung ist schon lang genug
+    }
+    if (k >= hauptBloecke && seiten.length > ziel) break;
     final b = bloecke[k];
     switch (b) {
       case _Fest():
@@ -380,8 +416,27 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
     }
   }
 
+  if (bloecke.length == hauptBloecke) seitenVorFueller = seiten.length;
+  // Füllmaterial, das auf eine Seite über dem Ziel gerutscht ist, wieder weg
+  while (seiten.length > math.max(ziel, seitenVorFueller)) {
+    seiten.removeLast();
+  }
   while (seiten.length > 1 && seiten.last.every((sp) => sp.isEmpty)) {
     seiten.removeLast();
+  }
+  // Mindestumfang: notfalls leere Seiten mit Raum für Notizen
+  while (seiten.length < ziel) {
+    seiten.add(List.generate(_spalten, (_) => <pw.Widget Function()>[]));
+  }
+  pw.Widget notizen() => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+        pw.Text('Notizen', textAlign: pw.TextAlign.center, style: pw.TextStyle(font: s.kapitaelchen, fontSize: 11)),
+        for (var z = 0; z < (ersteHoehe / 22).floor() - 2; z++)
+          pw.Container(height: 22, decoration: const pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(width: .3, color: _blass)))),
+      ]);
+  for (final sp in seiten) {
+    for (final spalte in sp) {
+      if (spalte.isEmpty) spalte.add(notizen);
+    }
   }
 
   // ----------------------------------------------------------------- Seiten bauen
@@ -411,9 +466,11 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
             ],
           ]),
         ),
-        fuss(p + 1, letzte: p == seiten.length - 1),
+        fuss(p + 1),
       ]),
     ));
   }
+  // Letzte Seite: Rätsel & Kurzweil
+  doc.addPage(raetselPage(a, e, s, kopf: laufkopf(), fuss: fuss(seiten.length + 1, letzte: true)));
   return doc.save();
 }

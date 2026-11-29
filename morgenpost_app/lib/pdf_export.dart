@@ -7,6 +7,7 @@ import 'package:printing/printing.dart';
 
 import 'modelle.dart';
 import 'pdf_alt.dart';
+import 'pdf_raetsel.dart';
 
 class _Schriften {
   _Schriften(this.serif, this.serifFett, this.serifKursiv, this.sans, this.sansFett, this.eingebettet);
@@ -186,6 +187,11 @@ Future<Uint8List> modernesPdf(Ausgabe a, Einstellungen e) async {
         ),
     ],
   ));
+  try {
+    doc.addPage(raetselPage(a, e, await ladeAlteSchriften()));
+  } catch (_) {
+    // ohne mitgelieferte Schriften keine Rätselseite
+  }
   return doc.save();
 }
 

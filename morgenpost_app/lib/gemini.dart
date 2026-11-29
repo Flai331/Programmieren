@@ -43,6 +43,7 @@ Future<Map<String, dynamic>> zusammenfassenGemini({
   required List<String> rubriken,
   required List<String> interessen,
   required List<String> wenigerDavon,
+  List<String> gestrichen = const [],
   http.Client? client,
   void Function(int zeichen)? fortschritt,
 }) async {
@@ -54,7 +55,8 @@ Future<Map<String, dynamic>> zusammenfassenGemini({
       situation: situation,
       rubriken: rubriken,
       interessen: interessen,
-      wenigerDavon: wenigerDavon);
+      wenigerDavon: wenigerDavon,
+      gestrichen: gestrichen);
   KiFehler? letzter;
   for (final name in kandidaten) {
     for (final mitSchema in [true, false]) {
@@ -137,7 +139,7 @@ Future<Map<String, dynamic>> _geminiVersuch({
       // Eine Zusammenfassung braucht kaum "Nachdenken" – viel schneller.
       // Lehnt ein Modell das ab (400), läuft der zweite Versuch ohne diese Angaben.
       if (mitSchema) 'thinkingConfig': {'thinkingLevel': 'LOW'},
-      'maxOutputTokens': 16384,
+      'maxOutputTokens': 32768,
     },
   };
 

@@ -224,6 +224,14 @@ class EinstellungenSeite extends StatelessWidget {
                 'Android verschiebt Hintergrundaufgaben im Energiesparmodus manchmal etwas. Dann wird die '
                 'Ausgabe erstellt, sobald du die App öffnest. Zuverlässiger wird es, wenn du in den '
                 'Android-Einstellungen bei der App unter „Akku“ die Option „Nicht eingeschränkt“ wählst.\n\n'
+                'Umfang: mindestens 3 Seiten Nachrichten (bis 5, je Regel einstellbar). Dazu kommt immer '
+                'die Rätselseite mit Schachaufgabe (Puzzle des Tages von lichess.org), einem Comic mit '
+                'Inspektor Grübel und Wachtmeister Plump und einem Kriminalrätsel. Comic und Krimi schreibt '
+                'die KI jeden Tag neu. Die Auflösungen stehen kopfüber unten auf der Seite.\n\n'
+                'Artikel wegstreichen: Streich auf dem Ausdruck durch, was dich nicht interessiert, und tippe '
+                'oben in der Zeitung auf das Scan-Symbol. Fotografier die Seiten, dann erkennt die KI die '
+                'gestrichenen Artikel. Solche Themen kommen künftig nicht mehr (Quellen → „Bitte weniger '
+                'davon“). Auf Wunsch setzt sie die heutige Zeitung gleich mit neuen Artikeln neu.\n\n'
                 'Drucken: Symbol 🖨 oben in der Zeitung → Android-Druckdialog (WLAN-Drucker).\n\n'
                 'Neue Nachrichten sofort: Symbol ⟳ oben in der Zeitung.\n'
                 'Neue App-Version: Die App schaut bei jedem Start nach und fragt dich. Von Hand: '
@@ -346,7 +354,7 @@ class RegelnSeite extends StatelessWidget {
         tooltip: 'Regel hinzufügen',
         child: const Icon(Icons.add),
         onPressed: () async {
-          final r = await _bearbeiten(context, Regel(stunde: 7, minute: 0, seiten: 2));
+          final r = await _bearbeiten(context, Regel(stunde: 7, minute: 0, seiten: mindestSeiten));
           if (r == null) return;
           stand.regeln.insert(0, r);
           stand.speichern();
@@ -367,7 +375,7 @@ class RegelnSeite extends StatelessWidget {
                 child: ListTile(
                   title: Text(_bedingung(stand.regeln[i])),
                   subtitle: Text('${stand.regeln[i].uhrzeit} Uhr · '
-                      '${switch (stand.regeln[i].seiten) { 1 => 'kurz (1 Seite)', 2 => 'normal (2 Seiten)', _ => 'ausführlich (${stand.regeln[i].seiten} Seiten)' }}'),
+                      '${stand.regeln[i].seiten} Seiten Nachrichten + Rätselseite'),
                   onTap: () async {
                     final r = await _bearbeiten(context, stand.regeln[i]);
                     if (r == null) return;
@@ -455,11 +463,11 @@ class _RegelDialogState extends State<_RegelDialog> {
         const SizedBox(height: 8),
         SegmentedButton<int>(
           segments: const [
-            ButtonSegment(value: 1, label: Text('kurz')),
-            ButtonSegment(value: 2, label: Text('normal')),
-            ButtonSegment(value: 3, label: Text('lang')),
+            ButtonSegment(value: 3, label: Text('3 Seiten')),
+            ButtonSegment(value: 4, label: Text('4')),
+            ButtonSegment(value: 5, label: Text('5')),
           ],
-          selected: {_seiten.clamp(1, 3)},
+          selected: {_seiten.clamp(mindestSeiten, hoechstSeiten)},
           onSelectionChanged: (v) => setState(() => _seiten = v.first),
         ),
       ]),
