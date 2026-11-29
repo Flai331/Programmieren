@@ -89,17 +89,29 @@ Future<Ausgabe> erstelleAusgabe(
   } else {
     fortschritt?.call('${e.istGemini ? 'Gemini' : 'Claude'} schreibt die Zeitung … (1–3 Minuten)');
     try {
-      final ki = e.istGemini ? zusammenfassenGemini : zusammenfassen;
-      inhalt = await ki(
-        apiKey: e.istGemini ? e.geminiKey : e.apiKey,
-        modell: e.istGemini ? e.geminiModell : e.modell,
-        meldungen: meldungen,
-        seiten: plan.regel.seiten,
-        situation: situation,
-        rubriken: stand.rubriken.map((r) => r.name).toList(),
-        interessen: stand.interessen,
-        wenigerDavon: stand.wenigerDavon,
-      );
+      final rubrikNamen = stand.rubriken.map((r) => r.name).toList();
+      inhalt = e.istGemini
+          ? await zusammenfassenGemini(
+              apiKey: e.geminiKey,
+              modell: e.geminiModell,
+              meldungen: meldungen,
+              seiten: plan.regel.seiten,
+              situation: situation,
+              rubriken: rubrikNamen,
+              interessen: stand.interessen,
+              wenigerDavon: stand.wenigerDavon,
+              fortschritt: (n) => fortschritt?.call('Gemini schreibt die Zeitung … $n Zeichen'),
+            )
+          : await zusammenfassen(
+              apiKey: e.apiKey,
+              modell: e.modell,
+              meldungen: meldungen,
+              seiten: plan.regel.seiten,
+              situation: situation,
+              rubriken: rubrikNamen,
+              interessen: stand.interessen,
+              wenigerDavon: stand.wenigerDavon,
+            );
       ohne = false;
       await Protokoll.info('KI', '${e.istGemini ? 'Gemini ${e.geminiModell}' : e.modell}: Zeitung geschrieben');
     } on KiFehler catch (f) {

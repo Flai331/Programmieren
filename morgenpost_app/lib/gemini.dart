@@ -44,6 +44,7 @@ Future<Map<String, dynamic>> zusammenfassenGemini({
   required List<String> interessen,
   required List<String> wenigerDavon,
   http.Client? client,
+  void Function(int zeichen)? fortschritt,
 }) async {
   final eingestellt = modell.trim().isEmpty ? geminiStandardModell : modell.trim();
   final kandidaten = [eingestellt, ...geminiErsatzModelle.where((m) => m != eingestellt)];
@@ -59,7 +60,8 @@ Future<Map<String, dynamic>> zusammenfassenGemini({
     for (final mitSchema in [true, false]) {
       try {
         final ergebnis = await _mitWiederholung(
-            () => _geminiVersuch(apiKey: apiKey, name: name, auftrag: auftrag, mitSchema: mitSchema, client: client),
+            () => _geminiVersuch(
+                apiKey: apiKey, name: name, auftrag: auftrag, mitSchema: mitSchema, client: client, fortschritt: fortschritt),
             name);
         if (name != eingestellt) {
           await Protokoll.info('KI', 'Ausweichmodell $name hat funktioniert – am besten unter „Gemini-Modell“ eintragen');
@@ -83,18 +85,22 @@ Future<Map<String, dynamic>> zusammenfassenGemini({
 /// Bricht die Verbindung ab (Funkloch, Handy kappt die Verbindung), wird
 /// derselbe Versuch nach kurzer Pause noch einmal gestartet.
 Future<Map<String, dynamic>> _mitWiederholung(Future<Map<String, dynamic>> Function() versuch, String name) async {
-  try {
-    return await versuch();
-  } on KiFehler catch (f) {
-    if (!f.verbindung) rethrow;
-    await Protokoll.fehler('KI', '$name: ${f.meldung} – neuer Versuch');
-    await Future<void>.delayed(wiederholPause);
-    return versuch();
+  for (var i = 0;; i++) {
+    try {
+      return await versuch();
+    } on KiFehler catch (f) {
+      if (!f.verbindung || i >= wiederholPausen.length) rethrow;
+      await Protokoll.fehler('KI', '$name: ${f.meldung} – neuer Versuch in ${wiederholPausen[i].inSeconds} s');
+      await Future<void>.delayed(wiederholPausen[i]);
+    }
   }
 }
 
-/// Pause vor dem zweiten Versuch (in Tests 0)
-Duration wiederholPause = const Duration(seconds: 4);
+/// Pausen vor den neuen Versuchen bei Verbindungsproblemen (in Tests 0)
+List<Duration> wiederholPausen = const [Duration(seconds: 5), Duration(seconds: 20)];
+
+/// Längste Funkstille im Datenstrom, bevor abgebrochen wird
+const geminiStille = Duration(seconds: 90);
 
 Future<Map<String, dynamic>> _geminiVersuch({
   required String apiKey,
@@ -102,6 +108,7 @@ Future<Map<String, dynamic>> _geminiVersuch({
   required String auftrag,
   required bool mitSchema,
   http.Client? client,
+  void Function(int zeichen)? fortschritt,
 }) async {
   final body = {
     'systemInstruction': {
@@ -131,63 +138,98 @@ Future<Map<String, dynamic>> _geminiVersuch({
     },
   };
 
+  // Streaming (wie im Google-SDK: :streamGenerateContent?alt=sse, Zeilen "data: {...}"):
+  // Die Zeitung kommt Stück für Stück, die Verbindung bleibt dabei aktiv –
+  // eine minutenlang stumme Verbindung kappen manche Handys und Netze.
   final c = client ?? http.Client();
-  http.Response r;
+  final text = StringBuffer();
+  String? grund;
   try {
-    r = await c
-        .post(
-          Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/${Uri.encodeComponent(name)}:generateContent'),
-          headers: {'content-type': 'application/json', 'x-goog-api-key': apiKey.trim()},
-          body: jsonEncode(body),
-        )
-        .timeout(const Duration(minutes: 4));
+    final anfrage = http.Request(
+        'POST',
+        Uri.parse('https://generativelanguage.googleapis.com/v1beta/models/'
+            '${Uri.encodeComponent(name)}:streamGenerateContent?alt=sse'))
+      ..headers.addAll({'content-type': 'application/json', 'x-goog-api-key': apiKey.trim()})
+      ..body = jsonEncode(body);
+    final r = await c.send(anfrage).timeout(geminiStille);
+
+    if (r.statusCode != 200) {
+      final roh = await r.stream.bytesToString().timeout(geminiStille);
+      Map? fehler;
+      try {
+        final j = jsonDecode(roh);
+        fehler = ((j is List && j.isNotEmpty ? j.first : j) as Map)['error'] as Map?;
+      } catch (_) {}
+      final msg = (fehler?['message'] ?? 'unbekannter Fehler').toString();
+      throw KiFehler(status: r.statusCode, roh: msg, switch (r.statusCode) {
+        400 when msg.toLowerCase().contains('api key') =>
+          'Der Gemini-Schlüssel ist ungültig. Bitte in den Einstellungen prüfen.',
+        401 || 403 => 'Kein Zugriff auf Gemini ($msg).',
+        404 => 'Das Gemini-Modell „$name“ gibt es nicht (mehr). Bitte in den Einstellungen ein anderes eintragen.',
+        429 => 'Das kostenlose Gemini-Kontingent ist erschöpft – später noch einmal oder anderes Modell wählen.',
+        >= 500 => 'Gemini hat gerade Probleme (${r.statusCode}).',
+        _ => 'Gemini-Fehler ${r.statusCode}: $msg',
+      });
+    }
+
+    void stueck(String json) {
+      final Object? j;
+      try {
+        j = jsonDecode(json);
+      } catch (_) {
+        return;
+      }
+      for (final ereignis in j is List ? j : [j]) {
+        if (ereignis is! Map) continue;
+        final fehler = ereignis['error'] as Map?;
+        if (fehler != null) throw KiFehler('Gemini-Fehler: ${fehler['message'] ?? fehler}', roh: '${fehler['message']}');
+        final block = (ereignis['promptFeedback'] as Map?)?['blockReason'];
+        if (block != null) throw KiFehler('Gemini hat die Anfrage abgelehnt ($block).');
+        final kandidaten = (ereignis['candidates'] as List?) ?? [];
+        if (kandidaten.isEmpty) continue;
+        final k = kandidaten.first as Map;
+        grund = (k['finishReason'] as String?) ?? grund;
+        for (final teil in (((k['content'] as Map?)?['parts'] as List?) ?? []).whereType<Map>()) {
+          if (teil['thought'] != true && teil['text'] is String) text.write(teil['text']);
+        }
+      }
+      fortschritt?.call(text.length);
+    }
+
+    final daten = <String>[];
+    final alles = StringBuffer(); // falls der Server doch kein SSE schickt
+    await for (final zeile
+        in r.stream.timeout(geminiStille).transform(utf8.decoder).transform(const LineSplitter())) {
+      alles.writeln(zeile);
+      if (zeile.startsWith('data:')) {
+        daten.add(zeile.substring(5).trimLeft());
+      } else if (zeile.trim().isEmpty && daten.isNotEmpty) {
+        stueck(daten.join('\n'));
+        daten.clear();
+      }
+    }
+    if (daten.isNotEmpty) stueck(daten.join('\n'));
+    if (text.isEmpty && grund == null) stueck(alles.toString());
+  } on KiFehler {
+    rethrow;
   } on TimeoutException {
-    throw KiFehler('Gemini hat nicht rechtzeitig geantwortet.', verbindung: true);
+    throw KiFehler('Gemini hat zu lange nichts geschickt (Verbindung still).', verbindung: true);
   } catch (e) {
     throw KiFehler('Gemini ist nicht erreichbar ($e).', verbindung: true);
   } finally {
     if (client == null) c.close();
   }
 
-  Map<String, dynamic> antwort;
-  try {
-    antwort = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
-  } catch (_) {
-    throw KiFehler('Gemini-Fehler ${r.statusCode}.');
-  }
-  if (r.statusCode != 200) {
-    final fehler = (antwort['error'] as Map?) ?? {};
-    final msg = (fehler['message'] ?? 'unbekannter Fehler').toString();
-    throw KiFehler(status: r.statusCode, roh: msg, switch (r.statusCode) {
-      400 when msg.toLowerCase().contains('api key') =>
-        'Der Gemini-Schlüssel ist ungültig. Bitte in den Einstellungen prüfen.',
-      401 || 403 => 'Kein Zugriff auf Gemini ($msg).',
-      404 => 'Das Gemini-Modell „$name“ gibt es nicht (mehr). Bitte in den Einstellungen ein anderes eintragen.',
-      429 => 'Das kostenlose Gemini-Kontingent ist erschöpft – später noch einmal oder anderes Modell wählen.',
-      >= 500 => 'Gemini hat gerade Probleme (${r.statusCode}).',
-      _ => 'Gemini-Fehler ${r.statusCode}: $msg',
-    });
-  }
-
-  final block = (antwort['promptFeedback'] as Map?)?['blockReason'];
-  if (block != null) throw KiFehler('Gemini hat die Anfrage abgelehnt ($block).');
-  final kandidaten = (antwort['candidates'] as List?) ?? [];
-  if (kandidaten.isEmpty) throw KiFehler('Gemini hat keine Antwort geliefert.');
-  final k = kandidaten.first as Map;
-  final grund = k['finishReason'];
+  if (text.isEmpty && grund == null) throw KiFehler('Gemini hat keine Antwort geliefert.');
   if (grund == 'MAX_TOKENS') throw KiFehler('Die Antwort war zu lang und wurde abgeschnitten.');
   if (grund != null && grund != 'STOP') throw KiFehler('Gemini hat die Zusammenfassung abgebrochen ($grund).');
 
-  final text = (((k['content'] as Map?)?['parts'] as List?) ?? [])
-      .whereType<Map>()
-      .where((p) => p['thought'] != true && p['text'] is String)
-      .map((p) => p['text'] as String)
-      .join();
   Map<String, dynamic> daten;
   try {
-    daten = Map<String, dynamic>.from(jsonDecode(text) as Map);
+    daten = Map<String, dynamic>.from(jsonDecode(text.toString()) as Map);
   } catch (_) {
-    throw KiFehler('Geminis Antwort war kein gültiges Format.', roh: text.length > 200 ? text.substring(0, 200) : text);
+    final t = text.toString();
+    throw KiFehler('Geminis Antwort war kein gültiges Format.', roh: t.length > 200 ? t.substring(0, 200) : t);
   }
   if (daten['aufmacher'] is! Map) throw KiFehler('Geminis Antwort war kein gültiges Format (kein Aufmacher).');
   return daten;

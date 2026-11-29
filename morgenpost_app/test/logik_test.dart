@@ -221,7 +221,7 @@ void main() {
       final e = await rufe(c);
       expect(e['aufmacher']['titel'], 'Große Nachricht');
       expect(anfrage.url.toString(),
-          'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent');
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse');
       expect(anfrage.headers['x-goog-api-key'], 'AIza-test');
       final b = jsonDecode(anfrage.body) as Map;
       expect(b['systemInstruction']['parts'][0]['text'], contains('Chefredakteur'));
@@ -238,7 +238,7 @@ void main() {
         return http.Response.bytes(
             utf8.encode(jsonEncode({'candidates': [{'finishReason': 'STOP', 'content': {'parts': [{'text': jsonEncode(_inhalt)}]}}]})), 200);
       }), modell: ' ');
-      expect(url.path, endsWith('/$geminiStandardModell:generateContent'));
+      expect(url.path, endsWith('/$geminiStandardModell:streamGenerateContent'));
     });
 
     test('Modell fehlt (404) -> Ersatzmodell; Schema abgelehnt (400) -> ohne Schema', () async {
@@ -266,10 +266,10 @@ void main() {
 
     test('Verbindungsabbruch -> ein neuer Versuch, Denktiefe LOW', () async {
       Protokoll.testSpeicher = [];
-      wiederholPause = Duration.zero;
+      wiederholPausen = const [Duration.zero, Duration.zero];
       addTearDown(() {
         Protokoll.testSpeicher = null;
-        wiederholPause = const Duration(seconds: 4);
+        wiederholPausen = const [Duration(seconds: 5), Duration(seconds: 20)];
       });
       var n = 0;
       final c = MockClient((r) async {
@@ -283,6 +283,28 @@ void main() {
       expect(n, 2);
       expect(e['gruss'], 'Guten Morgen!');
       expect((await Protokoll.lesen()).first.text, contains('neuer Versuch'));
+    });
+
+    test('Streaming (SSE): Stücke werden zusammengesetzt, Fortschritt gemeldet', () async {
+      final json = jsonEncode(_inhalt);
+      final teile = [json.substring(0, 40), json.substring(40, 120), json.substring(120)];
+      String ereignis(String t, {String? ende}) => 'data: ${jsonEncode({
+            'candidates': [
+              {'content': {'role': 'model', 'parts': [{'text': t}]}, if (ende != null) 'finishReason': ende},
+            ],
+          })}\n\n';
+      final sse = 'data: ${jsonEncode({'candidates': [{'content': {'parts': [{'text': 'denke…', 'thought': true}]}}]})}\n\n'
+          '${ereignis(teile[0])}${ereignis(teile[1])}${ereignis(teile[2], ende: 'STOP')}';
+      final stand = <int>[];
+      final e = await zusammenfassenGemini(
+          apiKey: 'k', modell: 'gemini-3.8-flash', meldungen: meldungen, seiten: 1, situation: '',
+          rubriken: [], interessen: [], wenigerDavon: [],
+          client: MockClient((_) async => http.Response.bytes(utf8.encode(sse), 200,
+              headers: {'content-type': 'text/event-stream'})),
+          fortschritt: stand.add);
+      expect(e['rubriken'][0]['artikel'][0]['titel'], 'Artikel „eins“');
+      expect(stand.last, json.length);
+      expect(stand.length, greaterThanOrEqualTo(3));
     });
 
     test('verständliche Fehler', () async {
