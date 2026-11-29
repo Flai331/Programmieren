@@ -218,6 +218,19 @@ class NativeBridge {
   }
 
   /// Öffnet die Navigationsziele (Google Maps).
+  /// Öffnet eine Internetadresse im Browser (z. B. Download der neuesten APK).
+  static Future<bool> openUrl(String url) async {
+    try {
+      final result = await _channel.invokeMethod('openUrl', {'url': url});
+      return result is bool ? result : false;
+    } on PlatformException catch (e) {
+      print('openUrl error: ${e.message}');
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
   static Future<bool> openNavigation(double lat, double lng) async {
     try {
       final result = await _channel.invokeMethod('openNavigation', {

@@ -92,6 +92,16 @@ class MainActivity : FlutterActivity() {
                         "backgroundDone" -> {
                             result.success(null)
                         }
+                        "openUrl" -> {
+                            val url = call.argument<String>("url") ?: ""
+                            val ok = try {
+                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                true
+                            } catch (e: Exception) {
+                                false
+                            }
+                            result.success(ok)
+                        }
                         "openNavigation" -> {
                             val lat = (call.argument<Any>("lat") as? Number)?.toDouble()
                             val lng = (call.argument<Any>("lng") as? Number)?.toDouble()
