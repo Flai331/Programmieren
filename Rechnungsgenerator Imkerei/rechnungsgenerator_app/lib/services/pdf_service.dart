@@ -185,10 +185,11 @@ class PdfService {
                 _buildSummary(invoice, items),
               ),
 
-              // ── Bankdaten (nur Rechnung, nicht Angebot) ──
+              // ── Bankdaten (nur Rechnung: Angebot und Bestellung
+              //    fordern kein Geld) ──
               _positionedClamped(
                 layout['bank_info'],
-                invoice.isQuote ? pw.SizedBox() : _buildBankInfo(company),
+                invoice.isInvoice ? _buildBankInfo(company) : pw.SizedBox(),
               ),
 
               // ── Fußzeile (DIN 5008 Kommunikationsangaben) ──
@@ -226,7 +227,7 @@ class PdfService {
                           style: const pw.TextStyle(fontSize: 7),
                         ),
                         pw.Text(
-                            '${invoice.isQuote ? 'Angebot' : 'Rechnung'} ${invoice.invoiceNumber} · Seite ${ctx.pageNumber}/${ctx.pagesCount}',
+                            '${invoice.documentLabel} ${invoice.invoiceNumber} · Seite ${ctx.pageNumber}/${ctx.pagesCount}',
                             style: const pw.TextStyle(fontSize: 7)),
                       ],
                     ),
@@ -336,18 +337,23 @@ class PdfService {
     );
   }
 
-  // ── Rechnungs-/Angebotsdaten ─────────────────────────────────
+  // ── Rechnungs-/Angebots-/Bestelldaten ────────────────────────
   pw.Widget _buildInvoiceInfo(InvoiceModel invoice) {
-    final isQuote = invoice.isQuote;
+    // Die dritte Zeile ist je Dokument eine andere Frist. Bei einer
+    // Bestellung ohne Termin bleibt sie weg – ein erfundenes Datum wäre
+    // schlimmer als keines.
+    final termin = invoice.deliveryDate;
+    final (String, String?) frist = switch (invoice.documentType) {
+      'quote' => ('Gültig bis:', _formatDate(invoice.dueDate)),
+      'order' => ('Liefertermin:', termin == null ? null : _formatDate(termin)),
+      _ => ('Zahlbar bis:', _formatDate(invoice.dueDate)),
+    };
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
-        _infoRow(isQuote ? 'Angebotsnummer:' : 'Rechnungsnummer:',
-            invoice.invoiceNumber),
-        _infoRow(isQuote ? 'Angebotsdatum:' : 'Rechnungsdatum:',
-            _formatDate(invoice.date)),
-        _infoRow(isQuote ? 'Gültig bis:' : 'Zahlbar bis:',
-            _formatDate(invoice.dueDate)),
+        _infoRow('${invoice.numberLabel}:', invoice.invoiceNumber),
+        _infoRow('${invoice.dateLabel}:', _formatDate(invoice.date)),
+        if (frist.$2 != null) _infoRow(frist.$1, frist.$2!),
       ],
     );
   }

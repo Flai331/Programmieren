@@ -1,6 +1,7 @@
 import 'package:uuid/uuid.dart';
 
 import '../models/models.dart';
+import '../utils/app_utils.dart';
 import '../utils/invoice_number_generator.dart';
 import 'database_service.dart';
 import 'personalization_service.dart';
@@ -40,6 +41,45 @@ class DocumentService {
   /// Ist aus [quelle] schon eine Rechnung geworden?
   static bool isInvoiced(InvoiceModel quelle, List<InvoiceModel> alle) =>
       invoiceFrom(quelle, alle) != null;
+
+  /// Der Stand eines Dokuments, nachdem es verschickt wurde.
+  ///
+  /// [current] ist der bisherige Stand, `null` bei einem neuen Dokument.
+  ///
+  /// Vorrücken tut nur ein Entwurf. Alles andere bleibt, wie es ist:
+  /// * eine bezahlte Rechnung stünde sonst beim zweiten Verschicken wieder
+  ///   als unbezahlt da,
+  /// * ein angenommenes Angebot wieder als bloß versendet,
+  /// * und eine Bestellung kennt den Stand „gestellt" gar nicht – sie fiele
+  ///   beim nächsten Lesen auf „Offen" zurück, ihr „Bereit" wäre weg.
+  ///
+  /// Dieselbe Regel gilt im Editor („Speichern & Senden") wie in der Liste
+  /// („Teilen"); vorher entschied jede Stelle für sich, und die Liste setzte
+  /// dabei jede Rechnung zurück.
+  static String statusAfterSending(String documentType, String? current) {
+    final stand = current ?? InvoiceModel.initialStatusFor(documentType);
+    return stand == 'draft' ? 'sent' : stand;
+  }
+
+  /// Betreff für den Versand.
+  ///
+  /// Derselbe Beleg geht aus dem Editor und aus der Liste raus; stünde der
+  /// Text zweimal im Code, hieße dasselbe Dokument in der einen Mail anders
+  /// als in der anderen.
+  static String mailSubject(InvoiceModel dokument) {
+    final datum = AppUtils.formatDate(dokument.date);
+    return dokument.isInvoice
+        ? 'Rechnungsnummer: ${dokument.invoiceNumber} vom $datum'
+        : '${dokument.documentLabel}: ${dokument.invoiceNumber} vom $datum';
+  }
+
+  /// Der Text der Mail.
+  static String mailBody(InvoiceModel dokument) =>
+      switch (dokument.documentType) {
+        'quote' => 'Moin,\n\nanbei unser Angebot.',
+        'order' => 'Moin,\n\nanbei die Bestätigung deiner Bestellung.',
+        _ => 'Moin,\n\nanbei die Rechnung für die letzte Honiglieferung.',
+      };
 
   /// Übernimmt [quelle] als **neue** Rechnung: eigene Kennung, eigene Nummer
   /// aus dem eingestellten Format, Stand „Entwurf", Posten kopiert.

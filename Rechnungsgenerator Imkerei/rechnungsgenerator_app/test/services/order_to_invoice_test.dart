@@ -271,6 +271,72 @@ void main() {
     });
   });
 
+  group('Was das Verschicken am Stand ändert', () {
+    String nachVersand(String typ, String? stand) =>
+        DocumentService.statusAfterSending(typ, stand);
+
+    test('ein Entwurf rückt vor', () {
+      expect(nachVersand('invoice', 'draft'), 'sent');
+      expect(nachVersand('quote', 'draft'), 'sent');
+      expect(nachVersand('invoice', null), 'sent',
+          reason: 'ein neues Dokument fängt als Entwurf an');
+    });
+
+    test('alles andere bleibt, wie es ist', () {
+      // In der Liste setzte „Teilen" bis Build 21 jede Rechnung auf
+      // „gestellt" – auch eine bezahlte.
+      expect(nachVersand('invoice', 'paid'), 'paid');
+      expect(nachVersand('invoice', 'sent'), 'sent');
+      expect(nachVersand('quote', 'accepted'), 'accepted');
+      expect(nachVersand('quote', 'rejected'), 'rejected');
+    });
+
+    test('eine Bestellung behält ihren Stand', () {
+      // Dass du sie dem Kunden geschickt hast, sagt nichts darüber, ob sie
+      // abgefüllt oder geliefert ist. „Gestellt" kennt sie nicht.
+      for (final stand in InvoiceModel.orderStatuses) {
+        expect(nachVersand('order', stand), stand);
+      }
+      expect(nachVersand('order', null), 'open');
+      expect(InvoiceModel.orderStatuses, isNot(contains('sent')));
+    });
+  });
+
+  group('Der Text, mit dem der Beleg rausgeht', () {
+    // Verschickt wird aus dem Editor und aus der Liste. Stünde der Text
+    // zweimal im Code, hieße dasselbe Dokument in der einen Mail anders als
+    // in der anderen – genau so war es bei den Beschriftungen schon.
+    test('die Bestellung heißt im Betreff Bestellung', () {
+      final betreff = DocumentService.mailSubject(dokument());
+      expect(betreff, startsWith('Bestellung: BE-2026-001'));
+      expect(betreff, contains('20.11.2026'));
+    });
+
+    test('die Rechnung behält ihren gewohnten Betreff', () {
+      // „Rechnungsnummer: …" steht so in Mails, die schon draußen sind.
+      expect(
+        DocumentService.mailSubject(
+            dokument(id: 're-1', nummer: 'RE-2026-001', typ: 'invoice')),
+        'Rechnungsnummer: RE-2026-001 vom 20.11.2026',
+      );
+    });
+
+    test('jeder Typ hat seinen eigenen Text', () {
+      final texte = {
+        for (final typ in ['invoice', 'quote', 'order'])
+          typ: DocumentService.mailBody(dokument(typ: typ)),
+      };
+      expect(texte['order'], contains('Bestellung'));
+      expect(texte['quote'], contains('Angebot'));
+      expect(texte['invoice'], contains('Rechnung'));
+      expect(texte.values.toSet(), hasLength(3),
+          reason: 'drei Dokumenttypen, drei Texte – keiner geteilt');
+      for (final text in texte.values) {
+        expect(text, startsWith('Moin,'));
+      }
+    });
+  });
+
   group('Migration auf v9', () {
     /// Genau die Tabelle, die vor v9 auf den Geräten lag: ohne
     /// `delivery_date` und ohne `source_id`.

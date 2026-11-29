@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import '../support/invoice_rows.dart';
+
 /// Der Wächter für den dritten Dokumenttyp.
 ///
 /// Bestellungen liegen in derselben Tabelle wie Rechnungen und Angebote. Das
@@ -22,32 +24,6 @@ void main() {
 
   final datenbank = DatabaseService();
   final einstellungen = PersonalizationService();
-
-  /// Ein Dokument als rohe Zeile – so braucht der Test kein Modell
-  /// nachzubauen und prüft genau das, was auf dem Gerät in der Tabelle steht.
-  Map<String, Object?> zeile({
-    required String id,
-    required String nummer,
-    required String typ,
-    required String stand,
-    required double summe,
-  }) =>
-      {
-        'id': id,
-        'invoice_number': nummer,
-        'company_id': 'firma-1',
-        'customer_id': 'kunde-1',
-        'date': '2026-11-20T00:00:00.000',
-        'payment_terms': 14,
-        'tax_rate': 7.0,
-        'subtotal': summe,
-        'vat': 0.0,
-        'total': summe,
-        'synced': 0,
-        'status': stand,
-        'document_type': typ,
-        'created_at': '2026-11-20T09:00:00.000',
-      };
 
   Future<void> zeigeStart(
     WidgetTester tester,
@@ -92,13 +68,13 @@ void main() {
 
   testWidgets('eine Bestellung ist kein Umsatz', (tester) async {
     await zeigeStart(tester, [
-      zeile(
+      dokumentZeile(
           id: 're-1',
           nummer: 'RE-2026-001',
           typ: 'invoice',
           stand: 'paid',
           summe: 119.0),
-      zeile(
+      dokumentZeile(
           id: 'best-1',
           nummer: 'BE-2026-001',
           typ: 'order',
@@ -117,7 +93,7 @@ void main() {
 
   testWidgets('eine Bestellung ist keine offene Rechnung', (tester) async {
     await zeigeStart(tester, [
-      zeile(
+      dokumentZeile(
           id: 'best-1',
           nummer: 'BE-2026-001',
           typ: 'order',

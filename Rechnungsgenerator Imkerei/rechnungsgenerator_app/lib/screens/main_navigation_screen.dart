@@ -189,6 +189,19 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               },
             ),
             ListTile(
+              leading:
+                  const Icon(Icons.shopping_basket_outlined, color: _peach),
+              title: const Text('Neue Bestellung'),
+              onTap: () {
+                Navigator.pop(ctx);
+                FeedbackService.logUserAction('Neue Bestellung (FAB)');
+                Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const InvoiceEditScreen(
+                      documentType: 'order'),
+                ));
+              },
+            ),
+            ListTile(
               leading: const Icon(Icons.mail_outline, color: _peach),
               title: const Text('Neuer Brief'),
               onTap: () {

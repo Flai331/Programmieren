@@ -195,33 +195,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return stats;
   }
 
-  Color _statusColor(String status) {
-    switch (status) {
-      case 'paid':
-      case 'accepted': return const Color(0xFF22c55e);
-      case 'sent':     return const Color(0xFFf59e0b);
-      case 'rejected': return const Color(0xFFff6b7a);
-      default:         return const Color(0xFF8a8a94);
-    }
-  }
-
-  String _statusLabel(String status, bool isQuote) {
-    switch (status) {
-      case 'paid':     return 'Bezahlt';
-      case 'accepted': return 'Angenommen';
-      case 'sent':     return isQuote ? 'Versandt' : 'Gestellt';
-      case 'rejected': return 'Abgelehnt';
-      default:         return 'Entwurf';
-    }
-  }
-
-  // Angebot → Rechnung umwandeln (direkt vom Dashboard)
+  // Angebot oder Bestellung → Rechnung (direkt vom Start-Bildschirm).
+  // Farbe und Beschriftung der Stände kommen aus [StatusStyle] und
+  // `InvoiceModel.statusLabel` – sie standen hier ein zweites Mal und waren
+  // auseinandergelaufen.
   Future<void> _convertToInvoice(InvoiceModel quote) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('In Rechnung umwandeln'),
-        content: Text('Angebot ${quote.invoiceNumber} als neue Rechnung übernehmen?'),
+        content: Text('${quote.documentLabel} ${quote.invoiceNumber} '
+            'als neue Rechnung übernehmen?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -540,8 +524,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _docRow(InvoiceModel doc, Map<String, String> customerMap,
       {bool showConvert = false}) {
-    final color = _statusColor(doc.normalizedStatus);
-    final label = _statusLabel(doc.normalizedStatus, doc.isQuote);
+    final color = StatusStyle.color(doc.normalizedStatus);
+    final label =
+        InvoiceModel.statusLabel(doc.normalizedStatus, doc.documentType);
     final custName = customerMap[doc.customerId] ?? '–';
     final dateStr = AppUtils.formatDate(doc.date);
     return InkWell(

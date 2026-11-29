@@ -16,7 +16,7 @@ class InvoiceListScreen extends StatefulWidget {
   /// die die angetippte Kachel gezählt hat.
   final String initialFilter;
 
-  /// 'invoice' | 'quote'
+  /// 'invoice' | 'quote' | 'order'
   final String initialDocType;
 
   const InvoiceListScreen({
@@ -33,7 +33,7 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
   late DatabaseService _dbService;
   late SyncService _syncService;
   late String _filter;
-  late String _docType; // 'invoice' | 'quote'
+  late String _docType; // 'invoice' | 'quote' | 'order'
 
   /// Gecachte Abfrage. Ohne den Cache würde jeder Rebuild (z.B. beim Tippen
   /// eines Filter-Chips) eine neue Datenbankabfrage starten und die Liste
@@ -73,25 +73,11 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
     });
   }
 
-  Color _statusColor(String status) {
-    switch (status) {
-      case 'paid':
-      case 'accepted': return const Color(0xFF22c55e);
-      case 'sent':     return const Color(0xFFf59e0b);
-      case 'rejected': return const Color(0xFFff6b7a);
-      default:         return const Color(0xFF8a8a94);
-    }
-  }
-
-  String _statusLabel(String status) {
-    switch (status) {
-      case 'paid':     return 'Bezahlt';
-      case 'accepted': return 'Angenommen';
-      case 'sent':     return _docType == 'quote' ? 'Versendet' : 'Gestellt';
-      case 'rejected': return 'Abgelehnt';
-      default:         return 'Entwurf';
-    }
-  }
+  /// Beschriftung eines Stands im gerade gezeigten Dokumenttyp.
+  /// Die Wörter selbst stehen im Modell, die Farben in [StatusStyle] – sonst
+  /// hieße derselbe Stand hier anders als auf dem Start-Bildschirm.
+  String _statusLabel(String status) =>
+      InvoiceModel.statusLabel(status, _docType);
 
   // Status-Reihenfolge je Dokumenttyp
   List<String> get _statusOrder => InvoiceModel.statusesFor(_docType);
@@ -119,23 +105,20 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
         designSettings: design,
       );
       final bytes = await pdf.save();
-      final label = invoice.isQuote ? 'Angebot' : 'Rechnung';
+      final label = invoice.documentLabel;
       final tempDir = await getTemporaryDirectory();
       final file = File('${tempDir.path}/${label}_${invoice.invoiceNumber}.pdf');
       await file.writeAsBytes(bytes);
-      final dateStr = AppUtils.formatDate(invoice.date);
-      final subject = invoice.isQuote
-          ? 'Angebot: ${invoice.invoiceNumber} vom $dateStr'
-          : 'Rechnungsnummer: ${invoice.invoiceNumber} vom $dateStr';
-      final body = invoice.isQuote
-          ? 'Moin,\n\nanbei unser Angebot.'
-          : 'Moin,\n\nanbei die Rechnung für die letzte Honiglieferung.';
       await SharePlus.instance.share(ShareParams(
         files: [XFile(file.path, mimeType: 'application/pdf')],
-        subject: subject,
-        text: body,
+        subject: DocumentService.mailSubject(invoice),
+        text: DocumentService.mailBody(invoice),
       ));
-      await _dbService.updateInvoiceStatus(invoice.id, 'sent');
+      final neuerStand = DocumentService.statusAfterSending(
+          invoice.documentType, invoice.normalizedStatus);
+      if (neuerStand != invoice.normalizedStatus) {
+        await _dbService.updateInvoiceStatus(invoice.id, neuerStand);
+      }
       _reload();
     } catch (e) {
       if (mounted) {
@@ -155,14 +138,24 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
     _reload();
   }
 
-  // Angebot → Rechnung umwandeln
-  Future<void> _convertToInvoice(InvoiceModel quote) async {
+  /// Angebot oder Bestellung → Rechnung.
+  ///
+  /// [alle] sind die geladenen Dokumente: daran ist zu sehen, ob aus diesem
+  /// schon eine Rechnung entstanden ist. Ohne diese Warnung machten zwei
+  /// Tipper zwei Rechnungen über dieselbe Ware.
+  Future<void> _convertToInvoice(
+      InvoiceModel quelle, List<InvoiceModel> alle) async {
+    final schon = DocumentService.invoiceFrom(quelle, alle);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('In Rechnung umwandeln'),
-        content: Text(
-            'Angebot ${quote.invoiceNumber} als neue Rechnung übernehmen?'),
+        content: Text(schon == null
+            ? '${quelle.documentLabel} ${quelle.invoiceNumber} als neue '
+                'Rechnung übernehmen?'
+            : 'Aus ${quelle.documentLabel} ${quelle.invoiceNumber} gibt es '
+                'schon die Rechnung ${schon.invoiceNumber}. '
+                'Noch eine erstellen?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -170,7 +163,7 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Umwandeln'),
+            child: Text(schon == null ? 'Umwandeln' : 'Trotzdem'),
           ),
         ],
       ),
@@ -178,7 +171,8 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
     if (ok != true) return;
 
     try {
-      final rechnung = await DocumentService(_dbService).convertToInvoice(quote);
+      final rechnung =
+          await DocumentService(_dbService).convertToInvoice(quelle);
 
       if (mounted) {
         setState(() {
@@ -232,8 +226,11 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
         final typeInvoices = allInvoices
             .where((i) => i.documentType == _docType)
             .toList();
-        final isQuote = _docType == 'quote';
-        final docPlural = isQuote ? 'Angebote' : 'Rechnungen';
+        final docPlural = switch (_docType) {
+          'quote' => 'Angebote',
+          'order' => 'Bestellungen',
+          _ => 'Rechnungen',
+        };
 
         final filtered = _filter == 'all'
             ? typeInvoices
@@ -243,7 +240,7 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
 
         return Column(
           children: [
-            // ── Umschalter Rechnungen / Angebote ──
+            // ── Umschalter Rechnungen / Angebote / Bestellungen ──
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: SegmentedButton<String>(
@@ -257,6 +254,11 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
                     value: 'quote',
                     label: Text('Angebote'),
                     icon: Icon(Icons.description_outlined, size: 18),
+                  ),
+                  ButtonSegment(
+                    value: 'order',
+                    label: Text('Bestellungen'),
+                    icon: Icon(Icons.shopping_basket_outlined, size: 18),
                   ),
                 ],
                 selected: {_docType},
@@ -284,7 +286,7 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
                         onSelected: (_) => setState(() => _filter = f),
                         selectedColor: f == 'all'
                             ? const Color(0xFFfda085)
-                            : _statusColor(f).withOpacity(0.8),
+                            : StatusStyle.color(f).withOpacity(0.8),
                         labelStyle: TextStyle(
                           color: _filter == f ? Colors.white : null,
                           fontWeight: _filter == f ? FontWeight.w600 : null,
@@ -303,9 +305,11 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(
-                              isQuote
-                                  ? Icons.description_outlined
-                                  : Icons.receipt,
+                              switch (_docType) {
+                                'quote' => Icons.description_outlined,
+                                'order' => Icons.shopping_basket_outlined,
+                                _ => Icons.receipt,
+                              },
                               size: 64,
                               color: const Color(0xFF8a8a94)),
                           const SizedBox(height: 16),
@@ -322,9 +326,12 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
                               _reload();
                             },
                             icon: const Icon(Icons.add),
-                            label: Text(isQuote
-                                ? 'Erstes Angebot erstellen'
-                                : 'Erste Rechnung erstellen'),
+                            // „Erstes Angebot", aber „Erste Rechnung" und
+                            // „Erste Bestellung".
+                            label: Text(
+                                '${InvoiceModel.isNeuter(_docType) ? 'Erstes' : 'Erste'} '
+                                '${InvoiceModel.labelFor(_docType)} '
+                                'erstellen'),
                           ),
                         ],
                       ),
@@ -350,10 +357,16 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
                                 final invoice = filtered[index];
                                 return InvoiceListCard(
                                   invoice: invoice,
-                                  statusColor:
-                                      _statusColor(invoice.normalizedStatus),
+                                  statusColor: StatusStyle.color(
+                                      invoice.normalizedStatus),
                                   statusLabel:
                                       _statusLabel(invoice.normalizedStatus),
+                                  // „Abgerechnet" ist nicht gespeichert,
+                                  // sondern abgelesen: gibt es eine Rechnung,
+                                  // die auf dieses Dokument zeigt?
+                                  invoicedAs: DocumentService.invoiceFrom(
+                                          invoice, allInvoices)
+                                      ?.invoiceNumber,
                                   onTap: () async {
                                     await Navigator.of(context).push(
                                       MaterialPageRoute(
@@ -367,9 +380,10 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
                                       _showDeleteConfirmation(context, invoice),
                                   onShare: () => _shareInvoice(invoice),
                                   onStatusTap: () => _cycleStatus(invoice),
-                                  onConvert: invoice.isQuote
-                                      ? () => _convertToInvoice(invoice)
-                                      : null,
+                                  onConvert: invoice.isInvoice
+                                      ? null
+                                      : () => _convertToInvoice(
+                                          invoice, allInvoices),
                                 );
                               },
                             ),
@@ -383,7 +397,7 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
 
   Future<void> _showDeleteConfirmation(
       BuildContext context, InvoiceModel invoice) async {
-    final label = invoice.isQuote ? 'Angebot' : 'Rechnung';
+    final label = invoice.documentLabel;
     // Erst den Dialog schließen, dann löschen: der Dialog-Context ist nach
     // dem Pop ungültig und darf für Snackbar/setState nicht mehr dienen.
     final ok = await showDialog<bool>(
@@ -432,7 +446,11 @@ class InvoiceListCard extends StatelessWidget {
   final VoidCallback onDelete;
   final VoidCallback onShare;
   final VoidCallback onStatusTap;
-  final VoidCallback? onConvert; // nur für Angebote
+  final VoidCallback? onConvert; // nur für Angebote und Bestellungen
+
+  /// Die Nummer der Rechnung, die aus diesem Dokument entstanden ist –
+  /// `null`, solange keine da ist. Daran hängt der Vermerk „Abgerechnet".
+  final String? invoicedAs;
 
   const InvoiceListCard({
     Key? key,
@@ -444,6 +462,7 @@ class InvoiceListCard extends StatelessWidget {
     required this.onShare,
     required this.onStatusTap,
     this.onConvert,
+    this.invoicedAs,
   }) : super(key: key);
 
   @override
@@ -476,6 +495,34 @@ class InvoiceListCard extends StatelessWidget {
                           'Datum: ${AppUtils.formatDate(invoice.date)}',
                           style: const TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
                         ),
+                        if (invoice.deliveryDate != null)
+                          Text(
+                            'Liefertermin: '
+                            '${AppUtils.formatDate(invoice.deliveryDate!)}',
+                            style: const TextStyle(
+                                fontSize: 12, color: Color(0xFF8a8a94)),
+                          ),
+                        if (invoicedAs != null) ...[
+                          const SizedBox(height: 4),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.check_circle_outline,
+                                  size: 12, color: Color(0xFF22c55e)),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  'Abgerechnet · $invoicedAs',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                      fontSize: 11,
+                                      color: Color(0xFF22c55e),
+                                      fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ],
                     ),
                   ),

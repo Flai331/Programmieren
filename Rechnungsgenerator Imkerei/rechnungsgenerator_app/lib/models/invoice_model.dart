@@ -76,6 +76,46 @@ class InvoiceModel {
   /// Bankverbindung auf dem Beleg, Abgang aus dem Lager, Umsatz.
   bool get isInvoice => documentType == 'invoice';
 
+  /// Wie das Dokument heißt, wenn man es benennt: in der Kopfzeile des
+  /// Editors, in der Rückfrage vor dem Umwandeln, in der Fußzeile des Belegs.
+  static String labelFor(String documentType) => switch (documentType) {
+        'quote' => 'Angebot',
+        'order' => 'Bestellung',
+        _ => 'Rechnung',
+      };
+
+  /// Der Wortstamm für Zusammensetzungen: „Rechnungs" + „nummer",
+  /// „Bestell" + „datum".
+  ///
+  /// Die Fugen sind im Deutschen nicht herzuleiten – „Bestellungsnummer"
+  /// sagt niemand –, darum stehen sie hier einmal und werden nicht an jeder
+  /// Fundstelle neu zusammengesetzt.
+  static String compoundStem(String documentType) => switch (documentType) {
+        'quote' => 'Angebots',
+        'order' => 'Bestell',
+        _ => 'Rechnungs',
+      };
+
+  static String numberLabelFor(String documentType) =>
+      '${compoundStem(documentType)}nummer';
+
+  static String dateLabelFor(String documentType) =>
+      '${compoundStem(documentType)}datum';
+
+  /// Ob das Wort neutrum ist: „das Angebot", aber „die Rechnung" und
+  /// „die Bestellung". Steht hier, weil das Geschlecht am Wort hängt und
+  /// nicht am Dokumenttyp – jede Beschriftung, die einen Artikel braucht,
+  /// fragt danach, statt `isQuote` dafür zu missbrauchen.
+  static bool isNeuter(String documentType) => documentType == 'quote';
+
+  /// „Neue Rechnung", „Neues Angebot", „Neue Bestellung".
+  static String newLabelFor(String documentType) =>
+      '${isNeuter(documentType) ? 'Neues' : 'Neue'} ${labelFor(documentType)}';
+
+  String get documentLabel => labelFor(documentType);
+  String get numberLabel => numberLabelFor(documentType);
+  String get dateLabel => dateLabelFor(documentType);
+
   /// Gültige Status je Dokumenttyp – einzige Quelle für Dashboard & Liste.
   static const List<String> invoiceStatuses = ['draft', 'sent', 'paid'];
   static const List<String> quoteStatuses = [

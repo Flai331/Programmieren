@@ -169,6 +169,46 @@ void main() {
     });
   });
 
+  group('Die Wörter für ein Dokument', () {
+    test('jeder Typ hat seinen Namen', () {
+      expect(InvoiceModel.labelFor('invoice'), 'Rechnung');
+      expect(InvoiceModel.labelFor('quote'), 'Angebot');
+      expect(InvoiceModel.labelFor('order'), 'Bestellung');
+      expect(InvoiceModel.labelFor('krimskrams'), 'Rechnung',
+          reason: 'was wir nicht kennen, behandeln wir als Rechnung');
+    });
+
+    test('die Fugen stimmen – „Bestellnummer", nicht „Bestellungsnummer"', () {
+      expect(InvoiceModel.numberLabelFor('order'), 'Bestellnummer');
+      expect(InvoiceModel.dateLabelFor('order'), 'Bestelldatum');
+      expect('${InvoiceModel.compoundStem('order')}daten', 'Bestelldaten');
+
+      expect(InvoiceModel.numberLabelFor('quote'), 'Angebotsnummer');
+      expect(InvoiceModel.dateLabelFor('quote'), 'Angebotsdatum');
+
+      expect(InvoiceModel.numberLabelFor('invoice'), 'Rechnungsnummer');
+      expect(InvoiceModel.dateLabelFor('invoice'), 'Rechnungsdatum');
+    });
+
+    test('der Artikel hängt am Wort, nicht am Typ', () {
+      // „das Angebot", aber „die Rechnung" und „die Bestellung".
+      expect(InvoiceModel.newLabelFor('quote'), 'Neues Angebot');
+      expect(InvoiceModel.newLabelFor('invoice'), 'Neue Rechnung',
+          reason: 'bis Build 21 stand „Neues Rechnung" über dem Editor');
+      expect(InvoiceModel.newLabelFor('order'), 'Neue Bestellung');
+      expect(InvoiceModel.isNeuter('quote'), isTrue);
+      expect(InvoiceModel.isNeuter('order'), isFalse);
+      expect(InvoiceModel.isNeuter('invoice'), isFalse);
+    });
+
+    test('am Dokument selbst heißt es genauso', () {
+      final bestellung = _doc(status: 'open', documentType: 'order');
+      expect(bestellung.documentLabel, 'Bestellung');
+      expect(bestellung.numberLabel, 'Bestellnummer');
+      expect(bestellung.dateLabel, 'Bestelldatum');
+    });
+  });
+
   group('Dashboard-Kacheln und Rechnungsliste zählen gleich', () {
     // Bildet die Zählung beider Screens nach: Das Dashboard summiert je
     // Status, die Liste filtert je Status-Chip. Beide müssen übereinstimmen.

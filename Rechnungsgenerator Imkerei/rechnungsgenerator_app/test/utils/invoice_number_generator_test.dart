@@ -229,4 +229,69 @@ void main() {
       'RE-2026-001',
     );
   });
+
+  group('Das Kürzel je Dokumenttyp', () {
+    test('ersetzt das Kürzel des eingestellten Formats', () {
+      expect(InvoiceNumberGenerator.withCode('RE-{JAHR}-{NR:3}', 'AN'),
+          'AN-{JAHR}-{NR:3}');
+      expect(InvoiceNumberGenerator.withCode('RE-{JAHR}-{NR:3}', 'BE'),
+          'BE-{JAHR}-{NR:3}');
+    });
+
+    test('setzt es davor, wenn das Format keines hat', () {
+      expect(InvoiceNumberGenerator.withCode('{JAHR}{MONAT}-{NR:4}', 'BE'),
+          'BE-{JAHR}{MONAT}-{NR:4}');
+      expect(InvoiceNumberGenerator.withCode('K{KUNDENNR:4}-{JAHR}', 'AN'),
+          'AN-K{KUNDENNR:4}-{JAHR}');
+    });
+
+    test('zweimal angewendet steht es nicht zweimal da', () {
+      final einmal = InvoiceNumberGenerator.withCode('RE-{JAHR}-{NR:3}', 'BE');
+      expect(InvoiceNumberGenerator.withCode(einmal, 'BE'), einmal);
+    });
+
+    test('auf dem Beleg steht nur noch ein Kürzel', () {
+      // Bis Build 21 setzte der Editor das „AN-" vor das ganze Format und
+      // der Kunde bekam ein Angebot mit der Nummer „AN-RE-2026-001".
+      final nummer = InvoiceNumberGenerator.generate(
+        pattern: InvoiceNumberGenerator.withCode(
+            InvoiceNumberGenerator.defaultPattern, 'AN'),
+        existingNumbers: const [],
+        date: imJahr2026,
+      );
+      expect(nummer, 'AN-2026-001');
+      expect(nummer, isNot(contains('RE')));
+    });
+
+    test('die Bestellung zählt für sich', () {
+      // Sieben Rechnungen im Haus – die erste Bestellung ist trotzdem die
+      // erste.
+      expect(
+        InvoiceNumberGenerator.generate(
+          pattern: InvoiceNumberGenerator.withCode(
+              InvoiceNumberGenerator.defaultPattern, 'BE'),
+          existingNumbers: const [
+            'RE-2026-005',
+            'RE-2026-006',
+            'RE-2026-007',
+          ],
+          date: imJahr2026,
+        ),
+        'BE-2026-001',
+      );
+    });
+
+    test('jeder Typ hat sein eigenes Kürzel', () {
+      expect(InvoiceNumberGenerator.codeFor('invoice'), 'RE');
+      expect(InvoiceNumberGenerator.codeFor('quote'), 'AN');
+      expect(InvoiceNumberGenerator.codeFor('order'), 'BE');
+      expect(InvoiceNumberGenerator.codeFor('was-anderes'), 'RE');
+      // Und die Vorgaben fangen damit an – sonst hieße dasselbe Dokument
+      // je nach Weg anders.
+      expect(InvoiceNumberGenerator.orderDefaultPattern,
+          startsWith('${InvoiceNumberGenerator.codeFor('order')}-'));
+      expect(InvoiceNumberGenerator.quoteDefaultPattern,
+          startsWith('${InvoiceNumberGenerator.codeFor('quote')}-'));
+    });
+  });
 }

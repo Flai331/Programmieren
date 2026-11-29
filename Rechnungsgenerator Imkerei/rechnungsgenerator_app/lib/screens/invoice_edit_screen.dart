@@ -30,7 +30,8 @@ import 'design_customizer_screen.dart';
 
 class InvoiceEditScreen extends StatefulWidget {
   final String? invoiceId;
-  /// 'invoice' = Rechnung | 'quote' = Angebot (nur für neue Dokumente relevant)
+  /// 'invoice' = Rechnung | 'quote' = Angebot | 'order' = Bestellung
+  /// (nur für neue Dokumente relevant)
   final String documentType;
 
   const InvoiceEditScreen({
@@ -53,27 +54,39 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
   Timer? _previewDebounce;
   int _previewVersion = 0;
 
-  // ── Dokumenttyp (Rechnung / Angebot) ─────────────────────────
+  // ── Dokumenttyp (Rechnung / Angebot / Bestellung) ────────────
   String get _docType => _currentInvoice?.documentType ?? widget.documentType;
   bool get _isQuote => _docType == 'quote';
-  String get _docLabel => _isQuote ? 'Angebot' : 'Rechnung';
+  bool get _isOrder => _docType == 'order';
+
+  /// Weder Angebot noch Bestellung. Danach wird gefragt, wo es um Geld geht:
+  /// Bankverbindung auf dem Beleg und Abgang aus dem Lager.
+  bool get _isInvoice => _docType == 'invoice';
+  String get _docLabel => InvoiceModel.labelFor(_docType);
 
   /// Nummern-Pattern je Dokumenttyp.
-  /// Angebot = 'AN-' + Firmen-Pattern → AN-Prefix, gleiche KUNDENNR-Logik,
-  /// eigene laufende Zählung (AN-Prefix isoliert die {NR}-Sequenz von Rechnungen).
+  ///
+  /// Die Rechnung nimmt das eingestellte Format, wie es ist. Angebot und
+  /// Bestellung tauschen dessen Kürzel gegen ihr eigenes: gleiche
+  /// KUNDENNR-Logik, aber eine eigene laufende Zählung, denn das Kürzel
+  /// trennt die {NR}-Folge von der der Rechnungen.
   String _numberPattern() {
     // Seit v8 aus den App-Einstellungen statt von der Firma: so gilt das
     // eingestellte Format auch, bevor Firmendaten angelegt sind.
     final base = PersonalizationService().text(
         AppTexts.invoiceNumberPattern, InvoiceNumberGenerator.defaultPattern);
-    return _isQuote ? 'AN-$base' : base;
+    if (_isInvoice) return base;
+    return InvoiceNumberGenerator.withCode(
+        base, InvoiceNumberGenerator.codeFor(_docType));
   }
 
-  /// Worauf ausgewichen wird, wenn das eingestellte Format nicht taugt.
-  /// Beim Angebot auf das Angebots-Format, sonst bliebe das „AN-" weg.
-  String _patternFallback() => _isQuote
-      ? InvoiceNumberGenerator.quoteDefaultPattern
-      : InvoiceNumberGenerator.defaultPattern;
+  /// Worauf ausgewichen wird, wenn das eingestellte Format nicht taugt:
+  /// je Typ auf dessen Vorgabe, sonst bliebe das Kürzel weg.
+  String _patternFallback() {
+    if (_isQuote) return InvoiceNumberGenerator.quoteDefaultPattern;
+    if (_isOrder) return InvoiceNumberGenerator.orderDefaultPattern;
+    return InvoiceNumberGenerator.defaultPattern;
+  }
 
   // ── Tab 2: Absender ─────────────────────────────────────────
   late TextEditingController _companyNameCtrl;
@@ -101,6 +114,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
   late TextEditingController _invoiceNumberCtrl;
   late TextEditingController _invoiceDateCtrl;
   late TextEditingController _paymentTermsCtrl;
+
+  /// Der Liefertermin einer Bestellung. Bei Rechnung und Angebot leer.
+  late TextEditingController _deliveryDateCtrl;
   late TextEditingController _taxRateCtrl;
   late TextEditingController _additionalInfoCtrl;
 
@@ -124,7 +140,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
         _companyPaypalCtrl, _customerNumberCtrl, _customerNameCtrl, _customerStreetCtrl,
         _customerZipcodeCtrl, _customerCityCtrl, _invoiceNumberCtrl,
         _invoiceDateCtrl, _paymentTermsCtrl, _taxRateCtrl,
-        _additionalInfoCtrl,
+        _additionalInfoCtrl, _deliveryDateCtrl,
       ];
 
   @override
@@ -155,6 +171,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     _invoiceNumberCtrl = TextEditingController();
     _invoiceDateCtrl = TextEditingController();
     _paymentTermsCtrl = TextEditingController(text: '14');
+    _deliveryDateCtrl = TextEditingController();
     _taxRateCtrl = TextEditingController(text: '19');
     _additionalInfoCtrl = TextEditingController();
 
@@ -252,6 +269,8 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     _invoiceNumberCtrl.text = _currentInvoice!.invoiceNumber;
     _invoiceDateCtrl.text = AppUtils.formatDate(_currentInvoice!.date);
     _paymentTermsCtrl.text = _currentInvoice!.paymentTerms.toString();
+    final termin = _currentInvoice!.deliveryDate;
+    _deliveryDateCtrl.text = termin == null ? '' : AppUtils.formatDate(termin);
     _taxRateCtrl.text = _currentInvoice!.taxRate.toString();
     _additionalInfoCtrl.text = _currentInvoice!.additionalInfo ?? '';
     _isGrossPrice = _currentInvoice!.isGrossPrice;
@@ -316,8 +335,16 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
         isGrossPrice: _isGrossPrice,
         // Bestehenden Status beibehalten: Ohne das wurde eine bezahlte
         // Rechnung beim Bearbeiten stillschweigend wieder zum Entwurf.
-        status: _currentInvoice?.status ?? 'draft',
+        status: _currentInvoice?.status ??
+            InvoiceModel.initialStatusFor(_docType),
         documentType: _docType,
+        deliveryDate: AppUtils.parseDate(_deliveryDateCtrl.text),
+        // Die Herkunft nicht verlieren: gespeichert wird hier ein neu
+        // gebautes Modell, und ohne diese Zeile wüsste eine aus einer
+        // Bestellung entstandene Rechnung nach dem ersten Bearbeiten nicht
+        // mehr, woher sie kommt – die Bestellung stünde wieder als
+        // „nicht abgerechnet" da.
+        sourceId: _currentInvoice?.sourceId,
       );
 
       await _dbService.insertInvoice(invoice);
@@ -387,10 +414,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
         headerText: null,
         headerTextSize: 24,
         isGrossPrice: _isGrossPrice,
-        // Eine bereits bezahlte Rechnung bleibt bezahlt, auch wenn sie
-        // erneut versendet wird.
-        status: _currentInvoice?.status == 'paid' ? 'paid' : 'sent',
+        status: DocumentService.statusAfterSending(
+            _docType, _currentInvoice?.status),
         documentType: _docType,
+        deliveryDate: AppUtils.parseDate(_deliveryDateCtrl.text),
+        sourceId: _currentInvoice?.sourceId,
       );
       await _dbService.insertInvoice(invoice);
       for (var item in _items) {
@@ -416,20 +444,13 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
         );
         final bytes = await pdf.save();
         final tempDir = await getTemporaryDirectory();
-        final docLabel = _isQuote ? 'Angebot' : 'Rechnung';
+        final docLabel = _docLabel;
         final file = File('${tempDir.path}/${docLabel}_${invoice.invoiceNumber}.pdf');
         await file.writeAsBytes(bytes);
-        final dateStr = AppUtils.formatDate(invoice.date);
-        final subject = _isQuote
-            ? 'Angebot: ${invoice.invoiceNumber} vom $dateStr'
-            : 'Rechnungsnummer: ${invoice.invoiceNumber} vom $dateStr';
-        final body = _isQuote
-            ? 'Moin,\n\nanbei unser Angebot.'
-            : 'Moin,\n\nanbei die Rechnung für die letzte Honiglieferung.';
         await SharePlus.instance.share(ShareParams(
           files: [XFile(file.path, mimeType: 'application/pdf')],
-          subject: subject,
-          text: body,
+          subject: DocumentService.mailSubject(invoice),
+          text: DocumentService.mailBody(invoice),
         ));
       }
 
@@ -459,7 +480,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
   ///
   /// Angebote bleiben außen vor: Ein Angebot ist kein Verkauf.
   Future<void> _offerStockSale(InvoiceModel invoice) async {
-    if (_isQuote) return;
+    if (!_isInvoice) return;
 
     final vorschlag = await StockService()
         .suggestSale(invoiceId: invoice.id, items: _items);
@@ -675,8 +696,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
       headerText: null,
       headerTextSize: 24,
       isGrossPrice: _isGrossPrice,
-      status: _currentInvoice?.status ?? 'draft',
+      status:
+          _currentInvoice?.status ?? InvoiceModel.initialStatusFor(_docType),
       documentType: _docType,
+      deliveryDate: AppUtils.parseDate(_deliveryDateCtrl.text),
+      sourceId: _currentInvoice?.sourceId,
     );
   }
 
@@ -875,8 +899,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
 
     return Scaffold(
       appBar: AppBar(
+        // „Neue Rechnung", nicht „Neues Rechnung": der Artikel kommt aus
+        // dem Modell, denn er hängt am Wort.
         title: Text(_currentInvoice == null
-            ? 'Neues $_docLabel'
+            ? InvoiceModel.newLabelFor(_docType)
             : '$_docLabel bearbeiten'),
         bottom: TabBar(
           controller: _tabController,
@@ -1109,8 +1135,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     final companyAddrDefault = '$cName'
         '${cStreet.isNotEmpty ? '\n$cStreet · $cZip $cCity' : ''}';
 
-    // Angebot: keine Bankdaten
-    final bankDefault = _isQuote
+    // Nur die Rechnung trägt Bankdaten: Angebot und Bestellung fordern
+    // kein Geld.
+    final bankDefault = !_isInvoice
         ? ''
         : (cIban.isNotEmpty
             ? 'Bankverbindung: ${cHolder.isNotEmpty ? cHolder : cName} · $cIban${cBic.isNotEmpty ? ' · $cBic' : ''}'
@@ -1127,7 +1154,19 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     final payDays = int.tryParse(_paymentTermsCtrl.text) ?? 14;
     final parsedDate = AppUtils.parseDate(invoiceDate) ?? DateTime.now();
     final dueDate = AppUtils.formatDate(parsedDate.add(Duration(days: payDays)));
-    final invoiceMeta = 'Rechnungsnummer:  $invoiceNr\nRechnungsdatum:   $invoiceDate\nZahlbar bis:      $dueDate';
+    // Dieselben Zeilen wie auf dem fertigen Beleg – darum hier dieselben
+    // Wörter wie im `PdfService`, und bei einer Bestellung ohne Termin
+    // ebenso keine dritte Zeile.
+    final invoiceMeta = [
+      '${InvoiceModel.numberLabelFor(_docType)}:  $invoiceNr',
+      '${InvoiceModel.dateLabelFor(_docType)}:   $invoiceDate',
+      if (_isOrder && _deliveryDateCtrl.text.isNotEmpty)
+        'Liefertermin:     ${_deliveryDateCtrl.text}'
+      else if (_isQuote)
+        'Gültig bis:       $dueDate'
+      else if (_isInvoice)
+        'Zahlbar bis:      $dueDate',
+    ].join('\n');
 
     final totals = _calculateTotals();
     final summaryText = 'Netto:        ${AppUtils.formatCurrency(totals['subtotal'] ?? 0)}\n'
@@ -1495,12 +1534,13 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionTitle('Rechnungsinformationen'),
+          _sectionTitle('${InvoiceModel.compoundStem(_docType)}daten'),
           const SizedBox(height: 16),
           Row(children: [
             Expanded(
-                child: _field(_invoiceNumberCtrl, 'Rechnungsnummer',
-                    hint: 'z.B. RE-2024-001')),
+                child: _field(
+                    _invoiceNumberCtrl, InvoiceModel.numberLabelFor(_docType),
+                    hint: 'z.B. ${_patternFallback().split('-').first}-2026-001')),
             const SizedBox(width: 12),
             Expanded(
               child: TextField(
@@ -1523,8 +1563,31 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
             ),
           ]),
           const SizedBox(height: 12),
-          _field(_paymentTermsCtrl, 'Zahlungsziel (Tage)',
-              keyboardType: TextInputType.number, hint: '14'),
+          // Eine Bestellung hat keinen Zahlungstermin, sondern einen
+          // Liefertermin; das Zahlungsziel bekommt sie erst als Rechnung.
+          if (_isOrder)
+            TextField(
+              controller: _deliveryDateCtrl,
+              readOnly: true,
+              decoration: _inputDeco('Liefertermin'),
+              onTap: () async {
+                final date = await showDatePicker(
+                  context: context,
+                  initialDate:
+                      AppUtils.parseDate(_deliveryDateCtrl.text) ??
+                          DateTime.now(),
+                  firstDate: DateTime(2020),
+                  lastDate: DateTime(2030),
+                );
+                if (date != null) {
+                  _deliveryDateCtrl.text = AppUtils.formatDate(date);
+                  _schedulePreviewRefresh();
+                }
+              },
+            )
+          else
+            _field(_paymentTermsCtrl, 'Zahlungsziel (Tage)',
+                keyboardType: TextInputType.number, hint: '14'),
           const SizedBox(height: 24),
 
           _sectionTitle('Zusatzinformationen'),
@@ -1792,6 +1855,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     _invoiceNumberCtrl.dispose();
     _invoiceDateCtrl.dispose();
     _paymentTermsCtrl.dispose();
+    _deliveryDateCtrl.dispose();
     _taxRateCtrl.dispose();
     _additionalInfoCtrl.dispose();
     super.dispose();

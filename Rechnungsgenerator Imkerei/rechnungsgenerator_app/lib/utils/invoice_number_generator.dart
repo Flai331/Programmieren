@@ -22,6 +22,30 @@
 class InvoiceNumberGenerator {
   static const String defaultPattern = 'RE-{JAHR}-{NR:3}';
   static const String quoteDefaultPattern = 'AN-{JAHR}-{NR:3}';
+  static const String orderDefaultPattern = 'BE-{JAHR}-{NR:3}';
+
+  /// Das Kürzel, mit dem die Nummern eines Dokumenttyps anfangen.
+  static String codeFor(String documentType) => switch (documentType) {
+        'quote' => 'AN',
+        'order' => 'BE',
+        _ => 'RE',
+      };
+
+  /// Setzt [code] als Kürzel in ein Nummernformat.
+  ///
+  /// Beginnt das Format mit einem eigenen Kürzel vor dem ersten Platzhalter
+  /// („RE-{JAHR}-{NR:3}"), wird es **ersetzt**: aus „RE-" wird „AN-". Steht
+  /// dort keines („{JAHR}{MONAT}-{NR:4}"), kommt das Kürzel davor.
+  ///
+  /// Davorsetzen allein stand bis Build 21 im Editor – und damit „AN-RE-"
+  /// auf dem Angebot beim Kunden.
+  static String withCode(String pattern, String code) {
+    final vorhanden = RegExp(r'^([A-Za-z]+)-(?=.*\{)').firstMatch(pattern);
+    if (vorhanden != null) {
+      return '$code-${pattern.substring(vorhanden.end)}';
+    }
+    return '$code-$pattern';
+  }
 
   /// Die Platzhalter, die dieser Generator kennt.
   ///
