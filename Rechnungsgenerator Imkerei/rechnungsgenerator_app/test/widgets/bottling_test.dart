@@ -98,6 +98,10 @@ void main() {
         groesse: 500));
 
     await datenbank.replaceBottlingRules(500, HoneyService.suggestedRules(500));
+    // Eine zweite Vorgabe, die hier nichts zu suchen hat: abgefüllt werden
+    // 500er. Stünden ihre Zeilen im Dialog, gälte die Vorgabe der falschen
+    // Größe – und für 250 g gibt es nicht einen passenden Posten.
+    await datenbank.replaceBottlingRules(250, HoneyService.suggestedRules(250));
     return db;
   }
 
@@ -209,5 +213,16 @@ void main() {
     // Der Name steht schon da – Warengruppe, Sorte und Größe kommen aus der
     // Lücke und müssen nicht noch einmal eingetippt werden.
     expect(find.text('Etiketten Sommerblüte 500 g'), findsOneWidget);
+
+    // Und sie sind wirklich gesetzt, nicht nur in den Namen geschrieben:
+    // die Sortenwahl steht überhaupt nur da, wenn ein Füllgewicht gewählt
+    // ist, und ausgewählt ist die Sorte des Eimers.
+    final gewaehlt = tester
+        .widgetList<ChoiceChip>(find.byType(ChoiceChip))
+        .where((c) => c.selected)
+        .map((c) => (c.label as Text).data)
+        .toList();
+    expect(gewaehlt, containsAll(<String>['Etiketten', '500 g', 'Sommerblüte']),
+        reason: 'Warengruppe, Füllgewicht und Sorte kommen aus der Lücke');
   });
 }

@@ -154,6 +154,72 @@ void main() {
 
   const plan = BottlingPlan(kg: 60, jars: 120, jarSizeG: 500);
 
+  group('Eine Zeile der Vorgabe als Datensatz', () {
+    test('eine fehlende Menge liest sich als eine je Glas', () {
+      final zeile = BottlingRuleModel.fromMap({
+        'id': 'r-1',
+        'jar_size_g': 500,
+        'slot': BottlingSlots.label,
+        'created_at': DateTime(2026, 11, 29).toIso8601String(),
+      });
+
+      expect(zeile.quantityPerJar, 1);
+      // Die Mutation, die das fangen soll: fehlende Menge als 0 lesen. Die
+      // Zeile stünde dann in der Vorgabe und wäre stillschweigend
+      // wirkungslos – ein Etikett, das nie abgebucht wird.
+      expect(zeile.quantityPerJar, isNot(0));
+      expect(zeile.quantityFor(120), 120);
+      expect(zeile.isComplete, isTrue);
+    });
+
+    test('eine Zeile ohne Menge taugt nicht zum Buchen', () {
+      expect(_regel(id: 'r', slot: BottlingSlots.label, jeGlas: 0).isComplete,
+          isFalse);
+      expect(_regel(id: 'r', slot: BottlingSlots.label, jeGlas: -1).isComplete,
+          isFalse);
+    });
+
+    test('ein fester Posten ohne Posten taugt auch nicht', () {
+      expect(_regel(id: 'r', slot: BottlingSlots.item).isComplete, isFalse,
+          reason: 'so eine Zeile entsteht, wenn der Posten gelöscht wurde');
+      expect(
+          _regel(id: 'r', slot: BottlingSlots.item, postenId: 'karton')
+              .isComplete,
+          isTrue);
+    });
+
+    test('speichern und wieder lesen, Wert für Wert', () {
+      final zeile = _regel(
+          id: 'r-7',
+          slot: BottlingSlots.item,
+          groesse: 1000,
+          postenId: 'karton',
+          jeGlas: 1 / 12,
+          reihenfolge: 3);
+
+      final gelesen = BottlingRuleModel.fromMap(zeile.toMap());
+
+      expect(gelesen.id, 'r-7');
+      expect(gelesen.jarSizeG, 1000);
+      expect(gelesen.slot, BottlingSlots.item);
+      expect(gelesen.itemId, 'karton');
+      expect(gelesen.quantityPerJar, closeTo(1 / 12, 0.000001));
+      expect(gelesen.sortOrder, 3);
+    });
+
+    test('den festen Posten wieder loswerden', () {
+      final zeile = _regel(
+          id: 'r', slot: BottlingSlots.item, postenId: 'karton');
+
+      final rolle =
+          zeile.copyWith(slot: BottlingSlots.label, clearItemId: true);
+
+      expect(rolle.itemId, isNull,
+          reason: 'ohne das bliebe die Posten-Id an einer Rolle hängen');
+      expect(rolle.isItem, isFalse);
+    });
+  });
+
   group('Die Vorgabe wird je Glasgröße aufgelöst', () {
     List<BottlingBooking> rechnen({
       List<BottlingRuleModel>? zeilen,
