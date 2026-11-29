@@ -30,6 +30,7 @@ class _ZeitungSeiteState extends State<ZeitungSeite> {
   @override
   void initState() {
     super.initState();
+    // Fehlt die Ausgabe für heute, gleich beim Öffnen erstellen
     if (widget.automatisch && s.istFaellig(DateTime.now())) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _erstellen());
     }

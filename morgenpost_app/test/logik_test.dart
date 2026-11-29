@@ -51,7 +51,7 @@ void main() {
       expect(s.istFaellig(DateTime(2026, 12, 10, 7, 0)), isFalse);
       expect(s.istFaellig(DateTime(2026, 12, 10, 7, 30)), isTrue);
       expect(s.istFaellig(DateTime(2026, 12, 10, 10, 0)), isTrue);
-      expect(s.istFaellig(DateTime(2026, 12, 10, 11, 30)), isFalse);
+      expect(s.istFaellig(DateTime(2026, 12, 10, 23, 30)), isTrue, reason: 'verpasst -> noch am selben Tag nachholen');
       s.ausgaben.add(_ausgabe('2026-12-10'));
       expect(s.istFaellig(DateTime(2026, 12, 10, 8, 0)), isFalse);
     });

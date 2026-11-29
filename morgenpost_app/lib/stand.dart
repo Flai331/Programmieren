@@ -185,7 +185,7 @@ class AppStand extends ChangeNotifier {
 
   /// Legt einmalig die mitgelieferte Vorschau-Ausgabe ins Archiv.
   Future<void> vorschauEinlesen() async {
-    const schluessel = 'vorschau_2026-11-30b';
+    const schluessel = 'vorschau_heute_c';
     final p = _prefs;
     if (p == null || p.getBool(schluessel) == true) return;
     await p.setBool(schluessel, true);
@@ -196,10 +196,10 @@ class AppStand extends ChangeNotifier {
       if (await f.exists()) await f.delete();
     }
     try {
-      final j = jsonDecode(await rootBundle.loadString('assets/$schluessel.json')) as Map;
+      final j = jsonDecode(await rootBundle.loadString('assets/vorschau_2026-11-30b.json')) as Map;
       await ausgabeSpeichern(Ausgabe(
         erstellt: DateTime.now(),
-        datum: j['datum'] as String,
+        datum: isoDatum(DateTime.now()), // als Ausgabe von heute anzeigen
         info: j['info'] as String,
         inhalt: Map<String, dynamic>.from(j['inhalt'] as Map),
         meldungen: ((j['meldungen'] as List?) ?? []).map((m) => Map<String, dynamic>.from(m as Map)).toList(),
@@ -214,23 +214,18 @@ class AppStand extends ChangeNotifier {
   /// So lange vor der Druckzeit darf die Ausgabe schon erstellt werden.
   static const vorlauf = Duration(minutes: 40);
 
-  /// So lange nach der Druckzeit wird noch nachgeholt.
-  static const nachholen = Duration(hours: 3);
-
-  /// Ist jetzt eine Ausgabe fällig (Zeitfenster + noch keine für heute)?
+  /// Ist jetzt eine Ausgabe fällig? Ab kurz vor der Druckzeit bis Mitternacht,
+  /// solange es für heute noch keine echte Ausgabe gibt – eine verpasste
+  /// Zeitung wird also immer noch am selben Tag nachgeholt.
   bool istFaellig(DateTime jetzt) {
     final p = planFuer(jetzt);
-    return !hatAusgabeFuer(jetzt) &&
-        !jetzt.isBefore(p.druckzeit.subtract(vorlauf)) &&
-        !jetzt.isAfter(p.druckzeit.add(nachholen));
+    return !hatAusgabeFuer(jetzt) && !jetzt.isBefore(p.druckzeit.subtract(vorlauf));
   }
 
   /// Nächster Tag (ab heute), an dem noch eine Ausgabe kommt.
   Tagesplan naechsteAusgabe(DateTime jetzt) {
-    for (var i = 0; i < 3; i++) {
-      final p = planFuer(DateTime(jetzt.year, jetzt.month, jetzt.day + i));
-      if (!hatAusgabeFuer(p.datum) && p.druckzeit.add(nachholen).isAfter(jetzt)) return p;
-    }
+    final heute = planFuer(jetzt);
+    if (!hatAusgabeFuer(jetzt)) return heute;
     return planFuer(DateTime(jetzt.year, jetzt.month, jetzt.day + 1));
   }
 
