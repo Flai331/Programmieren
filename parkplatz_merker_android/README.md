@@ -191,7 +191,10 @@ Mit dem Lautstärke-Profil stellst du dich automatisch auf feste Lautstärken um
   Nach dem Aussteigen beendet er sich selbst (spätestens nach 3 Minuten).
 - **Ausstiegszeitpunkt** = der genaueste verfügbare Hinweis:
   Ladekabel abgezogen → Transmitter verschwunden (Motor aus) → Aussteigen erkannt.
-  Der Parkplatz ist die Position zu diesem Zeitpunkt.
+  Der Parkplatz ist die Position zu diesem Zeitpunkt. Wird das Ladekabel kurz vor dem
+  Verschwinden des Transmitters abgezogen, zählt dieser Moment – auch wenn Android das
+  Aussteigen erst viel später meldet (z. B. weiter mit Bus oder einem anderen Auto). In
+  diesen Momenten holt die App sofort einen genauen Standort.
 - **Ignoriert** werden Halte unter 2 Minuten und Fahrten unter 3 Minuten – außer der
   Transmitter war dabei oder du bist mindestens 200 m gefahren (Tankstelle → Parkplatz).
   Ein langer Stau ohne Aussteigen zählt auch nicht.

@@ -69,6 +69,7 @@ class TripService : Service() {
     private var stopped = false
     private var locationCallback: LocationCallback? = null
     private var powerReceiver: BroadcastReceiver? = null
+    private var lastScanFound = false
     private var scanner: DeviceScanner? = null
     private var scanMode = "none"
     private var scanTarget: String? = null
@@ -312,6 +313,11 @@ class TripService : Service() {
         }
     }
 
+    /** Einmaliger genauer Standort für einen wichtigen Moment (Ladekabel ab, Transmitter weg). */
+    private fun freshLocation(reason: String) {
+        LocationHelper.current(this) { loc -> if (loc != null) logLocation(loc, reason) }
+    }
+
     private fun logLocation(loc: Location, reason: String) {
         EventLog.append(this, LocationHelper.toJson(loc, reason))
     }
@@ -325,6 +331,7 @@ class TripService : Service() {
         obj.put("plugged", plugged)
         obj.put("reason", reason)
         EventLog.append(this, obj)
+        if (!plugged && reason == "change") freshLocation("unplug")
     }
 
     private fun startPowerWatch() {
@@ -375,7 +382,12 @@ class TripService : Service() {
         val s = DeviceScanner(this)
         scanner = s
         s.onHit = { AppLauncher.seen(this) }
-        s.listener = { found, ok -> if (found) AppLauncher.seen(this) else if (ok) AppLauncher.miss(this, strong = !inVehicle) }
+        s.listener = { found, ok ->
+            if (found) AppLauncher.seen(this) else if (ok) AppLauncher.miss(this, strong = !inVehicle)
+            // Transmitter gerade verschwunden (Motor aus?) → sofort genauen Standort merken.
+            if (ok && !found && lastScanFound) freshLocation("gone")
+            if (ok) lastScanFound = found
+        }
         if (scanMode == "beacon") s.startBeacon(target)
         handler.removeCallbacks(scanTick)
         if (scanMode == "transmitter") {

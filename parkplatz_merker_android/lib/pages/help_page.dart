@@ -47,7 +47,8 @@ const _sections = <_Section>[
         'Transmitter und achtet aufs Ladekabel.',
     'Beim Aussteigen nimmt sie den genauesten Hinweis: Ladekabel abgezogen → Transmitter verschwunden '
         '(Motor aus) → Aussteigen erkannt. Der Parkplatz ist die Position zu diesem Zeitpunkt. '
-        'Unter dem Parkplatz steht, woran er erkannt wurde.',
+        'Unter dem Parkplatz steht, woran er erkannt wurde. Ziehst du das Ladekabel ab und ist kurz danach '
+        'der Transmitter weg, zählt dieser Moment – auch wenn du danach noch mit Bus oder einem anderen Auto weiterfährst.',
     'Ignoriert werden Halte unter 2 Minuten (Ampel, Stau) und Fahrten unter 3 Minuten – außer dein '
         'Transmitter war dabei oder du bist mindestens 200 m gefahren (z. B. Tankstelle → Parkplatz um die Ecke). '
         'Ein langer Stau ohne Aussteigen zählt auch nicht.',

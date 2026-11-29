@@ -112,13 +112,40 @@ object AppLauncher {
         }
     }
 
+    /**
+     * Start-Intent für [pkg]. Erst der normale Weg, dann jede Startbildschirm-Aktivität
+     * der App (manche Apps schalten ihr Symbol per Alias um). Ohne Treffer steht der
+     * Grund in der Diagnose (nicht installiert / deaktiviert / kein Startsymbol).
+     */
+    private fun launchIntent(ctx: Context, pkg: String): Intent? {
+        val pm = ctx.packageManager
+        pm.getLaunchIntentForPackage(pkg)?.let { return it }
+        val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(pkg)
+        val found = try {
+            pm.queryIntentActivities(main, 0).firstOrNull { it.activityInfo?.exported == true }
+        } catch (e: Exception) {
+            null
+        }
+        if (found != null) {
+            return Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .setClassName(pkg, found.activityInfo.name)
+        }
+        val why = try {
+            val info = pm.getApplicationInfo(pkg, 0)
+            if (!info.enabled) "App ist deaktiviert" else "App hat kein Startsymbol"
+        } catch (e: PackageManager.NameNotFoundException) {
+            "App nicht installiert oder für Parkplatz-Merker unsichtbar"
+        } catch (e: Exception) {
+            e.javaClass.simpleName
+        }
+        EventLog.info(ctx, "App-Start: $pkg nicht gefunden ($why)")
+        return null
+    }
+
     private fun launchOne(ctx: Context, pkg: String, label: String, closeActionIdx: Int, closeActionTitle: String, fromForeground: Boolean, notifId: Int) {
         if (pkg.isEmpty()) return
-        val pm = ctx.packageManager
-        val intent = pm.getLaunchIntentForPackage(pkg) ?: run {
-            EventLog.info(ctx, "App-Start: $pkg nicht gefunden")
-            return
-        }
+        val intent = launchIntent(ctx, pkg) ?: return
         intent.addFlags((Intent.FLAG_ACTIVITY_NEW_TASK) or (Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
 
         if (fromForeground || Settings.canDrawOverlays(ctx)) {
@@ -251,11 +278,7 @@ object AppLauncher {
         if (pkg.isEmpty()) return
         val label = Config.launchLabel
         val appCtx = ctx.applicationContext
-        val pm = appCtx.packageManager
-        val intent = pm.getLaunchIntentForPackage(pkg) ?: run {
-            EventLog.info(appCtx, "App-Start: $pkg nicht gefunden")
-            return
-        }
+        val intent = launchIntent(appCtx, pkg) ?: return
         intent.addFlags((Intent.FLAG_ACTIVITY_NEW_TASK) or (Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
 
         if (fromForeground || Settings.canDrawOverlays(appCtx)) {
