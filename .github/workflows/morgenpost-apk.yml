@@ -68,6 +68,7 @@ jobs:
             # Selbst-Update (ota_update): FileProvider fuer die heruntergeladene APK
             sed -i 's#</application>#    <provider android:name="sk.fourq.otaupdate.OtaUpdateFileProvider" android:authorities="${applicationId}.ota_update_provider" android:exported="false" android:grantUriPermissions="true">\n            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/filepaths"/>\n        </provider>\n    </application>#' $M
             grep -q 'ota_update_provider' $M
+            test -f android/app/src/main/res/xml/filepaths.xml
           fi
 
       - name: Get dependencies
