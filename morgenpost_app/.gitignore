@@ -1,0 +1,9 @@
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+# android/ wird im Workflow per `flutter create` erzeugt – nur build.gradle.kts ist eingecheckt
+android/*
+!android/app/
+android/app/*
+!android/app/build.gradle.kts

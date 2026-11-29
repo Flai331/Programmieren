@@ -1,0 +1,55 @@
+# Morgenpost – deine private Morgenzeitung als Android-App
+
+Die App erstellt dir jeden Morgen eine persönliche Zeitung. Die neuesten Nachrichten fasst
+Claude zusammen, dazu kommt das Wetter. **Wann** sie kommt und **wie ausführlich** sie ist,
+hängt von deiner Schicht ab. Alles läuft auf dem Handy, ein Raspberry Pi ist nicht nötig.
+
+## Installieren
+
+1. APK herunterladen:
+   **https://github.com/Flai331/Programmieren/releases/download/morgenpost/Morgenpost.apk**
+2. Auf dem Handy öffnen und die Installation erlauben („Aus unbekannten Quellen“).
+3. Nach dem ersten Start: **Einstellungen → API-Schlüssel** eintragen (siehe unten) und den
+   **Wetter-Ort** suchen.
+
+Die APK ist mit demselben Schlüssel signiert wie Parkplatz-Merker und Laufplan. Neue Versionen
+lassen sich deshalb einfach drüber installieren.
+
+## So funktioniert es
+
+| Reiter | Was du dort machst |
+|---|---|
+| **Zeitung** | Die aktuelle Ausgabe lesen. Tippst du auf eine Quellenangabe, öffnet sich der Originalartikel. Oben findest du 🕘 frühere Ausgaben, 🖨 Drucken/als PDF teilen und ⟳ für eine neue Ausgabe. |
+| **Schichten** | Oben eine Schicht wählen und auf die Tage tippen. Unter jedem Tag steht, wann die Zeitung kommt. ⟳ oben trägt ein festes Muster (z. B. F F S S N N – –) für viele Wochen ein. |
+| **Quellen** | Rubriken und Nachrichtenquellen festlegen. Du kannst eigene **RSS-Adressen** eintragen oder **Suchbegriffe** (über Google News, z. B. „Rettungshundestaffel“). Unter **Quellensammlungen** gibt es 20 fertige Pakete nach Themen. Antippen einer Quelle testet sie. Dort trägst du auch deine Interessen ein. |
+| **Einstellungen** | Name, Wetter-Ort, Benachrichtigung, KI-Modell, API-Schlüssel und **Zeiten & Umfang** (die Regeln je Schicht). |
+
+**Standardregeln** (unter Einstellungen → Zeiten & Umfang änderbar):
+heute Frühschicht → 04:20 kurz · nach Nachtschicht → 13:00 normal · nach Spätschicht → 09:15 normal ·
+heute Spätschicht → 08:30 · heute Nachtschicht → 09:30 · sonst → 08:00 ausführlich.
+Die erste passende Regel von oben gilt.
+
+Etwa 25 Minuten vor der Druckzeit holt das Handy im Hintergrund die Nachrichten seit der letzten
+Ausgabe, Claude schreibt die Zeitung, und du bekommst eine Benachrichtigung.
+**Hinweis:** Im Energiesparmodus verschiebt Android solche Aufgaben manchmal. Dann wird die
+Ausgabe erstellt, sobald du die App öffnest. Zuverlässiger wird es, wenn du unter
+Android-Einstellungen → Apps → Morgenpost → Akku die Option **„Nicht eingeschränkt“** wählst.
+
+## API-Schlüssel und Kosten
+
+Für die Zusammenfassung brauchst du einen API-Schlüssel von Anthropic:
+platform.claude.com → Einloggen → **API Keys** → „Create Key“ und etwas Guthaben aufladen.
+Der Schlüssel wird nur auf deinem Handy gespeichert.
+
+* **Claude Opus 5.5** (Standard): die besten Texte, ca. 15–20 Cent pro Ausgabe
+* **Claude Haiku 5.5**: unter 1 Cent pro Ausgabe, die Texte sind etwas einfacher
+* **Ohne KI**: kostenlos, dann gibt es nur Schlagzeilen und Anrisstexte
+
+## Technik
+
+* Flutter, Ordner `morgenpost_app/`. Die APK baut `.github/workflows/morgenpost-apk.yml`
+  (Analyse, Tests, signierter Build, Starttest im Emulator, Release `morgenpost`).
+* Nachrichten: RSS/Atom (`lib/feeds.dart`), Claude per HTTP an die Messages API (`lib/claude.dart`,
+  strukturierte JSON-Ausgabe), Wetter und Ortssuche über Open-Meteo (`lib/wetter.dart`).
+* Hintergrund: `workmanager` (`lib/hintergrund.dart`), Benachrichtigung: `flutter_local_notifications`.
+* PDF/Druck: `pdf` + `printing` (`lib/pdf_export.dart`), Android-Druckdialog.

@@ -1,0 +1,33 @@
+name: morgenpost
+description: Private Morgenzeitung – Nachrichten nach Schichtplan, von Claude zusammengefasst.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  shared_preferences: ^2.3.2
+  path_provider: ^2.1.5
+  http: ^1.2.2
+  xml: ^6.5.0
+  url_launcher: ^6.3.1
+  workmanager: ^0.10.10
+  flutter_local_notifications: ^19.5.0
+  pdf: ^3.12.0
+  printing: ^5.14.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+
+dependency_overrides:
+  image: 4.5.4
+  shared_preferences_android: 2.4.28

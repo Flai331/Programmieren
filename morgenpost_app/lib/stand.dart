@@ -1,0 +1,216 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'modelle.dart';
+
+/// Ergebnis der Regelsuche für einen Tag.
+class Tagesplan {
+  Tagesplan(this.datum, this.vorher, this.heute, this.regel);
+
+  final DateTime datum;
+  final String vorher;
+  final String heute;
+  final Regel regel;
+
+  DateTime get druckzeit => DateTime(datum.year, datum.month, datum.day, regel.stunde, regel.minute);
+}
+
+/// Hält alle Daten der App und speichert sie (SharedPreferences + Dateien).
+class AppStand extends ChangeNotifier {
+  AppStand._(this._prefs, this._ordner);
+
+  final SharedPreferences? _prefs;
+  final Directory? _ordner;
+
+  Map<String, String> schichten = {};
+  List<Rubrik> rubriken = standardRubriken();
+  List<String> interessen = [];
+  List<String> wenigerDavon = [];
+  List<Regel> regeln = standardRegeln();
+  Einstellungen einstellungen = Einstellungen();
+  List<Ausgabe> ausgaben = [];
+
+  /// Nur für Tests: ohne Speicher.
+  factory AppStand.imSpeicher() => AppStand._(null, null);
+
+  static Future<AppStand> laden() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload(); // wichtig, falls die Hintergrundaufgabe etwas geändert hat
+    final basis = await getApplicationDocumentsDirectory();
+    final ordner = Directory('${basis.path}/ausgaben');
+    await ordner.create(recursive: true);
+    final s = AppStand._(prefs, ordner);
+    s._lesen();
+    await s._ausgabenLesen();
+    return s;
+  }
+
+  Future<void> neuLaden() async {
+    await _prefs?.reload();
+    _lesen();
+    await _ausgabenLesen();
+    notifyListeners();
+  }
+
+  T? _json<T>(String key) {
+    final roh = _prefs?.getString(key);
+    if (roh == null) return null;
+    try {
+      return jsonDecode(roh) as T;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _lesen() {
+    final sch = _json<Map>('schichten');
+    if (sch != null) schichten = sch.map((k, v) => MapEntry(k as String, v as String));
+    final rub = _json<List>('rubriken');
+    if (rub != null) rubriken = rub.map((r) => Rubrik.fromJson(r as Map)).toList();
+    final reg = _json<List>('regeln');
+    if (reg != null && reg.isNotEmpty) regeln = reg.map((r) => Regel.fromJson(r as Map)).toList();
+    final ein = _json<Map>('einstellungen');
+    if (ein != null) einstellungen = Einstellungen.fromJson(ein);
+    interessen = _prefs?.getStringList('interessen') ??
+        ['Rettungshunde und Katastrophenschutz', 'Imkerei', 'Programmieren, Raspberry Pi'];
+    wenigerDavon = _prefs?.getStringList('weniger_davon') ?? ['Promi-Klatsch'];
+  }
+
+  Future<void> _ausgabenLesen() async {
+    final o = _ordner;
+    if (o == null) return;
+    final liste = <Ausgabe>[];
+    for (final f in o.listSync().whereType<File>().where((f) => f.path.endsWith('.json'))) {
+      try {
+        liste.add(Ausgabe.fromJson(jsonDecode(await f.readAsString()) as Map));
+      } catch (_) {
+        // kaputte Datei überspringen
+      }
+    }
+    liste.sort((a, b) => b.erstellt.compareTo(a.erstellt));
+    ausgaben = liste;
+  }
+
+  // ------------------------------------------------------------- Speichern
+
+  Future<void> speichern() async {
+    final p = _prefs;
+    if (p != null) {
+      await p.setString('schichten', jsonEncode(schichten));
+      await p.setString('rubriken', jsonEncode(rubriken.map((r) => r.toJson()).toList()));
+      await p.setString('regeln', jsonEncode(regeln.map((r) => r.toJson()).toList()));
+      await p.setString('einstellungen', jsonEncode(einstellungen.toJson()));
+      await p.setStringList('interessen', interessen);
+      await p.setStringList('weniger_davon', wenigerDavon);
+    }
+    notifyListeners();
+  }
+
+  Future<void> ausgabeSpeichern(Ausgabe a) async {
+    ausgaben.insert(0, a);
+    final o = _ordner;
+    if (o != null) {
+      await File('${o.path}/${a.dateiname}').writeAsString(a.alsText());
+      // nur die letzten 30 behalten
+      while (ausgaben.length > 30) {
+        final alt = ausgaben.removeLast();
+        final f = File('${o.path}/${alt.dateiname}');
+        if (await f.exists()) await f.delete();
+      }
+    }
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------- Schichten
+
+  String schichtAm(DateTime tag) => schichten[isoDatum(tag)] ?? 'frei';
+
+  void setzeSchicht(DateTime tag, String code) {
+    if (code == 'frei') {
+      schichten.remove(isoDatum(tag));
+    } else {
+      schichten[isoDatum(tag)] = code;
+    }
+    final grenze = isoDatum(DateTime.now().subtract(const Duration(days: 120)));
+    schichten.removeWhere((k, _) => k.compareTo(grenze) < 0);
+    speichern();
+  }
+
+  void setzeMuster(DateTime start, List<String> muster, int tage) {
+    for (var i = 0; i < tage; i++) {
+      final tag = DateTime(start.year, start.month, start.day + i);
+      final code = muster[i % muster.length];
+      if (code == 'frei') {
+        schichten.remove(isoDatum(tag));
+      } else {
+        schichten[isoDatum(tag)] = code;
+      }
+    }
+    speichern();
+  }
+
+  // ------------------------------------------------------------- Termine
+
+  Tagesplan planFuer(DateTime tag) {
+    final d = DateTime(tag.year, tag.month, tag.day);
+    final vorher = schichtAm(DateTime(d.year, d.month, d.day - 1));
+    final heute = schichtAm(d);
+    final regel = regeln.firstWhere((r) => r.passt(vorher, heute),
+        orElse: () => Regel(stunde: 8, minute: 0, seiten: 2));
+    return Tagesplan(d, vorher, heute, regel);
+  }
+
+  bool hatAusgabeFuer(DateTime tag) => ausgaben.any((a) => a.datum == isoDatum(tag));
+
+  Ausgabe? get neueste => ausgaben.isEmpty ? null : ausgaben.first;
+
+  /// So lange vor der Druckzeit darf die Ausgabe schon erstellt werden.
+  static const vorlauf = Duration(minutes: 40);
+
+  /// So lange nach der Druckzeit wird noch nachgeholt.
+  static const nachholen = Duration(hours: 3);
+
+  /// Ist jetzt eine Ausgabe fällig (Zeitfenster + noch keine für heute)?
+  bool istFaellig(DateTime jetzt) {
+    final p = planFuer(jetzt);
+    return !hatAusgabeFuer(jetzt) &&
+        !jetzt.isBefore(p.druckzeit.subtract(vorlauf)) &&
+        !jetzt.isAfter(p.druckzeit.add(nachholen));
+  }
+
+  /// Nächster Tag (ab heute), an dem noch eine Ausgabe kommt.
+  Tagesplan naechsteAusgabe(DateTime jetzt) {
+    for (var i = 0; i < 3; i++) {
+      final p = planFuer(DateTime(jetzt.year, jetzt.month, jetzt.day + i));
+      if (!hatAusgabeFuer(p.datum) && p.druckzeit.add(nachholen).isAfter(jetzt)) return p;
+    }
+    return planFuer(DateTime(jetzt.year, jetzt.month, jetzt.day + 1));
+  }
+
+  /// Wann die Hintergrundaufgabe das nächste Mal starten soll.
+  DateTime naechsterStart(DateTime jetzt) {
+    final start = naechsteAusgabe(jetzt).druckzeit.subtract(const Duration(minutes: 25));
+    final frueh = jetzt.add(const Duration(minutes: 1));
+    return start.isBefore(frueh) ? frueh : start;
+  }
+
+  // ------------------------------------------------------------- Sperre
+
+  /// Verhindert, dass App und Hintergrund gleichzeitig eine Ausgabe erstellen.
+  Future<bool> sperren() async {
+    final p = _prefs;
+    if (p == null) return true;
+    await p.reload();
+    final seit = p.getInt('sperre') ?? 0;
+    final jetzt = DateTime.now().millisecondsSinceEpoch;
+    if (jetzt - seit < const Duration(minutes: 8).inMilliseconds) return false;
+    await p.setInt('sperre', jetzt);
+    return true;
+  }
+
+  Future<void> entsperren() async => _prefs?.remove('sperre');
+}

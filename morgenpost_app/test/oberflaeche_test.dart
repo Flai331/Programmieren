@@ -1,0 +1,80 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:morgenpost/main.dart';
+import 'package:morgenpost/modelle.dart';
+import 'package:morgenpost/stand.dart';
+
+void main() {
+  testWidgets('Alle Seiten öffnen sich, Zeitung wird angezeigt, Schicht lässt sich eintragen', (t) async {
+    t.view.physicalSize = const Size(1080, 2400);
+    t.view.devicePixelRatio = 2.75;
+    addTearDown(t.view.reset);
+
+    final s = AppStand.imSpeicher();
+    final heute = DateTime.now();
+    s.ausgaben.add(Ausgabe(
+      erstellt: heute,
+      datum: isoDatum(heute),
+      info: 'nach Nachtschicht · heute Frei',
+      inhalt: {
+        'aufmacher': {'titel': 'Großer Aufmacher', 'unterzeile': 'U', 'text': 'Absatz', 'quellen': ['tagesschau'], 'ids': [0]},
+        'rubriken': [
+          {'name': 'Welt', 'artikel': [{'titel': 'Artikel 1', 'text': 'Text', 'quellen': ['NDR'], 'ids': [0]}]},
+        ],
+        'kurz_notiert': ['Kurz'],
+        'gute_nachricht': {'titel': 'Gute Sache', 'text': 'Schön', 'ids': []},
+        'gruss': 'Ausgeschlafen?',
+      },
+      meldungen: [{'id': 0, 'titel': 'A', 'quelle': 'tagesschau', 'link': 'https://example.org'}],
+    ));
+
+    await t.pumpWidget(MorgenpostApp(stand: s, imTest: true));
+    await t.pumpAndSettle();
+    expect(find.text('Großer Aufmacher'), findsOneWidget);
+    expect(find.text('Ausgeschlafen?'), findsOneWidget);
+
+    // Quellen eines Artikels öffnen
+    await t.tap(find.text('tagesschau').first);
+    await t.pumpAndSettle();
+    expect(find.text('Originalartikel'), findsOneWidget);
+    await t.tapAt(const Offset(10, 10));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.textContaining('Nächste Ausgabe'), 300, scrollable: find.byType(Scrollable).first);
+    expect(find.textContaining('Nächste Ausgabe'), findsOneWidget);
+
+    // Schichten: Nachtschicht wählen und den 15. antippen
+    await t.tap(find.text('Schichten').last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Nachtschicht'));
+    await t.pump();
+    await t.tap(find.text('15'));
+    await t.pumpAndSettle();
+    expect(s.schichtAm(DateTime(heute.year, heute.month, 15)), 'N');
+
+    // Quellen + Katalog
+    await t.tap(find.text('Quellen').last);
+    await t.pumpAndSettle();
+    expect(find.text('Deutschland & Welt'), findsOneWidget);
+    await t.tap(find.text('Quellensammlungen'));
+    await t.pumpAndSettle();
+    final knopf = find.widgetWithText(FilledButton, 'Hinzufügen').first;
+    await t.tap(knopf);
+    await t.pumpAndSettle();
+    expect(find.byIcon(Icons.check_circle), findsWidgets);
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
+
+    // Einstellungen + Regeln
+    await t.tap(find.text('Einstellungen').last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Zeiten & Umfang'));
+    await t.pumpAndSettle();
+    expect(find.text('heute Frühschicht'), findsOneWidget);
+  });
+
+  testWidgets('Leere Zeitung zeigt Hinweis', (t) async {
+    await t.pumpWidget(MorgenpostApp(stand: AppStand.imSpeicher(), imTest: true));
+    await t.pumpAndSettle();
+    expect(find.text('Noch keine Ausgabe'), findsOneWidget);
+  });
+}

@@ -1,0 +1,115 @@
+import 'claude.dart';
+import 'feeds.dart';
+import 'modelle.dart';
+import 'stand.dart';
+import 'wetter.dart';
+
+const maxMeldungen = 160;
+
+/// Einfache Ausgabe ohne KI: Schlagzeilen + Anrisstexte.
+Map<String, dynamic> ohneKi(List<Meldung> meldungen, int seiten, String gruss) {
+  final proRubrik = 3 + 3 * seiten;
+  final rubriken = <String, List<Map<String, dynamic>>>{};
+  final ids = <Meldung, int>{for (var i = 0; i < meldungen.length; i++) meldungen[i]: i};
+  for (final m in meldungen) {
+    final liste = rubriken.putIfAbsent(m.rubrik, () => []);
+    if (liste.length < proRubrik) {
+      liste.add({'titel': m.titel, 'text': m.text, 'quellen': [m.quelle], 'ids': [ids[m]]});
+    }
+  }
+  Map<String, dynamic> aufmacher = {'titel': 'Keine neuen Meldungen', 'unterzeile': '', 'text': '', 'quellen': [], 'ids': []};
+  for (final liste in rubriken.values) {
+    if (liste.isNotEmpty) {
+      aufmacher = {...liste.removeAt(0), 'unterzeile': ''};
+      break;
+    }
+  }
+  return {
+    'aufmacher': aufmacher,
+    'rubriken': [
+      for (final e in rubriken.entries)
+        if (e.value.isNotEmpty) {'name': e.key, 'artikel': e.value},
+    ],
+    'kurz_notiert': <String>[],
+    'gute_nachricht': null,
+    'gruss': gruss,
+  };
+}
+
+/// Erstellt eine Ausgabe für heute und speichert sie.
+Future<Ausgabe> erstelleAusgabe(
+  AppStand stand, {
+  void Function(String schritt)? fortschritt,
+  DateTime? jetzt,
+}) async {
+  final now = jetzt ?? DateTime.now();
+  final plan = stand.planFuer(now);
+  final e = stand.einstellungen;
+
+  // Nachrichten seit der letzten Ausgabe – mindestens 12 h, höchstens 36 h zurück
+  var seit = stand.neueste?.erstellt ?? now.subtract(const Duration(hours: 24));
+  final min = now.subtract(const Duration(hours: 12));
+  final max = now.subtract(const Duration(hours: 36));
+  if (seit.isAfter(min)) seit = min;
+  if (seit.isBefore(max)) seit = max;
+
+  fortschritt?.call('Hole Nachrichten …');
+  var meldungen = await holeMeldungen(stand.rubriken, seit.toUtc(),
+      fortschritt: (f, g) => fortschritt?.call('Hole Nachrichten ($f von $g Quellen) …'));
+  if (meldungen.length > maxMeldungen) meldungen = meldungen.sublist(0, maxMeldungen);
+
+  fortschritt?.call('Hole Wetter …');
+  final wetter = await holeWetter(e.wetterOrt, e.breite, e.laenge);
+
+  final vorher = schichtNamen[plan.vorher]!;
+  final heute = schichtNamen[plan.heute]!;
+  final info = 'nach $vorher · heute $heute';
+  final situation = 'Gestern: $vorher. Heute: $heute. Gelesen wird gegen ${plan.regel.uhrzeit} Uhr.';
+  const grussOhne = 'Guten Morgen! Hier sind die Nachrichten seit der letzten Ausgabe.';
+
+  Map<String, dynamic> inhalt;
+  var ohne = true;
+  String? hinweis;
+  if (meldungen.isEmpty) {
+    inhalt = ohneKi(meldungen, plan.regel.seiten, grussOhne);
+    hinweis = 'Es kamen keine Meldungen an. Besteht eine Internetverbindung? Liefern die Quellen (Quellen → Testen)?';
+  } else if (!e.mitKi) {
+    inhalt = ohneKi(meldungen, plan.regel.seiten, grussOhne);
+    if (e.modell != 'aus') hinweis = 'Ohne KI erstellt – trag in den Einstellungen einen API-Schlüssel ein.';
+  } else {
+    fortschritt?.call('Claude schreibt die Zeitung … (1–3 Minuten)');
+    try {
+      inhalt = await zusammenfassen(
+        apiKey: e.apiKey,
+        modell: e.modell,
+        meldungen: meldungen,
+        seiten: plan.regel.seiten,
+        situation: situation,
+        rubriken: stand.rubriken.map((r) => r.name).toList(),
+        interessen: stand.interessen,
+        wenigerDavon: stand.wenigerDavon,
+      );
+      ohne = false;
+    } on KiFehler catch (f) {
+      inhalt = ohneKi(meldungen, plan.regel.seiten, grussOhne);
+      hinweis = 'KI-Zusammenfassung fehlgeschlagen: ${f.meldung}';
+    }
+  }
+
+  final ausgabe = Ausgabe(
+    erstellt: now,
+    datum: isoDatum(now),
+    info: info,
+    inhalt: inhalt,
+    meldungen: [
+      for (var i = 0; i < meldungen.length; i++)
+        {'id': i, 'titel': meldungen[i].titel, 'quelle': meldungen[i].quelle, 'link': meldungen[i].link},
+    ],
+    wetter: wetter,
+    ohneKi: ohne,
+    hinweis: hinweis,
+  );
+  await stand.ausgabeSpeichern(ausgabe);
+  fortschritt?.call('Fertig');
+  return ausgabe;
+}

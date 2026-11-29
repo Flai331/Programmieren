@@ -1,0 +1,245 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:morgenpost/claude.dart';
+import 'package:morgenpost/feeds.dart';
+import 'package:morgenpost/katalog.dart';
+import 'package:morgenpost/modelle.dart';
+import 'package:morgenpost/pdf_export.dart';
+import 'package:morgenpost/redaktion.dart';
+import 'package:morgenpost/stand.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('Druckregeln', () {
+    final s = AppStand.imSpeicher();
+    s.schichten = {'2026-12-01': 'F', '2026-12-03': 'N', '2026-12-05': 'S'};
+
+    test('heute Frühschicht -> 04:20, 1 Seite', () {
+      final p = s.planFuer(DateTime(2026, 12, 1));
+      expect(p.heute, 'F');
+      expect(p.regel.uhrzeit, '04:20');
+      expect(p.regel.seiten, 1);
+    });
+    test('nach Nachtschicht -> 13:00', () {
+      final p = s.planFuer(DateTime(2026, 12, 4));
+      expect(p.vorher, 'N');
+      expect(p.druckzeit, DateTime(2026, 12, 4, 13, 0));
+    });
+    test('frei -> Standardregel 08:00, 3 Seiten', () {
+      final p = s.planFuer(DateTime(2026, 12, 10));
+      expect(p.regel.uhrzeit, '08:00');
+      expect(p.regel.seiten, 3);
+    });
+    test('Rhythmus wird wiederholt, frei löscht Einträge', () {
+      final t = AppStand.imSpeicher();
+      t.setzeMuster(DateTime(2026, 12, 1), ['F', 'S', 'frei'], 6);
+      expect([for (var d = 1; d <= 6; d++) t.schichtAm(DateTime(2026, 12, d))], ['F', 'S', 'frei', 'F', 'S', 'frei']);
+    });
+  });
+
+  group('Termine', () {
+    test('fällig im Zeitfenster, nicht davor und nicht doppelt', () {
+      final s = AppStand.imSpeicher(); // frei -> 08:00
+      expect(s.istFaellig(DateTime(2026, 12, 10, 7, 0)), isFalse);
+      expect(s.istFaellig(DateTime(2026, 12, 10, 7, 30)), isTrue);
+      expect(s.istFaellig(DateTime(2026, 12, 10, 10, 0)), isTrue);
+      expect(s.istFaellig(DateTime(2026, 12, 10, 11, 30)), isFalse);
+      s.ausgaben.add(_ausgabe('2026-12-10'));
+      expect(s.istFaellig(DateTime(2026, 12, 10, 8, 0)), isFalse);
+    });
+    test('nächster Start 25 min vor der Druckzeit, nach der Ausgabe am Folgetag', () {
+      final s = AppStand.imSpeicher();
+      expect(s.naechsterStart(DateTime(2026, 12, 10, 6, 0)), DateTime(2026, 12, 10, 7, 35));
+      s.ausgaben.add(_ausgabe('2026-12-10'));
+      expect(s.naechsterStart(DateTime(2026, 12, 10, 8, 5)), DateTime(2026, 12, 11, 7, 35));
+    });
+    test('verpasster Start -> in einer Minute', () {
+      final s = AppStand.imSpeicher();
+      final jetzt = DateTime(2026, 12, 10, 8, 30);
+      expect(s.naechsterStart(jetzt), jetzt.add(const Duration(minutes: 1)));
+    });
+  });
+
+  group('Feeds', () {
+    final feed = Feed(name: 'tagesschau', url: 'https://example.org/rss');
+    test('RSS 2.0', () {
+      const xml = '''<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>tagesschau.de</title>
+<item><title>Haushalt &amp; Schulden</title><link>https://example.org/a</link>
+<description><![CDATA[<p>Der Bundestag hat &bdquo;heute&ldquo; abgestimmt.</p>]]></description>
+<pubDate>Sat, 28 Nov 2026 13:05:00 +0100</pubDate></item>
+<item><title></title></item>
+</channel></rss>''';
+      final e = parseFeed(xml, feed: feed, rubrik: 'Welt');
+      expect(e.titel, 'tagesschau.de');
+      expect(e.eintraege, hasLength(1));
+      final m = e.eintraege.single;
+      expect(m.titel, 'Haushalt & Schulden');
+      expect(m.text, 'Der Bundestag hat „heute“ abgestimmt.');
+      expect(m.link, 'https://example.org/a');
+      expect(m.zeit, DateTime.utc(2026, 11, 28, 12, 5));
+      expect(m.quelle, 'tagesschau');
+    });
+    test('Atom', () {
+      const xml = '''<feed xmlns="http://www.w3.org/2005/Atom"><title>heise</title>
+<entry><title>Neuer Pi</title><link rel="alternate" href="https://heise.de/x"/>
+<summary>Kurz</summary><updated>2026-11-28T10:00:00+01:00</updated></entry></feed>''';
+      final m = parseFeed(xml, feed: feed, rubrik: 'Technik').eintraege.single;
+      expect(m.link, 'https://heise.de/x');
+      expect(m.zeit, DateTime.utc(2026, 11, 28, 9));
+    });
+    test('Google News: Medium aus <source>, Titel ohne Anhang', () {
+      const xml = '''<rss><channel><title>Google News</title><item>
+<title>Staffel findet Wanderer - NDR</title><link>https://news.google.com/x</link>
+<source url="https://ndr.de">NDR</source><pubDate>Sat, 28 Nov 2026 08:00:00 GMT</pubDate></item></channel></rss>''';
+      final m = parseFeed(xml, feed: Feed(name: 'Thema: Rettungshunde', thema: 'Rettungshunde'), rubrik: 'Einsatz')
+          .eintraege
+          .single;
+      expect(m.titel, 'Staffel findet Wanderer');
+      expect(m.quelle, 'NDR');
+    });
+    test('Datumsformate', () {
+      expect(leseDatum('Mon, 30 Nov 2026 06:00:00 GMT'), DateTime.utc(2026, 11, 30, 6));
+      expect(leseDatum('30 Nov 2026 07:00 CET'), DateTime.utc(2026, 11, 30, 6));
+      expect(leseDatum('Unsinn'), isNull);
+    });
+    test('Google-News-Adresse', () {
+      expect(Feed(name: 'x', thema: 'Imkerei OR Bienen').adresse,
+          'https://news.google.com/rss/search?q=Imkerei+OR+Bienen&hl=de&gl=DE&ceid=DE:de');
+    });
+    test('Katalog: alle Feeds gültig, keine doppelten Namen', () {
+      expect(katalog.length, greaterThanOrEqualTo(15));
+      final namen = <String>{};
+      for (final p in katalog) {
+        expect(namen.add(p.name), isTrue, reason: p.name);
+        for (final f in p.feedListe) {
+          expect(f.adresse, startsWith('https://'));
+        }
+      }
+    });
+  });
+
+  group('Claude', () {
+    final meldungen = [
+      Meldung(rubrik: 'Welt', quelle: 'tagesschau', titel: 'A', text: 'Text A', link: 'https://a'),
+      Meldung(rubrik: 'Welt', quelle: 'BBC', titel: 'B', text: '', link: 'https://b', sprache: 'en'),
+    ];
+    test('Anfrage und Antwort', () async {
+      late http.Request anfrage;
+      final client = MockClient((r) async {
+        anfrage = r;
+        return http.Response.bytes(
+          utf8.encode(jsonEncode({
+            'stop_reason': 'end_turn',
+            'content': [
+              {'type': 'thinking', 'thinking': ''},
+              {'type': 'text', 'text': jsonEncode(_inhalt)},
+            ],
+          })),
+          200,
+        );
+      });
+      final ergebnis = await zusammenfassen(
+        apiKey: ' sk-ant-test ',
+        modell: 'claude-opus-5-5',
+        meldungen: meldungen,
+        seiten: 2,
+        situation: 'nach Nachtschicht',
+        rubriken: ['Welt'],
+        interessen: ['Imkerei'],
+        wenigerDavon: [],
+        client: client,
+      );
+      expect(ergebnis['aufmacher']['titel'], 'Große Nachricht');
+      expect(anfrage.headers['x-api-key'], 'sk-ant-test');
+      expect(anfrage.headers['anthropic-version'], '2026-10-21');
+      final body = jsonDecode(anfrage.body) as Map;
+      expect(body['model'], 'claude-opus-5-5');
+      expect(body['fallbacks'], 'default');
+      expect(body.containsKey('temperature'), isFalse);
+      expect(body['output_config']['format']['type'], 'json_schema');
+      final text = (body['messages'] as List).first['content'] as String;
+      expect(text, contains('[0] (tagesschau'));
+      expect(text, contains('| en) B'));
+      expect(text, contains('1400 Wörter'));
+    });
+    test('Haiku ohne Fallback-Parameter', () async {
+      late http.Request anfrage;
+      final client = MockClient((r) async {
+        anfrage = r;
+        return http.Response(jsonEncode({'stop_reason': 'end_turn', 'content': [{'type': 'text', 'text': '{}'}]}), 200);
+      });
+      await zusammenfassen(apiKey: 'k', modell: 'claude-haiku-5-5', meldungen: meldungen, seiten: 1,
+          situation: '', rubriken: [], interessen: [], wenigerDavon: [], client: client);
+      expect((jsonDecode(anfrage.body) as Map).containsKey('fallbacks'), isFalse);
+      expect(anfrage.headers.containsKey('anthropic-beta'), isFalse);
+    });
+    test('falscher Schlüssel -> verständlicher Fehler', () async {
+      final client = MockClient((_) async => http.Response(
+          jsonEncode({'type': 'error', 'error': {'type': 'authentication_error', 'message': 'invalid x-api-key'}}), 401));
+      expect(
+        () => zusammenfassen(apiKey: 'x', modell: 'claude-opus-5-5', meldungen: meldungen, seiten: 1,
+            situation: '', rubriken: [], interessen: [], wenigerDavon: [], client: client),
+        throwsA(isA<KiFehler>().having((e) => e.meldung, 'meldung', contains('API-Schlüssel'))),
+      );
+    });
+  });
+
+  test('Ausgabe ohne KI und JSON hin und zurück', () {
+    final m = [
+      Meldung(rubrik: 'Welt', quelle: 'tagesschau', titel: 'Eins', text: 'x', link: 'l1'),
+      Meldung(rubrik: 'Welt', quelle: 'tagesschau', titel: 'Zwei', text: 'y', link: 'l2'),
+      Meldung(rubrik: 'Sport', quelle: 'sportschau', titel: 'Drei', text: 'z', link: 'l3'),
+    ];
+    final inhalt = ohneKi(m, 1, 'Hallo');
+    expect(inhalt['aufmacher']['titel'], 'Eins');
+    expect((inhalt['rubriken'] as List).map((r) => r['name']), ['Welt', 'Sport']);
+    final a = _ausgabe('2026-12-10', inhalt: inhalt);
+    final b = Ausgabe.fromJson(jsonDecode(a.alsText()) as Map);
+    expect(b.inhalt['gruss'], 'Hallo');
+    expect(b.quellenZu([1]).single['link'], 'https://b');
+  });
+
+  test('PDF wird erzeugt (ohne Internet mit Standardschrift)', () async {
+    final bytes = await ausgabeAlsPdf(_ausgabe('2026-12-10'), Einstellungen(leser: 'Klaas'));
+    expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+    expect(bytes.length, greaterThan(1000));
+  });
+}
+
+final _inhalt = {
+  'aufmacher': {'titel': 'Große Nachricht', 'unterzeile': 'Unterzeile', 'text': 'Absatz 1\nAbsatz 2', 'quellen': ['tagesschau'], 'ids': [0]},
+  'rubriken': [
+    {
+      'name': 'Welt',
+      'artikel': [
+        {'titel': 'Artikel „eins“', 'text': 'Text – mit Sonderzeichen…', 'quellen': ['BBC'], 'ids': [1]},
+      ],
+    },
+  ],
+  'kurz_notiert': ['Kurz eins', 'Kurz zwei'],
+  'gute_nachricht': {'titel': 'Gut', 'text': 'Schön.', 'ids': []},
+  'gruss': 'Guten Morgen!',
+};
+
+Ausgabe _ausgabe(String datum, {Map<String, dynamic>? inhalt}) => Ausgabe(
+      erstellt: DateTime.parse('${datum}T07:40:00'),
+      datum: datum,
+      info: 'nach Frei · heute Frei',
+      inhalt: inhalt ?? Map<String, dynamic>.from(_inhalt),
+      meldungen: [
+        {'id': 0, 'titel': 'A', 'quelle': 'tagesschau', 'link': 'https://a'},
+        {'id': 1, 'titel': 'B', 'quelle': 'BBC', 'link': 'https://b'},
+      ],
+      wetter: {
+        'ort': 'Hannover',
+        'tage': [
+          {'name': 'Heute', 'text': 'Regen', 'max': 6, 'min': 1, 'regen': 80, 'wind': 20, 'aufgang': '08:02', 'untergang': '16:05'},
+          {'name': 'Morgen', 'text': 'klar', 'max': 4, 'min': -1, 'regen': 0, 'wind': 10, 'aufgang': '08:03', 'untergang': '16:04'},
+        ],
+      },
+    );

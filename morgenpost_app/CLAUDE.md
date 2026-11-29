@@ -1,0 +1,17 @@
+# Morgenpost (Flutter Android) – Hinweise für Claude
+
+- Zweck: private Morgenzeitung auf dem Handy. Schichtkalender → Druckregeln → Hintergrundaufgabe
+  holt RSS, Claude fasst zusammen (JSON-Schema in `lib/claude.dart`), Benachrichtigung, Lesen/PDF/Drucken.
+- Gleicher Inhalt wie das Pi-Projekt `../private_zeitung/` (Katalog `lib/katalog.dart` ist aus
+  `private_zeitung/zeitung/quellen_katalog.yaml` erzeugt – beide gleich halten).
+- Struktur: `modelle.dart` (Daten), `stand.dart` (AppStand: Speicher, Regeln, Termine, Sperre),
+  `feeds.dart`, `claude.dart`, `wetter.dart`, `redaktion.dart` (Ablauf), `hintergrund.dart`
+  (workmanager), `pdf_export.dart`, `seiten/` (UI).
+- Claude: kein Dart-SDK → direkter HTTP-Aufruf, `anthropic-version: 2026-10-21`, keine
+  temperature/top_p; Opus mit `fallbacks: "default"` + Beta `server-side-fallback-2026-07-01`.
+- Texte Deutsch, Anrede „du“. Neue Funktionen auch in der Hilfe (Einstellungen → Hilfe) und im README.
+- Kein Android-SDK im Container: nur `android/app/build.gradle.kts` ist eingecheckt, den Rest erzeugt
+  der Workflow (`flutter create` + Manifest-Rechte INTERNET/POST_NOTIFICATIONS).
+- Paketversionen: `pdf` 3.12 begrenzt `archive` < 4.1 → `image` per Override auf 4.5.4;
+  `flutter_local_notifications` 19.x (23.x verlangt compileSdk 37).
+- Lokal testen: `flutter analyze` und `flutter test` (Flutter 3.47.1).
