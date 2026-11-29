@@ -78,6 +78,97 @@ void main() {
     });
   });
 
+  group('Bestellungen – der dritte Dokumenttyp', () {
+    test('gültige Bestell-Stände bleiben unverändert', () {
+      for (final s in InvoiceModel.orderStatuses) {
+        expect(_doc(status: s, documentType: 'order').normalizedStatus, s);
+      }
+    });
+
+    test('eine Bestellung mit „draft" liest als „offen"', () {
+      // Der Rückfall geht auf den ersten Stand des Typs, nicht auf 'draft'.
+      // Ohne das zeigten die Filter-Chips einer Bestellung ins Leere: 'draft'
+      // ist bei ihr kein Stand, den es gibt.
+      expect(_doc(status: 'draft', documentType: 'order').normalizedStatus,
+          'open');
+      expect(_doc(status: 'paid', documentType: 'order').normalizedStatus,
+          'open');
+      expect(_doc(status: '', documentType: 'order').normalizedStatus, 'open');
+    });
+
+    test('für Rechnung und Angebot bleibt der Rückfall wörtlich „draft"', () {
+      // Die Zusicherung hinter dem Umbau: der erste Stand dieser beiden Typen
+      // *ist* 'draft', es ändert sich also nichts an ihrem Verhalten.
+      expect(InvoiceModel.invoiceStatuses.first, 'draft');
+      expect(InvoiceModel.quoteStatuses.first, 'draft');
+      expect(_doc(status: 'irgendwas').normalizedStatus, 'draft');
+      expect(
+          _doc(status: 'irgendwas', documentType: 'quote').normalizedStatus,
+          'draft');
+    });
+
+    test('statusOrder und initialStatusFor passen zum Typ', () {
+      expect(_doc(status: 'open', documentType: 'order').statusOrder,
+          InvoiceModel.orderStatuses);
+      expect(InvoiceModel.initialStatusFor('order'), 'open');
+      expect(InvoiceModel.initialStatusFor('invoice'), 'draft');
+      expect(InvoiceModel.initialStatusFor('quote'), 'draft');
+      // Ein unbekannter Typ gilt als Rechnung – wie überall sonst auch.
+      expect(InvoiceModel.initialStatusFor('krimskrams'), 'draft');
+    });
+
+    test('normalizedStatus liegt auch bei Bestellungen in statusOrder', () {
+      for (final s in ['draft', 'open', 'ready', 'delivered', 'paid', 'x']) {
+        final d = _doc(status: s, documentType: 'order');
+        expect(d.statusOrder, contains(d.normalizedStatus), reason: 'Stand $s');
+      }
+    });
+
+    test('isOrder, isQuote und isInvoice schließen sich aus', () {
+      final best = _doc(status: 'open', documentType: 'order');
+      expect([best.isOrder, best.isQuote, best.isInvoice],
+          [true, false, false]);
+      final ang = _doc(status: 'sent', documentType: 'quote');
+      expect([ang.isOrder, ang.isQuote, ang.isInvoice], [false, true, false]);
+      final re = _doc(status: 'paid');
+      expect([re.isOrder, re.isQuote, re.isInvoice], [false, false, true]);
+    });
+  });
+
+  group('Beschriftung der Stände – eine Quelle statt zwei', () {
+    test('jeder Stand hat seine Beschriftung', () {
+      expect(InvoiceModel.statusLabel('draft', 'invoice'), 'Entwurf');
+      expect(InvoiceModel.statusLabel('paid', 'invoice'), 'Bezahlt');
+      expect(InvoiceModel.statusLabel('accepted', 'quote'), 'Angenommen');
+      expect(InvoiceModel.statusLabel('rejected', 'quote'), 'Abgelehnt');
+      expect(InvoiceModel.statusLabel('open', 'order'), 'Offen');
+      expect(InvoiceModel.statusLabel('ready', 'order'), 'Bereit');
+      expect(InvoiceModel.statusLabel('delivered', 'order'), 'Geliefert');
+    });
+
+    test('„gestellt" heißt beim Angebot „versendet"', () {
+      expect(InvoiceModel.statusLabel('sent', 'invoice'), 'Gestellt');
+      expect(InvoiceModel.statusLabel('sent', 'quote'), 'Versendet');
+      // Vorher stand diese Unterscheidung zweimal im Code, in der Liste und
+      // auf dem Start-Bildschirm – und lief auseinander: dort hieß dasselbe
+      // „Versandt". Genau das kann jetzt nicht mehr passieren.
+    });
+
+    test('ein unbekannter Stand heißt „Entwurf" und wirft nicht', () {
+      expect(InvoiceModel.statusLabel('krimskrams', 'invoice'), 'Entwurf');
+    });
+
+    test('statusText nimmt den normalisierten Stand', () {
+      // Eine Bestellung mit 'draft' in der Spalte heißt „Offen", nicht
+      // „Entwurf" – sonst stünde auf der Karte ein Stand, den es bei ihr
+      // nicht gibt.
+      expect(_doc(status: 'draft', documentType: 'order').statusText, 'Offen');
+      expect(_doc(status: 'accepted').statusText, 'Entwurf');
+      expect(_doc(status: 'sent', documentType: 'quote').statusText,
+          'Versendet');
+    });
+  });
+
   group('Dashboard-Kacheln und Rechnungsliste zählen gleich', () {
     // Bildet die Zählung beider Screens nach: Das Dashboard summiert je
     // Status, die Liste filtert je Status-Chip. Beide müssen übereinstimmen.
@@ -94,6 +185,11 @@ void main() {
         // Angebote dürfen bei den Rechnungen nicht mitzählen
         _doc(status: 'sent', documentType: 'quote'),
         _doc(status: 'accepted', documentType: 'quote'),
+        // Und Bestellungen auch nicht. Sie liegen in derselben Tabelle; wer
+        // sie über `!= 'quote'` statt über `== 'invoice'` aussortiert, zählt
+        // sie mit – die Zahlen unten bleiben deshalb absichtlich dieselben.
+        _doc(status: 'open', documentType: 'order', total: 53.5),
+        _doc(status: 'delivered', documentType: 'order', total: 11.0),
       ];
     });
 

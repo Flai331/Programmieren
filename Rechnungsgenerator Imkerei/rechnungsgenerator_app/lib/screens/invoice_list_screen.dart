@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart'
     show SharePlus, ShareParams, XFile;
 import 'package:path_provider/path_provider.dart';
-import 'package:uuid/uuid.dart';
 import '../services/services.dart';
 import '../services/pdf_service.dart';
 import '../models/models.dart';
@@ -179,38 +178,7 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
     if (ok != true) return;
 
     try {
-      // Neue Rechnungsnummer aus dem Format. Das steht seit v8 in den
-      // App-Einstellungen, nicht mehr an der Firma — es gilt also auch,
-      // bevor Firmendaten angelegt sind.
-      final pattern = PersonalizationService().text(
-          AppTexts.invoiceNumberPattern, InvoiceNumberGenerator.defaultPattern);
-      final existing = await _dbService.getAllInvoiceNumbers();
-      final customer = await _dbService.getCustomer(quote.customerId);
-      final newNumber = InvoiceNumberGenerator.generate(
-        pattern: pattern,
-        existingNumbers: existing,
-        customerName: customer?.name,
-        customerNumber: customer?.customerNumber,
-      );
-
-      final newId = const Uuid().v4();
-      final invoice = quote.copyWith(
-        id: newId,
-        invoiceNumber: newNumber,
-        documentType: 'invoice',
-        status: 'draft',
-        createdAt: DateTime.now(),
-        updatedAt: DateTime.now(),
-      );
-      await _dbService.insertInvoice(invoice);
-
-      // Positionen kopieren
-      final items = await _dbService.getInvoiceItems(quote.id);
-      for (final item in items) {
-        await _dbService.insertInvoiceItem(
-          item.copyWith(id: const Uuid().v4(), invoiceId: newId),
-        );
-      }
+      final rechnung = await DocumentService(_dbService).convertToInvoice(quote);
 
       if (mounted) {
         setState(() {
@@ -219,7 +187,8 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
           _invoicesFuture = _dbService.getAllInvoices();
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('✓ Rechnung $newNumber erstellt')),
+          SnackBar(
+              content: Text('✓ Rechnung ${rechnung.invoiceNumber} erstellt')),
         );
       }
     } catch (e) {

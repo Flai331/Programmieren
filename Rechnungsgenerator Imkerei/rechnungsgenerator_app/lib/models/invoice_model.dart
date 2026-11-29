@@ -21,11 +21,29 @@ class InvoiceModel {
   final int headerTextSize;
   /// true = Preise sind Brutto (inkl. MwSt.), false = Netto
   final bool isGrossPrice;
-  /// 'draft' | 'sent' | 'paid' (Rechnung)  bzw.
-  /// 'draft' | 'sent' | 'accepted' | 'rejected' (Angebot)
+  /// 'draft' | 'sent' | 'paid' (Rechnung), 'draft' | 'sent' | 'accepted' |
+  /// 'rejected' (Angebot) bzw. 'open' | 'ready' | 'delivered' (Bestellung).
   final String status;
-  /// 'invoice' = Rechnung | 'quote' = Angebot
+  /// 'invoice' = Rechnung | 'quote' = Angebot | 'order' = Bestellung
   final String documentType;
+
+  /// Wann die Ware beim Kunden sein soll. Gesetzt wird er an der Bestellung –
+  /// eine Rechnung hat ein Zahlungsziel, kein Lieferziel, und auf dem
+  /// Rechnungsbeleg steht er nicht.
+  ///
+  /// Eine aus einer Bestellung erzeugte Rechnung behält den Termin trotzdem:
+  /// er ist eine Tatsache über diesen Vorgang, und ihn beim Umwandeln
+  /// wegzuwerfen hieße, sie zu vergessen.
+  final DateTime? deliveryDate;
+
+  /// Das Dokument, aus dem dieses entstanden ist: die Bestellung oder das
+  /// Angebot hinter einer Rechnung.
+  ///
+  /// Daran hängt das „Abgerechnet" einer Bestellung. Es ist kein gespeicherter
+  /// Stand, sondern eine Frage an den Bestand: zeigt eine Rechnung hierher?
+  /// Ein gespeicherter Stand könnte der Wirklichkeit widersprechen – löschte
+  /// man die Rechnung wieder, bliebe die Bestellung „abgerechnet".
+  final String? sourceId;
 
   InvoiceModel({
     required this.id,
@@ -47,9 +65,16 @@ class InvoiceModel {
     this.isGrossPrice = true,
     this.status = 'draft',
     this.documentType = 'invoice',
+    this.deliveryDate,
+    this.sourceId,
   });
 
   bool get isQuote => documentType == 'quote';
+  bool get isOrder => documentType == 'order';
+
+  /// Weder Angebot noch Bestellung. Danach wird gefragt, wo es um Geld geht:
+  /// Bankverbindung auf dem Beleg, Abgang aus dem Lager, Umsatz.
+  bool get isInvoice => documentType == 'invoice';
 
   /// Gültige Status je Dokumenttyp – einzige Quelle für Dashboard & Liste.
   static const List<String> invoiceStatuses = ['draft', 'sent', 'paid'];
@@ -60,8 +85,25 @@ class InvoiceModel {
     'rejected'
   ];
 
+  /// Eine Bestellung läuft: offen → bereit (abgefüllt und verpackt) →
+  /// geliefert.
+  ///
+  /// „Abgerechnet" steht absichtlich nicht dabei: es wird abgeleitet, siehe
+  /// [sourceId].
+  static const List<String> orderStatuses = ['open', 'ready', 'delivered'];
+
   static List<String> statusesFor(String documentType) =>
-      documentType == 'quote' ? quoteStatuses : invoiceStatuses;
+      switch (documentType) {
+        'quote' => quoteStatuses,
+        'order' => orderStatuses,
+        _ => invoiceStatuses,
+      };
+
+  /// Der Stand, mit dem ein neues Dokument anfängt.
+  ///
+  /// Nicht überall `'draft'`: eine Bestellung ist kein Entwurf, sie ist offen.
+  static String initialStatusFor(String documentType) =>
+      statusesFor(documentType).first;
 
   List<String> get statusOrder => statusesFor(documentType);
 
@@ -70,8 +112,35 @@ class InvoiceModel {
   /// Ohne diese Normalisierung zählt ein Datensatz mit typfremdem Status
   /// (z.B. eine aus einem Angebot entstandene Rechnung mit `accepted`)
   /// im Dashboard und in der Rechnungsliste unterschiedlich.
+  ///
+  /// Zurückgefallen wird auf den ersten Stand des Typs statt auf `'draft'`:
+  /// bei Rechnung und Angebot ist das wörtlich dasselbe, bei einer Bestellung
+  /// wäre `'draft'` ein Stand, den sie nicht kennt – die Filter-Chips zeigten
+  /// dann ins Leere.
   String get normalizedStatus =>
-      statusOrder.contains(status) ? status : 'draft';
+      statusOrder.contains(status) ? status : statusOrder.first;
+
+  /// Die Beschriftung eines Standes.
+  ///
+  /// Hier und nicht in den Bildschirmen: Liste und Start-Bildschirm
+  /// beschrifteten dieselben Stände in zwei eigenen `switch`-Blöcken – und
+  /// liefen dabei schon auseinander, ein versendetes Angebot hieß in der
+  /// Liste „Versendet" und auf dem Start-Bildschirm „Versandt".
+  static String statusLabel(String status, String documentType) =>
+      switch (status) {
+        'paid' => 'Bezahlt',
+        'accepted' => 'Angenommen',
+        'rejected' => 'Abgelehnt',
+        'sent' => documentType == 'quote' ? 'Versendet' : 'Gestellt',
+        'open' => 'Offen',
+        'ready' => 'Bereit',
+        'delivered' => 'Geliefert',
+        _ => 'Entwurf',
+      };
+
+  /// Die Beschriftung des eigenen Standes – normalisiert, damit nicht ein
+  /// typfremder Status durchschlägt.
+  String get statusText => statusLabel(normalizedStatus, documentType);
 
   DateTime get dueDate => date.add(Duration(days: paymentTerms));
 
@@ -96,6 +165,8 @@ class InvoiceModel {
       'is_gross_price': isGrossPrice ? 1 : 0,
       'status': status,
       'document_type': documentType,
+      'delivery_date': deliveryDate?.toIso8601String(),
+      'source_id': sourceId,
     };
   }
 
@@ -122,6 +193,10 @@ class InvoiceModel {
       isGrossPrice: ((map['is_gross_price'] as int?) ?? 1) == 1,
       status: (map['status'] as String?) ?? 'draft',
       documentType: (map['document_type'] as String?) ?? 'invoice',
+      deliveryDate: map['delivery_date'] != null
+          ? DateTime.parse(map['delivery_date'] as String)
+          : null,
+      sourceId: map['source_id'] as String?,
     );
   }
 
@@ -145,6 +220,8 @@ class InvoiceModel {
     bool? isGrossPrice,
     String? status,
     String? documentType,
+    DateTime? deliveryDate,
+    String? sourceId,
   }) {
     return InvoiceModel(
       id: id ?? this.id,
@@ -166,6 +243,8 @@ class InvoiceModel {
       isGrossPrice: isGrossPrice ?? this.isGrossPrice,
       status: status ?? this.status,
       documentType: documentType ?? this.documentType,
+      deliveryDate: deliveryDate ?? this.deliveryDate,
+      sourceId: sourceId ?? this.sourceId,
     );
   }
 

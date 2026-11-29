@@ -43,7 +43,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 8;
+  static const int _dbVersion = 9;
 
   /// Nur für Tests: das frische Schema anlegen, wie beim ersten Start.
   @visibleForTesting
@@ -81,7 +81,41 @@ class DatabaseService {
       await consolidateCompanies(db);
       await moveInvoiceNumberPattern(db);
     }
+    if (oldVersion < 9) {
+      await addOrderColumns(db);
+    }
   }
+
+  /// Schritt auf v9: die zwei Spalten, die eine Bestellung braucht.
+  ///
+  /// Eine Bestellung ist der dritte Dokumenttyp in `invoices` – neben
+  /// Rechnung und Angebot. Dokument, Posten, Kunde, Summen und der
+  /// Beleg gelten für alle drei; nur zwei Angaben fehlten:
+  ///
+  /// * `delivery_date` – wann die Ware beim Kunden sein soll. Bei Rechnung
+  ///   und Angebot bleibt die Spalte leer: die haben ein Zahlungsziel.
+  /// * `source_id` – aus welchem Dokument dieses entstanden ist. Daran
+  ///   erkennt die Bestellung, dass sie abgerechnet ist, ohne dass dieser
+  ///   Stand gespeichert werden muss. Gilt auch für Angebote, bei denen
+  ///   bisher niemand mitschrieb, dass schon eine Rechnung daraus wurde.
+  ///
+  /// Eine frische Installation bekommt beide Spalten schon aus dem
+  /// `CREATE TABLE`; hierher kommt, wer die Tabelle ohne sie auf dem Gerät
+  /// hat. `addColumnIfMissing` macht den Schritt gefahrlos wiederholbar.
+  @visibleForTesting
+  static Future<void> addOrderColumns(Database db) async {
+    for (final spalte in orderColumns.entries) {
+      await addColumnIfMissing(db, 'invoices', spalte.key, spalte.value);
+    }
+  }
+
+  /// Die Spalten aus [addOrderColumns] — hier, damit der Test sie nicht
+  /// abschreiben muss und beide nicht auseinanderlaufen können.
+  @visibleForTesting
+  static const Map<String, String> orderColumns = {
+    'delivery_date': 'TEXT',
+    'source_id': 'TEXT',
+  };
 
   /// Schritt auf v8, dritte Hälfte: das Rechnungsnummer-Format zieht von der
   /// Firma in die App-Einstellungen.
@@ -502,6 +536,8 @@ class DatabaseService {
         is_gross_price INTEGER DEFAULT 1,
         status TEXT DEFAULT 'draft',
         document_type TEXT DEFAULT 'invoice',
+        delivery_date TEXT,
+        source_id TEXT,
         created_at TEXT,
         updated_at TEXT
       )
