@@ -88,6 +88,25 @@ void main() {
     expect(find.text('NDR'), findsOneWidget);
   });
 
+  testWidgets('Gemini wählen zeigt Gemini-Schlüssel und Link', (t) async {
+    t.view.physicalSize = const Size(1080, 2400);
+    t.view.devicePixelRatio = 2.75;
+    addTearDown(t.view.reset);
+    final s = AppStand.imSpeicher();
+    await t.pumpWidget(MorgenpostApp(stand: s, imTest: true));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Einstellungen').last);
+    await t.pumpAndSettle();
+    expect(find.text('Claude-API-Schlüssel'), findsOneWidget);
+    await t.scrollUntilVisible(find.text('Google Gemini'), 300, scrollable: find.byType(Scrollable).last);
+    await t.tap(find.text('Google Gemini'));
+    await t.pumpAndSettle();
+    expect(s.einstellungen.modell, 'gemini');
+    expect(find.text('Claude-API-Schlüssel'), findsNothing);
+    await t.scrollUntilVisible(find.text('Gemini-Schlüssel besorgen'), 300, scrollable: find.byType(Scrollable).last);
+    expect(find.text('Gemini-Schlüssel'), findsOneWidget);
+  });
+
   testWidgets('Leere Zeitung zeigt Hinweis', (t) async {
     await t.pumpWidget(MorgenpostApp(stand: AppStand.imSpeicher(), imTest: true));
     await t.pumpAndSettle();

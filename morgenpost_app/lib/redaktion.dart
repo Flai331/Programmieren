@@ -1,5 +1,6 @@
 import 'claude.dart';
 import 'feeds.dart';
+import 'gemini.dart';
 import 'modelle.dart';
 import 'stand.dart';
 import 'wetter.dart';
@@ -75,13 +76,14 @@ Future<Ausgabe> erstelleAusgabe(
     hinweis = 'Es kamen keine Meldungen an. Besteht eine Internetverbindung? Liefern die Quellen (Quellen → Testen)?';
   } else if (!e.mitKi) {
     inhalt = ohneKi(meldungen, plan.regel.seiten, grussOhne);
-    if (e.modell != 'aus') hinweis = 'Ohne KI erstellt – trag in den Einstellungen einen API-Schlüssel ein.';
+    if (e.modell != 'aus') hinweis = 'Ohne KI erstellt – trag in den Einstellungen einen ${e.istGemini ? 'Gemini-' : 'API-'}Schlüssel ein.';
   } else {
-    fortschritt?.call('Claude schreibt die Zeitung … (1–3 Minuten)');
+    fortschritt?.call('${e.istGemini ? 'Gemini' : 'Claude'} schreibt die Zeitung … (1–3 Minuten)');
     try {
-      inhalt = await zusammenfassen(
-        apiKey: e.apiKey,
-        modell: e.modell,
+      final ki = e.istGemini ? zusammenfassenGemini : zusammenfassen;
+      inhalt = await ki(
+        apiKey: e.istGemini ? e.geminiKey : e.apiKey,
+        modell: e.istGemini ? e.geminiModell : e.modell,
         meldungen: meldungen,
         seiten: plan.regel.seiten,
         situation: situation,

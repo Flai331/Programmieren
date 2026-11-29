@@ -102,6 +102,22 @@ String material(List<Meldung> meldungen) {
   return b.toString();
 }
 
+/// Der Arbeitsauftrag an die KI (gleich für Claude und Gemini).
+String auftragText({
+  required List<Meldung> meldungen,
+  required int seiten,
+  required String situation,
+  required List<String> rubriken,
+  required List<String> interessen,
+  required List<String> wenigerDavon,
+}) =>
+    'Situation des Lesers: $situation\n'
+    'Umfang: ca. $seiten DIN-A4-Seite(n), also etwa ${seiten * woerterProSeite} Wörter insgesamt.\n'
+    'Reihenfolge der Rubriken: ${rubriken.join(', ')}\n'
+    'Besonders interessiert an: ${interessen.isEmpty ? '–' : interessen.join(', ')}\n'
+    'Bitte nur kurz oder gar nicht: ${wenigerDavon.isEmpty ? '–' : wenigerDavon.join(', ')}\n\n'
+    'Rohmeldungen:\n${material(meldungen)}';
+
 Future<Map<String, dynamic>> zusammenfassen({
   required String apiKey,
   required String modell,
@@ -113,12 +129,13 @@ Future<Map<String, dynamic>> zusammenfassen({
   required List<String> wenigerDavon,
   http.Client? client,
 }) async {
-  final auftrag = 'Situation des Lesers: $situation\n'
-      'Umfang: ca. $seiten DIN-A4-Seite(n), also etwa ${seiten * woerterProSeite} Wörter insgesamt.\n'
-      'Reihenfolge der Rubriken: ${rubriken.join(', ')}\n'
-      'Besonders interessiert an: ${interessen.isEmpty ? '–' : interessen.join(', ')}\n'
-      'Bitte nur kurz oder gar nicht: ${wenigerDavon.isEmpty ? '–' : wenigerDavon.join(', ')}\n\n'
-      'Rohmeldungen:\n${material(meldungen)}';
+  final auftrag = auftragText(
+      meldungen: meldungen,
+      seiten: seiten,
+      situation: situation,
+      rubriken: rubriken,
+      interessen: interessen,
+      wenigerDavon: wenigerDavon);
 
   final opus = modell.startsWith('claude-opus');
   final body = <String, dynamic>{

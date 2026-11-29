@@ -151,6 +151,7 @@ List<Rubrik> standardRubriken() => [
 const kiModelle = {
   'claude-opus-5-5': 'Claude Opus 5.5 – beste Texte (ca. 15–20 Cent pro Ausgabe)',
   'claude-haiku-5-5': 'Claude Haiku 5.5 – günstig (unter 1 Cent pro Ausgabe)',
+  'gemini': 'Google Gemini – kostenlos (eigener Schlüssel von Google)',
   'aus': 'Ohne KI – nur Schlagzeilen und Anrisstexte',
 };
 
@@ -165,6 +166,8 @@ class Einstellungen {
     this.laenge,
     this.benachrichtigung = true,
     this.stil = 'alt',
+    this.geminiKey = '',
+    this.geminiModell = 'gemini-3.8-flash',
   });
 
   String titel;
@@ -179,7 +182,12 @@ class Einstellungen {
   /// 'alt' = Zeitungsblatt um 1890 (Fraktur, drei Spalten), 'modern' = schlicht
   String stil;
 
-  bool get mitKi => modell != 'aus' && apiKey.trim().isNotEmpty;
+  /// Schlüssel aus Google AI Studio (für modell == 'gemini')
+  String geminiKey;
+  String geminiModell;
+
+  bool get istGemini => modell == 'gemini';
+  bool get mitKi => modell != 'aus' && (istGemini ? geminiKey : apiKey).trim().isNotEmpty;
 
   Map<String, dynamic> toJson() => {
         'titel': titel,
@@ -191,6 +199,8 @@ class Einstellungen {
         'laenge': laenge,
         'benachrichtigung': benachrichtigung,
         'stil': stil,
+        'geminiKey': geminiKey,
+        'geminiModell': geminiModell,
       };
 
   static Einstellungen fromJson(Map j) => Einstellungen(
@@ -203,6 +213,10 @@ class Einstellungen {
         laenge: (j['laenge'] as num?)?.toDouble(),
         benachrichtigung: (j['benachrichtigung'] as bool?) ?? true,
         stil: j['stil'] == 'modern' ? 'modern' : 'alt',
+        geminiKey: (j['geminiKey'] as String?) ?? '',
+        geminiModell: ((j['geminiModell'] as String?) ?? '').trim().isEmpty
+            ? 'gemini-3.8-flash'
+            : (j['geminiModell'] as String).trim(),
       );
 }
 

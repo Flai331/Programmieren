@@ -12,6 +12,9 @@
 - Stil 'alt' (Standard, `seiten/alte_zeitung.dart` + `pdf_alt.dart`): Zeitungsblatt um 1890, Schriften in `fonts/`
   (OFL). `pdf_alt.dart` setzt drei Spalten selbst: Blöcke messen (`pw.Context` + `layout`), Absätze per
   Binärsuche wortweise teilen, Überschriften `mitNaechstem`. Stil 'modern': `ZeitungAnsicht` + `modernesPdf`.
+- Gemini (`lib/gemini.dart`, modell == 'gemini'): REST `v1beta/models/<m>:generateContent`, Kopf `x-goog-api-key`,
+  `systemInstruction` oben, `generationConfig.responseJsonSchema` (ohne additionalProperties), Antworttext aus
+  `candidates[0].content.parts` ohne `thought`-Teile. Feldnamen aus dem Google-SDK python-genai übernommen.
 - Selbst-Update (`lib/update.dart`, wie Suchgebiet-Karten v103): Workflow lädt `version.json`
   (`code` = run_number) neben die APK; App vergleicht mit `PackageInfo.buildNumber`, lädt per `ota_update`
   und öffnet den Installer. FileProvider-Eintrag ergänzt der Workflow im Manifest.

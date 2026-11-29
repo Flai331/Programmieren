@@ -71,7 +71,21 @@ Der Schlüssel wird nur auf deinem Handy gespeichert.
 
 * **Claude Opus 5.5** (Standard): die besten Texte, ca. 15–20 Cent pro Ausgabe
 * **Claude Haiku 5.5**: unter 1 Cent pro Ausgabe, die Texte sind etwas einfacher
+* **Google Gemini**: kostenlos über die freie Stufe von Google, eigener Schlüssel nötig (siehe unten)
 * **Ohne KI**: kostenlos, dann gibt es nur Schlagzeilen und Anrisstexte
+
+### Kostenlos mit Google Gemini
+
+1. **https://aistudio.google.com/app/apikey** öffnen und mit deinem Google-Konto anmelden
+   (in der App: Einstellungen → Google Gemini → „Gemini-Schlüssel besorgen“).
+2. „API-Schlüssel erstellen“ antippen und den Schlüssel kopieren. Eine Karte brauchst du nicht.
+3. In der App unter **Einstellungen → KI-Zusammenfassung** „Google Gemini“ wählen und den
+   **Gemini-Schlüssel** einfügen.
+
+Voreingestellt ist das Modell `gemini-3.8-flash`. Meldet die App „gibt es nicht“ oder
+„Kontingent erschöpft“, trag unter „Gemini-Modell“ ein anderes kostenloses Modell aus AI Studio ein.
+Hinweis: Bei der kostenlosen Stufe darf Google die Eingaben (hier: Nachrichtentexte und deine
+Interessen) laut seinen Bedingungen zur Verbesserung seiner Produkte verwenden.
 
 ## Technik
 

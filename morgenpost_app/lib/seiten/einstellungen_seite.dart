@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../gemini.dart';
 import '../hintergrund.dart';
 import '../modelle.dart';
 import '../stand.dart';
@@ -116,10 +117,10 @@ class EinstellungenSeite extends StatelessWidget {
                 stand.speichern();
               },
             ),
-            const _Ueberschrift('KI-Zusammenfassung (Claude)'),
-            ListTile(
+            const _Ueberschrift('KI-Zusammenfassung'),
+            if (!e.istGemini) ListTile(
               leading: const Icon(Icons.key),
-              title: const Text('API-Schlüssel'),
+              title: const Text('Claude-API-Schlüssel'),
               subtitle: Text(e.apiKey.isEmpty
                   ? 'nicht eingetragen – ohne Schlüssel gibt es nur Schlagzeilen'
                   : 'eingetragen (…${e.apiKey.substring(e.apiKey.length > 4 ? e.apiKey.length - 4 : 0)})'),
@@ -134,9 +135,9 @@ class EinstellungenSeite extends StatelessWidget {
                 }
               },
             ),
-            ListTile(
+            if (!e.istGemini) ListTile(
               leading: const Icon(Icons.open_in_new),
-              title: const Text('API-Schlüssel besorgen'),
+              title: const Text('Claude-Schlüssel besorgen'),
               subtitle: const Text('platform.claude.com öffnen'),
               onTap: () => launchUrl(Uri.parse('https://platform.claude.com/settings/keys'),
                   mode: LaunchMode.externalApplication),
@@ -152,6 +153,46 @@ class EinstellungenSeite extends StatelessWidget {
                   stand.speichern();
                 },
               ),
+            if (e.istGemini) ...[
+              ListTile(
+                leading: const Icon(Icons.key),
+                title: const Text('Gemini-Schlüssel'),
+                subtitle: Text(e.geminiKey.isEmpty
+                    ? 'nicht eingetragen – ohne Schlüssel gibt es nur Schlagzeilen'
+                    : 'eingetragen (…${e.geminiKey.substring(e.geminiKey.length > 4 ? e.geminiKey.length - 4 : 0)})'),
+                onTap: () async {
+                  final t = await _text(context, 'Gemini-Schlüssel', e.geminiKey,
+                      geheim: true,
+                      hilfe: 'Kostenlos in Google AI Studio unter „API-Schlüssel erstellen“. '
+                          'Der Schlüssel bleibt nur auf diesem Handy.');
+                  if (t != null) {
+                    e.geminiKey = t;
+                    stand.speichern();
+                  }
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.open_in_new),
+                title: const Text('Gemini-Schlüssel besorgen'),
+                subtitle: const Text('aistudio.google.com öffnen (mit Google-Konto anmelden)'),
+                onTap: () => launchUrl(Uri.parse(geminiSchluesselSeite), mode: LaunchMode.externalApplication),
+              ),
+              ListTile(
+                leading: const Icon(Icons.memory),
+                title: const Text('Gemini-Modell'),
+                subtitle: Text('${e.geminiModell}\nNur ändern, wenn Google meldet, dass es das Modell nicht gibt '
+                    'oder das kostenlose Kontingent erschöpft ist.'),
+                isThreeLine: true,
+                onTap: () async {
+                  final t = await _text(context, 'Gemini-Modell', e.geminiModell,
+                      hilfe: 'Standard: $geminiStandardModell. Die kostenlosen Modelle stehen in Google AI Studio.');
+                  if (t != null) {
+                    e.geminiModell = t.isEmpty ? geminiStandardModell : t;
+                    stand.speichern();
+                  }
+                },
+              ),
+            ],
             const _Ueberschrift('App'),
             FutureBuilder<Version>(
               future: installierteVersion(),

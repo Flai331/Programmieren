@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:morgenpost/claude.dart';
 import 'package:morgenpost/feeds.dart';
+import 'package:morgenpost/gemini.dart';
 import 'package:morgenpost/katalog.dart';
 import 'package:morgenpost/modelle.dart';
 import 'package:morgenpost/pdf_export.dart';
@@ -188,6 +189,73 @@ void main() {
             situation: '', rubriken: [], interessen: [], wenigerDavon: [], client: client),
         throwsA(isA<KiFehler>().having((e) => e.meldung, 'meldung', contains('API-Schlüssel'))),
       );
+    });
+  });
+
+  group('Gemini', () {
+    final meldungen = [Meldung(rubrik: 'Welt', quelle: 'tagesschau', titel: 'A', text: 'Text A', link: 'https://a')];
+    Future<Map<String, dynamic>> rufe(MockClient c, {String modell = 'gemini-3.8-flash'}) => zusammenfassenGemini(
+        apiKey: ' AIza-test ', modell: modell, meldungen: meldungen, seiten: 1, situation: 's',
+        rubriken: ['Welt'], interessen: [], wenigerDavon: [], client: c);
+
+    test('Anfrage wie im Google-SDK, Gedanken-Teile werden übersprungen', () async {
+      late http.Request anfrage;
+      final c = MockClient((r) async {
+        anfrage = r;
+        return http.Response.bytes(utf8.encode(jsonEncode({
+          'candidates': [
+            {
+              'finishReason': 'STOP',
+              'content': {
+                'role': 'model',
+                'parts': [
+                  {'text': 'Ich überlege …', 'thought': true},
+                  {'text': jsonEncode(_inhalt)},
+                ],
+              },
+            },
+          ],
+        })), 200);
+      });
+      final e = await rufe(c);
+      expect(e['aufmacher']['titel'], 'Große Nachricht');
+      expect(anfrage.url.toString(),
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent');
+      expect(anfrage.headers['x-goog-api-key'], 'AIza-test');
+      final b = jsonDecode(anfrage.body) as Map;
+      expect(b['systemInstruction']['parts'][0]['text'], contains('Chefredakteur'));
+      expect(b['contents'][0]['parts'][0]['text'], contains('[0] (tagesschau'));
+      expect(b['generationConfig']['responseMimeType'], 'application/json');
+      expect(jsonEncode(b['generationConfig']['responseJsonSchema']), isNot(contains('additionalProperties')));
+      expect(b['generationConfig']['responseJsonSchema']['required'], contains('aufmacher'));
+    });
+
+    test('leeres Modell -> Standardmodell', () async {
+      late Uri url;
+      await rufe(MockClient((r) async {
+        url = r.url;
+        return http.Response(jsonEncode({'candidates': [{'finishReason': 'STOP', 'content': {'parts': [{'text': '{}'}]}}]}), 200);
+      }), modell: ' ');
+      expect(url.path, endsWith('/$geminiStandardModell:generateContent'));
+    });
+
+    test('verständliche Fehler', () async {
+      Future<void> pruefe(http.Response antwort, String erwartet) => expectLater(
+          rufe(MockClient((_) async => antwort)),
+          throwsA(isA<KiFehler>().having((f) => f.meldung, 'meldung', contains(erwartet))));
+      await pruefe(http.Response(jsonEncode({'error': {'code': 400, 'message': 'API key not valid. Please pass a valid API key.'}}), 400), 'Gemini-Schlüssel ist ungültig');
+      await pruefe(http.Response(jsonEncode({'error': {'code': 429, 'message': 'Quota exceeded'}}), 429), 'Kontingent');
+      await pruefe(http.Response(jsonEncode({'error': {'code': 404, 'message': 'models/x is not found'}}), 404), 'gibt es nicht');
+      await pruefe(http.Response(jsonEncode({'promptFeedback': {'blockReason': 'SAFETY'}}), 200), 'abgelehnt');
+      await pruefe(http.Response(jsonEncode({'candidates': [{'finishReason': 'MAX_TOKENS', 'content': {'parts': []}}]}), 200), 'zu lang');
+    });
+
+    test('Schlüssel-Logik in den Einstellungen', () {
+      expect(Einstellungen(modell: 'gemini', apiKey: 'sk-ant-x').mitKi, isFalse);
+      expect(Einstellungen(modell: 'gemini', geminiKey: 'AIza').mitKi, isTrue);
+      expect(Einstellungen(modell: 'claude-opus-5-5', geminiKey: 'AIza').mitKi, isFalse);
+      final e = Einstellungen.fromJson(Einstellungen(modell: 'gemini', geminiKey: 'k').toJson());
+      expect([e.modell, e.geminiKey, e.geminiModell], ['gemini', 'k', 'gemini-3.8-flash']);
     });
   });
 
