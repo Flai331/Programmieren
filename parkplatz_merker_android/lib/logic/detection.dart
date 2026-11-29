@@ -204,7 +204,13 @@ List<TripResult> evaluateTrips(List<RawEvent> events, int now) {
       );
       continue;
     }
-    final chargerTime = deviceInfo.chargerTime;
+    // Ladekabel kurz vor dem Verschwinden des Transmitters abgezogen: das ist der
+    // Moment des Parkens – auch wenn Android das Aussteigen erst viel später meldet
+    // (z. B. weiter mit Bus oder einem anderen Auto).
+    final chargerTime = deviceInfo.chargerTime ??
+        (deviceInfo.gone != null
+            ? _unplugBefore(sorted, windowStart, deviceInfo.gone!)
+            : null);
 
     // Ausstiegszeitpunkt
     int exitTime = trip.exit!;
@@ -380,6 +386,31 @@ _Evidence _evidence(
   }
   ev.chargerTime = candidate;
   return ev;
+}
+
+const unplugBeforeGoneMs = 5 * 60 * 1000;
+
+/// Letztes Abziehen des Ladekabels kurz vor (bzw. während) dem Verschwinden des Geräts.
+int? _unplugBefore(List<RawEvent> sorted, int windowStart, _Gone gone) {
+  bool pluggedBefore = false;
+  int? candidate;
+  for (final event in sorted) {
+    if (event.type != 'power' || event.t < windowStart) continue;
+    if (event.t > gone.firstMiss) break;
+    final plugged = event.boolean('plugged');
+    if (plugged == true) {
+      pluggedBefore = true;
+      candidate = null;
+    } else if (plugged == false) {
+      if (event.str('reason') == 'change' &&
+          pluggedBefore &&
+          event.t >= gone.lastSeen - unplugBeforeGoneMs) {
+        candidate = event.t;
+      }
+      pluggedBefore = false;
+    }
+  }
+  return candidate;
 }
 
 /// Kurze Fahrt trotzdem echt? Gerät während der Fahrt gesehen oder zwischen

@@ -500,5 +500,25 @@ void main() {
       final results = evaluateTrips(events, 10 * 60 * 1000);
       expect(results.single.status, 'zu kurz');
     });
+
+    test('Ladekabel ab kurz vor „Transmitter weg“, Aussteigen viel später → Zeit vom Ladekabel', () {
+      final events = [
+        act(0, 'IN_VEHICLE', 'ENTER'),
+        power(0, false, reason: 'initial'),
+        power(1, true),
+        scan(2, 'transmitter', 'AA:BB:CC', found: true, rssi: -40),
+        scan(16, 'transmitter', 'AA:BB:CC', found: true, rssi: -55),
+        power(17, false),
+        loc(17, 52.27, 8.11, 5, reason: 'unplug'),
+        scan(18, 'transmitter', 'AA:BB:CC', found: false),
+        loc(40, 52.30, 8.01, 6),
+        act(49, 'IN_VEHICLE', 'EXIT'),
+        act(50, 'WALKING', 'ENTER'),
+      ];
+      final spots = detectParkings(events, 60 * 60 * 1000);
+      expect(spots.single.time, 17 * 60 * 1000);
+      expect(spots.single.lat, 52.27);
+      expect(spots.single.sources, ['Aussteigen', 'Ladekabel ab', 'Transmitter weg']);
+    });
   });
 }
