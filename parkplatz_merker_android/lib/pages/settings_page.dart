@@ -123,6 +123,25 @@ class _SettingsPageState extends State<SettingsPage>
     await _reload();
   }
 
+  late final Future<Map<String, dynamic>> _status = NativeBridge.getNativeStatus();
+
+  static const _apkUrl =
+      'https://github.com/Flai331/Programmieren/releases/download/parkplatz-merker-android/Parkplatz-Merker.apk';
+
+  Future<void> _update() async {
+    final ok = await NativeBridge.openUrl(_apkUrl);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? 'Download startet – danach die Datei öffnen und „Aktualisieren“ tippen.'
+              : 'Kein Browser gefunden.',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = context.watch<AppController>();
@@ -298,6 +317,22 @@ class _SettingsPageState extends State<SettingsPage>
             ),
           ),
           const Divider(),
+          FutureBuilder<Map<String, dynamic>>(
+            future: _status,
+            builder: (context, snap) {
+              final version = snap.data?['appVersion'] as String?;
+              return ListTile(
+                leading: const Icon(Icons.system_update_outlined),
+                title: const Text('App aktualisieren'),
+                subtitle: Text(
+                  '${version != null ? 'Installiert: $version · ' : ''}'
+                  'lädt die neueste Version herunter',
+                ),
+                trailing: const Icon(Icons.open_in_new),
+                onTap: _update,
+              );
+            },
+          ),
           ListTile(
             leading: const Icon(Icons.bug_report_outlined),
             title: const Text('Diagnose'),

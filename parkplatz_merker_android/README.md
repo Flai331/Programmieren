@@ -20,7 +20,8 @@ oder in den Einstellungen (dort je Abschnitt direkt zum passenden Thema).
 Die Datei im Browser des Handys herunterladen und öffnen. Beim ersten Mal
 fragt Android, ob der Browser Apps installieren darf → erlauben. Updates
 lassen sich einfach über die alte Version installieren (gleicher Schlüssel);
-deine Parkplätze bleiben erhalten.
+deine Parkplätze bleiben erhalten. In der App: **Einstellungen → „App aktualisieren“**
+lädt immer die neueste Version.
 
 ## Einrichtung (einmalig, ca. 2 Minuten)
 
