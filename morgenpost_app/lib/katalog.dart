@@ -33,5 +33,6 @@ const katalog = <Paket>[
   Paket("Regional", "Nordrhein-Westfalen (WDR)", "WDR-Nachrichten.", "Aus der Region", [{"name": "WDR", "url": "https://www1.wdr.de/uebersicht-100.feed"}]),
   Paket("Regional", "Hessen (hessenschau)", "hessenschau.de", "Aus der Region", [{"name": "hessenschau", "url": "https://www.hessenschau.de/index.rss"}]),
   Paket("Regional", "Berlin & Brandenburg (rbb24)", "rbb24", "Aus der Region", [{"name": "rbb24", "url": "https://www.rbb24.de/aktuell/index.xml/feed=rss.xml"}]),
+  Paket("Regional", "Polizeiberichte Osnabrück, Braunschweig, Bremen", "Pressemeldungen der Polizei über das Presseportal (Blaulicht).", "Polizeiberichte", [{"name": "Polizeiinspektion Osnabrück", "url": "https://www.presseportal.de/rss/dienststelle_104236.rss2"}, {"name": "Polizei Braunschweig", "url": "https://www.presseportal.de/rss/dienststelle_11554.rss2"}, {"name": "Polizei Bremen", "url": "https://www.presseportal.de/rss/dienststelle_35235.rss2"}]),
   Paket("Regional", "Mein Ort (Google News)", "Nach dem Hinzufügen den Ortsnamen im Thema anpassen.", "Aus der Region", [{"name": "Thema: Hannover", "thema": "Hannover"}]),
 ];

@@ -76,7 +76,12 @@ class AppStand extends ChangeNotifier {
     final ein = _json<Map>('einstellungen');
     if (ein != null) einstellungen = Einstellungen.fromJson(ein);
     interessen = _prefs?.getStringList('interessen') ??
-        ['Rettungshunde und Katastrophenschutz', 'Imkerei', 'Programmieren, Raspberry Pi'];
+        [
+          'Rettungshunde und Katastrophenschutz',
+          'Imkerei',
+          'Programmieren, Raspberry Pi',
+          'Polizeimeldungen aus Braunschweig-Mitte (Innenstadt)',
+        ];
     wenigerDavon = _prefs?.getStringList('weniger_davon') ?? ['Promi-Klatsch'];
   }
 

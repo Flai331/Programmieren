@@ -192,6 +192,16 @@ pakete:
     feeds:
       - { name: "rbb24", url: "https://www.rbb24.de/aktuell/index.xml/feed=rss.xml" }
 
+  - id: polizei_nds_hb
+    thema: "Regional"
+    name: "Polizeiberichte Osnabrück, Braunschweig, Bremen"
+    beschreibung: "Pressemeldungen der Polizei über das Presseportal (Blaulicht)."
+    rubrik: "Polizeiberichte"
+    feeds:
+      - { name: "Polizeiinspektion Osnabrück", url: "https://www.presseportal.de/rss/dienststelle_104236.rss2" }
+      - { name: "Polizei Braunschweig", url: "https://www.presseportal.de/rss/dienststelle_11554.rss2" }
+      - { name: "Polizei Bremen", url: "https://www.presseportal.de/rss/dienststelle_35235.rss2" }
+
   - id: regional_eigener_ort
     thema: "Regional"
     name: "Mein Ort (Google News)"

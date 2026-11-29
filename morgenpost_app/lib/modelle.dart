@@ -138,6 +138,11 @@ List<Rubrik> standardRubriken() => [
         Feed(name: 'heise online', url: 'https://www.heise.de/rss/heise-top-atom.xml'),
         Feed(name: 'tagesschau Wissen', url: 'https://www.tagesschau.de/wissen/index~rss2.xml'),
       ]),
+      Rubrik(name: 'Polizeiberichte', feeds: [
+        Feed(name: 'Polizeiinspektion Osnabrück', url: 'https://www.presseportal.de/rss/dienststelle_104236.rss2'),
+        Feed(name: 'Polizei Braunschweig', url: 'https://www.presseportal.de/rss/dienststelle_11554.rss2'),
+        Feed(name: 'Polizei Bremen', url: 'https://www.presseportal.de/rss/dienststelle_35235.rss2'),
+      ]),
       Rubrik(name: 'Sport', feeds: [
         Feed(name: 'sportschau', url: 'https://www.sportschau.de/index~rss2.xml'),
       ]),

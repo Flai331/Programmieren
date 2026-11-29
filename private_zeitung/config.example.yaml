@@ -81,6 +81,11 @@ rubriken:
   - name: "Aus der Region"
     feeds:
       - { name: "NDR Niedersachsen", url: "https://www.ndr.de/nachrichten/niedersachsen/index-rss.xml" }
+  - name: "Polizeiberichte"
+    feeds:
+      - { name: "Polizeiinspektion Osnabrück", url: "https://www.presseportal.de/rss/dienststelle_104236.rss2" }
+      - { name: "Polizei Braunschweig", url: "https://www.presseportal.de/rss/dienststelle_11554.rss2" }
+      - { name: "Polizei Bremen", url: "https://www.presseportal.de/rss/dienststelle_35235.rss2" }
   - name: "Sport"
     feeds:
       - { name: "sportschau", url: "https://www.sportschau.de/index~rss2.xml" }
@@ -90,6 +95,7 @@ interessen:
   - "Rettungshunde und Katastrophenschutz"
   - "Imkerei"
   - "Programmieren, ESP32, Raspberry Pi"
+  - "Polizeimeldungen aus Braunschweig-Mitte (Innenstadt)"
 # Themen, die nur ganz kurz oder gar nicht vorkommen sollen
 weniger_davon:
   - "Promi-Klatsch"

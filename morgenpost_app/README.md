@@ -53,7 +53,7 @@ siehe `fonts/`).
 ## Welche Quellen ab Werk dabei sind
 
 Deutschland & Welt: tagesschau, Deutschlandfunk · Wirtschaft: tagesschau Wirtschaft ·
-Technik & Wissen: heise online, tagesschau Wissen · Sport: sportschau.
+Technik & Wissen: heise online, tagesschau Wissen · Polizeiberichte: Polizeiinspektion Osnabrück, Polizei Braunschweig, Polizei Bremen (Presseportal) · Sport: sportschau.
 Unter Quellen → **Quellensammlungen** kommen per Fingertipp viele weitere dazu, z. B. SPIEGEL,
 ZEIT, FAZ, SZ, BBC, Guardian, Golem, t3n, Hackaday, netzpolitik.org, kicker, NDR, WDR, hessenschau
 und rbb24, außerdem Suchbegriffe wie Rettungshunde, Imkerei oder dein Ort.
