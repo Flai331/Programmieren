@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../drucker.dart' as netz;
 import '../modelle.dart';
 import '../pdf_export.dart' as pdf;
 import '../protokoll.dart';
@@ -128,16 +129,36 @@ class _ZeitungSeiteState extends State<ZeitungSeite> {
                   tooltip: 'Drucken / Teilen',
                   icon: const Icon(Icons.print_outlined),
                   onSelected: (w) async {
+                    final e = s.einstellungen;
                     try {
-                      w == 'drucken' ? await pdf.drucken(a, s.einstellungen) : await pdf.teilen(a, s.einstellungen);
-                    } catch (e) {
-                      _hinweis('PDF fehlgeschlagen: $e');
-                      Protokoll.fehler('Druck', e);
+                      switch (w) {
+                        case 'drucken':
+                          await pdf.drucken(a, e);
+                        case 'teilen':
+                          await pdf.teilen(a, e);
+                        case 'netz':
+                          _hinweis('Schicke an den Drucker …');
+                          _hinweis(await netz.drucken(await pdf.ausgabeAlsPdf(a, e), e, jobName: 'Morgenpost ${a.datum}'));
+                        case 'datei':
+                          final f = await netz.alsDateiSpeichern(a, await pdf.ausgabeAlsPdf(a, e));
+                          _hinweis('Gespeichert: ${f.path}');
+                      }
+                    } on netz.DruckFehler catch (f) {
+                      _hinweis(f.meldung);
+                      Protokoll.fehler('Druck', f.meldung);
+                    } catch (err) {
+                      _hinweis('PDF fehlgeschlagen: $err');
+                      Protokoll.fehler('Druck', err);
                     }
                   },
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'drucken', child: ListTile(leading: Icon(Icons.print), title: Text('Drucken'))),
-                    PopupMenuItem(value: 'teilen', child: ListTile(leading: Icon(Icons.share), title: Text('Als PDF teilen'))),
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(value: 'drucken', child: ListTile(leading: Icon(Icons.print), title: Text('Drucken'))),
+                    if (s.einstellungen.drucker.trim().isNotEmpty)
+                      const PopupMenuItem(
+                          value: 'netz', child: ListTile(leading: Icon(Icons.print_outlined), title: Text('An Netzwerkdrucker'))),
+                    const PopupMenuItem(value: 'teilen', child: ListTile(leading: Icon(Icons.share), title: Text('Als PDF teilen'))),
+                    const PopupMenuItem(
+                        value: 'datei', child: ListTile(leading: Icon(Icons.save_alt), title: Text('Als Datei speichern'))),
                   ],
                 ),
               IconButton(

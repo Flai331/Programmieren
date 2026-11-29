@@ -8,6 +8,7 @@ import 'boerse.dart';
 import 'modelle.dart';
 import 'pdf_raetsel.dart';
 import 'seiten/alte_zeitung.dart' show roemisch;
+import 'silben.dart';
 
 /// DIN-A4-Zeitungsblatt im Stil um 1890: Titelseite mit Fraktur-Kopf,
 /// „Ohren“ links und rechts, Datumszeile und Inhaltsverzeichnis; Überschriften
@@ -41,6 +42,7 @@ class _Absatz extends _Block {
         padding: pw.EdgeInsets.only(bottom: abstand),
         child: pw.RichText(
           textAlign: ausrichtung,
+          hyphenation: ausrichtung == pw.TextAlign.justify ? trenne : null,
           text: pw.TextSpan(style: stil, children: [
             if (einzug) pw.WidgetSpan(child: pw.SizedBox(width: 9, height: 1)),
             pw.TextSpan(text: text),
@@ -65,6 +67,21 @@ class _Fest extends _Block {
 class _Umbruch extends _Block {
   _Umbruch({this.banner});
   final pw.Widget Function()? banner;
+}
+
+/// Feuilleton unter dem Strich auf der Titelseite
+class _Band {
+  _Band(this.spalten, this.hoehe, this.gesamt);
+  final List<List<pw.Widget Function()>> spalten;
+  final double hoehe;
+
+  /// mit Strich und Rubrikname
+  final double gesamt;
+}
+
+/// Feuilleton passt nicht in die versuchte Höhe
+class _Voll implements Exception {
+  const _Voll();
 }
 
 class _Seite {
@@ -111,6 +128,12 @@ pw.Widget _zierlinie({double breite = 60}) => pw.Center(
         ),
       ),
     );
+
+/// Wie damals im Zeitungskopf: „Sonntag, den 29. November 2026.“
+String datumszeile(DateTime d) => '${wochentage[d.weekday - 1]}, den ${d.day}. ${monate[d.month - 1]} ${d.year}.';
+
+/// Morgen-, Mittag- oder Abend-Ausgabe – je nach Uhrzeit der Ausgabe.
+String ausgabeArt(DateTime t) => t.hour < 11 ? 'Morgen-Ausgabe' : t.hour < 15 ? 'Mittag-Ausgabe' : 'Abend-Ausgabe';
 
 Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
   final s = await ladeAlteSchriften();
@@ -173,9 +196,11 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
             ]),
           ),
           ohr([
-            pw.Text('No. ${roemisch(a.nummer)}', style: kap.copyWith(fontSize: 9)),
-            pw.Text('Preis: eine Tasse Kaffee', textAlign: pw.TextAlign.center, style: kursiv.copyWith(fontSize: 7.2)),
-            pw.Text('Mit Börsenschule und Rätselseite', textAlign: pw.TextAlign.center, style: kursiv.copyWith(fontSize: 6.6, color: _blass)),
+            pw.Text('Nr. ${a.nummer}', style: kap.copyWith(fontSize: 9.5)),
+            pw.Text(ausgabeArt(a.erstellt), style: kap.copyWith(fontSize: 7.5)),
+            pw.Text('Bezugspreis: eine Tasse Kaffee', textAlign: pw.TextAlign.center, style: kursiv.copyWith(fontSize: 6.8)),
+            pw.Text('Hierzu als Beilage: Börsenschule und Rätselseite.',
+                textAlign: pw.TextAlign.center, style: kursiv.copyWith(fontSize: 6.3, color: _blass)),
           ]),
         ]),
         pw.SizedBox(height: 4),
@@ -183,8 +208,8 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
         pw.Padding(
           padding: const pw.EdgeInsets.symmetric(vertical: 2.5),
           child: pw.Row(children: [
-            pw.Expanded(child: pw.Text('Jahrgang ${roemisch(math.max(1, datum.year - 2025))}', style: kap.copyWith(fontSize: 8.5))),
-            pw.Text(langesDatum(datum), style: kap.copyWith(fontSize: 10)),
+            pw.Expanded(child: pw.Text('${math.max(1, datum.year - 2025)}. Jahrgang', style: kap.copyWith(fontSize: 8.5))),
+            pw.Text(datumszeile(datum), style: kap.copyWith(fontSize: 10)),
             pw.Expanded(child: pw.Text(a.info, textAlign: pw.TextAlign.right, style: kap.copyWith(fontSize: 8.5))),
           ]),
         ),
@@ -197,7 +222,7 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
           pw.Expanded(child: pw.Text(langesDatum(datum), style: kap.copyWith(fontSize: 8.5))),
           pw.Text(e.titel, style: pw.TextStyle(font: s.fraktur, fontSize: 18, color: _tinte)),
           pw.Expanded(
-            child: pw.Text('No. ${roemisch(a.nummer)}', textAlign: pw.TextAlign.right, style: kap.copyWith(fontSize: 8.5)),
+            child: pw.Text('Nr. ${a.nummer}', textAlign: pw.TextAlign.right, style: kap.copyWith(fontSize: 8.5)),
           ),
         ]),
         pw.SizedBox(height: 2),
@@ -219,6 +244,16 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
       );
 
   // ----------------------------------------------------------------- Bausteine
+  /// „Unter dem Strich“: Linie über die ganze Breite, darunter das Feuilleton.
+  pw.Widget strich(String name) => pw.Padding(
+        padding: const pw.EdgeInsets.only(top: 3, bottom: 4),
+        child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+          pw.Container(height: 1.1, color: _tinte),
+          pw.SizedBox(height: 4),
+          pw.Text(name, textAlign: pw.TextAlign.center, style: kap.copyWith(fontSize: 12.5, letterSpacing: 1)),
+        ]),
+      );
+
   pw.Widget rubrikKopf(String name) => pw.Padding(
         padding: const pw.EdgeInsets.only(top: 6, bottom: 5),
         child: pw.Column(children: [
@@ -276,18 +311,19 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
   const fuellName = 'In aller Kürze';
   const boerseName = 'Die kleine Börsenschule';
   const raetselName = 'Rätsel & Kurzweil';
+  const erfreulichName = 'Erfreuliches';
   final eintraege = [
     leitartikel,
     for (final r in rubriken) (r['name'] ?? '').toString(),
     if (kurz.isNotEmpty) 'Vermischtes',
-    if (gut != null && (gut['titel'] ?? '').toString().isNotEmpty) 'Erfreuliches',
+    if (gut != null && (gut['titel'] ?? '').toString().isNotEmpty) erfreulichName,
     if (uebrig.isNotEmpty) fuellName,
     boerseName,
     raetselName,
   ];
 
   // ----------------------------------------------------------------- Inhalt als Blöcke
-  (List<_Block>, List<_Block>, List<_Block>) bloeckeBauen(Map<String, int> seitenVon) {
+  (List<_Block>, List<_Block>, List<_Block>, List<_Block>) bloeckeBauen(Map<String, int> seitenVon) {
     var ziel = <_Block>[];
     void absaetze(Object? roh, {pw.TextStyle? stil}) {
       for (final z in (roh ?? '').toString().split('\n').where((z) => z.trim().isNotEmpty)) {
@@ -363,13 +399,17 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
         ziel.add(_Absatz('— $k', text));
       }
     }
+    final haupt = ziel;
+
+    // --- Feuilleton „unter dem Strich“ (unten auf der Titelseite); erstes Element ist der Rubrikkopf
+    // für den Fall, dass es dort keinen Platz hat und im Fluss weiterläuft.
+    final unten = ziel = <_Block>[];
     if (gut != null && (gut['titel'] ?? '').toString().isNotEmpty) {
-      rubrik('Erfreuliches');
+      rubrik(erfreulichName);
       titel(gut['titel']);
       absaetze(gut['text']);
       quelle(gut);
     }
-    final haupt = ziel;
 
     // --- Füllmaterial
     final fueller = ziel = <_Block>[];
@@ -426,6 +466,7 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
               padding: const pw.EdgeInsets.only(bottom: 3),
               child: pw.RichText(
                 textAlign: pw.TextAlign.justify,
+                hyphenation: trenne,
                 text: pw.TextSpan(style: text, children: [
                   pw.TextSpan(text: '$begriff. ', style: pw.TextStyle(font: s.fett)),
                   pw.TextSpan(text: erklaerung),
@@ -446,7 +487,7 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
       }
     }
     ziel.add(_Absatz(boerseHinweis, kursiv.copyWith(fontSize: 7.5, color: _blass), einzug: false, ausrichtung: pw.TextAlign.center));
-    return (haupt, fueller, bo);
+    return (haupt, fueller, bo, unten);
   }
 
   // ----------------------------------------------------------------- Spaltenfluss
@@ -462,16 +503,27 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
           pw.Container(height: 22, decoration: const pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(width: .3, color: _blass)))),
       ]);
 
-  (List<_Seite>, Map<String, int>) setzen(Map<String, int> seitenVon) {
-    final (haupt, fueller, bo) = bloeckeBauen(seitenVon);
+  (List<_Seite>, Map<String, int>, _Band?) setzen(Map<String, int> seitenVon) {
+    final (haupt, fueller, bo, unten) = bloeckeBauen(seitenVon);
     final seiten = <_Seite>[_Seite()];
     final gefunden = <String, int>{};
     var spalte = 0;
+    _Band? band;
+    // Im Band-Modus wird in die drei Spalten unter dem Strich gesetzt (feste Höhe).
+    List<List<pw.Widget Function()>>? bandSpalten;
+    var bandHoehe = 0.0;
     double hoeheFuer(_Seite p) =>
-        (identical(p, seiten.first) ? ersteHoehe : weitereHoehe) - (p.banner == null ? 0 : hoehe(p.banner!(), breite));
+        (identical(p, seiten.first) ? ersteHoehe - (band?.gesamt ?? 0) : weitereHoehe) -
+        (p.banner == null ? 0 : hoehe(p.banner!(), breite));
     var rest = ersteHoehe;
 
     void naechsteSpalte() {
+      if (bandSpalten != null) {
+        spalte++;
+        if (spalte == _spalten) throw const _Voll();
+        rest = bandHoehe;
+        return;
+      }
       spalte++;
       if (spalte == _spalten) {
         seiten.add(_Seite());
@@ -480,10 +532,11 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
       rest = hoeheFuer(seiten.last);
     }
 
-    bool spalteLeer() => seiten.last.spalten[spalte].isEmpty;
+    bool spalteLeer() => (bandSpalten ?? seiten.last.spalten)[spalte].isEmpty;
     void setze(pw.Widget Function() bau, double h) {
-      seiten.last.spalten[spalte].add(bau);
+      (bandSpalten ?? seiten.last.spalten)[spalte].add(bau);
       rest -= h;
+      if (bandSpalten != null && rest < -.5) throw const _Voll();
     }
 
     /// [nurBis]: Füllmaterial – nur so lange, wie die Seitenzahl nicht überschritten wird.
@@ -563,6 +616,33 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
       }
     }
 
+    // Feuilleton unter dem Strich: kleinste Höhe suchen, in der es in drei Spalten passt
+    // (höchstens 40 % der Titelseite), sonst läuft es normal im Fluss mit.
+    if (unten.length > 1) {
+      final kopfH = hoehe(strich(erfreulichName), breite);
+      for (var h = 5 * zeile; h <= ersteHoehe * .4; h += zeile / 2) {
+        bandSpalten = List.generate(_spalten, (_) => <pw.Widget Function()>[]);
+        bandHoehe = h;
+        spalte = 0;
+        rest = h;
+        try {
+          fliesse(unten.sublist(1));
+          band = _Band(bandSpalten, h, h + kopfH);
+          break;
+        } on _Voll {
+          continue;
+        }
+      }
+      bandSpalten = null;
+      spalte = 0;
+      rest = hoeheFuer(seiten.first);
+      if (band == null) {
+        haupt.addAll(unten);
+      } else {
+        gefunden[erfreulichName] = 1;
+      }
+    }
+
     fliesse(haupt);
     if (seiten.length <= mindest) fliesse(fueller, nurBis: mindest);
     while (seiten.length > 1 && seiten.last.leer) {
@@ -583,12 +663,30 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
       seiten.removeLast();
     }
     gefunden[raetselName] = seiten.length + 1;
-    return (seiten, gefunden);
+    return (seiten, gefunden, band);
   }
 
   // Zwei Satzläufe: der erste ermittelt die Seitenzahlen fürs Inhaltsverzeichnis
-  final (_, seitenVon) = setzen(const {});
-  final (seiten, _) = setzen(seitenVon);
+  final (_, seitenVon, _) = setzen(const {});
+  final (seiten, _, band) = setzen(seitenVon);
+
+  pw.Widget spaltenReihe(List<List<pw.Widget Function()>> spalten) =>
+      pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+        for (var c = 0; c < _spalten; c++) ...[
+          if (c > 0)
+            pw.Padding(
+              padding: const pw.EdgeInsets.symmetric(horizontal: _abstand / 2 - .25),
+              child: pw.Container(width: .5, color: _tinte),
+            ),
+          pw.SizedBox(
+            width: spaltenBreite,
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+              children: [for (final bau in spalten[c]) bau()],
+            ),
+          ),
+        ],
+      ]);
 
   // ----------------------------------------------------------------- Seiten bauen
   final doc = pw.Document(title: '${e.titel} ${a.datum}', author: e.titel);
@@ -600,24 +698,11 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
       build: (_) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
         p == 0 ? kopf() : laufkopf(),
         if (seite.banner != null) seite.banner!(),
-        pw.Expanded(
-          child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
-            for (var c = 0; c < _spalten; c++) ...[
-              if (c > 0)
-                pw.Padding(
-                  padding: const pw.EdgeInsets.symmetric(horizontal: _abstand / 2 - .25),
-                  child: pw.Container(width: .5, color: _tinte),
-                ),
-              pw.SizedBox(
-                width: spaltenBreite,
-                child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-                  children: [for (final bau in seite.spalten[c]) bau()],
-                ),
-              ),
-            ],
-          ]),
-        ),
+        pw.Expanded(child: spaltenReihe(seite.spalten)),
+        if (p == 0 && band != null) ...[
+          strich(erfreulichName),
+          pw.SizedBox(height: band.hoehe, child: spaltenReihe(band.spalten)),
+        ],
         fuss(p + 1),
       ]),
     ));

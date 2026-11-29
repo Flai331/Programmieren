@@ -8,6 +8,7 @@ import 'protokoll_seite.dart';
 import '../stand.dart';
 import '../update.dart';
 import '../wetter.dart';
+import 'zustellung_seite.dart';
 
 class EinstellungenSeite extends StatelessWidget {
   const EinstellungenSeite({super.key, required this.stand});
@@ -92,6 +93,17 @@ class EinstellungenSeite extends StatelessWidget {
               subtitle: const Text('Wann die Zeitung kommt – je nach Schicht'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => RegelnSeite(stand: stand))),
+            ),
+            ListTile(
+              leading: const Icon(Icons.print_outlined),
+              title: const Text('Drucken & Speichern'),
+              subtitle: Text(switch (e.zustellung) {
+                'datei' => 'Jeden Morgen als PDF-Datei speichern',
+                'drucker' => e.drucker.isEmpty ? 'Automatisch drucken – Drucker fehlt noch' : 'Automatisch drucken auf ${e.drucker}',
+                _ => 'Nur in der App',
+              }),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ZustellungSeite(stand: stand))),
             ),
             ListTile(
               leading: const Icon(Icons.wb_sunny_outlined),
@@ -235,7 +247,11 @@ class EinstellungenSeite extends StatelessWidget {
                 'oben in der Zeitung auf das Scan-Symbol. Fotografier die Seiten, dann erkennt die KI die '
                 'gestrichenen Artikel. Solche Themen kommen künftig nicht mehr (Quellen → „Bitte weniger '
                 'davon“). Auf Wunsch setzt sie die heutige Zeitung gleich mit neuen Artikeln neu.\n\n'
-                'Drucken: Symbol 🖨 oben in der Zeitung → Android-Druckdialog (WLAN-Drucker).\n\n'
+                'Drucken: Symbol 🖨 oben in der Zeitung → Android-Druckdialog (WLAN-Drucker).\n'
+                'Jeden Morgen automatisch: Einstellungen → „Drucken & Speichern“. Entweder legt die App die '
+                'Zeitung als PDF in Download/Morgenpost ab, oder sie schickt sie direkt an deinen '
+                'Netzwerkdrucker (IP-Adresse eintragen, „Drucker prüfen“). Das Handy muss dafür im selben WLAN '
+                'sein. Klappt der Druck nicht, liegt die Datei trotzdem im Ordner.\n\n'
                 'Neue Nachrichten sofort: Symbol ⟳ oben in der Zeitung.\n'
                 'Neue App-Version: Die App schaut bei jedem Start nach und fragt dich. Von Hand: '
                 'Einstellungen → „Nach Update suchen“. Android fragt dann einmal „Installieren?“, '

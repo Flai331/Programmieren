@@ -173,6 +173,9 @@ class Einstellungen {
     this.stil = 'alt',
     this.geminiKey = '',
     this.geminiModell = 'gemini-3.8-flash',
+    this.zustellung = 'app',
+    this.drucker = '',
+    this.duplex = true,
   });
 
   String titel;
@@ -191,6 +194,15 @@ class Einstellungen {
   String geminiKey;
   String geminiModell;
 
+  /// Was jeden Morgen mit der fertigen Ausgabe passiert:
+  /// 'app' = nur in der App, 'datei' = zusätzlich als PDF in Download/Morgenpost,
+  /// 'drucker' = an den Netzwerkdrucker schicken (und als Datei ablegen).
+  String zustellung;
+
+  /// Adresse des Netzwerkdruckers (IP, Name oder ipp://…/ipp/print)
+  String drucker;
+  bool duplex;
+
   bool get istGemini => modell == 'gemini';
   bool get mitKi => modell != 'aus' && (istGemini ? geminiKey : apiKey).trim().isNotEmpty;
 
@@ -206,6 +218,9 @@ class Einstellungen {
         'stil': stil,
         'geminiKey': geminiKey,
         'geminiModell': geminiModell,
+        'zustellung': zustellung,
+        'drucker': drucker,
+        'duplex': duplex,
       };
 
   static Einstellungen fromJson(Map j) => Einstellungen(
@@ -222,6 +237,9 @@ class Einstellungen {
         geminiModell: ((j['geminiModell'] as String?) ?? '').trim().isEmpty
             ? 'gemini-3.8-flash'
             : (j['geminiModell'] as String).trim(),
+        zustellung: const ['app', 'datei', 'drucker'].contains(j['zustellung']) ? j['zustellung'] as String : 'app',
+        drucker: (j['drucker'] as String?) ?? '',
+        duplex: (j['duplex'] as bool?) ?? true,
       );
 }
 

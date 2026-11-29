@@ -29,6 +29,15 @@
 - Titelseite (`pdf_alt.dart`): Ohren (Witterung / Nr.+Preis), Datumszeile, Inhaltsverzeichnis im Fluss;
   zwei Satzläufe (`setzen`), der erste liefert über `_Fest.marke` die Seitenzahlen. Überschriften nur spaltenbreit.
   `_Umbruch(banner:)` beginnt die Börsenschule-Seite. Nachrichten + Börsenschule ≥ `mindestSeiten`.
+- Titelseite um 1890: „Nr. n“ arabisch, `ausgabeArt` (Morgen-/Mittag-/Abend-Ausgabe), `datumszeile` („den …“).
+  Feuilleton „unter dem Strich“ = `_Band`: Erfreuliches wird im Band-Modus von `fliesse` (feste Höhe, `_Voll`
+  bei Überlauf) in drei Spalten unten auf Seite 1 gesetzt, kleinste passende Höhe ≤ 40 %, sonst normal im Fluss.
+  Blocksatz mit `hyphenation: trenne` (`silben.dart`, Regeln + Vorsilben, Test `silben_test.dart`).
+- Zustellung (`drucker.dart`, `seiten/zustellung_seite.dart`): `Einstellungen.zustellung` 'app'|'datei'|'drucker'.
+  `zustellen()` am Ende von `erstelleAusgabe` (Hintergrund und App): PDF nach Download/Morgenpost (Fallback
+  App-Ordner), Druck per IPP selbst kodiert (Get-Printer-Attributes 0x0B, Print-Job 0x02, POST
+  http://host:631/ipp/print), PDF oder PWG-Raster (`pwgRaster`, über `Printing.raster`). Nur einmal pro Tag
+  (prefs `gedruckt_datum`), nicht nach dem Neusetzen. Workflow setzt `usesCleartextTraffic`.
 - Börsenschule (`boerse.dart`): `lehrplan` (45 Lektionen, leicht → schwer), Zähler `stand.boerseLektion`
   (prefs `boerse_lektion`), Lektion steht in `inhalt['boerse_lektion']`, KI-Teil `boerseSchema`/`boerseAuftrag`
   (dynamisch im `auftragText(lektion:)`), Anzeige `seiten/boerse_ansicht.dart`.

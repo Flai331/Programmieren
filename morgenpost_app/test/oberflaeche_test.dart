@@ -98,6 +98,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Einstellungen').last);
     await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.text('Claude-API-Schlüssel'), 300, scrollable: find.byType(Scrollable).last);
     expect(find.text('Claude-API-Schlüssel'), findsOneWidget);
     await t.scrollUntilVisible(find.text('Google Gemini'), 300, scrollable: find.byType(Scrollable).last);
     await t.tap(find.text('Google Gemini'));
@@ -131,5 +132,27 @@ void main() {
     await t.pumpWidget(MorgenpostApp(stand: AppStand.imSpeicher(), imTest: true));
     await t.pumpAndSettle();
     expect(find.text('Noch keine Ausgabe'), findsOneWidget);
+  });
+
+  testWidgets('Drucken & Speichern: Netzwerkdrucker einstellen', (t) async {
+    t.view.physicalSize = const Size(1080, 2400);
+    t.view.devicePixelRatio = 2.75;
+    addTearDown(t.view.reset);
+    final s = AppStand.imSpeicher();
+    await t.pumpWidget(MorgenpostApp(stand: s, imTest: true));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Einstellungen').last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Drucken & Speichern'));
+    await t.pumpAndSettle();
+    expect(find.text('Adresse des Druckers'), findsNothing);
+    await t.tap(find.text('Automatisch drucken'));
+    await t.pumpAndSettle();
+    expect(s.einstellungen.zustellung, 'drucker');
+    await t.enterText(find.byType(TextField), '192.168.178.40');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await t.pumpAndSettle();
+    expect(s.einstellungen.drucker, '192.168.178.40');
+    expect(find.text('Drucker prüfen'), findsOneWidget);
   });
 }

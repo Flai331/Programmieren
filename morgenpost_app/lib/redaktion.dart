@@ -2,6 +2,7 @@ import 'package:http/http.dart' as http;
 
 import 'boerse.dart';
 import 'claude.dart';
+import 'drucker.dart';
 import 'feeds.dart';
 import 'gemini.dart';
 import 'modelle.dart';
@@ -198,6 +199,11 @@ Future<Ausgabe> erstelleAusgabe(
   if (ersetzt == null) {
     stand.boerseLektion = (lektion + 1) % lehrplan.length;
     await stand.speichern();
+  }
+  if (e.zustellung != 'app') {
+    fortschritt?.call(e.zustellung == 'drucker' && ersetzt == null ? 'Speichere und drucke …' : 'Speichere die PDF-Datei …');
+    // Neu gesetzte Ausgaben werden nur abgelegt, gedruckt wird dann per Hand.
+    await zustellen(ausgabe, e, mitDruck: ersetzt == null, client: client);
   }
   fortschritt?.call('Fertig');
   return ausgabe;

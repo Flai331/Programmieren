@@ -1,0 +1,462 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
+import 'package:printing/printing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'modelle.dart';
+import 'pdf_export.dart';
+import 'protokoll.dart';
+
+/// Zustellung am Morgen: als PDF-Datei ablegen und/oder ohne Rückfrage an
+/// einen Netzwerkdrucker schicken.
+///
+/// Der Drucker wird direkt über IPP angesprochen (das Protokoll, das jeder
+/// WLAN-Drucker seit etwa 2010 spricht, auch AirPrint/Mopria nutzen es):
+/// eine HTTP-POST-Anfrage an http://<drucker>:631/ipp/print. Kann der
+/// Drucker kein PDF, wird die Zeitung als PWG-Raster (Pflichtformat von
+/// „IPP Everywhere“) geschickt. Der Android-Druckdialog wird dabei nicht
+/// gebraucht – deshalb klappt das auch morgens im Hintergrund.
+
+// ------------------------------------------------------------------ Adresse
+
+/// Aus „192.168.1.50“, „drucker.local“, „ipp://…“ oder „http://…“ die beiden
+/// Adressen machen: wohin gepostet wird (http) und die printer-uri (ipp).
+({Uri http, String ipp}) druckerAdresse(String eingabe) {
+  var t = eingabe.trim();
+  if (t.isEmpty) throw const DruckFehler('Keine Drucker-Adresse eingetragen.');
+  if (!t.contains('://')) t = 'ipp://$t';
+  final u = Uri.parse(t);
+  final sicher = u.scheme == 'ipps' || u.scheme == 'https';
+  final port = u.hasPort ? u.port : (u.scheme == 'http' ? 80 : u.scheme == 'https' ? 443 : 631);
+  final pfad = (u.path.isEmpty || u.path == '/') ? '/ipp/print' : u.path;
+  final http = Uri(scheme: sicher ? 'https' : 'http', host: u.host, port: port, path: pfad);
+  final ipp = Uri(scheme: sicher ? 'ipps' : 'ipp', host: u.host, port: port, path: pfad).toString();
+  return (http: http, ipp: ipp);
+}
+
+class DruckFehler implements Exception {
+  const DruckFehler(this.meldung);
+  final String meldung;
+  @override
+  String toString() => meldung;
+}
+
+// ------------------------------------------------------------- IPP-Kodierung
+
+/// Wertetypen (RFC 8010)
+abstract final class IppTag {
+  static const operation = 0x01, job = 0x02, ende = 0x03, printer = 0x04;
+  static const integer = 0x21, boolean = 0x22, enumWert = 0x23;
+  static const text = 0x41, name = 0x42, keyword = 0x44, uri = 0x45, charset = 0x47, sprache = 0x48, mime = 0x49;
+}
+
+class IppAnfrage {
+  IppAnfrage(this.operation, {this.id = 1});
+  final int operation;
+  final int id;
+  final _b = BytesBuilder();
+  int? _gruppe;
+
+  void _gruppeSetzen(int g) {
+    if (_gruppe != g) _b.addByte(g);
+    _gruppe = g;
+  }
+
+  void _kurz(int v) => _b.add([(v >> 8) & 0xFF, v & 0xFF]);
+
+  void wert(int gruppe, int tag, String name, List<Object> werte) {
+    _gruppeSetzen(gruppe);
+    for (var i = 0; i < werte.length; i++) {
+      final w = werte[i];
+      final n = i == 0 ? utf8.encode(name) : const <int>[];
+      final daten = switch (w) {
+        int z when tag == IppTag.integer || tag == IppTag.enumWert => [(z >> 24) & 0xFF, (z >> 16) & 0xFF, (z >> 8) & 0xFF, z & 0xFF],
+        bool j => [j ? 1 : 0],
+        _ => utf8.encode(w.toString()),
+      };
+      _b.addByte(tag);
+      _kurz(n.length);
+      _b.add(n);
+      _kurz(daten.length);
+      _b.add(daten);
+    }
+  }
+
+  /// Kopf + Pflichtangaben (Zeichensatz, Sprache, Drucker, Benutzer)
+  static IppAnfrage neu(int operation, String druckerUri) => IppAnfrage(operation)
+    ..wert(IppTag.operation, IppTag.charset, 'attributes-charset', ['utf-8'])
+    ..wert(IppTag.operation, IppTag.sprache, 'attributes-natural-language', ['de'])
+    ..wert(IppTag.operation, IppTag.uri, 'printer-uri', [druckerUri])
+    ..wert(IppTag.operation, IppTag.name, 'requesting-user-name', ['Morgenpost']);
+
+  Uint8List bytes([List<int> dokument = const []]) {
+    final k = BytesBuilder()
+      ..add([0x01, 0x01]) // IPP/1.1 – verstehen alle Drucker
+      ..add([(operation >> 8) & 0xFF, operation & 0xFF])
+      ..add([(id >> 24) & 0xFF, (id >> 16) & 0xFF, (id >> 8) & 0xFF, id & 0xFF])
+      ..add(_b.toBytes())
+      ..addByte(IppTag.ende)
+      ..add(dokument);
+    return k.toBytes();
+  }
+}
+
+class IppAntwort {
+  IppAntwort(this.status, this.attribute);
+  final int status;
+  final Map<String, List<Object>> attribute;
+  bool get ok => status < 0x0100;
+
+  List<String> texte(String name) => [for (final w in attribute[name] ?? const []) w.toString()];
+
+  static IppAntwort lesen(Uint8List d) {
+    if (d.length < 8) throw const DruckFehler('Der Drucker hat keine gültige IPP-Antwort geschickt.');
+    final bd = ByteData.sublistView(d);
+    final status = bd.getUint16(2);
+    final attr = <String, List<Object>>{};
+    var i = 8;
+    String? letzter;
+    while (i < d.length) {
+      final tag = d[i++];
+      if (tag == IppTag.ende) break;
+      if (tag < 0x10) continue; // Beginn einer neuen Gruppe
+      if (i + 2 > d.length) break;
+      final nl = bd.getUint16(i);
+      i += 2;
+      final name = utf8.decode(d.sublist(i, i + nl), allowMalformed: true);
+      i += nl;
+      final wl = bd.getUint16(i);
+      i += 2;
+      if (i + wl > d.length) break;
+      final roh = d.sublist(i, i + wl);
+      i += wl;
+      final Object wert = switch (tag) {
+        IppTag.integer || IppTag.enumWert when wl == 4 => ByteData.sublistView(roh).getInt32(0),
+        IppTag.boolean => roh.isNotEmpty && roh[0] != 0,
+        0x32 when wl == 9 => // resolution: x, y, Einheit
+          '${ByteData.sublistView(roh).getInt32(0)}x${ByteData.sublistView(roh).getInt32(4)}',
+        >= 0x40 => utf8.decode(roh, allowMalformed: true),
+        _ => roh,
+      };
+      final schluessel = nl == 0 ? letzter : name;
+      if (schluessel == null) continue;
+      (attr[schluessel] ??= []).add(wert);
+      letzter = schluessel;
+    }
+    return IppAntwort(status, attr);
+  }
+}
+
+Future<IppAntwort> _senden(http.Client c, Uri url, Uint8List body, {Duration zeit = const Duration(seconds: 20)}) async {
+  http.Response r;
+  try {
+    r = await c
+        .post(url, headers: {'content-type': 'application/ipp', 'accept': 'application/ipp'}, body: body)
+        .timeout(zeit);
+  } on TimeoutException {
+    throw DruckFehler('Der Drucker ${url.host} antwortet nicht. Ist er eingeschaltet und im selben WLAN?');
+  } on SocketException catch (e) {
+    throw DruckFehler('Drucker ${url.host} nicht erreichbar (${e.osError?.message ?? e.message}). '
+        'Ist das Handy im WLAN, nicht nur in mobilen Daten?');
+  } on HandshakeException {
+    throw const DruckFehler('Verschlüsselte Verbindung (ipps) abgelehnt – trag die Adresse ohne „ipps://“ ein.');
+  } catch (e) {
+    throw DruckFehler('Drucker nicht erreichbar: $e');
+  }
+  if (r.statusCode == 404) throw DruckFehler('Unter ${url.path} gibt es keinen Drucker. Pfad prüfen (meist /ipp/print).');
+  if (r.statusCode != 200) throw DruckFehler('Der Drucker antwortet mit HTTP ${r.statusCode}.');
+  return IppAntwort.lesen(r.bodyBytes);
+}
+
+// --------------------------------------------------------------- Drucker
+
+class DruckerInfo {
+  DruckerInfo(this.antwort);
+  final IppAntwort antwort;
+  String get name {
+    final n = [...antwort.texte('printer-make-and-model'), ...antwort.texte('printer-info'), ...antwort.texte('printer-name')];
+    return n.firstWhere((t) => t.trim().isNotEmpty, orElse: () => 'Drucker');
+  }
+
+  List<String> get formate => antwort.texte('document-format-supported');
+  bool get kannPdf => formate.contains('application/pdf');
+  bool get kannRaster => formate.contains('image/pwg-raster');
+  bool get kannDuplex => antwort.texte('sides-supported').any((s) => s.startsWith('two-sided'));
+  bool get bereit => antwort.attribute['printer-is-accepting-jobs']?.firstOrNull != false;
+
+  /// 3 = bereit, 4 = druckt, 5 = angehalten
+  int? get zustand => antwort.attribute['printer-state']?.firstOrNull as int?;
+
+  int get rasterDpi {
+    final dpi = [
+      for (final r in antwort.texte('pwg-raster-document-resolution-supported'))
+        int.tryParse(r.split('x').first) ?? 0,
+    ].where((d) => d > 0).toList()
+      ..sort();
+    if (dpi.isEmpty) return 300;
+    return dpi.firstWhere((d) => d >= 300, orElse: () => dpi.last);
+  }
+
+  String get beschreibung => '$name · '
+      '${kannPdf ? 'PDF' : kannRaster ? 'PWG-Raster' : 'kein bekanntes Format'}'
+      '${kannDuplex ? ' · beidseitig möglich' : ''}'
+      '${zustand == 5 ? ' · ANGEHALTEN' : ''}';
+}
+
+Future<DruckerInfo> druckerPruefen(String adresse, {http.Client? client}) async {
+  final a = druckerAdresse(adresse);
+  final c = client ?? http.Client();
+  try {
+    final anfrage = IppAnfrage.neu(0x000B, a.ipp) // Get-Printer-Attributes
+      ..wert(IppTag.operation, IppTag.keyword, 'requested-attributes', [
+        'printer-make-and-model',
+        'printer-info',
+        'printer-name',
+        'printer-state',
+        'printer-is-accepting-jobs',
+        'document-format-supported',
+        'sides-supported',
+        'pwg-raster-document-resolution-supported',
+        'pwg-raster-document-type-supported',
+      ]);
+    final r = await _senden(c, a.http, anfrage.bytes());
+    if (!r.ok) throw DruckFehler('Der Drucker lehnt die Abfrage ab (IPP-Status 0x${r.status.toRadixString(16)}).');
+    return DruckerInfo(r);
+  } finally {
+    if (client == null) c.close();
+  }
+}
+
+/// Schickt das PDF an den Drucker. Gibt eine kurze Meldung zurück.
+Future<String> drucken(Uint8List pdf, Einstellungen e, {String jobName = 'Morgenpost', http.Client? client}) async {
+  final a = druckerAdresse(e.drucker);
+  final c = client ?? http.Client();
+  try {
+    final info = await druckerPruefen(e.drucker, client: c);
+    if (info.zustand == 5 || !info.bereit) throw DruckFehler('${info.name} ist angehalten oder nimmt gerade keine Aufträge an.');
+    final String format;
+    final Uint8List daten;
+    if (info.kannPdf || (!info.kannRaster && info.formate.isEmpty)) {
+      format = 'application/pdf';
+      daten = pdf;
+    } else if (info.kannRaster) {
+      format = 'image/pwg-raster';
+      daten = await pdfAlsPwgRaster(pdf, dpi: info.rasterDpi, duplex: e.duplex && info.kannDuplex);
+    } else {
+      throw DruckFehler('${info.name} versteht weder PDF noch PWG-Raster (kann: ${info.formate.join(', ')}).');
+    }
+    final anfrage = IppAnfrage.neu(0x0002, a.ipp) // Print-Job
+      ..wert(IppTag.operation, IppTag.name, 'job-name', [jobName])
+      ..wert(IppTag.operation, IppTag.mime, 'document-format', [format]);
+    if (info.kannDuplex) {
+      anfrage.wert(IppTag.job, IppTag.keyword, 'sides', [e.duplex ? 'two-sided-long-edge' : 'one-sided']);
+    }
+    anfrage.wert(IppTag.job, IppTag.keyword, 'media', ['iso_a4_210x297mm']);
+    final r = await _senden(c, a.http, anfrage.bytes(daten), zeit: const Duration(minutes: 2));
+    if (!r.ok) {
+      throw DruckFehler('${info.name} hat den Auftrag abgelehnt (IPP-Status 0x${r.status.toRadixString(16)}'
+          '${r.texte('status-message').isEmpty ? '' : ': ${r.texte('status-message').first}'}).');
+    }
+    final job = r.attribute['job-id']?.firstOrNull;
+    return 'An ${info.name} geschickt${job == null ? '' : ' (Auftrag $job)'}, als ${format == 'application/pdf' ? 'PDF' : 'Raster'}.';
+  } finally {
+    if (client == null) c.close();
+  }
+}
+
+// ------------------------------------------------------------ PWG-Raster
+
+/// PDF in PWG-Raster umwandeln (8-Bit-Graustufen), für Drucker ohne PDF.
+Future<Uint8List> pdfAlsPwgRaster(Uint8List pdf, {int dpi = 300, bool duplex = false}) async {
+  final seiten = <({int breite, int hoehe, Uint8List grau})>[];
+  await for (final r in Printing.raster(pdf, dpi: dpi.toDouble())) {
+    final px = r.pixels;
+    final grau = Uint8List(r.width * r.height);
+    for (var i = 0, j = 0; i < grau.length; i++, j += 4) {
+      // RGBA → Helligkeit, auf weißem Grund
+      final a = px[j + 3];
+      final l = (px[j] * 77 + px[j + 1] * 150 + px[j + 2] * 29) >> 8;
+      grau[i] = 255 - (((255 - l) * a) ~/ 255);
+    }
+    seiten.add((breite: r.width, hoehe: r.height, grau: grau));
+  }
+  return pwgRaster(seiten, dpi: dpi, duplex: duplex);
+}
+
+Uint8List pwgRaster(List<({int breite, int hoehe, Uint8List grau})> seiten, {int dpi = 300, bool duplex = false}) {
+  final b = BytesBuilder()..add(ascii.encode('RaS2'));
+  for (final s in seiten) {
+    final k = ByteData(1796);
+    void text(int ab, String t) {
+      final z = ascii.encode(t);
+      for (var i = 0; i < z.length && i < 63; i++) {
+        k.setUint8(ab + i, z[i]);
+      }
+    }
+
+    void zahl(int ab, int v) => k.setUint32(ab, v);
+    text(0, 'PwgRaster');
+    zahl(272, duplex ? 1 : 0); // Duplex
+    zahl(276, dpi);
+    zahl(280, dpi);
+    zahl(340, 1); // NumCopies
+    zahl(352, 595); // PageSize in Punkt (A4)
+    zahl(356, 842);
+    zahl(372, s.breite);
+    zahl(376, s.hoehe);
+    zahl(384, 8); // BitsPerColor
+    zahl(388, 8); // BitsPerPixel
+    zahl(392, s.breite); // BytesPerLine
+    zahl(400, 18); // ColorSpace sgray
+    zahl(420, 1); // NumColors
+    zahl(452, seiten.length); // TotalPageCount
+    zahl(456, 1); // CrossFeedTransform
+    zahl(460, 1); // FeedTransform
+    zahl(480, 0xFFFFFF); // AlternatePrimary
+    text(1732, 'iso_a4_210x297mm');
+    b.add(k.buffer.asUint8List());
+    b.add(_packen(s.grau, s.breite, s.hoehe));
+  }
+  return b.toBytes();
+}
+
+/// PWG-Kompression: Zeilenwiederholung + Lauflängen je Pixel.
+Uint8List _packen(Uint8List px, int w, int h) {
+  final out = BytesBuilder(copy: false);
+  final zeile = <int>[];
+  var y = 0;
+  bool gleich(int a, int b) {
+    for (var x = 0; x < w; x++) {
+      if (px[a * w + x] != px[b * w + x]) return false;
+    }
+    return true;
+  }
+
+  while (y < h) {
+    var wdh = 1;
+    while (y + wdh < h && wdh < 256 && gleich(y, y + wdh)) {
+      wdh++;
+    }
+    zeile
+      ..clear()
+      ..add(wdh - 1);
+    final o = y * w;
+    var x = 0;
+    while (x < w) {
+      var lauf = 1;
+      while (x + lauf < w && lauf < 128 && px[o + x + lauf] == px[o + x]) {
+        lauf++;
+      }
+      if (lauf >= 2) {
+        zeile
+          ..add(lauf - 1)
+          ..add(px[o + x]);
+        x += lauf;
+        continue;
+      }
+      // Einzelne, verschiedene Pixel am Stück
+      var n = 1;
+      while (x + n < w && n < 128 && (x + n + 1 >= w || px[o + x + n] != px[o + x + n + 1])) {
+        n++;
+      }
+      if (n == 1) {
+        zeile
+          ..add(0)
+          ..add(px[o + x]);
+      } else {
+        zeile.add(257 - n);
+        for (var i = 0; i < n; i++) {
+          zeile.add(px[o + x + i]);
+        }
+      }
+      x += n;
+    }
+    out.add(Uint8List.fromList(zeile));
+    y += wdh;
+  }
+  return out.toBytes();
+}
+
+// --------------------------------------------------------------- Datei
+
+/// Ordner für die tägliche PDF-Datei: Download/Morgenpost (für Dateimanager
+/// und andere Apps sichtbar), sonst der App-Ordner.
+Future<Directory> zeitungsOrdner() async {
+  if (Platform.isAndroid) {
+    final d = Directory('/storage/emulated/0/Download/Morgenpost');
+    try {
+      await d.create(recursive: true);
+      final probe = File('${d.path}/.probe');
+      await probe.writeAsString('x');
+      await probe.delete();
+      return d;
+    } catch (_) {}
+  }
+  final basis = (Platform.isAndroid ? await getExternalStorageDirectory() : null) ?? await getApplicationDocumentsDirectory();
+  final d = Directory('${basis.path}/Morgenpost');
+  await d.create(recursive: true);
+  return d;
+}
+
+String dateiName(Ausgabe a) => 'Morgenpost-${a.datum}.pdf';
+
+Future<File> alsDateiSpeichern(Ausgabe a, Uint8List pdf, {Directory? ordner, int behalten = 30}) async {
+  final d = ordner ?? await zeitungsOrdner();
+  final f = File('${d.path}/${dateiName(a)}');
+  await f.writeAsBytes(pdf, flush: true);
+  // Nur die letzten [behalten] Ausgaben aufheben
+  try {
+    final alte = d
+        .listSync()
+        .whereType<File>()
+        .where((x) => RegExp(r'Morgenpost-\d{4}-\d\d-\d\d\.pdf$').hasMatch(x.path))
+        .toList()
+      ..sort((x, y) => y.path.compareTo(x.path));
+    for (final x in alte.skip(behalten)) {
+      await x.delete();
+    }
+  } catch (_) {}
+  return f;
+}
+
+// ------------------------------------------------------------- Zustellung
+
+/// Nach dem Erstellen der Morgenausgabe: Datei ablegen und ggf. drucken.
+/// Gedruckt wird höchstens einmal pro Tag automatisch (nicht nach dem Neusetzen).
+/// Fehler landen im Protokoll, die Ausgabe selbst ist davon nie betroffen.
+Future<String?> zustellen(Ausgabe a, Einstellungen e, {bool mitDruck = true, Uint8List? pdf, Directory? ordner, http.Client? client}) async {
+  if (e.zustellung == 'app' || a.vorschau) return null;
+  final meldungen = <String>[];
+  Uint8List? daten = pdf;
+  try {
+    daten ??= await ausgabeAlsPdf(a, e);
+    final f = await alsDateiSpeichern(a, daten, ordner: ordner);
+    meldungen.add('Gespeichert: ${f.path}');
+    await Protokoll.info('Zustellung', 'PDF gespeichert: ${f.path}');
+  } catch (err) {
+    meldungen.add('Datei nicht gespeichert: $err');
+    await Protokoll.fehler('Zustellung', 'PDF-Datei: $err');
+  }
+  if (e.zustellung == 'drucker' && mitDruck && daten != null) {
+    final p = await SharedPreferences.getInstance();
+    if (p.getString('gedruckt_datum') == a.datum) return meldungen.join('\n');
+    try {
+      final m = await drucken(daten, e, jobName: 'Morgenpost ${a.datum}', client: client);
+      await p.setString('gedruckt_datum', a.datum);
+      meldungen.add(m);
+      await Protokoll.info('Zustellung', m);
+    } on DruckFehler catch (f) {
+      meldungen.add('Nicht gedruckt: ${f.meldung}');
+      await Protokoll.fehler('Zustellung', 'Drucker: ${f.meldung}');
+    } catch (err) {
+      meldungen.add('Nicht gedruckt: $err');
+      await Protokoll.fehler('Zustellung', 'Drucker: $err');
+    }
+  }
+  return meldungen.join('\n');
+}

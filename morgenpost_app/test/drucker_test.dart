@@ -1,0 +1,162 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:morgenpost/drucker.dart';
+import 'package:morgenpost/modelle.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Antwort eines Druckers bauen (gleiches Format wie eine Anfrage)
+Uint8List antwort(int status, void Function(IppAnfrage a) attribute) {
+  final a = IppAnfrage(status);
+  attribute(a);
+  return a.bytes();
+}
+
+/// PWG-Kompression zurückrechnen
+List<Uint8List> entpacken(Uint8List d, int w, int h, int ab) {
+  final zeilen = <Uint8List>[];
+  var i = ab;
+  while (zeilen.length < h) {
+    final wdh = d[i++] + 1;
+    final z = Uint8List(w);
+    var x = 0;
+    while (x < w) {
+      final c = d[i++];
+      if (c < 128) {
+        z.fillRange(x, x + c + 1, d[i++]);
+        x += c + 1;
+      } else {
+        final n = 257 - c;
+        z.setRange(x, x + n, d.sublist(i, i + n));
+        i += n;
+        x += n;
+      }
+    }
+    for (var k = 0; k < wdh; k++) {
+      zeilen.add(z);
+    }
+  }
+  return zeilen;
+}
+
+void main() {
+  test('Drucker-Adresse', () {
+    var a = druckerAdresse('192.168.178.40');
+    expect(a.http.toString(), 'http://192.168.178.40:631/ipp/print');
+    expect(a.ipp, 'ipp://192.168.178.40:631/ipp/print');
+    a = druckerAdresse('ipp://drucker.local/ipp/printer');
+    expect(a.http.toString(), 'http://drucker.local:631/ipp/printer');
+    expect(() => druckerAdresse('  '), throwsA(isA<DruckFehler>()));
+  });
+
+  test('IPP: prüfen und PDF drucken', () async {
+    SharedPreferences.setMockInitialValues({});
+    final ops = <int>[];
+    Uint8List? gedruckt;
+    final c = MockClient((r) async {
+      expect(r.headers['content-type'], 'application/ipp');
+      expect(r.url.toString(), 'http://10.0.0.5:631/ipp/print');
+      final b = r.bodyBytes;
+      final op = (b[2] << 8) | b[3];
+      ops.add(op);
+      final body = String.fromCharCodes(b);
+      expect(body, contains('ipp://10.0.0.5:631/ipp/print'));
+      if (op == 0x000B) {
+        return http.Response.bytes(
+            antwort(0, (a) => a
+              ..wert(IppTag.operation, IppTag.charset, 'attributes-charset', ['utf-8'])
+              ..wert(IppTag.printer, IppTag.text, 'printer-make-and-model', ['Brother HL-L2350DW'])
+              ..wert(IppTag.printer, IppTag.enumWert, 'printer-state', [3])
+              ..wert(IppTag.printer, IppTag.boolean, 'printer-is-accepting-jobs', [true])
+              ..wert(IppTag.printer, IppTag.mime, 'document-format-supported', ['application/octet-stream', 'application/pdf'])
+              ..wert(IppTag.printer, IppTag.keyword, 'sides-supported', ['one-sided', 'two-sided-long-edge'])),
+            200);
+      }
+      expect(op, 0x0002);
+      expect(body, contains('application/pdf'));
+      expect(body, contains('two-sided-long-edge'));
+      gedruckt = b;
+      return http.Response.bytes(antwort(0, (a) => a.wert(IppTag.job, IppTag.integer, 'job-id', [42])), 200);
+    });
+    final e = Einstellungen(drucker: '10.0.0.5', zustellung: 'drucker');
+    final info = await druckerPruefen(e.drucker, client: c);
+    expect(info.name, 'Brother HL-L2350DW');
+    expect(info.kannPdf, isTrue);
+    expect(info.kannDuplex, isTrue);
+    final pdf = Uint8List.fromList('%PDF-1.4 test'.codeUnits);
+    final m = await drucken(pdf, e, client: c);
+    expect(m, contains('Auftrag 42'));
+    expect(ops, [0x000B, 0x000B, 0x0002]);
+    // Das PDF steht am Ende der Anfrage
+    expect(String.fromCharCodes(gedruckt!.sublist(gedruckt!.length - pdf.length)), '%PDF-1.4 test');
+  });
+
+  test('IPP: Drucker nicht erreichbar gibt verständlichen Fehler', () async {
+    final c = MockClient((_) async => throw const SocketException('No route to host'));
+    expect(
+      () => druckerPruefen('10.0.0.9', client: c),
+      throwsA(isA<DruckFehler>().having((f) => f.meldung, 'meldung', contains('WLAN'))),
+    );
+  });
+
+  test('PWG-Raster: Kopf und Kompression', () {
+    const w = 300, h = 7;
+    final px = Uint8List(w * h)..fillRange(0, w * h, 255);
+    for (var x = 0; x < w; x += 3) {
+      px[2 * w + x] = 0; // Zeile 2: Muster
+    }
+    px[5 * w + 17] = 128; // einzelner grauer Punkt
+    final d = pwgRaster([(breite: w, hoehe: h, grau: px)], dpi: 300);
+    expect(String.fromCharCodes(d.sublist(0, 4)), 'RaS2');
+    final k = ByteData.sublistView(d, 4, 4 + 1796);
+    expect(String.fromCharCodes(d.sublist(4, 13)), 'PwgRaster');
+    expect(k.getUint32(372), w);
+    expect(k.getUint32(376), h);
+    expect(k.getUint32(400), 18);
+    expect(k.getUint32(276), 300);
+    final zeilen = entpacken(d, w, h, 4 + 1796);
+    for (var y = 0; y < h; y++) {
+      expect(zeilen[y], px.sublist(y * w, (y + 1) * w), reason: 'Zeile $y');
+    }
+    expect(d.length - 4 - 1796, lessThan(w * h ~/ 4)); // deutlich kleiner als roh
+  });
+
+  test('Zustellung als Datei, alte Dateien werden aufgeräumt', () async {
+    SharedPreferences.setMockInitialValues({});
+    final ordner = await Directory.systemTemp.createTemp('morgenpost');
+    for (var t = 1; t <= 31; t++) {
+      File('${ordner.path}/Morgenpost-2026-10-${t.toString().padLeft(2, '0')}.pdf').writeAsStringSync('alt');
+    }
+    final a = Ausgabe(erstellt: DateTime(2026, 11, 29, 6), datum: '2026-11-29', info: 'x', inhalt: {}, meldungen: []);
+    final e = Einstellungen(zustellung: 'datei');
+    final m = await zustellen(a, e, pdf: Uint8List.fromList([1, 2, 3]), ordner: ordner);
+    expect(m, contains('Morgenpost-2026-11-29.pdf'));
+    final dateien = ordner.listSync().whereType<File>().map((f) => f.uri.pathSegments.last).toList()..sort();
+    expect(dateien.length, 30);
+    expect(dateien.last, 'Morgenpost-2026-11-29.pdf');
+    expect(dateien.first, 'Morgenpost-2026-10-03.pdf');
+    expect(await zustellen(a, Einstellungen(), pdf: Uint8List(1), ordner: ordner), isNull);
+    await ordner.delete(recursive: true);
+  });
+
+  test('Automatisch gedruckt wird nur einmal am Tag', () async {
+    SharedPreferences.setMockInitialValues({});
+    final ordner = await Directory.systemTemp.createTemp('morgenpost');
+    var auftraege = 0;
+    final c = MockClient((r) async {
+      final op = (r.bodyBytes[2] << 8) | r.bodyBytes[3];
+      if (op == 2) auftraege++;
+      return http.Response.bytes(
+          antwort(0, (a) => a.wert(IppTag.printer, IppTag.mime, 'document-format-supported', ['application/pdf'])), 200);
+    });
+    final a = Ausgabe(erstellt: DateTime(2026, 11, 29, 6), datum: '2026-11-29', info: 'x', inhalt: {}, meldungen: []);
+    final e = Einstellungen(zustellung: 'drucker', drucker: '10.0.0.5');
+    await zustellen(a, e, pdf: Uint8List(4), ordner: ordner, client: c);
+    await zustellen(a, e, pdf: Uint8List(4), ordner: ordner, client: c);
+    expect(auftraege, 1);
+    await ordner.delete(recursive: true);
+  });
+}

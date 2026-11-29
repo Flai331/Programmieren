@@ -7,6 +7,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import 'modelle.dart';
 import 'raetsel.dart';
+import 'silben.dart';
 import 'schach.dart';
 
 /// Rätselseite als letzte DIN-A4-Seite: Comicstreifen, Schachaufgabe,
@@ -160,6 +161,7 @@ pw.Widget raetselSeite(RaetselInhalt r, AlteSchriften s, {required pw.Widget kop
           padding: const pw.EdgeInsets.only(bottom: 3),
           child: pw.RichText(
             textAlign: pw.TextAlign.justify,
+            hyphenation: trenne,
             text: pw.TextSpan(style: t, children: [
               pw.WidgetSpan(child: pw.SizedBox(width: 9, height: 1)),
               pw.TextSpan(text: z.trim()),

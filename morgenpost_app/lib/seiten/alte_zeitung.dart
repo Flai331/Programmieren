@@ -158,7 +158,7 @@ class AlteZeitungAnsicht extends StatelessWidget {
           children: [
             // ---------------------------------------------------- Kopf
             Row(children: [
-              Expanded(child: Text('No. ${roemisch(ausgabe.nummer)}', style: _kapitaelchen.copyWith(fontSize: 13))),
+              Expanded(child: Text('Nr. ${ausgabe.nummer}', style: _kapitaelchen.copyWith(fontSize: 13))),
               Text('Preis: eine Tasse Kaffee', style: _kapitaelchen.copyWith(fontSize: 13)),
             ]),
             const SizedBox(height: 2),

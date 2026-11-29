@@ -61,13 +61,34 @@ Noto Sans Symbols 2 (alle SIL Open Font License, siehe `fonts/`).
 
 Die erste Seite ist aufgebaut wie die Titelseiten der Zeitungen um 1890:
 * oben der Titel in Fraktur, links und rechts davon kleine Kästen (die „Ohren“) mit der
-  Witterung sowie Nummer und Preis,
-* darunter die Datumszeile zwischen doppelten Linien,
-* in der ersten Spalte ein **Inhaltsverzeichnis** mit Seitenzahlen.
+  Witterung sowie „Nr. 12 · Morgen-Ausgabe“, Bezugspreis und Hinweis auf die Beilage,
+* darunter die Datumszeile „1. Jahrgang · Sonntag, den 29. November 2026.“ zwischen doppelten Linien,
+* in der ersten Spalte ein **Inhaltsverzeichnis** mit Seitenzahlen (das ist eine moderne Zutat,
+  damals stand der Leitartikel ganz oben),
+* unten das **Feuilleton „unter dem Strich“**: eine Linie über die ganze Breite, darunter
+  „Erfreuliches“ in drei Spalten. So sahen deutsche Titelseiten des 19. Jahrhunderts aus.
+
+Der Blocksatz wird **deutsch getrennt** (`lib/silben.dart`), damit die schmalen Spalten keine
+großen Wortlücken bekommen.
 
 Überschriften sind wie damals **nur eine Spalte breit** und stehen direkt über ihrem Artikel. Beim
 Leitartikel sind sie gestaffelt: Titel in Versalien, Unterzeile, Zierlinie. Die KI soll die
 Überschriften sachlich halten, mit offiziellen Bezeichnungen und ohne Zuspitzung.
+
+## Jeden Morgen drucken oder als Datei speichern
+
+Einstellungen → **Drucken & Speichern**:
+* **Nur in der App** (Standard), gedruckt wird per Hand über 🖨.
+* **Als PDF-Datei speichern**: jede Ausgabe landet als `Morgenpost-JJJJ-MM-TT.pdf` in
+  `Download/Morgenpost` (die letzten 30 bleiben liegen).
+* **Automatisch drucken**: Die App schickt die Zeitung direkt an den **Netzwerkdrucker**, ohne
+  Druckdialog, auch im Hintergrund. Eingetragen wird die IP-Adresse oder der Name des Druckers. Mit
+  „Drucker prüfen“ siehst du, ob er antwortet und was er kann, „Letzte Ausgabe drucken“ ist der
+  Probedruck. Verwendet wird **IPP** (das sprechen alle WLAN-Drucker mit AirPrint/Mopria), bevorzugt
+  als PDF, sonst als PWG-Raster. Beidseitig, wenn der Drucker es kann. Automatisch wird höchstens
+  einmal am Tag gedruckt. Eine neu gesetzte Ausgabe druckst du über das Menü 🖨 → „An
+  Netzwerkdrucker“. Das Handy muss im selben WLAN sein. Klappt der Druck nicht, steht der Grund im
+  Fehlerprotokoll und die PDF-Datei liegt trotzdem im Ordner.
 
 ## Die kleine Börsenschule
 
