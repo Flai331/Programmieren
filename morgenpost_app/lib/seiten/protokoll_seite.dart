@@ -34,6 +34,7 @@ class _ProtokollSeiteState extends State<ProtokollSeite> {
       'Regeln: ${s.regeln.length}, nächste Ausgabe: ${kurzesDatum(n.druckzeit)} ${n.regel.uhrzeit}',
       'Ausgaben gespeichert: ${s.ausgaben.length}'
           '${a == null ? '' : ', letzte: ${kurzesDatum(a.erstellt)} ${uhrzeit(a.erstellt)} (${a.meldungen.length} Meldungen, ${a.ohneKi ? 'ohne KI' : 'mit KI'})'}',
+      if (a?.hinweis != null) 'Hinweis der letzten Ausgabe: ${a!.hinweis}',
     ];
   }
 
