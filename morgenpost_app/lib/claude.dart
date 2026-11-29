@@ -12,8 +12,12 @@ const _apiVersion = '2026-10-21';
 const woerterProSeite = 700;
 
 class KiFehler implements Exception {
-  KiFehler(this.meldung);
+  KiFehler(this.meldung, {this.status, this.roh});
   final String meldung;
+
+  /// HTTP-Status (falls vorhanden) und Originalmeldung des Anbieters
+  final int? status;
+  final String? roh;
   @override
   String toString() => meldung;
 }

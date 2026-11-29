@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import 'claude.dart' show KiFehler, auftragText, schema, system;
 import 'feeds.dart';
+import 'protokoll.dart';
 
 /// Google Gemini als kostenlose Alternative (Schlüssel aus Google AI Studio).
 /// REST-Aufruf wie im offiziellen Google-SDK (python-genai): Schlüssel im Kopf
@@ -12,6 +13,10 @@ import 'feeds.dart';
 /// `generationConfig.responseJsonSchema`.
 const geminiStandardModell = 'gemini-3.8-flash';
 const geminiSchluesselSeite = 'https://aistudio.google.com/app/apikey';
+
+/// Werden der Reihe nach probiert, wenn das eingestellte Modell fehlt (404)
+/// oder sein kostenloses Kontingent erschöpft ist (429).
+const geminiErsatzModelle = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
 
 /// Gemini kennt nur einen Teil von JSON Schema – `additionalProperties` wird
 /// vorsichtshalber entfernt (der Inhalt wird ohnehin tolerant gelesen).
@@ -26,6 +31,9 @@ Object? ohneAdditionalProperties(Object? s) {
   return s;
 }
 
+/// Fasst zusammen. Fehlt das Modell oder ist das Kontingent erschöpft, werden
+/// Ersatzmodelle probiert; lehnt Google das feste JSON-Schema ab (400), wird
+/// noch einmal ohne festes Schema gefragt (Struktur steht dann im Auftrag).
 Future<Map<String, dynamic>> zusammenfassenGemini({
   required String apiKey,
   required String modell,
@@ -37,7 +45,46 @@ Future<Map<String, dynamic>> zusammenfassenGemini({
   required List<String> wenigerDavon,
   http.Client? client,
 }) async {
-  final name = modell.trim().isEmpty ? geminiStandardModell : modell.trim();
+  final eingestellt = modell.trim().isEmpty ? geminiStandardModell : modell.trim();
+  final kandidaten = [eingestellt, ...geminiErsatzModelle.where((m) => m != eingestellt)];
+  final auftrag = auftragText(
+      meldungen: meldungen,
+      seiten: seiten,
+      situation: situation,
+      rubriken: rubriken,
+      interessen: interessen,
+      wenigerDavon: wenigerDavon);
+  KiFehler? letzter;
+  for (final name in kandidaten) {
+    for (final mitSchema in [true, false]) {
+      try {
+        final ergebnis = await _geminiVersuch(apiKey: apiKey, name: name, auftrag: auftrag, mitSchema: mitSchema, client: client);
+        if (name != eingestellt) {
+          await Protokoll.info('KI', 'Ausweichmodell $name hat funktioniert – am besten unter „Gemini-Modell“ eintragen');
+        }
+        if (!mitSchema) await Protokoll.info('KI', '$name: ohne festes JSON-Schema geklappt');
+        return ergebnis;
+      } on KiFehler catch (f) {
+        letzter = f;
+        await Protokoll.fehler('KI', '$name${mitSchema ? '' : ' (ohne Schema)'}: ${f.status ?? ''} ${f.roh ?? f.meldung}');
+        final schluessel = f.meldung.contains('Schlüssel ist ungültig');
+        if (schluessel) rethrow; // anderer Versuch hilft nicht
+        if (mitSchema && (f.status == 400 || f.meldung.contains('Format'))) continue; // ohne Schema probieren
+        break; // nächstes Modell
+      }
+    }
+    if (letzter != null && letzter.status != 404 && letzter.status != 429 && letzter.status != 400) break;
+  }
+  throw letzter ?? KiFehler('Gemini hat nicht geantwortet.');
+}
+
+Future<Map<String, dynamic>> _geminiVersuch({
+  required String apiKey,
+  required String name,
+  required String auftrag,
+  required bool mitSchema,
+  http.Client? client,
+}) async {
   final body = {
     'systemInstruction': {
       'parts': [
@@ -49,20 +96,16 @@ Future<Map<String, dynamic>> zusammenfassenGemini({
         'role': 'user',
         'parts': [
           {
-            'text': auftragText(
-                meldungen: meldungen,
-                seiten: seiten,
-                situation: situation,
-                rubriken: rubriken,
-                interessen: interessen,
-                wenigerDavon: wenigerDavon),
+            'text': mitSchema
+                ? auftrag
+                : '$auftrag\n\nAntworte ausschließlich mit einem JSON-Objekt nach diesem JSON-Schema:\n${jsonEncode(schema)}',
           },
         ],
       },
     ],
     'generationConfig': {
       'responseMimeType': 'application/json',
-      'responseJsonSchema': ohneAdditionalProperties(schema),
+      if (mitSchema) 'responseJsonSchema': ohneAdditionalProperties(schema),
       'maxOutputTokens': 16384,
     },
   };
@@ -94,7 +137,7 @@ Future<Map<String, dynamic>> zusammenfassenGemini({
   if (r.statusCode != 200) {
     final fehler = (antwort['error'] as Map?) ?? {};
     final msg = (fehler['message'] ?? 'unbekannter Fehler').toString();
-    throw KiFehler(switch (r.statusCode) {
+    throw KiFehler(status: r.statusCode, roh: msg, switch (r.statusCode) {
       400 when msg.toLowerCase().contains('api key') =>
         'Der Gemini-Schlüssel ist ungültig. Bitte in den Einstellungen prüfen.',
       401 || 403 => 'Kein Zugriff auf Gemini ($msg).',
@@ -119,9 +162,12 @@ Future<Map<String, dynamic>> zusammenfassenGemini({
       .where((p) => p['thought'] != true && p['text'] is String)
       .map((p) => p['text'] as String)
       .join();
+  Map<String, dynamic> daten;
   try {
-    return Map<String, dynamic>.from(jsonDecode(text) as Map);
+    daten = Map<String, dynamic>.from(jsonDecode(text) as Map);
   } catch (_) {
-    throw KiFehler('Geminis Antwort war kein gültiges Format.');
+    throw KiFehler('Geminis Antwort war kein gültiges Format.', roh: text.length > 200 ? text.substring(0, 200) : text);
   }
+  if (daten['aufmacher'] is! Map) throw KiFehler('Geminis Antwort war kein gültiges Format (kein Aufmacher).');
+  return daten;
 }

@@ -235,9 +235,33 @@ void main() {
       late Uri url;
       await rufe(MockClient((r) async {
         url = r.url;
-        return http.Response(jsonEncode({'candidates': [{'finishReason': 'STOP', 'content': {'parts': [{'text': '{}'}]}}]}), 200);
+        return http.Response.bytes(
+            utf8.encode(jsonEncode({'candidates': [{'finishReason': 'STOP', 'content': {'parts': [{'text': jsonEncode(_inhalt)}]}}]})), 200);
       }), modell: ' ');
       expect(url.path, endsWith('/$geminiStandardModell:generateContent'));
+    });
+
+    test('Modell fehlt (404) -> Ersatzmodell; Schema abgelehnt (400) -> ohne Schema', () async {
+      Protokoll.testSpeicher = [];
+      addTearDown(() => Protokoll.testSpeicher = null);
+      final versuche = <String>[];
+      final ok = http.Response.bytes(utf8.encode(jsonEncode({
+        'candidates': [{'finishReason': 'STOP', 'content': {'parts': [{'text': jsonEncode(_inhalt)}]}}],
+      })), 200);
+      final c = MockClient((r) async {
+        final b = jsonDecode(r.body) as Map;
+        final mitSchema = (b['generationConfig'] as Map).containsKey('responseJsonSchema');
+        versuche.add('${r.url.pathSegments.last.split(':').first}${mitSchema ? '' : '-ohne'}');
+        if (r.url.path.contains('gemini-x')) return http.Response(jsonEncode({'error': {'message': 'not found'}}), 404);
+        if (mitSchema) return http.Response(jsonEncode({'error': {'message': 'Invalid JSON payload: responseJsonSchema'}}), 400);
+        expect((b['contents'][0]['parts'][0]['text'] as String), contains('JSON-Schema'));
+        return ok;
+      });
+      final e = await rufe(c, modell: 'gemini-x');
+      expect(e['aufmacher']['titel'], 'Große Nachricht');
+      expect(versuche, ['gemini-x', 'gemini-3.8-flash', 'gemini-3.8-flash-ohne']);
+      final log = await Protokoll.lesen();
+      expect(log.any((x) => x.text.contains('Ausweichmodell gemini-3.8-flash')), isTrue);
     });
 
     test('verständliche Fehler', () async {
