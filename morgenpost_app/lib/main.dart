@@ -7,6 +7,7 @@ import 'seiten/quellen_seite.dart';
 import 'seiten/schichten_seite.dart';
 import 'seiten/zeitung_seite.dart';
 import 'stand.dart';
+import 'update.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -67,6 +68,18 @@ class _HauptseiteState extends State<Hauptseite> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     widget.stand.addListener(_neuPlanen);
+    if (!widget.imTest) Future.delayed(const Duration(seconds: 3), _updatePruefen);
+  }
+
+  // Beim Start still nach einer neuen App-Version schauen (einmal pro Start).
+  Future<void> _updatePruefen() async {
+    try {
+      final installiert = await installierteVersion();
+      final neu = await neuesteVersion();
+      if (mounted && istNeuer(installiert, neu)) await frageNachUpdate(context, installiert, neu!);
+    } catch (e) {
+      debugPrint('MORGENPOST: Update-Prüfung fehlgeschlagen: $e');
+    }
   }
 
   @override

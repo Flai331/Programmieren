@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../hintergrund.dart';
 import '../modelle.dart';
 import '../stand.dart';
+import '../update.dart';
 import '../wetter.dart';
 
 class EinstellungenSeite extends StatelessWidget {
@@ -151,6 +152,16 @@ class EinstellungenSeite extends StatelessWidget {
                   stand.speichern();
                 },
               ),
+            const _Ueberschrift('App'),
+            FutureBuilder<Version>(
+              future: installierteVersion(),
+              builder: (context, snap) => ListTile(
+                leading: const Icon(Icons.system_update),
+                title: const Text('Nach Update suchen'),
+                subtitle: Text(snap.hasData ? 'Installiert: Version ${snap.data!.name}' : 'Installierte Version wird ermittelt …'),
+                onTap: () => sucheUpdate(context),
+              ),
+            ),
             const _Ueberschrift('Hilfe'),
             const ListTile(
               leading: Icon(Icons.help_outline),
@@ -164,7 +175,11 @@ class EinstellungenSeite extends StatelessWidget {
                 'Android verschiebt Hintergrundaufgaben im Energiesparmodus manchmal etwas. Dann wird die '
                 'Ausgabe erstellt, sobald du die App öffnest. Zuverlässiger wird es, wenn du in den '
                 'Android-Einstellungen bei der App unter „Akku“ die Option „Nicht eingeschränkt“ wählst.\n\n'
-                'Drucken: Symbol 🖨 oben in der Zeitung → Android-Druckdialog (WLAN-Drucker).',
+                'Drucken: Symbol 🖨 oben in der Zeitung → Android-Druckdialog (WLAN-Drucker).\n\n'
+                'Neue Nachrichten sofort: Symbol ⟳ oben in der Zeitung.\n'
+                'Neue App-Version: Die App schaut bei jedem Start nach und fragt dich. Von Hand: '
+                'Einstellungen → „Nach Update suchen“. Android fragt dann einmal „Installieren?“, '
+                'deine Daten bleiben erhalten.',
               ),
             ),
             const SizedBox(height: 24),

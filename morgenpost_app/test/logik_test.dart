@@ -11,6 +11,7 @@ import 'package:morgenpost/pdf_export.dart';
 import 'package:morgenpost/redaktion.dart';
 import 'package:morgenpost/seiten/alte_zeitung.dart';
 import 'package:morgenpost/stand.dart';
+import 'package:morgenpost/update.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -221,6 +222,27 @@ void main() {
   test('PDF im modernen Stil (ohne Internet mit Standardschrift)', () async {
     final bytes = await ausgabeAlsPdf(_ausgabe('2026-12-10'), Einstellungen(stil: 'modern'));
     expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+  });
+
+  group('Update', () {
+    test('version.json wird gelesen und verglichen', () async {
+      late Uri abgefragt;
+      final client = MockClient((r) async {
+        abgefragt = r.url;
+        return http.Response('{"code": 12, "name": "1.0.12", "at": "2026-11-29T01:00:00Z"}', 200);
+      });
+      final neu = await neuesteVersion(client: client);
+      expect(abgefragt.toString(), startsWith('https://github.com/Flai331/Programmieren/releases/download/morgenpost/version.json'));
+      expect(neu!.code, 12);
+      expect(istNeuer(Version(11, '1.0.11'), neu), isTrue);
+      expect(istNeuer(Version(12, '1.0.12'), neu), isFalse);
+      expect(istNeuer(Version(13, '1.0.13'), neu), isFalse);
+    });
+    test('kein Release / kaputte Antwort -> null, kein Update', () async {
+      expect(await neuesteVersion(client: MockClient((_) async => http.Response('Not Found', 404))), isNull);
+      expect(await neuesteVersion(client: MockClient((_) async => http.Response('<html>', 200))), isNull);
+      expect(istNeuer(Version(1, '1.0.1'), null), isFalse);
+    });
   });
 
   test('Römische Ausgabennummer', () {

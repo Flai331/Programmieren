@@ -15,6 +15,11 @@ hängt von deiner Schicht ab. Alles läuft auf dem Handy, ein Raspberry Pi ist n
 Die APK ist mit demselben Schlüssel signiert wie Parkplatz-Merker und Laufplan. Neue Versionen
 lassen sich deshalb einfach drüber installieren.
 
+**Updates:** Die App schaut bei jedem Start nach einer neuen Version und fragt dich. Von Hand
+geht es über **Einstellungen → „Nach Update suchen“** (dort steht auch die installierte Version).
+Android fragt dann einmal „Installieren?“, beim allerersten Mal außerdem, ob die Morgenpost Apps
+installieren darf. Deine Daten bleiben erhalten.
+
 ## So funktioniert es
 
 | Reiter | Was du dort machst |

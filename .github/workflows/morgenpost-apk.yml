@@ -65,6 +65,9 @@ jobs:
             grep -q 'permission.INTERNET' $M
             grep -q 'POST_NOTIFICATIONS' $M
             grep -q 'isCoreLibraryDesugaringEnabled' android/app/build.gradle.kts
+            # Selbst-Update (ota_update): FileProvider fuer die heruntergeladene APK
+            sed -i 's#</application>#    <provider android:name="sk.fourq.otaupdate.OtaUpdateFileProvider" android:authorities="${applicationId}.ota_update_provider" android:exported="false" android:grantUriPermissions="true">\n            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/filepaths"/>\n        </provider>\n    </application>#' $M
+            grep -q 'ota_update_provider' $M
           fi
 
       - name: Get dependencies
@@ -108,7 +111,8 @@ jobs:
         env:
           MERKER_KEYSTORE_PASSWORD: ${{ secrets.MERKER_KEYSTORE_PASSWORD }}
         # Fortlaufende Versionsnummer, damit Android jede neue APK als Update sieht.
-        run: flutter build apk --release --build-number=${{ github.run_number }}
+        # versionName 1.0.<n> wird in der App angezeigt und mit version.json verglichen.
+        run: flutter build apk --release --build-number=${{ github.run_number }} --build-name=1.0.${{ github.run_number }}
 
       - name: Signatur der APK prüfen
         run: |
@@ -160,10 +164,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk Morgenpost.apk
+          # Für das Selbst-Update in der App (lib/update.dart)
+          printf '{"code": %s, "name": "1.0.%s", "at": "%s"}\n' "${{ github.run_number }}" "${{ github.run_number }}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > version.json
+          cat version.json
           if gh release view morgenpost > /dev/null 2>&1; then
-            gh release upload morgenpost Morgenpost.apk --clobber
+            gh release upload morgenpost Morgenpost.apk version.json --clobber
           else
-            gh release create morgenpost Morgenpost.apk --target "${{ github.sha }}" \
+            gh release create morgenpost Morgenpost.apk version.json --target "${{ github.sha }}" \
               --title "Morgenpost" \
               --notes "Private Morgenzeitung nach Schichtplan. Automatisch gebaut. APK herunterladen und auf dem Handy installieren."
           fi
