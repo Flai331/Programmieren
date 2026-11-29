@@ -703,6 +703,107 @@ void main() {
       expect(posten.isLinked, isTrue);
     });
   });
+
+  group('Migration v10 → v11: die Abfüll-Vorgabe', () {
+    /// Eine Installation, die die Vorgabe noch nicht kennt. Mehr als die
+    /// Version braucht der Schritt nicht: er legt nur seine eigene Tabelle
+    /// an und greift keine bestehende an.
+    Future<Database> openV10() async {
+      final db = await databaseFactory.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(version: 10),
+      );
+      await db.execute(DatabaseService.stockItemsTableSql);
+      return db;
+    }
+
+    test('legt die Tabelle samt Index an', () async {
+      final db = await openV10();
+      addTearDown(db.close);
+
+      expect(await tables(db), isNot(contains('bottling_rules')));
+
+      await DatabaseService.createBottlingRules(db);
+
+      expect(await tables(db), contains('bottling_rules'));
+      final indizes = await db.rawQuery(
+          "SELECT name FROM sqlite_master WHERE type='index' "
+          "AND tbl_name='bottling_rules'");
+      expect(indizes.map((r) => r['name']),
+          contains('idx_bottling_rules_size'));
+    });
+
+    test('ist mehrfach ausführbar', () async {
+      final db = await openV10();
+      addTearDown(db.close);
+
+      for (var i = 0; i < 3; i++) {
+        await DatabaseService.createBottlingRules(db);
+      }
+
+      expect((await tables(db)).where((t) => t == 'bottling_rules'),
+          hasLength(1));
+    });
+
+    test('danach lässt sich eine Zeile schreiben und lesen', () async {
+      final db = await openV10();
+      addTearDown(db.close);
+
+      await DatabaseService.createBottlingRules(db);
+
+      // Ausgeschrieben und nicht aus dem Modell gelesen: ein Test, der die
+      // Namen aus `toMap()` nimmt, bestätigt nur sich selbst.
+      await db.insert('bottling_rules', {
+        'id': 'r-1',
+        'jar_size_g': 500,
+        'slot': 'etikett',
+        'item_id': null,
+        'quantity_per_jar': 2.0,
+        'sort_order': 1,
+        'created_at': DateTime(2026, 11, 29).toIso8601String(),
+      });
+
+      final reihe = (await db.query('bottling_rules')).single;
+      expect(
+          reihe.keys,
+          containsAll([
+            'id',
+            'jar_size_g',
+            'slot',
+            'item_id',
+            'quantity_per_jar',
+            'sort_order',
+            'created_at',
+          ]));
+
+      final gelesen = BottlingRuleModel.fromMap(reihe);
+      expect(gelesen.jarSizeG, 500);
+      expect(gelesen.slot, BottlingSlots.label);
+      expect(gelesen.quantityPerJar, 2);
+      expect(gelesen.itemId, isNull);
+      expect(gelesen.isItem, isFalse);
+      expect(gelesen.quantityFor(120), 240);
+    });
+
+    test('eine Zeile ohne Menge gilt als eine je Glas', () async {
+      final db = await openV10();
+      addTearDown(db.close);
+      await DatabaseService.createBottlingRules(db);
+
+      await db.insert('bottling_rules', {
+        'id': 'r-2',
+        'jar_size_g': 500,
+        'slot': 'leergut',
+        'created_at': DateTime(2026, 11, 29).toIso8601String(),
+      });
+
+      final reihe = (await db.query('bottling_rules')).single;
+      expect(reihe['quantity_per_jar'], 1,
+          reason: 'die Spalte hat den Vorgabewert 1 – stünde hier 0, ginge '
+              'die Zeile wirkungslos durch');
+      expect(BottlingRuleModel.fromMap(reihe).quantityFor(120), 120);
+    });
+  });
 }
 
 StockItemModel _glas() => StockItemModel(

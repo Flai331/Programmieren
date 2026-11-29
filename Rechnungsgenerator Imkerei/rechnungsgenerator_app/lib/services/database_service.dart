@@ -43,7 +43,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 10;
+  static const int _dbVersion = 11;
 
   /// Nur für Tests: das frische Schema anlegen, wie beim ersten Start.
   @visibleForTesting
@@ -87,6 +87,22 @@ class DatabaseService {
     if (oldVersion < 10) {
       await createPurchases(db);
     }
+    if (oldVersion < 11) {
+      await createBottlingRules(db);
+    }
+  }
+
+  /// Schritt auf v11: die Abfüll-Vorgabe.
+  ///
+  /// Was beim Abfüllen je Glas aus dem Lager geht, stand bisher im Code: das
+  /// Leergut derselben Größe, still und sonst nichts. Etiketten und
+  /// Gewährverschlüsse kamen nicht vor, obwohl sie mit draufgehen. Jetzt
+  /// steht es in einer Tabelle, die der Imker selbst füllt – siehe
+  /// [BottlingRuleModel].
+  @visibleForTesting
+  static Future<void> createBottlingRules(Database db) async {
+    await db.execute(bottlingRulesTableSql);
+    await db.execute(bottlingRulesIndexSql);
   }
 
   /// Schritt auf v10: der Einkauf.
@@ -420,6 +436,30 @@ class DatabaseService {
   /// mitbringen. Ein Gerät mit nachgerüsteter Spalte verhielte sich sonst
   /// anders als eine frische Installation – wie bei `invoice_id` räumt
   /// darum der Code auf, nicht SQLite.
+  /// DDL der Abfüll-Vorgabe: was je Glas aus dem Lager geht.
+  ///
+  /// Je Glasgröße eine Handvoll Zeilen. Kein Fremdschlüssel auf
+  /// `stock_items`: mit `ON DELETE CASCADE` verschwände die Zeile mit dem
+  /// Posten, und beim nächsten Abfüllen fehlte stillschweigend das Etikett.
+  /// Lieber steht sie da und sagt „Posten gelöscht".
+  @visibleForTesting
+  static const String bottlingRulesTableSql = '''
+      CREATE TABLE IF NOT EXISTS bottling_rules (
+        id TEXT PRIMARY KEY,
+        jar_size_g INTEGER NOT NULL,
+        slot TEXT NOT NULL,
+        item_id TEXT,
+        quantity_per_jar REAL NOT NULL DEFAULT 1,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT
+      )
+    ''';
+
+  @visibleForTesting
+  static const String bottlingRulesIndexSql =
+      'CREATE INDEX IF NOT EXISTS idx_bottling_rules_size '
+      'ON bottling_rules (jar_size_g, sort_order)';
+
   @visibleForTesting
   static const String purchasesTableSql = '''
       CREATE TABLE IF NOT EXISTS purchases (
@@ -736,6 +776,7 @@ class DatabaseService {
     await createStockTables(db);
     await createPersonalizationTables(db);
     await createPurchases(db);
+    await createBottlingRules(db);
 
     FeedbackService.log('🗄️ SQLite-Schema erstellt (v$_dbVersion)');
   }
@@ -1631,6 +1672,65 @@ class DatabaseService {
     await deleteStockMovementsForPurchase(id);
     await db.delete('purchases', where: 'id = ?', whereArgs: [id]);
     FeedbackService.logDbOperation('DELETE', 'purchases', id: id);
+  }
+
+  // ============ BOTTLING RULES (Abfüll-Vorgabe) ============
+
+  /// Alle Zeilen aller Größen, nach Größe und Reihenfolge.
+  Future<List<BottlingRuleModel>> getAllBottlingRules() async {
+    try {
+      final db = await database;
+      final result =
+          await db.query('bottling_rules', orderBy: 'jar_size_g, sort_order');
+      return result.map((m) => BottlingRuleModel.fromMap(m)).toList();
+    } catch (e) {
+      FeedbackService.logError('getAllBottlingRules: $e',
+          context: 'bottling_rules');
+      return [];
+    }
+  }
+
+  /// Die Vorgabe einer Glasgröße.
+  Future<List<BottlingRuleModel>> getBottlingRules(int jarSizeG) async {
+    try {
+      final db = await database;
+      final result = await db.query(
+        'bottling_rules',
+        where: 'jar_size_g = ?',
+        whereArgs: [jarSizeG],
+        orderBy: 'sort_order',
+      );
+      return result.map((m) => BottlingRuleModel.fromMap(m)).toList();
+    } catch (e) {
+      FeedbackService.logError('getBottlingRules: $e',
+          context: 'bottling_rules');
+      return [];
+    }
+  }
+
+  /// Die Vorgabe einer Größe ersetzen – alte Zeilen weg, neue hinein.
+  ///
+  /// Ersetzen und nicht zusammenführen: der Bildschirm zeigt die ganze Liste
+  /// einer Größe und speichert sie als Ganzes. Eine gelöschte Zeile bliebe
+  /// sonst stehen und ginge beim nächsten Abfüllen weiter ab.
+  Future<void> replaceBottlingRules(
+      int jarSizeG, List<BottlingRuleModel> rules) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete('bottling_rules',
+          where: 'jar_size_g = ?', whereArgs: [jarSizeG]);
+      for (var i = 0; i < rules.length; i++) {
+        await txn.insert(
+          'bottling_rules',
+          rules[i].copyWith(jarSizeG: jarSizeG, sortOrder: i).toMap(),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+    });
+    FeedbackService.logUserAction('Abfüll-Vorgabe gespeichert', context: {
+      'groesse': '$jarSizeG g',
+      'zeilen': rules.length.toString(),
+    });
   }
 
   // ============ HONEY BUCKET OPERATIONS (Eimer) ============

@@ -19,8 +19,19 @@ class StockItemScreen extends StatefulWidget {
   /// Vorbelegung beim Anlegen – etwa aus einem Buchungsvorschlag heraus.
   final String? initialCategory;
 
-  const StockItemScreen({Key? key, this.itemId, this.initialCategory})
-      : super(key: key);
+  /// Vorbelegte Sorte und Füllgewicht. Kommt aus dem Abfüll-Dialog: dort
+  /// steht schon, *welches* Etikett fehlt, und das soll man nicht noch
+  /// einmal eintippen müssen.
+  final String? initialVariety;
+  final int? initialJarSizeG;
+
+  const StockItemScreen({
+    Key? key,
+    this.itemId,
+    this.initialCategory,
+    this.initialVariety,
+    this.initialJarSizeG,
+  }) : super(key: key);
 
   @override
   State<StockItemScreen> createState() => _StockItemScreenState();
@@ -86,6 +97,9 @@ class _StockItemScreenState extends State<StockItemScreen> {
       } else {
         _category = widget.initialCategory ?? StockCategories.other;
         _unit.text = StockCategories.defaultUnitOf(_category);
+        _variety = widget.initialVariety;
+        _jarSizeG = widget.initialJarSizeG;
+        _name.text = _vorschlagsName();
       }
     } catch (e) {
       _snack('Fehler beim Laden: $e', err: true);
@@ -122,14 +136,36 @@ class _StockItemScreenState extends State<StockItemScreen> {
 
   String? _nullable(String s) => s.trim().isEmpty ? null : s.trim();
 
-  /// Warengruppen, bei denen ein Füllgewicht Sinn hat: abgefüllter Honig
-  /// (Ware) und Leergut (Verpackung).
-  bool get _hasJarFields =>
-      _category == StockCategories.honey || _category == StockCategories.jars;
+  /// Ein Name, der schon dasteht, wenn aus dem Abfüll-Dialog heraus
+  /// angelegt wird: „Etikett Sommerblüte 500 g". Ändern kann man ihn
+  /// trotzdem – vorgeschlagen ist nicht gesetzt.
+  String _vorschlagsName() {
+    if (widget.initialCategory == null) return '';
+    final teile = <String>[StockCategories.labelOf(widget.initialCategory!)];
+    if (widget.initialVariety != null) {
+      teile.add(HoneyVarieties.labelOf(widget.initialVariety!));
+    }
+    if (widget.initialJarSizeG != null) {
+      teile.add('${widget.initialJarSizeG} g');
+    }
+    return teile.length == 1 ? '' : teile.join(' ');
+  }
 
-  /// Die Sorte gehört nur zum abgefüllten Honig. Leere Gläser sind
-  /// untereinander gleich, egal welcher Honig später hineinkommt.
-  bool get _hasVarietyField => _category == StockCategories.honey;
+  /// Warengruppen, bei denen ein Füllgewicht Sinn hat: abgefüllter Honig
+  /// (Ware), Leergut, Etiketten und Gewährverschlüsse – alles, was beim
+  /// Abfüllen einer bestimmten Größe mit draufgeht.
+  bool get _hasJarFields =>
+      _category == StockCategories.honey ||
+      _category == StockCategories.jars ||
+      _category == StockCategories.labels ||
+      _category == StockCategories.seals;
+
+  /// Die Sorte gehört zum abgefüllten Honig und zum Etikett. Leere Gläser
+  /// und Gewährverschlüsse sind untereinander gleich, egal welcher Honig
+  /// später hineinkommt.
+  bool get _hasVarietyField =>
+      _category == StockCategories.honey ||
+      _category == StockCategories.labels;
 
   StockItemModel _buildModel() => StockItemModel(
         id: _current?.id ?? const Uuid().v4(),
@@ -520,17 +556,33 @@ class _StockItemScreenState extends State<StockItemScreen> {
           ),
           const SizedBox(height: 14),
 
-          // ── Honig und Leergut: Füllgewicht, Honig auch mit Sorte ──
+          // ── Alles, was zu einer Glasgröße gehört: Füllgewicht, bei Honig
+          //    und Etikett dazu die Sorte ──
           if (_hasJarFields) ...[
-            _section(_hasVarietyField ? 'Welcher Honig?' : 'Welches Glas?'),
+            _section(switch (_category) {
+              StockCategories.honey => 'Welcher Honig?',
+              StockCategories.labels => 'Welches Etikett?',
+              StockCategories.seals => 'Welcher Verschluss?',
+              _ => 'Welches Glas?',
+            }),
             Text(
-              _hasVarietyField
-                  ? 'Füllgewicht und Sorte machen aus dem Posten ein '
-                      'bestimmtes Glas Honig. Nur so kann die App beim '
-                      'Abfüllen eines Eimers die richtigen Gläser hochbuchen.'
-                  : 'Mit dem Füllgewicht erkennt die App dieses Leergut beim '
-                      'Abfüllen und bucht es ab. Ohne Angabe bleibt der '
-                      'Posten davon unberührt.',
+              switch (_category) {
+                StockCategories.honey =>
+                  'Füllgewicht und Sorte machen aus dem Posten ein bestimmtes '
+                      'Glas Honig. Nur so kann die App beim Abfüllen eines '
+                      'Eimers die richtigen Gläser hochbuchen.',
+                StockCategories.labels =>
+                  'Füllgewicht und Sorte sagen, auf welches Glas dieses '
+                      'Etikett gehört. Beim Abfüllen zieht die App genau das '
+                      'ab – ohne Angabe bleibt der Posten unberührt.',
+                StockCategories.seals =>
+                  'Das Füllgewicht sagt, auf welche Größe dieser '
+                      'Gewährverschluss passt. Eine Sorte braucht er nicht: '
+                      'ein 500-g-Verschluss passt auf jeden Honig.',
+                _ => 'Mit dem Füllgewicht erkennt die App dieses Leergut beim '
+                    'Abfüllen und bucht es ab. Ohne Angabe bleibt der Posten '
+                    'davon unberührt.',
+              },
               style: const TextStyle(fontSize: 11, color: _muted, height: 1.4),
             ),
             const SizedBox(height: 10),
@@ -546,7 +598,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
                     selectedColor: _peach.withAlpha(51),
                   ),
                 ChoiceChip(
-                  label: Text(_hasVarietyField
+                  label: Text(_category == StockCategories.honey
                       ? 'kein Glas (Eimer, Hobbock)'
                       : 'ohne Füllgewicht'),
                   selected: _jarSizeG == null,

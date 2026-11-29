@@ -67,6 +67,13 @@ class StockItemModel {
   /// ab, während die gefüllten zugehen – aber nur, wenn sie geführt werden.
   bool get isEmptyJar => category == StockCategories.jars && hasJarSize;
 
+  /// Ein Etikett für eine Sorte in einer Größe. Die Sorte gehört dazu: ein
+  /// Sommerblüten-Etikett klebt nicht auf einem Rapsglas.
+  bool get isLabel => category == StockCategories.labels && hasJarSize;
+
+  /// Ein Gewährverschluss für eine Glasgröße – sortenunabhängig.
+  bool get isSeal => category == StockCategories.seals && hasJarSize;
+
   /// Füllgewicht in kg, z.B. 0,5 bei einem 500-g-Glas.
   double? get jarSizeKg => jarSizeG == null ? null : jarSizeG! / 1000;
 
@@ -148,6 +155,16 @@ class StockItemModel {
 class StockCategories {
   static const String honey = 'honig';
   static const String jars = 'glaeser';
+
+  /// Etiketten. Eigene Warengruppe und nicht mehr bei den Gläsern: ein
+  /// Etikett gehört zu einer Sorte, ein leeres Glas zu keiner. Nur so kann
+  /// die Abfüll-Vorgabe das Etikett der abgefüllten Sorte finden.
+  static const String labels = 'etiketten';
+
+  /// Gewährverschlüsse. Je Glasgröße, nicht je Sorte – ein 500-g-Verschluss
+  /// passt auf jeden Honig.
+  static const String seals = 'verschluesse';
+
   static const String feed = 'futter';
   static const String treatment = 'behandlung';
   static const String combs = 'waben';
@@ -159,6 +176,8 @@ class StockCategories {
   static const List<String> defaultAll = [
     honey,
     jars,
+    labels,
+    seals,
     feed,
     treatment,
     combs,
@@ -169,7 +188,9 @@ class StockCategories {
 
   static const Map<String, String> defaultLabels = {
     honey: 'Honig',
-    jars: 'Gläser & Etiketten',
+    jars: 'Gläser (Leergut)',
+    labels: 'Etiketten',
+    seals: 'Gewährverschlüsse',
     feed: 'Futter',
     treatment: 'Behandlungsmittel',
     combs: 'Waben & Rähmchen',

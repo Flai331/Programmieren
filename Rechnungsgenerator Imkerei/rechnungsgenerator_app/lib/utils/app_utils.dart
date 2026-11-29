@@ -67,6 +67,21 @@ class AppUtils {
     return double.tryParse(normalized);
   }
 
+  /// Wie [parseNumber], akzeptiert zusätzlich einen Bruch: '1/12'.
+  ///
+  /// Für Mengen, die sich als Bruch leichter hinschreiben lassen als als
+  /// Kommazahl – ein Karton für zwölf Gläser ist 1/12 und nicht 0,0833.
+  /// Null bei einer Eingabe, aus der keine Menge wird; Null im Nenner gibt
+  /// ebenfalls null und nicht „unendlich".
+  static double? parseQuantity(String input) {
+    final teile = input.split('/');
+    if (teile.length != 2) return parseNumber(input);
+    final oben = parseNumber(teile[0]);
+    final unten = parseNumber(teile[1]);
+    if (oben == null || unten == null || unten == 0) return null;
+    return oben / unten;
+  }
+
   // ============ INVOICE OPERATIONS ============
 
   static String generateInvoiceNumber(String prefix, int lastNumber) {

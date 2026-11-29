@@ -467,6 +467,8 @@ void main() {
           "SELECT name FROM sqlite_master WHERE type='table'");
       expect(tabellen.map((r) => r['name']), contains('purchases'),
           reason: 'der Schritt auf v10 muss auch gelaufen sein');
+      expect(tabellen.map((r) => r['name']), contains('bottling_rules'),
+          reason: 'und der auf v11');
     });
   });
 }

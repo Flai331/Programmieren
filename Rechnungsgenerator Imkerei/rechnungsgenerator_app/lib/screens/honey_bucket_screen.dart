@@ -12,6 +12,8 @@ import '../services/warmer_alarms.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
 import '../utils/photo_storage.dart';
+import 'bottling_rules_screen.dart';
+import 'stock_item_screen.dart';
 
 /// Ein Eimer Honig: was drin ist, in welchem Zustand, wo er steht.
 ///
@@ -369,20 +371,16 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
       return;
     }
 
-    // Nur Posten, die als abgefüllter Honig taugen: Warengruppe Honig mit
-    // Füllgewicht. Ohne solchen Posten gibt es nichts zu buchen.
-    final alle = await _db.getAllStockItems();
-    final glaeser =
-        alle.where((i) => i.isFilledJar).toList(growable: false);
+    // Gewählt wird die **Glasgröße**, nicht der Posten: welches Glas es
+    // ist, folgt aus der Sorte des Eimers. So kann ein Eimer Sommerblüte
+    // nicht mehr in den Raps-Posten laufen.
+    var posten = await _db.getAllStockItems();
+    var regeln = await _db.getAllBottlingRules();
     if (!mounted) return;
-    if (glaeser.isEmpty) {
-      await _noJarItemHint();
-      return;
-    }
 
-    // Vorauswahl: ein Posten derselben Sorte, sonst der erste.
-    var ziel = glaeser.firstWhere((i) => i.variety == bucket.variety,
-        orElse: () => glaeser.first);
+    final groessen = _angeboteneGroessen(posten, regeln);
+    var groesse = _vorauswahlGroesse(bucket, posten, regeln, groessen);
+
     final kgCtrl =
         TextEditingController(text: AppUtils.formatNumber(rest));
     final glaeserCtrl = TextEditingController();
@@ -390,16 +388,30 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
     // Welche Seite hat der Nutzer zuletzt angefasst? Die andere wird
     // gerechnet, damit keine Eingabe unter den Händen wegspringt.
     var letzteEingabe = 'kg';
+    // Antworten auf Rückfragen des Dialogs: Zeilenkennung → Posten-Id.
+    final gewaehlt = <String, String>{};
 
     BottlingPlan planen() {
       final kg = AppUtils.parseNumber(kgCtrl.text);
       final anzahl = int.tryParse(glaeserCtrl.text.trim());
       if (letzteEingabe == 'glaeser' && anzahl != null) {
-        return HoneyService.planBottling(
-            jarSizeG: ziel.jarSizeG!, jars: anzahl);
+        return HoneyService.planBottling(jarSizeG: groesse, jars: anzahl);
       }
-      return HoneyService.planBottling(jarSizeG: ziel.jarSizeG!, kg: kg);
+      return HoneyService.planBottling(jarSizeG: groesse, kg: kg);
     }
+
+    // Dieselbe Rechnung für Anzeige und Buchung – siehe
+    // [HoneyService.planBookings].
+    List<BottlingBooking> buchungen(BottlingPlan plan) =>
+        HoneyService.planBookings(
+          plan: plan,
+          variety: bucket.variety,
+          jarSizeG: groesse,
+          rules: regeln.where((r) => r.jarSizeG == groesse).toList(),
+          items: posten,
+          varietyLabel: bucket.varietyLabel,
+          chosen: gewaehlt,
+        );
 
     final bestaetigt = await showDialog<bool>(
       context: context,
@@ -414,6 +426,35 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
             kgCtrl.text = AppUtils.formatNumber(plan.kg);
           }
           final zuViel = plan.kg > rest + 0.0001;
+          final liste = buchungen(plan);
+
+          // Einen fehlenden Posten gleich anlegen – mit Warengruppe, Sorte
+          // und Füllgewicht schon gesetzt – und danach neu rechnen.
+          Future<void> anlegen(BottlingGap luecke) async {
+            await Navigator.of(ctx).push<bool>(MaterialPageRoute(
+              builder: (_) => StockItemScreen(
+                initialCategory: luecke.category,
+                initialVariety: luecke.variety,
+                initialJarSizeG: luecke.jarSizeG,
+              ),
+            ));
+            final frisch = await _db.getAllStockItems();
+            if (!mounted) return;
+            posten = frisch;
+            setLocal(() {});
+          }
+
+          Future<void> vorgabeAendern() async {
+            await Navigator.of(ctx).push<bool>(MaterialPageRoute(
+              builder: (_) => BottlingRulesScreen(highlightSizeG: groesse),
+            ));
+            final frischeRegeln = await _db.getAllBottlingRules();
+            final frischePosten = await _db.getAllStockItems();
+            if (!mounted) return;
+            regeln = frischeRegeln;
+            posten = frischePosten;
+            setLocal(() {});
+          }
 
           return AlertDialog(
             title: const Text('Abfüllen'),
@@ -428,26 +469,24 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
                     style: const TextStyle(fontSize: 11, color: _muted),
                   ),
                   const SizedBox(height: 14),
-                  if (glaeser.length > 1) ...[
-                    const Text('In welche Gläser?',
-                        style: TextStyle(fontSize: 11, color: _muted)),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (final g in glaeser)
-                          ChoiceChip(
-                            label: Text(g.name,
-                                style: const TextStyle(fontSize: 11)),
-                            selected: ziel.id == g.id,
-                            onSelected: (_) => setLocal(() => ziel = g),
-                            selectedColor: _peach.withAlpha(51),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                  ],
+                  const Text('In welche Gläser?',
+                      style: TextStyle(fontSize: 11, color: _muted)),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final g in groessen)
+                        ChoiceChip(
+                          label: Text(g >= 1000 ? '1 kg' : '$g g',
+                              style: const TextStyle(fontSize: 11)),
+                          selected: groesse == g,
+                          onSelected: (_) => setLocal(() => groesse = g),
+                          selectedColor: _peach.withAlpha(51),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
                   Row(
                     children: [
                       Expanded(
@@ -479,10 +518,8 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    ziel.jarSizeG == null
-                        ? ''
-                        : 'Ein Glas wiegt '
-                            '${AppUtils.formatNumber(ziel.jarSizeG! / 1000)} kg',
+                    'Ein Glas wiegt '
+                    '${AppUtils.formatNumber(groesse / 1000)} kg',
                     style: const TextStyle(fontSize: 10, color: _muted),
                   ),
                   if (zuViel) ...[
@@ -495,6 +532,42 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
                           fontSize: 10, color: _red, height: 1.4),
                     ),
                   ],
+                  const SizedBox(height: 14),
+
+                  // Was gebucht wird – vor dem Bestätigen, Zeile für Zeile,
+                  // samt dem, was fehlt. Genau diese Liste wird gebucht.
+                  Row(
+                    children: [
+                      const Text('Gebucht wird',
+                          style: TextStyle(
+                              fontSize: 11,
+                              color: _muted,
+                              fontWeight: FontWeight.w600)),
+                      const Spacer(),
+                      TextButton(
+                        onPressed: vorgabeAendern,
+                        style: TextButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(0, 28),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                        child: const Text('Vorgabe ändern',
+                            style: TextStyle(fontSize: 11, color: _peach)),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  for (final b in liste)
+                    _buchungsZeile(b, anlegen, (postenId) {
+                      gewaehlt[b.key] = postenId;
+                      setLocal(() {});
+                    }),
+                  if (liste.length == 1)
+                    const Text(
+                      'Für diese Größe steht keine Vorgabe: Leergut, '
+                      'Etiketten und Verschlüsse bleiben unberührt.',
+                      style: TextStyle(fontSize: 10, color: _muted, height: 1.4),
+                    ),
+
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
                     onPressed: () async {
@@ -544,38 +617,132 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
     if (plan.jars <= 0 && plan.kg <= 0) return;
 
     try {
+      // Dieselbe Liste, die im Dialog stand.
+      final liste = buchungen(plan);
       await _honey.bottle(
-          bucket: bucket, jarItem: ziel, plan: plan, date: datum);
+          bucket: bucket, plan: plan, bookings: liste, date: datum);
       _dirty = true;
       await _load();
       if (!mounted) return;
-      final leere = await _honey.findEmptyJarItem(ziel.jarSizeG);
-      if (!mounted) return;
-      _snack(leere == null
-          ? '✓ ${plan.jars} Gläser im Lager'
-          : '✓ ${plan.jars} Gläser im Lager, Leergut abgebucht');
+      final abgaenge =
+          liste.where((b) => b.isBookable && !b.isInbound).length;
+      final offen = liste.where((b) => !b.isBookable).length;
+      _snack('✓ ${plan.jars} Gläser im Lager'
+          '${abgaenge > 0 ? ' · $abgaenge Abgänge gebucht' : ''}'
+          '${offen > 0 ? ' · $offen ohne Posten' : ''}');
     } catch (e) {
       _snack('Fehler: $e', err: true);
     }
   }
 
-  /// Hinweis, wenn kein Glas-Posten geführt wird. Ein Dialog, der nur
-  /// „geht nicht" sagt, wäre im Weg – dieser erklärt, was fehlt.
-  Future<void> _noJarItemHint() async {
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Noch kein Glas im Lager'),
-        content: const Text(
-          'Zum Abfüllen braucht die App einen Lagerposten für das Glas: '
-          'Warengruppe „Honig", mit Sorte und Füllgewicht. Leg ihn im '
-          'Lager an – danach landen die abgefüllten Gläser dort.',
-          style: TextStyle(fontSize: 13, height: 1.4),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Verstanden')),
+  /// Die Größen, die der Dialog anbietet: die drei üblichen, dazu jede, zu
+  /// der es schon eine Vorgabe oder einen Posten mit Füllgewicht gibt –
+  /// sonst wäre eine selbst angelegte Größe unerreichbar.
+  List<int> _angeboteneGroessen(
+      List<StockItemModel> posten, List<BottlingRuleModel> regeln) {
+    final alle = <int>{250, 500, 1000, ...regeln.map((r) => r.jarSizeG)};
+    for (final p in posten) {
+      if (p.hasJarSize) alle.add(p.jarSizeG!);
+    }
+    return alle.toList()..sort();
+  }
+
+  /// Welche Größe beim Öffnen dasteht: die, in die dieser Honig schon
+  /// abgefüllt wird – sonst die, für die eine Vorgabe steht, sonst 500 g.
+  int _vorauswahlGroesse(
+    HoneyBucketModel bucket,
+    List<StockItemModel> posten,
+    List<BottlingRuleModel> regeln,
+    List<int> groessen,
+  ) {
+    for (final p in posten) {
+      if (p.isFilledJar && p.variety == bucket.variety) return p.jarSizeG!;
+    }
+    for (final g in groessen) {
+      if (regeln.any((r) => r.jarSizeG == g)) return g;
+    }
+    return groessen.contains(500) ? 500 : groessen.first;
+  }
+
+  /// Eine Zeile der Buchungsliste im Abfüll-Dialog.
+  ///
+  /// Zeilen ohne Posten stehen mit Hinweis da und werden nicht gebucht –
+  /// still überspringen wäre genau der Fehler, der den Etikettenbestand
+  /// jahrelang falsch gehalten hat.
+  Widget _buchungsZeile(
+    BottlingBooking b,
+    Future<void> Function(BottlingGap luecke) anlegen,
+    void Function(String postenId) waehlen,
+  ) {
+    final farbe =
+        !b.isBookable ? _red : (b.isInbound ? _green : _muted);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              SizedBox(
+                width: 54,
+                child: Text(
+                  '${b.isInbound ? '+' : '−'} '
+                  '${AppUtils.formatNumber(b.quantity)}',
+                  style: TextStyle(
+                      fontSize: 12, fontWeight: FontWeight.w700, color: farbe),
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  b.label,
+                  style: TextStyle(
+                      fontSize: 12, color: b.isBookable ? null : _red),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          if (b.gap != null)
+            Padding(
+              padding: const EdgeInsets.only(left: 54),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text('⚠ ${b.gap!.message}',
+                        style: const TextStyle(
+                            fontSize: 10, color: _red, height: 1.3)),
+                  ),
+                  if (b.gap!.canCreate)
+                    TextButton(
+                      onPressed: () => anlegen(b.gap!),
+                      style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(0, 26),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                      child: const Text('anlegen',
+                          style: TextStyle(fontSize: 11, color: _peach)),
+                    ),
+                ],
+              ),
+            ),
+          if (b.isAmbiguous)
+            Padding(
+              padding: const EdgeInsets.only(left: 54, top: 2),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  for (final p in b.candidates)
+                    ActionChip(
+                      label: Text(p.name,
+                          style: const TextStyle(fontSize: 10)),
+                      onPressed: () => waehlen(p.id),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                ],
+              ),
+            ),
         ],
       ),
     );

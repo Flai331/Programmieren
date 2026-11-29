@@ -156,5 +156,32 @@ void main() {
         expect(number, 'INV-$year-0100');
       });
     });
+
+    /// Mengen je Glas in der Abfüll-Vorgabe: ein Karton für zwölf Gläser
+    /// ist 1/12 und nicht 0,0833.
+    group('parseQuantity', () {
+      test('ganze Zahlen und Kommazahlen wie parseNumber', () {
+        expect(AppUtils.parseQuantity('1'), 1);
+        expect(AppUtils.parseQuantity('2,5'), 2.5);
+        expect(AppUtils.parseQuantity('2.5'), 2.5);
+      });
+
+      test('ein Bruch wird geteilt', () {
+        expect(AppUtils.parseQuantity('1/12'), closeTo(1 / 12, 0.000001));
+        expect(AppUtils.parseQuantity('3 / 4'), closeTo(0.75, 0.000001));
+        // Die Mutation, die das fangen soll: den Bruch ignorieren und nur
+        // den Zähler lesen. Dann stünde hier 1 statt 0,083.
+        expect(AppUtils.parseQuantity('1/12'), isNot(1));
+      });
+
+      test('Unsinn gibt null, nicht unendlich', () {
+        expect(AppUtils.parseQuantity('1/0'), isNull);
+        expect(AppUtils.parseQuantity('1/'), isNull);
+        expect(AppUtils.parseQuantity('/12'), isNull);
+        expect(AppUtils.parseQuantity('1/2/3'), isNull);
+        expect(AppUtils.parseQuantity(''), isNull);
+        expect(AppUtils.parseQuantity('Karton'), isNull);
+      });
+    });
   });
 }
