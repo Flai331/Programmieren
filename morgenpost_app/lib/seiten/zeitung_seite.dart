@@ -10,6 +10,7 @@ import '../redaktion.dart';
 import '../stand.dart';
 import 'alte_zeitung.dart';
 import 'boerse_ansicht.dart';
+import 'foto.dart';
 import 'raetsel_ansicht.dart';
 import 'streichen_seite.dart';
 
@@ -331,6 +332,7 @@ class ZeitungAnsicht extends StatelessWidget {
           ),
         if (ausgabe.wetter != null) _WetterKarte(ausgabe.wetter!),
         const SizedBox(height: 8),
+        ArtikelFoto(auf, rahmen: t.colorScheme.outline),
         Text((auf['titel'] ?? '').toString(),
             style: const TextStyle(fontFamily: _serif, fontSize: 26, fontWeight: FontWeight.w800, height: 1.15)),
         if ((auf['unterzeile'] ?? '').toString().isNotEmpty)
@@ -350,6 +352,7 @@ class ZeitungAnsicht extends StatelessWidget {
                 Text((art['titel'] ?? '').toString(),
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, height: 1.2)),
                 const SizedBox(height: 4),
+                ArtikelFoto(art, rahmen: t.colorScheme.outline),
                 absaetze(art['text']),
                 quellen(art),
               ]),

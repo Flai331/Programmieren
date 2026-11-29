@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -53,7 +54,10 @@ class _Absatz extends _Block {
 
 /// Unteilbarer Block (Überschrift, Linie, Kasten).
 class _Fest extends _Block {
-  _Fest(this.bau, {this.mitNaechstem = false, this.marke});
+  _Fest(this.bau, {this.mitNaechstem = false, this.marke, this.foto = false});
+
+  /// Foto: zählt nicht zum Mindestumfang an Text
+  final bool foto;
   final pw.Widget Function() bau;
 
   /// Nicht allein am Spaltenende stehen lassen (Überschriften)
@@ -90,6 +94,117 @@ class _Seite {
   final pw.Widget Function()? banner;
   bool get leer => spalten.every((sp) => sp.isEmpty);
 }
+
+// ------------------------------------------------------------------ Zierband im Kopf
+const _bandH = 66.0, _bandOben = 4.0, _bandBogen = 7.0, _bandDicke = 44.0;
+
+/// Geschwungenes Band mit Schwalbenschwanz-Enden (wie die Titelbänder um 1890).
+/// PDF-Koordinaten: y zeigt nach oben.
+void _malBand(PdfGraphics c, double w, double h) {
+  const e = 40.0, d = 10.0, ende = 16.0;
+  final oben = h - _bandOben;
+  final xl = e, xr = w - e;
+  final k = _bandBogen * 4 / 3;
+
+  void kante(double y, {required bool hin}) {
+    final (a, b) = hin ? (xl, xr) : (xr, xl);
+    c.curveTo(a + (b - a) / 3, y - k, b - (b - a) / 3, y - k, b, y);
+  }
+
+  // Enden hinter dem Band: etwas tiefer und nach außen, mit Kerbe
+  for (final links in [true, false]) {
+    final s = links ? 1.0 : -1.0;
+    final x0 = links ? 0.0 : w;
+    final innen = links ? xl + ende : xr - ende;
+    final t = oben - d;
+    c
+      ..setStrokeColor(_tinte)
+      ..setFillColor(PdfColors.white)
+      ..setLineWidth(1)
+      ..moveTo(innen, t)
+      ..lineTo(x0, t)
+      ..lineTo(x0 + s * 12, t - _bandDicke / 2)
+      ..lineTo(x0, t - _bandDicke)
+      ..lineTo(innen, t - _bandDicke)
+      ..closePath()
+      ..fillAndStrokePath();
+    // Schraffur auf dem Ende (Schatten)
+    c.setLineWidth(.35);
+    for (var x = 4.0; x < ende + e - 6; x += 3) {
+      final xx = x0 + s * (x + 8);
+      c
+        ..moveTo(xx, t - 3)
+        ..lineTo(xx, t - _bandDicke + 3);
+    }
+    c.strokePath();
+    // Umschlag (dunkles Dreieck zwischen Band und Ende)
+    final xb = links ? xl : xr;
+    c
+      ..setFillColor(_tinte)
+      ..moveTo(xb, oben - _bandDicke)
+      ..lineTo(innen, oben - _bandDicke)
+      ..lineTo(innen, t - _bandDicke)
+      ..closePath()
+      ..fillPath();
+  }
+  // Das Band selbst
+  c
+    ..setFillColor(PdfColors.white)
+    ..setStrokeColor(_tinte)
+    ..setLineWidth(1.3)
+    ..moveTo(xl, oben);
+  kante(oben, hin: true);
+  c.lineTo(xr, oben - _bandDicke);
+  kante(oben - _bandDicke, hin: false);
+  c
+    ..closePath()
+    ..fillAndStrokePath();
+  // feine Innenlinie
+  c
+    ..setLineWidth(.45)
+    ..moveTo(xl + 4, oben - 3);
+  c.curveTo(xl + 4 + (xr - xl - 8) / 3, oben - 3 - k, xr - 4 - (xr - xl - 8) / 3, oben - 3 - k, xr - 4, oben - 3);
+  c
+    ..moveTo(xl + 4, oben - _bandDicke + 3)
+    ..curveTo(xl + 4 + (xr - xl - 8) / 3, oben - _bandDicke + 3 - k, xr - 4 - (xr - xl - 8) / 3,
+        oben - _bandDicke + 3 - k, xr - 4, oben - _bandDicke + 3)
+    ..strokePath();
+}
+
+/// Schnörkel-Linie neben der Zeile über dem Band
+pw.Widget _schnoerkel({required bool links}) => pw.SizedBox(
+      height: 14,
+      child: pw.CustomPaint(
+        painter: (c, g) {
+          final w = g.x, m = g.y / 2;
+          double x(double v) => links ? v : w - v;
+          c
+            ..setStrokeColor(_tinte)
+            ..setFillColor(_tinte)
+            ..setLineWidth(.7)
+            ..moveTo(x(18), m)
+            ..lineTo(x(w - 40), m)
+            ..strokePath()
+            // Ranke zum Text hin
+            ..setLineWidth(.8)
+            ..moveTo(x(w - 40), m)
+            ..curveTo(x(w - 30), m + 7, x(w - 18), m + 6, x(w - 14), m + 1)
+            ..curveTo(x(w - 11), m - 3, x(w - 16), m - 6, x(w - 19), m - 3)
+            ..moveTo(x(w - 40), m)
+            ..curveTo(x(w - 30), m - 7, x(w - 22), m - 5, x(w - 24), m - 1)
+            ..strokePath()
+            ..drawEllipse(x(w - 19), m - 2.6, 1.3, 1.3)
+            ..fillPath()
+            // Raute am äußeren Ende
+            ..moveTo(x(8), m)
+            ..lineTo(x(13), m + 3)
+            ..lineTo(x(18), m)
+            ..lineTo(x(13), m - 3)
+            ..closePath()
+            ..fillPath();
+        },
+      ),
+    );
 
 pw.Widget _doppellinie({bool dick = false}) => pw.Column(children: [
       pw.Container(height: dick ? 1.8 : .7, color: _tinte),
@@ -162,60 +277,84 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
   final w = a.wetter;
   final tage = ((w?['tage'] as List?) ?? []).cast<Map>();
 
-  pw.Widget ohr(List<pw.Widget> inhalt) => pw.Container(
-        width: 112,
-        padding: const pw.EdgeInsets.fromLTRB(4, 3, 4, 3),
-        decoration: pw.BoxDecoration(border: pw.Border.all(width: .7, color: _tinte)),
-        child: pw.Column(mainAxisSize: pw.MainAxisSize.min, children: inhalt),
-      );
-
   pw.Widget kopf() => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
-        pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
-          ohr([
-            pw.Text(tage.isEmpty ? 'Für den Leser' : 'Witterung', style: kap.copyWith(fontSize: 8.5)),
-            pw.SizedBox(height: 1),
-            if (tage.isEmpty)
-              pw.Text(e.leser.isEmpty ? 'Eine Zeitung für eine Person.' : 'Eigens gedruckt für ${e.leser}.',
-                  textAlign: pw.TextAlign.center, style: kursiv.copyWith(fontSize: 7.2))
-            else ...[
-              for (final t in tage.take(2))
-                pw.Text('${t['name']}: ${t['text']}, ${t['max']}°/${t['min']}°',
-                    textAlign: pw.TextAlign.center, style: text.copyWith(fontSize: 7, lineSpacing: .4)),
-              pw.Text('${w?['ort'] ?? ''} · Sonne ${tage.first['aufgang']}–${tage.first['untergang']}',
-                  textAlign: pw.TextAlign.center, style: kursiv.copyWith(fontSize: 6.6, color: _blass)),
-            ],
-          ]),
-          pw.Expanded(
+        // Zeile über dem Band zwischen zwei Schnörkeln
+        pw.Row(children: [
+          pw.Expanded(child: _schnoerkel(links: true)),
+          pw.Padding(
+            padding: const pw.EdgeInsets.symmetric(horizontal: 6),
             child: pw.Column(children: [
-              pw.FittedBox(
-                fit: pw.BoxFit.scaleDown,
-                child: pw.Text(e.titel, style: pw.TextStyle(font: s.fraktur, fontSize: 46, color: _tinte)),
-              ),
-              if (e.leser.isNotEmpty && tage.isNotEmpty)
-                pw.Text('Eigens gedruckt für ${e.leser}', style: kursiv.copyWith(fontSize: 8.5)),
+              pw.Text(ausgabeArt(a.erstellt).toUpperCase(), style: kap.copyWith(fontSize: 9, letterSpacing: 1.5)),
+              pw.Text(
+                  [if (e.leser.isNotEmpty) 'Eigens gedruckt für ${e.leser}', 'Bezugspreis: eine Tasse Kaffee'].join('  ·  '),
+                  style: kursiv.copyWith(fontSize: 7.5)),
             ]),
           ),
-          ohr([
-            pw.Text('Nr. ${a.nummer}', style: kap.copyWith(fontSize: 9.5)),
-            pw.Text(ausgabeArt(a.erstellt), style: kap.copyWith(fontSize: 7.5)),
-            pw.Text('Bezugspreis: eine Tasse Kaffee', textAlign: pw.TextAlign.center, style: kursiv.copyWith(fontSize: 6.8)),
-            pw.Text('Hierzu als Beilage: Börsenschule und Rätselseite.',
-                textAlign: pw.TextAlign.center, style: kursiv.copyWith(fontSize: 6.3, color: _blass)),
-          ]),
+          pw.Expanded(child: _schnoerkel(links: false)),
         ]),
-        pw.SizedBox(height: 4),
+        pw.SizedBox(height: 1),
+        // Das Zierband mit dem Titel
+        pw.SizedBox(
+          height: _bandH,
+          child: pw.Stack(children: [
+            pw.Positioned.fill(child: pw.CustomPaint(painter: (c, g) => _malBand(c, g.x, g.y))),
+            pw.Positioned(
+              left: 70,
+              right: 70,
+              top: _bandOben + _bandBogen * .6,
+              child: pw.SizedBox(
+                height: _bandDicke,
+                child: pw.Center(
+                  child: pw.FittedBox(
+                    fit: pw.BoxFit.scaleDown,
+                    child: pw.Text(e.titel, style: pw.TextStyle(font: s.fraktur, fontSize: 40, color: _tinte)),
+                  ),
+                ),
+              ),
+            ),
+          ]),
+        ),
+        pw.SizedBox(height: 3),
         _doppellinie(dick: true),
         pw.Padding(
           padding: const pw.EdgeInsets.symmetric(vertical: 2.5),
           child: pw.Row(children: [
-            pw.Expanded(child: pw.Text('${math.max(1, datum.year - 2025)}. Jahrgang', style: kap.copyWith(fontSize: 8.5))),
+            pw.Expanded(child: pw.Text('${math.max(1, datum.year - 2025)}. Jahrgang', style: kap.copyWith(fontSize: 9))),
             pw.Text(datumszeile(datum), style: kap.copyWith(fontSize: 10)),
-            pw.Expanded(child: pw.Text(a.info, textAlign: pw.TextAlign.right, style: kap.copyWith(fontSize: 8.5))),
+            pw.Expanded(child: pw.Text('Nr. ${a.nummer}', textAlign: pw.TextAlign.right, style: kap.copyWith(fontSize: 9.5))),
           ]),
         ),
         _doppellinie(),
         pw.SizedBox(height: 6),
       ]);
+
+  /// Kasten mit gepunktetem Doppelrahmen – wie die Anzeigen von damals
+  pw.Widget kasten(pw.Widget kind) => pw.Container(
+        margin: const pw.EdgeInsets.only(bottom: 7),
+        padding: const pw.EdgeInsets.all(2),
+        decoration: pw.BoxDecoration(border: pw.Border.all(width: 1, color: _tinte, style: pw.BorderStyle.dotted)),
+        child: pw.Container(
+          padding: const pw.EdgeInsets.fromLTRB(5, 3, 5, 4),
+          decoration: pw.BoxDecoration(border: pw.Border.all(width: .5, color: _tinte)),
+          child: kind,
+        ),
+      );
+
+  pw.Widget wetterKasten() => kasten(pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+        pw.Text('Witterung', textAlign: pw.TextAlign.center, style: pw.TextStyle(font: s.titel, fontSize: 15, letterSpacing: .6)),
+        pw.Text('${w?['ort'] ?? ''}', textAlign: pw.TextAlign.center, style: kursiv.copyWith(fontSize: 7.5)),
+        pw.SizedBox(height: 2),
+        for (final t in tage.take(3))
+          pw.RichText(
+            text: pw.TextSpan(style: text.copyWith(fontSize: 8, lineSpacing: .6), children: [
+              pw.TextSpan(text: '${t['name']}: ', style: pw.TextStyle(font: s.fett)),
+              pw.TextSpan(text: '${t['text']}, ${t['max']}° / ${t['min']}°'),
+            ]),
+          ),
+        pw.SizedBox(height: 2),
+        pw.Text('Sonnenaufgang ${tage.first['aufgang']}, Untergang ${tage.first['untergang']} Uhr.',
+            textAlign: pw.TextAlign.center, style: kursiv.copyWith(fontSize: 7.2, color: _blass)),
+      ]));
 
   pw.Widget laufkopf() => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
         pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
@@ -235,7 +374,8 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
         padding: const pw.EdgeInsets.only(top: 4),
         child: pw.Row(children: [
           pw.Expanded(
-            child: pw.Text(letzte && a.ohneKi ? 'Ohne Zusammenfassung durch die KI gesetzt.' : '',
+            child: pw.Text(
+                seite == 1 ? a.info : letzte && a.ohneKi ? 'Ohne Zusammenfassung durch die KI gesetzt.' : '',
                 style: kursiv.copyWith(fontSize: 7, color: _blass)),
           ),
           pw.Text('— $seite —', style: kap.copyWith(fontSize: 8, color: _blass)),
@@ -266,15 +406,11 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
         ]),
       );
 
-  pw.Widget kurzeLinie() => pw.Center(child: pw.Container(width: 34, height: .6, color: _tinte, margin: const pw.EdgeInsets.symmetric(vertical: 2.5)));
 
   // Inhaltsverzeichnis wie in den Zeitungen um 1890 – Seitenzahlen aus dem ersten Satzlauf
-  pw.Widget verzeichnis(List<String> eintraege, Map<String, int> seitenVon) => pw.Container(
-        margin: const pw.EdgeInsets.only(bottom: 7),
-        padding: const pw.EdgeInsets.fromLTRB(5, 3, 5, 4),
-        decoration: pw.BoxDecoration(border: pw.Border.all(width: .9, color: _tinte)),
-        child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
-          pw.Text('Inhalt dieser Ausgabe', textAlign: pw.TextAlign.center, style: kap.copyWith(fontSize: 10)),
+  pw.Widget verzeichnis(List<String> eintraege, Map<String, int> seitenVon) => kasten(
+        pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+          pw.Text('Inhalt dieser Ausgabe', textAlign: pw.TextAlign.center, style: pw.TextStyle(font: s.titel, fontSize: 15, letterSpacing: .6)),
           pw.SizedBox(height: 2),
           for (final n in eintraege)
             pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
@@ -323,6 +459,43 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
   ];
 
   // ----------------------------------------------------------------- Inhalt als Blöcke
+  // ----------------------------------------------------------------- Fotos
+  pw.MemoryImage? ladeFoto(Object? pfad) {
+    if (pfad is! String || pfad.isEmpty) return null;
+    try {
+      final f = File(pfad);
+      return f.existsSync() ? pw.MemoryImage(f.readAsBytesSync()) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Foto mit kräftigem schwarzem Rahmen, darunter die Herkunft
+  pw.Widget fotoKasten(pw.MemoryImage f, double b, Object? quelle, {double dick = 1.4}) {
+    final innen = b - 2 * (dick + 1.2);
+    final h = innen * (f.height ?? 2) / (f.width ?? 3);
+    return pw.Padding(
+      padding: const pw.EdgeInsets.only(top: 1, bottom: 5),
+      child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+        pw.Container(
+          padding: const pw.EdgeInsets.all(1.2),
+          decoration: pw.BoxDecoration(border: pw.Border.all(width: dick, color: _tinte)),
+          child: pw.Image(f, width: innen, height: h, fit: pw.BoxFit.cover),
+        ),
+        if (quelle != null && quelle.toString().isNotEmpty)
+          pw.Padding(
+            padding: const pw.EdgeInsets.only(top: 1.5),
+            child: pw.Text('Foto: $quelle', textAlign: pw.TextAlign.right, style: kursiv.copyWith(fontSize: 6.5, color: _blass)),
+          ),
+      ]),
+    );
+  }
+
+  final bildBreite = 2 * spaltenBreite + _abstand;
+  final aufFoto = ladeFoto(auf['bild']);
+  final aufBild = aufFoto == null ? null : fotoKasten(aufFoto, bildBreite, auf['bild_quelle'], dick: 2.2);
+  final aufBildH = aufBild == null ? 0.0 : hoehe(aufBild, bildBreite);
+
   (List<_Block>, List<_Block>, List<_Block>, List<_Block>) bloeckeBauen(Map<String, int> seitenVon) {
     var ziel = <_Block>[];
     void absaetze(Object? roh, {pw.TextStyle? stil}) {
@@ -343,18 +516,14 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
     void titel(Object? t) => ziel.add(_Fest(
           () => pw.Padding(
             padding: const pw.EdgeInsets.only(top: 2, bottom: 3),
-            child: pw.Center(
-              child: pw.Text((t ?? '').toString().toUpperCase(),
-                  textAlign: pw.TextAlign.center,
-                  style: pw.TextStyle(font: s.fett, fontSize: 9, letterSpacing: .5, lineSpacing: 1, color: _tinte)),
-            ),
+            child: pw.Text((t ?? '').toString().toUpperCase(),
+                style: pw.TextStyle(font: s.titel, fontSize: 14.5, letterSpacing: .3, lineSpacing: -2.5, color: _tinte)),
           ),
           mitNaechstem: true,
         ));
     void zier() => ziel.add(_Fest(() => pw.Padding(padding: const pw.EdgeInsets.symmetric(vertical: 3), child: _zierlinie())));
 
-    // --- Titelseite: Verzeichnis, Anmerkung, Gruß, Leitartikel
-    ziel.add(_Fest(() => verzeichnis(eintraege, seitenVon)));
+    // --- Titelseite: Anmerkung, Gruß, Leitartikel (Verzeichnis und Witterung stehen oben rechts)
     if (a.hinweis != null) ziel.add(_Absatz('Anmerkung der Redaktion: ${a.hinweis}', kursiv, einzug: false));
     if ((i['gruss'] ?? '').toString().isNotEmpty) {
       ziel.add(_Absatz(i['gruss'].toString(), kursiv.copyWith(fontSize: 8.6), einzug: false, ausrichtung: pw.TextAlign.center, abstand: 5));
@@ -363,18 +532,15 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
     ziel.add(_Fest(
       () => pw.Padding(
         padding: const pw.EdgeInsets.only(top: 2, bottom: 4),
-        child: pw.Column(children: [
-          _doppellinie(),
-          pw.SizedBox(height: 4),
+        child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
           pw.Text((auf['titel'] ?? '').toString().toUpperCase(),
-              textAlign: pw.TextAlign.center,
-              style: pw.TextStyle(font: s.fett, fontSize: 11.5, letterSpacing: .4, lineSpacing: 1.2, color: _tinte)),
+              style: pw.TextStyle(font: s.titel, fontSize: 23, letterSpacing: .3, lineSpacing: -4, color: _tinte)),
           if ((auf['unterzeile'] ?? '').toString().isNotEmpty) ...[
-            kurzeLinie(),
-            pw.Text(auf['unterzeile'].toString(), textAlign: pw.TextAlign.center, style: kursiv.copyWith(fontSize: 9.2)),
+            pw.SizedBox(height: 2),
+            pw.Text(auf['unterzeile'].toString(), style: kursiv.copyWith(fontSize: 9.5)),
           ],
           pw.SizedBox(height: 3),
-          _zierlinie(breite: 70),
+          pw.Container(height: .6, color: _tinte),
         ]),
       ),
       mitNaechstem: true,
@@ -389,6 +555,11 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
       for (var n = 0; n < artikel.length; n++) {
         if (n > 0) zier();
         titel(artikel[n]['titel']);
+        final f = ladeFoto(artikel[n]['bild']);
+        if (f != null) {
+          final q = artikel[n]['bild_quelle'];
+          ziel.add(_Fest(() => fotoKasten(f, spaltenBreite, q), mitNaechstem: true, foto: true));
+        }
         absaetze(artikel[n]['text']);
         quelle(artikel[n]);
       }
@@ -495,7 +666,7 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
   final ersteHoehe = hoeheGesamt - hoehe(kopf(), breite) - fussHoehe;
   final weitereHoehe = hoeheGesamt - hoehe(laufkopf(), breite) - fussHoehe;
   final zeile = text.fontSize! * 1.25 + text.lineSpacing!;
-  final mindest = math.max(mindestSeiten, a.seiten);
+  final mindestText = math.max(mindestSeiten, a.seiten);
 
   pw.Widget notizen() => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
         pw.Text('Notizen', textAlign: pw.TextAlign.center, style: kap.copyWith(fontSize: 11)),
@@ -512,10 +683,24 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
     // Im Band-Modus wird in die drei Spalten unter dem Strich gesetzt (feste Höhe).
     List<List<pw.Widget Function()>>? bandSpalten;
     var bandHoehe = 0.0;
-    double hoeheFuer(_Seite p) =>
-        (identical(p, seiten.first) ? ersteHoehe - (band?.gesamt ?? 0) : weitereHoehe) -
+    // Oben rechts auf der Titelseite: Inhaltsverzeichnis und Witterung (wie die Anzeigenkästen damals)
+    final vorab = <pw.Widget Function()>[
+      () => verzeichnis(eintraege, seitenVon),
+      if (tage.isNotEmpty) wetterKasten,
+    ];
+    final vorabH = vorab.fold(0.0, (h, b) => h + hoehe(b(), spaltenBreite));
+    seiten.first.spalten[_spalten - 1].addAll(vorab);
+    double hoeheFuer(_Seite p, int sp) =>
+        (identical(p, seiten.first)
+            ? ersteHoehe - (band?.gesamt ?? 0) - (sp == _spalten - 1 ? vorabH : aufBildH)
+            : weitereHoehe) -
         (p.banner == null ? 0 : hoehe(p.banner!(), breite));
-    var rest = ersteHoehe;
+    var rest = 0.0;
+
+    // Fotos kommen zum Text dazu: ihre Fläche wird auf den Mindestumfang aufgeschlagen
+    final fotoFlaeche = aufBildH * 2 +
+        haupt.whereType<_Fest>().where((b) => b.foto).fold(0.0, (h, b) => h + hoehe(b.bau(), spaltenBreite));
+    final mindest = mindestText + (fotoFlaeche / (_spalten * weitereHoehe)).ceil();
 
     void naechsteSpalte() {
       if (bandSpalten != null) {
@@ -529,7 +714,7 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
         seiten.add(_Seite());
         spalte = 0;
       }
-      rest = hoeheFuer(seiten.last);
+      rest = hoeheFuer(seiten.last, spalte);
     }
 
     bool spalteLeer() => (bandSpalten ?? seiten.last.spalten)[spalte].isEmpty;
@@ -551,17 +736,21 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
               seiten[seiten.length - 1] = _Seite(banner: b.banner);
             }
             spalte = 0;
-            rest = hoeheFuer(seiten.last);
+            rest = hoeheFuer(seiten.last, spalte);
           case _Fest():
             final h = hoehe(b.bau(), spaltenBreite);
             var noetig = h;
-            if (b.mitNaechstem && k + 1 < liste.length) {
-              final n = liste[k + 1];
-              noetig += n is _Absatz
-                  ? math.min(hoehe(n.bau(), spaltenBreite), 3 * zeile)
-                  : n is _Fest
-                      ? hoehe(n.bau(), spaltenBreite)
-                      : 0;
+            // Kette zusammenhalten: Rubrik + Überschrift + Foto + die ersten Zeilen Text
+            var j = k;
+            while (j + 1 < liste.length && (liste[j] as _Fest).mitNaechstem) {
+              final n = liste[j + 1];
+              if (n is _Absatz) {
+                noetig += math.min(hoehe(n.bau(), spaltenBreite), 3 * zeile);
+                break;
+              }
+              if (n is! _Fest) break;
+              noetig += hoehe(n.bau(), spaltenBreite);
+              j++;
             }
             if (noetig > rest && !spalteLeer()) {
               if (nurBis != null && spalte == _spalten - 1 && seiten.length >= nurBis) return;
@@ -635,7 +824,7 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
       }
       bandSpalten = null;
       spalte = 0;
-      rest = hoeheFuer(seiten.first);
+      rest = hoeheFuer(seiten.first, 0);
       if (band == null) {
         haupt.addAll(unten);
       } else {
@@ -643,6 +832,8 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
       }
     }
 
+    spalte = 0;
+    rest = hoeheFuer(seiten.first, 0);
     fliesse(haupt);
     if (seiten.length <= mindest) fliesse(fueller, nurBis: mindest);
     while (seiten.length > 1 && seiten.last.leer) {
@@ -670,14 +861,15 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
   final (_, seitenVon, _) = setzen(const {});
   final (seiten, _, band) = setzen(seitenVon);
 
+  pw.Widget trenner() => pw.Padding(
+        padding: const pw.EdgeInsets.symmetric(horizontal: _abstand / 2 - .25),
+        child: pw.Container(width: .5, color: _tinte),
+      );
+
   pw.Widget spaltenReihe(List<List<pw.Widget Function()>> spalten) =>
       pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
-        for (var c = 0; c < _spalten; c++) ...[
-          if (c > 0)
-            pw.Padding(
-              padding: const pw.EdgeInsets.symmetric(horizontal: _abstand / 2 - .25),
-              child: pw.Container(width: .5, color: _tinte),
-            ),
+        for (var c = 0; c < spalten.length; c++) ...[
+          if (c > 0) trenner(),
           pw.SizedBox(
             width: spaltenBreite,
             child: pw.Column(
@@ -698,7 +890,22 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
       build: (_) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
         p == 0 ? kopf() : laufkopf(),
         if (seite.banner != null) seite.banner!(),
-        pw.Expanded(child: spaltenReihe(seite.spalten)),
+        pw.Expanded(
+          child: p == 0 && aufBild != null
+              // Titelseite mit Aufmacherfoto über den ersten beiden Spalten
+              ? pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+                  pw.SizedBox(
+                    width: bildBreite,
+                    child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+                      aufBild,
+                      pw.Expanded(child: spaltenReihe(seite.spalten.sublist(0, _spalten - 1))),
+                    ]),
+                  ),
+                  trenner(),
+                  pw.Expanded(child: spaltenReihe([seite.spalten.last])),
+                ])
+              : spaltenReihe(seite.spalten),
+        ),
         if (p == 0 && band != null) ...[
           strich(erfreulichName),
           pw.SizedBox(height: band.hoehe, child: spaltenReihe(band.spalten)),

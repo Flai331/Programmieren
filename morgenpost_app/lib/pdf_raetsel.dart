@@ -20,8 +20,11 @@ const _papier = PdfColors.white;
 const _dunkel = PdfColor.fromInt(0xFFBDB6A8);
 
 class AlteSchriften {
-  AlteSchriften(this.fraktur, this.normal, this.fett, this.kursiv, this.kapitaelchen, this.figuren);
+  AlteSchriften(this.fraktur, this.normal, this.fett, this.kursiv, this.kapitaelchen, this.figuren, this.titel);
   final pw.Font fraktur, normal, fett, kursiv, kapitaelchen, figuren;
+
+  /// Schmale, kräftige Überschriftenschrift (League Gothic, nach der Alternate Gothic von 1903)
+  final pw.Font titel;
 }
 
 Future<AlteSchriften> ladeAlteSchriften() async {
@@ -33,6 +36,7 @@ Future<AlteSchriften> ladeAlteSchriften() async {
     await f('OldStandard-Italic.ttf'),
     await f('IMFeENsc28P.ttf'),
     await f('Schachfiguren.ttf'),
+    await f('LeagueGothic-Regular.ttf'),
   );
 }
 

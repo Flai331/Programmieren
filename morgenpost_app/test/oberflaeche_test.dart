@@ -31,7 +31,7 @@ void main() {
 
     await t.pumpWidget(MorgenpostApp(stand: s, imTest: true));
     await t.pumpAndSettle();
-    expect(find.text('Großer Aufmacher'), findsOneWidget);
+    expect(find.textContaining('AUFMACHER'), findsOneWidget); // Überschriften in Versalien wie damals
     expect(find.text('Ausgeschlafen?'), findsOneWidget);
 
     // Quellen eines Artikels öffnen

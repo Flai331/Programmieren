@@ -59,21 +59,23 @@ Noto Sans Symbols 2 (alle SIL Open Font License, siehe `fonts/`).
 
 ## Titelseite wie um 1890
 
-Die erste Seite ist aufgebaut wie die Titelseiten der Zeitungen um 1890:
-* oben der Titel in Fraktur, links und rechts davon kleine Kästen (die „Ohren“) mit der
-  Witterung sowie „Nr. 12 · Morgen-Ausgabe“, Bezugspreis und Hinweis auf die Beilage,
-* darunter die Datumszeile „1. Jahrgang · Sonntag, den 29. November 2026.“ zwischen doppelten Linien,
-* in der ersten Spalte ein **Inhaltsverzeichnis** mit Seitenzahlen (das ist eine moderne Zutat,
-  damals stand der Leitartikel ganz oben),
-* unten das **Feuilleton „unter dem Strich“**: eine Linie über die ganze Breite, darunter
-  „Erfreuliches“ in drei Spalten. So sahen deutsche Titelseiten des 19. Jahrhunderts aus.
+Die erste Seite sieht aus wie ein illustriertes Blatt um 1890:
+* oben „Morgen-Ausgabe“ zwischen Schnörkeln, darunter der Titel in Fraktur auf einem **geschwungenen
+  Zierband** mit Schwalbenschwanz-Enden,
+* die Datumszeile „1. Jahrgang · Montag, den 30. November 2026. · Nr. 11“ zwischen doppelten Linien,
+* das **Foto zum Aufmacher** über zwei Spalten, mit kräftigem schwarzem Rahmen,
+* oben rechts wie die Anzeigenkästen von damals das **Inhaltsverzeichnis** und die **Witterung** in
+  gepunkteten Doppelrahmen,
+* unten das **Feuilleton „unter dem Strich“** („Erfreuliches“).
 
-Der Blocksatz wird **deutsch getrennt** (`lib/silben.dart`), damit die schmalen Spalten keine
-großen Wortlücken bekommen.
+**Fotos:** Die App nimmt das Foto, das die Nachrichtenquelle zum Artikel mitliefert (aus dem Feed), in
+Farbe. Das gilt für den Aufmacher und bis zu drei weitere Artikel. Fotos kommen **zusätzlich** zum Text:
+Ihre Fläche wird auf den Umfang aufgeschlagen, die Zeitung hat dann eher eine Seite mehr, der Text wird
+nicht weniger. Ohne Foto im Feed steht dort einfach Text.
 
-Überschriften sind wie damals **nur eine Spalte breit** und stehen direkt über ihrem Artikel. Beim
-Leitartikel sind sie gestaffelt: Titel in Versalien, Unterzeile, Zierlinie. Die KI soll die
-Überschriften sachlich halten, mit offiziellen Bezeichnungen und ohne Zuspitzung.
+Überschriften stehen in einer schmalen, kräftigen Groteskschrift (League Gothic, nach der Alternate
+Gothic von 1903), in Versalien und spaltenbreit. Der Blocksatz wird **deutsch getrennt**
+(`lib/silben.dart`), damit die schmalen Spalten keine großen Wortlücken bekommen.
 
 ## Jeden Morgen drucken oder als Datei speichern
 

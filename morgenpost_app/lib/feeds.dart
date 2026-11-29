@@ -18,6 +18,7 @@ class Meldung {
     required this.link,
     this.zeit,
     this.sprache,
+    this.bild,
   });
 
   final String rubrik;
@@ -27,6 +28,9 @@ class Meldung {
   final String link;
   final DateTime? zeit;
   final String? sprache;
+
+  /// Adresse eines Bildes zum Artikel (aus media:content, enclosure oder <img>)
+  final String? bild;
 }
 
 class FeedErgebnis {
@@ -113,6 +117,41 @@ String? _kind(XmlElement e, List<String> namen) {
   return null;
 }
 
+final _bildEndung = RegExp(r'\.(jpe?g|png|webp|gif)(\?|$)', caseSensitive: false);
+final _imgTag = RegExp(r'''<img[^>]+src\s*=\s*["']([^"']+)["']''', caseSensitive: false);
+
+/// Bild zum Eintrag: media:content/thumbnail, enclosure, Atom-Link oder erstes <img> im Text.
+String? bildAdresse(XmlElement e) {
+  bool istBild(XmlElement k, String url) {
+    final typ = (k.getAttribute('type') ?? '').toLowerCase();
+    final medium = (k.getAttribute('medium') ?? '').toLowerCase();
+    return typ.startsWith('image/') || medium == 'image' || (typ.isEmpty && medium.isEmpty && _bildEndung.hasMatch(url));
+  }
+
+  String? gross;
+  var breite = -1;
+  for (final k in e.descendantElements) {
+    final n = k.name.local;
+    final url = (k.getAttribute('url') ?? (n == 'link' && k.getAttribute('rel') == 'enclosure' ? k.getAttribute('href') : null) ?? '').trim();
+    if (!url.startsWith('http')) continue;
+    if (n == 'content' || n == 'thumbnail' || n == 'enclosure' || n == 'link') {
+      if (!istBild(k, url) && n != 'thumbnail') continue;
+      final w = int.tryParse(k.getAttribute('width') ?? '') ?? (n == 'thumbnail' ? 0 : 1);
+      if (w > breite) {
+        breite = w;
+        gross = url;
+      }
+    }
+  }
+  if (gross != null) return gross.replaceAll('&amp;', '&');
+  for (final n in ['content:encoded', 'description', 'content', 'summary']) {
+    final t = _kind(e, [n]);
+    final m = t == null ? null : _imgTag.firstMatch(t);
+    if (m != null && m.group(1)!.startsWith('http')) return m.group(1)!.replaceAll('&amp;', '&');
+  }
+  return null;
+}
+
 /// Längster Inhalt aus mehreren Feldern (Volltext statt Anriss, wenn vorhanden).
 String _laengster(XmlElement e, List<String> namen) {
   var best = '';
@@ -147,6 +186,7 @@ FeedErgebnis parseFeed(String xml, {required Feed feed, required String rubrik})
         link: link.getAttribute('href') ?? '',
         zeit: leseDatum(_kind(e, ['published', 'updated'])),
         medium: null,
+        bild: bildAdresse(e),
       ));
     }
   } else {
@@ -161,6 +201,7 @@ FeedErgebnis parseFeed(String xml, {required Feed feed, required String rubrik})
         link: _kind(e, ['link', 'guid']) ?? '',
         zeit: leseDatum(_kind(e, ['pubDate', 'dc:date', 'date'])),
         medium: _kind(e, ['source']),
+        bild: bildAdresse(e),
       ));
     }
   }
@@ -175,6 +216,7 @@ Meldung _meldung({
   required String link,
   required DateTime? zeit,
   required String? medium,
+  String? bild,
 }) {
   var t = bereinige(titel);
   var quelle = feed.name;
@@ -195,6 +237,7 @@ Meldung _meldung({
     link: link.trim(),
     zeit: zeit,
     sprache: feed.sprache,
+    bild: bild,
   );
 }
 

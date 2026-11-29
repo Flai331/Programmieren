@@ -33,6 +33,14 @@
   Feuilleton „unter dem Strich“ = `_Band`: Erfreuliches wird im Band-Modus von `fliesse` (feste Höhe, `_Voll`
   bei Überlauf) in drei Spalten unten auf Seite 1 gesetzt, kleinste passende Höhe ≤ 40 %, sonst normal im Fluss.
   Blocksatz mit `hyphenation: trenne` (`silben.dart`, Regeln + Vorsilben, Test `silben_test.dart`).
+- Kopf (`pdf_alt.dart`): Zierband `_malBand` + `_schnoerkel` (PDF-Koordinaten), Kästen `kasten()` (Verzeichnis,
+  Witterung) stehen vorab oben in der rechten Spalte (`vorab`, `hoeheFuer(seite, spalte)`). Überschriften in
+  `AlteSchriften.titel` (League Gothic, statische Instanz wdth=100).
+- Fotos (`bilder.dart`): `Meldung.bild` aus media:content/thumbnail, enclosure, Atom-Link oder <img>
+  (`bildAdresse`), `bilderEinsetzen` lädt für Aufmacher + bis 3 Artikel (über `ids`), `alsFoto` beschneidet und
+  verkleinert (JPEG, Farbe), Pfad in `art['bild']`/`bild_quelle`. Aufmacherfoto über Spalte 1–2 der Titelseite,
+  sonst `_Fest(foto: true)` nach der Überschrift. Fotofläche wird auf `mindest` aufgeschlagen (Text bleibt voll).
+  App: `seiten/foto.dart` (`ArtikelFoto`).
 - Zustellung (`drucker.dart`, `seiten/zustellung_seite.dart`): `Einstellungen.zustellung` 'app'|'datei'|'drucker'.
   `zustellen()` am Ende von `erstelleAusgabe` (Hintergrund und App): PDF nach Download/Morgenpost (Fallback
   App-Ordner), Druck per IPP selbst kodiert (Get-Printer-Attributes 0x0B, Print-Job 0x02, POST

@@ -1,5 +1,6 @@
 import 'package:http/http.dart' as http;
 
+import 'bilder.dart';
 import 'boerse.dart';
 import 'claude.dart';
 import 'drucker.dart';
@@ -175,6 +176,26 @@ Future<Ausgabe> erstelleAusgabe(
   inhalt['schach'] = (await holeSchach(now, client: client)).toJson();
   inhalt['boerse_lektion'] = lektion;
 
+  final roh = [
+    for (var i = 0; i < meldungen.length; i++)
+      {
+        'id': i,
+        'titel': meldungen[i].titel,
+        'quelle': meldungen[i].quelle,
+        'link': meldungen[i].link,
+        if (meldungen[i].bild != null) 'bild': meldungen[i].bild,
+      },
+  ];
+  fortschritt?.call('Hole die Bilder …');
+  final bc = client ?? http.Client();
+  try {
+    await bilderEinsetzen(inhalt, roh, isoDatum(now), client: bc);
+  } catch (err) {
+    await Protokoll.fehler('Bilder', err);
+  } finally {
+    if (client == null) bc.close();
+  }
+
   if (kaputt.isNotEmpty) {
     final nicht = 'Nicht erreichbar: ${kaputt.join(', ')}.';
     hinweis = hinweis == null ? nicht : '$hinweis $nicht';
@@ -186,10 +207,7 @@ Future<Ausgabe> erstelleAusgabe(
     info: ersetzt == null ? info : '$info · neu gesetzt',
     inhalt: inhalt,
     seiten: seiten,
-    meldungen: [
-      for (var i = 0; i < meldungen.length; i++)
-        {'id': i, 'titel': meldungen[i].titel, 'quelle': meldungen[i].quelle, 'link': meldungen[i].link},
-    ],
+    meldungen: roh,
     wetter: wetter,
     ohneKi: ohne,
     hinweis: hinweis,

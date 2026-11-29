@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../modelle.dart';
 import 'boerse_ansicht.dart';
+import 'foto.dart';
 import 'raetsel_ansicht.dart';
 
 /// Zeitungsblatt im Stil um 1890: Fraktur-Kopf, Kapitälchen, feine Linien,
@@ -141,9 +142,7 @@ class AlteZeitungAnsicht extends StatelessWidget {
     Widget artikelTitel(Object? t) => Padding(
           padding: const EdgeInsets.only(bottom: 6),
           child: Text((t ?? '').toString().toUpperCase(),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                  fontFamily: 'OldStandard', fontWeight: FontWeight.w700, fontSize: 15, letterSpacing: .9, height: 1.25, color: tinte)),
+              style: const TextStyle(fontFamily: 'LeagueGothic', fontSize: 23, letterSpacing: .4, height: 1.05, color: tinte)),
         );
 
     final w = ausgabe.wetter;
@@ -216,9 +215,9 @@ class AlteZeitungAnsicht extends StatelessWidget {
               ),
             // ---------------------------------------------------- Aufmacher
             const SizedBox(height: 16),
-            Text((auf['titel'] ?? '').toString(),
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontFamily: 'OldStandard', fontWeight: FontWeight.w700, fontSize: 25, height: 1.15, color: tinte)),
+            ArtikelFoto(auf, rahmen: tinte),
+            Text((auf['titel'] ?? '').toString().toUpperCase(),
+                style: const TextStyle(fontFamily: 'LeagueGothic', fontSize: 34, letterSpacing: .4, height: 1.02, color: tinte)),
             if ((auf['unterzeile'] ?? '').toString().isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
@@ -237,6 +236,7 @@ class AlteZeitungAnsicht extends StatelessWidget {
               for (final (n, art) in ((r['artikel'] as List?) ?? []).cast<Map>().indexed) ...[
                 if (n > 0) const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Zierlinie(breite: 60)),
                 artikelTitel(art['titel']),
+                ArtikelFoto(art, rahmen: tinte),
                 ...absaetze(art['text']),
                 quelle(art),
               ],
