@@ -9,6 +9,7 @@ import 'package:morgenpost/katalog.dart';
 import 'package:morgenpost/modelle.dart';
 import 'package:morgenpost/pdf_export.dart';
 import 'package:morgenpost/redaktion.dart';
+import 'package:morgenpost/seiten/alte_zeitung.dart';
 import 'package:morgenpost/stand.dart';
 
 void main() {
@@ -204,10 +205,26 @@ void main() {
     expect(b.quellenZu([1]).single['link'], 'https://b');
   });
 
-  test('PDF wird erzeugt (ohne Internet mit Standardschrift)', () async {
-    final bytes = await ausgabeAlsPdf(_ausgabe('2026-12-10'), Einstellungen(leser: 'Klaas'));
+  test('PDF im alten Stil: Spaltensatz über mehrere Seiten', () async {
+    final lang = List.filled(60, 'Der Bundestag hat heute nach langer Debatte abgestimmt.').join(' ');
+    final inhalt = Map<String, dynamic>.from(_inhalt);
+    inhalt['rubriken'] = [
+      for (var r = 0; r < 4; r++)
+        {'name': 'Rubrik $r', 'artikel': [for (var n = 0; n < 3; n++) {'titel': 'Artikel $n', 'text': '$lang\n$lang', 'quellen': ['NDR'], 'ids': []}]},
+    ];
+    final bytes = await ausgabeAlsPdf(_ausgabe('2026-12-10', inhalt: inhalt), Einstellungen(leser: 'Klaas'));
     expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
-    expect(bytes.length, greaterThan(1000));
+    final seiten = RegExp(r'/Type\s*/Page[^s]').allMatches(String.fromCharCodes(bytes)).length;
+    expect(seiten, greaterThan(2));
+  });
+
+  test('PDF im modernen Stil (ohne Internet mit Standardschrift)', () async {
+    final bytes = await ausgabeAlsPdf(_ausgabe('2026-12-10'), Einstellungen(stil: 'modern'));
+    expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
+  });
+
+  test('Römische Ausgabennummer', () {
+    expect([roemisch(1), roemisch(4), roemisch(37), roemisch(1994)], ['I', 'IV', 'XXXVII', 'MCMXCIV']);
   });
 }
 

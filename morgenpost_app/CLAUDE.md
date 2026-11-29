@@ -9,6 +9,9 @@
   (workmanager), `pdf_export.dart`, `seiten/` (UI).
 - Claude: kein Dart-SDK → direkter HTTP-Aufruf, `anthropic-version: 2026-10-21`, keine
   temperature/top_p; Opus mit `fallbacks: "default"` + Beta `server-side-fallback-2026-07-01`.
+- Stil 'alt' (Standard, `seiten/alte_zeitung.dart` + `pdf_alt.dart`): Zeitungsblatt um 1890, Schriften in `fonts/`
+  (OFL). `pdf_alt.dart` setzt drei Spalten selbst: Blöcke messen (`pw.Context` + `layout`), Absätze per
+  Binärsuche wortweise teilen, Überschriften `mitNaechstem`. Stil 'modern': `ZeitungAnsicht` + `modernesPdf`.
 - Texte Deutsch, Anrede „du“. Neue Funktionen auch in der Hilfe (Einstellungen → Hilfe) und im README.
 - Kein Android-SDK im Container: nur `android/app/build.gradle.kts` ist eingecheckt, den Rest erzeugt
   der Workflow (`flutter create` + Manifest-Rechte INTERNET/POST_NOTIFICATIONS).

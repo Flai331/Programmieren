@@ -34,7 +34,7 @@ void main() {
     expect(find.text('Ausgeschlafen?'), findsOneWidget);
 
     // Quellen eines Artikels öffnen
-    await t.tap(find.text('tagesschau').first);
+    await t.tap(find.textContaining('Nach tagesschau').first);
     await t.pumpAndSettle();
     expect(find.text('Originalartikel'), findsOneWidget);
     await t.tapAt(const Offset(10, 10));
@@ -70,6 +70,22 @@ void main() {
     await t.tap(find.text('Zeiten & Umfang'));
     await t.pumpAndSettle();
     expect(find.text('heute Frühschicht'), findsOneWidget);
+  });
+
+  testWidgets('Moderner Stil zeigt die Zeitung ebenfalls', (t) async {
+    final s = AppStand.imSpeicher()..einstellungen.stil = 'modern';
+    final h = DateTime.now();
+    s.ausgaben.add(Ausgabe(
+      erstellt: h,
+      datum: isoDatum(h),
+      info: 'x',
+      inhalt: {'aufmacher': {'titel': 'Modern', 'text': 'T', 'quellen': ['NDR'], 'ids': []}, 'rubriken': [], 'gruss': ''},
+      meldungen: [],
+    ));
+    await t.pumpWidget(MorgenpostApp(stand: s, imTest: true));
+    await t.pumpAndSettle();
+    expect(find.text('Modern'), findsOneWidget);
+    expect(find.text('NDR'), findsOneWidget);
   });
 
   testWidgets('Leere Zeitung zeigt Hinweis', (t) async {

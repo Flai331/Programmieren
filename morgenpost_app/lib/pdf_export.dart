@@ -1,10 +1,12 @@
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import 'modelle.dart';
+import 'pdf_alt.dart';
 
 class _Schriften {
   _Schriften(this.serif, this.serifFett, this.serifKursiv, this.sans, this.sansFett, this.eingebettet);
@@ -25,8 +27,16 @@ Future<_Schriften> _schriften() async {
       true,
     );
   } catch (_) {
-    return _Schriften(pw.Font.times(), pw.Font.timesBold(), pw.Font.timesItalic(), pw.Font.helvetica(),
-        pw.Font.helveticaBold(), false);
+    // ohne Internet: mitgelieferte Schrift (hat alle Umlaute und Anführungszeichen)
+    try {
+      Future<pw.Font> f(String d) async => pw.Font.ttf(await rootBundle.load('fonts/$d'));
+      final normal = await f('OldStandard-Regular.ttf');
+      final fett = await f('OldStandard-Bold.ttf');
+      return _Schriften(normal, fett, await f('OldStandard-Italic.ttf'), normal, fett, true);
+    } catch (_) {
+      return _Schriften(pw.Font.times(), pw.Font.timesBold(), pw.Font.timesItalic(), pw.Font.helvetica(),
+          pw.Font.helveticaBold(), false);
+    }
   }
 }
 
@@ -35,8 +45,12 @@ const _ersatz = {
   '€': 'EUR', '☀': '', '☕': '', '•': '-',
 };
 
-/// Erstellt die Ausgabe als DIN-A4-PDF.
-Future<Uint8List> ausgabeAlsPdf(Ausgabe a, Einstellungen e) async {
+/// Erstellt die Ausgabe als DIN-A4-PDF im eingestellten Stil.
+Future<Uint8List> ausgabeAlsPdf(Ausgabe a, Einstellungen e) =>
+    e.stil == 'alt' ? alteZeitungAlsPdf(a, e) : modernesPdf(a, e);
+
+/// Schlichtes, einspaltiges PDF (Stil "modern").
+Future<Uint8List> modernesPdf(Ausgabe a, Einstellungen e) async {
   final s = await _schriften();
   String t(Object? v) {
     var x = (v ?? '').toString();

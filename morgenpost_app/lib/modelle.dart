@@ -159,6 +159,7 @@ class Einstellungen {
     this.breite,
     this.laenge,
     this.benachrichtigung = true,
+    this.stil = 'alt',
   });
 
   String titel;
@@ -169,6 +170,9 @@ class Einstellungen {
   double? breite;
   double? laenge;
   bool benachrichtigung;
+
+  /// 'alt' = Zeitungsblatt um 1890 (Fraktur, drei Spalten), 'modern' = schlicht
+  String stil;
 
   bool get mitKi => modell != 'aus' && apiKey.trim().isNotEmpty;
 
@@ -181,6 +185,7 @@ class Einstellungen {
         'breite': breite,
         'laenge': laenge,
         'benachrichtigung': benachrichtigung,
+        'stil': stil,
       };
 
   static Einstellungen fromJson(Map j) => Einstellungen(
@@ -192,6 +197,7 @@ class Einstellungen {
         breite: (j['breite'] as num?)?.toDouble(),
         laenge: (j['laenge'] as num?)?.toDouble(),
         benachrichtigung: (j['benachrichtigung'] as bool?) ?? true,
+        stil: j['stil'] == 'modern' ? 'modern' : 'alt',
       );
 }
 
@@ -206,9 +212,13 @@ class Ausgabe {
     this.wetter,
     this.ohneKi = false,
     this.hinweis,
+    this.nummer = 1,
   });
 
   final DateTime erstellt;
+
+  /// Laufende Nummer der Ausgabe ("Nr. 37")
+  final int nummer;
 
   /// Tag, für den die Ausgabe gilt (yyyy-mm-dd)
   final String datum;
@@ -247,6 +257,7 @@ class Ausgabe {
         'wetter': wetter,
         'ohneKi': ohneKi,
         'hinweis': hinweis,
+        'nummer': nummer,
       };
 
   static Ausgabe fromJson(Map j) => Ausgabe(
@@ -260,6 +271,7 @@ class Ausgabe {
         wetter: j['wetter'] == null ? null : Map<String, dynamic>.from(j['wetter'] as Map),
         ohneKi: (j['ohneKi'] as bool?) ?? false,
         hinweis: j['hinweis'] as String?,
+        nummer: (j['nummer'] as num?)?.toInt() ?? 1,
       );
 
   String alsText() => jsonEncode(toJson());

@@ -35,6 +35,29 @@ Ausgabe, Claude schreibt die Zeitung, und du bekommst eine Benachrichtigung.
 Ausgabe erstellt, sobald du die App öffnest. Zuverlässiger wird es, wenn du unter
 Android-Einstellungen → Apps → Morgenpost → Akku die Option **„Nicht eingeschränkt“** wählst.
 
+## Aussehen
+
+Unter **Einstellungen → Aussehen** wählst du zwischen zwei Stilen:
+
+* **Altes Zeitungsblatt** (Standard): eine Zeitung wie um 1890. Der Titel steht in Fraktur, darunter
+  folgen doppelte Linien, eine Kopfzeile in Kapitälchen mit Ausgabennummer („No. XXXVII“) und
+  „Preis: eine Tasse Kaffee“. Die Artikel stehen im Blocksatz mit Zierlinien, die Rubriken heißen
+  „Vermischtes“, „Erfreuliches“ und „Witterung“. In der App ist der Text einspaltig auf vergilbtem
+  Papier. **Das gedruckte A4-Blatt hat drei Spalten**, in denen der Text wie in einer echten Zeitung
+  von Spalte zu Spalte und über die Seiten weiterläuft.
+* **Modern**: schlicht und einspaltig.
+
+Schriften: UnifrakturMaguntia, Old Standard TT, IM Fell English SC (alle SIL Open Font License,
+siehe `fonts/`).
+
+## Welche Quellen ab Werk dabei sind
+
+Deutschland & Welt: tagesschau, Deutschlandfunk · Wirtschaft: tagesschau Wirtschaft ·
+Technik & Wissen: heise online, tagesschau Wissen · Sport: sportschau.
+Unter Quellen → **Quellensammlungen** kommen per Fingertipp viele weitere dazu, z. B. SPIEGEL,
+ZEIT, FAZ, SZ, BBC, Guardian, Golem, t3n, Hackaday, netzpolitik.org, kicker, NDR, WDR, hessenschau
+und rbb24, außerdem Suchbegriffe wie Rettungshunde, Imkerei oder dein Ort.
+
 ## API-Schlüssel und Kosten
 
 Für die Zusammenfassung brauchst du einen API-Schlüssel von Anthropic:
@@ -52,4 +75,4 @@ Der Schlüssel wird nur auf deinem Handy gespeichert.
 * Nachrichten: RSS/Atom (`lib/feeds.dart`), Claude per HTTP an die Messages API (`lib/claude.dart`,
   strukturierte JSON-Ausgabe), Wetter und Ortssuche über Open-Meteo (`lib/wetter.dart`).
 * Hintergrund: `workmanager` (`lib/hintergrund.dart`), Benachrichtigung: `flutter_local_notifications`.
-* PDF/Druck: `pdf` + `printing` (`lib/pdf_export.dart`), Android-Druckdialog.
+* PDF/Druck: `pdf` + `printing`. Der alte Stil mit eigenem Dreispaltensatz steht in `lib/pdf_alt.dart`, der moderne in `lib/pdf_export.dart`. Gedruckt wird über den Android-Druckdialog.

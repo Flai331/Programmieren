@@ -27,6 +27,21 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Schriften für den Stil "Altes Zeitungsblatt" (alle SIL Open Font License, siehe fonts/OFL-*.txt)
+  fonts:
+    - family: Fraktur
+      fonts:
+        - asset: fonts/UnifrakturMaguntia-Book.ttf
+    - family: OldStandard
+      fonts:
+        - asset: fonts/OldStandard-Regular.ttf
+        - asset: fonts/OldStandard-Bold.ttf
+          weight: 700
+        - asset: fonts/OldStandard-Italic.ttf
+          style: italic
+    - family: FellSC
+      fonts:
+        - asset: fonts/IMFeENsc28P.ttf
 
 dependency_overrides:
   image: 4.5.4

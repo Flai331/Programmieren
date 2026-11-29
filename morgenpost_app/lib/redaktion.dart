@@ -108,6 +108,7 @@ Future<Ausgabe> erstelleAusgabe(
     wetter: wetter,
     ohneKi: ohne,
     hinweis: hinweis,
+    nummer: (stand.neueste?.nummer ?? 0) + 1,
   );
   await stand.ausgabeSpeichern(ausgabe);
   fortschritt?.call('Fertig');

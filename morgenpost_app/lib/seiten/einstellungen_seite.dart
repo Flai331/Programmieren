@@ -66,6 +66,24 @@ class EinstellungenSeite extends StatelessWidget {
               },
             ),
             ListTile(
+              leading: const Icon(Icons.style_outlined),
+              title: const Text('Aussehen'),
+              subtitle: Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(value: 'alt', label: Text('Altes Zeitungsblatt')),
+                    ButtonSegment(value: 'modern', label: Text('Modern')),
+                  ],
+                  selected: {e.stil},
+                  onSelectionChanged: (v) {
+                    e.stil = v.first;
+                    stand.speichern();
+                  },
+                ),
+              ),
+            ),
+            ListTile(
               leading: const Icon(Icons.schedule),
               title: const Text('Zeiten & Umfang'),
               subtitle: const Text('Wann die Zeitung kommt – je nach Schicht'),

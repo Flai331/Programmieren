@@ -5,6 +5,7 @@ import '../modelle.dart';
 import '../pdf_export.dart' as pdf;
 import '../redaktion.dart';
 import '../stand.dart';
+import 'alte_zeitung.dart';
 
 class ZeitungSeite extends StatefulWidget {
   const ZeitungSeite({super.key, required this.stand, this.automatisch = true});
@@ -85,6 +86,10 @@ class _ZeitungSeiteState extends State<ZeitungSeite> {
       builder: (context, _) {
         final a = _gewaehlt ?? s.neueste;
         final naechste = s.naechsteAusgabe(DateTime.now());
+        final fussnote = _gewaehlt != null
+            ? 'Archiv-Ausgabe'
+            : 'Nächste Ausgabe: ${kurzesDatum(naechste.druckzeit)} um ${naechste.regel.uhrzeit} Uhr '
+                '(${schichtNamen[naechste.heute]})';
         return Scaffold(
           appBar: AppBar(
             title: Text(s.einstellungen.titel),
@@ -131,14 +136,14 @@ class _ZeitungSeiteState extends State<ZeitungSeite> {
               Expanded(
                 child: a == null
                     ? _Leer(naechste: naechste, onErstellen: _schritt == null ? _erstellen : null, stand: s)
-                    : ZeitungAnsicht(
-                        ausgabe: a,
-                        einstellungen: s.einstellungen,
-                        fussnote: _gewaehlt != null
-                            ? 'Archiv-Ausgabe'
-                            : 'Nächste Ausgabe: ${kurzesDatum(naechste.druckzeit)} um ${naechste.regel.uhrzeit} Uhr '
-                                '(${schichtNamen[naechste.heute]})',
-                      ),
+                    : s.einstellungen.stil == 'alt'
+                        ? AlteZeitungAnsicht(
+                            ausgabe: a,
+                            einstellungen: s.einstellungen,
+                            onQuellen: (art) => zeigeQuellen(context, a, art),
+                            fussnote: fussnote,
+                          )
+                        : ZeitungAnsicht(ausgabe: a, einstellungen: s.einstellungen, fussnote: fussnote),
               ),
             ],
           ),
@@ -216,7 +221,7 @@ class ZeitungAnsicht extends StatelessWidget {
       final links = ausgabe.quellenZu(art['ids'] as List?);
       if (namen.isEmpty && links.isEmpty) return const SizedBox();
       return InkWell(
-        onTap: links.isEmpty ? null : () => _zeigeQuellen(context, art, links),
+        onTap: links.isEmpty ? null : () => zeigeQuellen(context, ausgabe, art),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
           child: Row(children: [
@@ -335,29 +340,6 @@ class ZeitungAnsicht extends StatelessWidget {
     );
   }
 
-  void _zeigeQuellen(BuildContext context, Map art, List<Map<String, dynamic>> links) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) => ListView(
-        shrinkWrap: true,
-        children: [
-          ListTile(title: Text('Originalartikel', style: Theme.of(ctx).textTheme.titleMedium)),
-          for (final l in links)
-            ListTile(
-              leading: const Icon(Icons.open_in_new),
-              title: Text((l['titel'] ?? '').toString()),
-              subtitle: Text((l['quelle'] ?? '').toString()),
-              onTap: () {
-                final uri = Uri.tryParse((l['link'] ?? '').toString());
-                if (uri != null && uri.hasScheme) launchUrl(uri, mode: LaunchMode.externalApplication);
-              },
-            ),
-          const SizedBox(height: 16),
-        ],
-      ),
-    );
-  }
 }
 
 class _WetterKarte extends StatelessWidget {
@@ -392,4 +374,31 @@ class _WetterKarte extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Zeigt die Originalartikel zu einem Artikel (Links aus den Rohmeldungen).
+void zeigeQuellen(BuildContext context, Ausgabe ausgabe, Map art) {
+  final links = ausgabe.quellenZu(art['ids'] as List?);
+  if (links.isEmpty) return;
+  showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) => ListView(
+      shrinkWrap: true,
+      children: [
+        ListTile(title: Text('Originalartikel', style: Theme.of(ctx).textTheme.titleMedium)),
+        for (final l in links)
+          ListTile(
+            leading: const Icon(Icons.open_in_new),
+            title: Text((l['titel'] ?? '').toString()),
+            subtitle: Text((l['quelle'] ?? '').toString()),
+            onTap: () {
+              final uri = Uri.tryParse((l['link'] ?? '').toString());
+              if (uri != null && uri.hasScheme) launchUrl(uri, mode: LaunchMode.externalApplication);
+            },
+          ),
+        const SizedBox(height: 16),
+      ],
+    ),
+  );
 }
