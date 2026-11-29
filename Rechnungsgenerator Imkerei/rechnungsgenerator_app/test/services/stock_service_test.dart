@@ -410,6 +410,68 @@ void main() {
               [zeile('500-g-Glas Sommerblüte', 12)], const []),
           isEmpty);
     });
+
+    // Dieselbe Zuordnung, aber von der anderen Seite gefragt: nicht „darf
+    // gebucht werden", sondern „reicht es". Das liest die Bestellung, ohne
+    // etwas zu buchen.
+    group('was für diesen Verkauf fehlt', () {
+      test('nichts, solange der Bestand reicht', () {
+        final treffer = StockService.matchInvoiceLines(
+          [zeile('500-g-Glas Sommerblüte', 12)],
+          [bestand('500-g-Glas Sommerblüte', 80, id: 'h500')],
+        );
+        expect(treffer.single.missingForSale, 0);
+      });
+
+      test('nichts auch dann, wenn es genau aufgeht', () {
+        // Die Grenze gehört geprüft: 12 von 12 ist gedeckt, nicht knapp
+        // daneben.
+        final treffer = StockService.matchInvoiceLines(
+          [zeile('500-g-Glas Sommerblüte', 12)],
+          [bestand('500-g-Glas Sommerblüte', 12, id: 'h500')],
+        );
+        expect(treffer.single.missingForSale, 0);
+        expect(treffer.single.exceedsStock, isFalse);
+      });
+
+      test('die Lücke, wenn zu wenig da ist', () {
+        final treffer = StockService.matchInvoiceLines(
+          [zeile('500-g-Glas Sommerblüte', 30)],
+          [bestand('500-g-Glas Sommerblüte', 18, id: 'h500')],
+        );
+        expect(treffer.single.missingForSale, 12,
+            reason: '30 bestellt, 18 im Lager');
+      });
+
+      test('die ganze Menge, wenn das Lager leer ist', () {
+        final treffer = StockService.matchInvoiceLines(
+          [zeile('500-g-Glas Sommerblüte', 30)],
+          [bestand('500-g-Glas Sommerblüte', 0, id: 'h500')],
+        );
+        expect(treffer.single.missingForSale, 30);
+      });
+
+      test('nicht die Fehlmenge zum Mindestbestand', () {
+        // `StockBalance.shortfall` meint den Abstand zum Mindestbestand.
+        // Hier geht es um diese eine Bestellung: 10 Gläser aus 40 bei einem
+        // Mindestbestand von 60 sind lieferbar, auch wenn das Lager damit
+        // unter die Marke rutscht.
+        final posten = StockBalance(
+          item: _item(
+              id: 'h500',
+              name: '500-g-Glas Sommerblüte',
+              category: StockCategories.honey,
+              minQuantity: 60),
+          quantity: 40,
+        );
+        final treffer = StockService.matchInvoiceLines(
+            [zeile('500-g-Glas Sommerblüte', 10)], [posten]);
+        expect(posten.shortfall, greaterThan(0),
+            reason: 'der Mindestbestand ist unterschritten – sonst prüft '
+                'dieser Test die beiden Zahlen nicht gegeneinander');
+        expect(treffer.single.missingForSale, 0);
+      });
+    });
   });
 
   group('Namen vergleichbar machen', () {

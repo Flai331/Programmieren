@@ -120,6 +120,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
   late TextEditingController _taxRateCtrl;
   late TextEditingController _additionalInfoCtrl;
 
+  /// Lagerbestände – nur zum Ansehen. An der Bestellung steht unter den
+  /// Posten, was davon im Lager liegt; gebucht wird hier nichts, das tut
+  /// die Rechnung.
+  List<StockBalance> _balances = const [];
+
   bool _isGrossPrice = true;
   List<InvoiceItemModel> _items = [];
   String? _selectedCustomerId;
@@ -229,6 +234,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
           ),
         );
         _invoiceDateCtrl.text = AppUtils.formatDate(DateTime.now());
+      }
+      if (_isOrder) {
+        // Eine Abfrage mehr, und nur für die Bestellung: allein sie zeigt
+        // den Lagerstand unter den Posten.
+        _balances = await StockService().loadBalances();
       }
     } catch (e) {
       FeedbackService.logError(e.toString(), context: 'InvoiceEdit._initialize');
@@ -1650,6 +1660,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
             icon: Icons.add,
             onPressed: _showAddItemSheet,
           ),
+          if (_isOrder) ...[
+            const SizedBox(height: 16),
+            _buildStockCoverage(),
+          ],
           const SizedBox(height: 24),
 
           _buildSummary(),
@@ -1672,6 +1686,65 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
             onPressed: _isLoading ? null : _saveAndSend,
           ),
           const SizedBox(height: 40),
+        ],
+      ),
+    );
+  }
+
+  // ── Lager, nur zum Ansehen ───────────────────────────────────
+
+  /// Was von den Posten dieser Bestellung im Lager liegt.
+  ///
+  /// Nur gelesen – abgebucht wird einmal, von der Rechnung. Posten, die das
+  /// Lager nicht führt, kommen nicht vor: über sie weiß es nichts, und
+  /// „fehlt" wäre dann eine falsche Auskunft.
+  ///
+  /// Dass an einer Rechnung nichts davon steht, hängt an zwei Dingen: der
+  /// Abschnitt wird nur bei einer Bestellung eingehängt, und nur dort ist
+  /// [_balances] überhaupt geladen. Wer eines davon ändert, muss das andere
+  /// ansehen – sonst stünde die Zeile neben der Abbuchen-Rückfrage.
+  Widget _buildStockCoverage() {
+    final zeilen = StockService.matchInvoiceLines(_items, _balances);
+    if (zeilen.isEmpty) return const SizedBox.shrink();
+    final fehlende =
+        zeilen.where((z) => z.missingForSale > 0).toList(growable: false);
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF18181c),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0x14ffffff)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            const Icon(Icons.inventory_2_outlined,
+                size: 16, color: Color(0xFF8a8a94)),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                'Aus dem Lager deckbar: '
+                '${zeilen.length - fehlende.length} von ${zeilen.length} '
+                'Posten',
+                style: const TextStyle(
+                    fontSize: 12, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ]),
+          for (final z in fehlende) ...[
+            const SizedBox(height: 4),
+            Text(
+              '${z.label}: ${AppUtils.formatNumber(z.missingForSale)} '
+              '${z.line.unit} '
+              '${z.missingForSale == 1 ? 'fehlt' : 'fehlen'}',
+              style: const TextStyle(fontSize: 11, color: Color(0xFFf59e0b)),
+            ),
+          ],
+          const SizedBox(height: 6),
+          const Text('Abgebucht wird erst mit der Rechnung.',
+              style: TextStyle(fontSize: 10, color: Color(0xFF8a8a94))),
         ],
       ),
     );

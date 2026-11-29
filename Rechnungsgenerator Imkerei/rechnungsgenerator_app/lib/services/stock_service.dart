@@ -162,6 +162,16 @@ class StockSaleLine {
   /// Reicht der Bestand? Negativ darf er werden – aber man soll es sehen.
   bool get exceedsStock => quantity > balance.quantity;
 
+  /// Wieviel fehlt, um diese Zeile aus dem Lager zu bedienen – 0, wenn der
+  /// Bestand reicht.
+  ///
+  /// Nicht zu verwechseln mit [StockBalance.shortfall]: das ist der Abstand
+  /// zum Mindestbestand, hier geht es um diesen einen Verkauf.
+  double get missingForSale {
+    final fehlt = quantity - balance.quantity;
+    return fehlt > 0 ? fehlt : 0;
+  }
+
   String get label => line.description;
 }
 

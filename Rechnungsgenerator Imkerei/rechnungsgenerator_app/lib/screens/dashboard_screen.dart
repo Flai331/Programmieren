@@ -39,6 +39,16 @@ class _DashboardStats {
   final List<InvoiceModel> openInvoices;
   final List<InvoiceModel> openQuotes;
   final List<InvoiceModel> doneQuotes;
+
+  /// Bestellungen, aus denen noch keine Rechnung geworden ist. Der vierte
+  /// Stand „Abgerechnet" ist abgeleitet, nicht gespeichert – darum steht
+  /// hier eine Liste und kein Zähler über einer Spalte.
+  final List<InvoiceModel> openOrders;
+
+  /// Alle Bestellungen – für die Kachel. Sie öffnet die ungefilterte Liste,
+  /// und beide müssen dieselbe Zahl zeigen.
+  final int orders;
+
   final Map<String, String> customerMap;
 
   /// Saison-Aufgaben, die diesen Monat anstehen und noch offene Völker haben.
@@ -64,6 +74,8 @@ class _DashboardStats {
     required this.openInvoices,
     required this.openQuotes,
     required this.doneQuotes,
+    required this.openOrders,
+    required this.orders,
     required this.customerMap,
     required this.seasonOpen,
     required this.honeyKg,
@@ -78,6 +90,7 @@ class _DashboardStats {
         'paid' => '$paid',
         'sent' => '$sent',
         'draft' => '$draft',
+        'orders' => '$orders',
         'honey' => honeyKg,
         _ => '–',
       };
@@ -89,7 +102,10 @@ class DashboardScreen extends StatefulWidget {
   ///
   /// [invoiceStatusFilter] setzt beim Rechnungs-Tab direkt den Status-Filter,
   /// damit die Liste genau die Datensätze zeigt, die die Kachel gezählt hat.
-  final void Function(int tabIndex, {String? invoiceStatusFilter})? onNavigate;
+  /// [documentType] öffnet die Liste beim gewünschten Dokumenttyp
+  /// ('invoice' | 'quote' | 'order').
+  final void Function(int tabIndex,
+      {String? invoiceStatusFilter, String? documentType})? onNavigate;
   const DashboardScreen({Key? key, this.onNavigate}) : super(key: key);
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -111,13 +127,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
     super.initState();
     FeedbackService.logScreenLoad('Dashboard');
     _tiles = [
-      const _TileDef('revenue',   'Umsatz',      Icons.euro_outlined,         _C.accent),
-      const _TileDef('total',     'Rechnungen',  Icons.receipt_outlined,      _C.info),
-      const _TileDef('customers', 'Kunden',      Icons.people_outline,        _C.neutral),
-      const _TileDef('paid',      'Bezahlt',     Icons.check_circle_outline,  _C.success),
-      const _TileDef('sent',      'Gestellt',    Icons.send_outlined,         _C.warning),
-      const _TileDef('draft',     'Entwurf',     Icons.edit_outlined,         _C.neutral),
-      const _TileDef('honey',     'Honig',       Icons.hive_outlined,         _C.warning),
+      const _TileDef('revenue',   'Umsatz',       Icons.euro_outlined,            _C.accent),
+      const _TileDef('total',     'Rechnungen',   Icons.receipt_outlined,         _C.info),
+      const _TileDef('orders',    'Bestellungen', Icons.shopping_basket_outlined, _C.info),
+      const _TileDef('customers', 'Kunden',       Icons.people_outline,           _C.neutral),
+      const _TileDef('paid',      'Bezahlt',      Icons.check_circle_outline,     _C.success),
+      const _TileDef('sent',      'Gestellt',     Icons.send_outlined,            _C.warning),
+      const _TileDef('draft',     'Entwurf',      Icons.edit_outlined,            _C.neutral),
+      const _TileDef('honey',     'Honig',        Icons.hive_outlined,            _C.warning),
     ];
     _statsFuture = FeedbackService.measure('Dashboard laden', _load);
   }
@@ -137,6 +154,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     // Angebote zählen NICHT als Umsatz/Rechnung
     final invoices  = all.where((i) => i.documentType == 'invoice').toList();
     final quotes    = all.where((i) => i.documentType == 'quote').toList();
+    final orders    = all.where((i) => i.documentType == 'order').toList();
     final customers = await _dbService.getAllCustomers();
     final customerMap = {for (final c in customers) c.id: c.name};
 
@@ -175,6 +193,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
             q.normalizedStatus == 'accepted' || q.normalizedStatus == 'rejected')
         .toList()
       ..sort(byDate);
+    // Offen ist eine Bestellung, solange keine Rechnung auf sie zeigt –
+    // gleich, ob sie erst angenommen, schon abgefüllt oder geliefert ist.
+    // Der Stand sagt, wie weit die Ware ist; die Rechnung sagt, dass der
+    // Vorgang zu Ende ist.
+    final openOrders = orders
+        .where((o) => !DocumentService.isInvoiced(o, all))
+        .toList()
+      ..sort(byDate);
 
     final stats = _DashboardStats(
       revenue:      AppUtils.formatCurrency(revenue),
@@ -186,6 +212,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       openInvoices: openInvoices,
       openQuotes:   openQuotes,
       doneQuotes:   doneQuotes,
+      openOrders:   openOrders,
+      orders:       orders.length,
       customerMap:  customerMap,
       seasonOpen:   saison,
       honeyKg:      '${AppUtils.formatNumber(HoneyService.totalKg(eimer))} kg',
@@ -258,6 +286,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
     if (id == 'customers') {
       widget.onNavigate?.call(3); // Kunden
+      return;
+    }
+    if (id == 'orders') {
+      // Ungefiltert, damit in der Liste genau so viele Bestellungen stehen,
+      // wie die Kachel gezählt hat.
+      widget.onNavigate
+          ?.call(2, invoiceStatusFilter: 'all', documentType: 'order');
       return;
     }
     final filter = switch (id) {
@@ -528,7 +563,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final label =
         InvoiceModel.statusLabel(doc.normalizedStatus, doc.documentType);
     final custName = customerMap[doc.customerId] ?? '–';
-    final dateStr = AppUtils.formatDate(doc.date);
+    // An der Bestellung zählt, wann die Ware beim Kunden sein soll – nicht,
+    // wann sie aufgenommen wurde. Die Rechnung daraus trägt denselben
+    // Termin, zeigt aber ihr eigenes Datum.
+    final dateStr = doc.isOrder && doc.deliveryDate != null
+        ? 'Liefertermin: ${AppUtils.formatDate(doc.deliveryDate!)}'
+        : AppUtils.formatDate(doc.date);
     return InkWell(
       onTap: () => _openInvoice(doc),
       borderRadius: BorderRadius.circular(8),
@@ -643,6 +683,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             // können deshalb nicht mehr unterschiedliche Zahlen zeigen.
             final openInvoices = stats.openInvoices;
             final openQuotes   = stats.openQuotes;
+            final openOrders   = stats.openOrders;
             final doneQuotes   = stats.doneQuotes;
             final customerMap  = stats.customerMap;
 
@@ -711,6 +752,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       _emptyHint('Keine offenen Rechnungen')
                     else
                       ...openInvoices.map((d) => _docRow(d, customerMap)),
+
+                    const SizedBox(height: 16),
+
+                    // ── Offene Bestellungen ──
+                    _sectionHeader('Offene Bestellungen', openOrders.length),
+                    if (openOrders.isEmpty)
+                      _emptyHint('Keine offenen Bestellungen')
+                    else
+                      ...openOrders.map(
+                          (d) => _docRow(d, customerMap, showConvert: true)),
 
                     const SizedBox(height: 16),
 

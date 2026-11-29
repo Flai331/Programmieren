@@ -191,7 +191,14 @@ void main() {
     // Abgebucht wird einmal, von der Rechnung. Buchte die Bestellung mit,
     // ginge der Bestand doppelt ab – die Buchungen hängen an der Kennung des
     // Dokuments, und die Rechnung sieht die der Bestellung nicht.
-    expect(find.textContaining('Lager'), findsNothing);
+    //
+    // Gesucht wird der Dialog, nicht das Wort „Lager": das steht an der
+    // Bestellung auch in der Deckungs-Zeile unter den Posten, und die ist
+    // nur zum Ansehen.
+    expect(find.text('Nicht buchen'), findsNothing,
+        reason: 'der Knopf gehört allein in den Abbuchen-Dialog');
+    expect(find.textContaining('abbuchen'), findsNothing,
+        reason: 'und seine Überschrift auch');
   });
 
   testWidgets('die Rechnung aus der Bestellung behält ihre Herkunft',
@@ -227,7 +234,7 @@ void main() {
 
     // Bei der Rechnung fragt das Lager – das ist die Gegenprobe zum Test
     // darüber. Weg damit, sonst hängt der Dialog im nächsten Schritt.
-    await wartenAuf(tester, find.textContaining('Lager'),
+    await wartenAuf(tester, find.text('Nicht buchen'),
         warum: 'die Rückfrage, ob abgebucht werden soll');
     await tester.tap(find.text('Nicht buchen'));
     await tester.pumpAndSettle();
