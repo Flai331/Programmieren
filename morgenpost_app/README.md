@@ -82,7 +82,8 @@ Einstellungen → **Drucken & Speichern**:
 * **Als PDF-Datei speichern**: jede Ausgabe landet als `Morgenpost-JJJJ-MM-TT.pdf` in
   `Download/Morgenpost` (die letzten 30 bleiben liegen).
 * **Automatisch drucken**: Die App schickt die Zeitung direkt an den **Netzwerkdrucker**, ohne
-  Druckdialog, auch im Hintergrund. Eingetragen wird die IP-Adresse oder der Name des Druckers. Mit
+  Druckdialog, auch im Hintergrund. Den Drucker findet „Drucker im WLAN suchen“: Das Handy klopft im eigenen WLAN alle Adressen auf dem
+  Druckerport 631 an und zeigt die Drucker mit Namen, antippen genügt. Alternativ trägst du die IP-Adresse von Hand ein. Mit
   „Drucker prüfen“ siehst du, ob er antwortet und was er kann, „Letzte Ausgabe drucken“ ist der
   Probedruck. Verwendet wird **IPP** (das sprechen alle WLAN-Drucker mit AirPrint/Mopria), bevorzugt
   als PDF, sonst als PWG-Raster. Beidseitig, wenn der Drucker es kann. Automatisch wird höchstens

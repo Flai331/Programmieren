@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../drucker.dart';
@@ -65,6 +67,21 @@ class _ZustellungSeiteState extends State<ZustellungSeite> {
     }
   }
 
+  Future<void> _suchen() async {
+    final gewaehlt = await showModalBottomSheet<GefundenerDrucker>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => const _SuchBlatt(),
+    );
+    if (gewaehlt == null) return;
+    _adresse.text = gewaehlt.adresse;
+    await _speichern();
+    setState(() {
+      _meldung = 'Gewählt: ${gewaehlt.info?.beschreibung ?? gewaehlt.name} (${gewaehlt.adresse})';
+      _fehler = false;
+    });
+  }
+
   Future<String> _pruefen() async => 'Gefunden: ${(await druckerPruefen(e.drucker)).beschreibung}';
 
   Future<String> _testseite() async {
@@ -116,8 +133,8 @@ class _ZustellungSeiteState extends State<ZustellungSeite> {
             decoration: const InputDecoration(
               labelText: 'Adresse des Druckers',
               hintText: '192.168.178.40',
-              helperText: 'IP-Adresse oder Name (z. B. drucker.local). Steht im Drucker-Menü unter WLAN/Netzwerk '
-                  'oder in der Geräteliste des Routers.',
+              helperText: 'Am einfachsten „Drucker im WLAN suchen“. Sonst IP-Adresse oder Name (z. B. drucker.local) '
+                  'aus dem Drucker-Menü (WLAN/Netzwerk) oder der Geräteliste des Routers.',
               helperMaxLines: 3,
               border: OutlineInputBorder(),
             ),
@@ -134,6 +151,11 @@ class _ZustellungSeiteState extends State<ZustellungSeite> {
             },
           ),
           Wrap(spacing: 8, runSpacing: 8, children: [
+            FilledButton.tonalIcon(
+              onPressed: _laeuft ? null : _suchen,
+              icon: const Icon(Icons.search),
+              label: const Text('Drucker im WLAN suchen'),
+            ),
             OutlinedButton.icon(
               onPressed: _laeuft ? null : () => _los(_pruefen),
               icon: const Icon(Icons.wifi_find),
@@ -164,4 +186,64 @@ class _ZustellungSeiteState extends State<ZustellungSeite> {
       ]),
     );
   }
+}
+
+/// Liste der gefundenen Drucker, füllt sich während der Suche.
+class _SuchBlatt extends StatefulWidget {
+  const _SuchBlatt();
+
+  @override
+  State<_SuchBlatt> createState() => _SuchBlattState();
+}
+
+class _SuchBlattState extends State<_SuchBlatt> {
+  final _gefunden = <GefundenerDrucker>[];
+  bool _fertig = false;
+  String? _fehler;
+  StreamSubscription<GefundenerDrucker>? _abo;
+
+  @override
+  void initState() {
+    super.initState();
+    _abo = druckerSuchen().listen(
+      (d) => setState(() => _gefunden.add(d)),
+      onError: (Object f) => setState(() {
+        _fehler = f is DruckFehler ? f.meldung : '$f';
+        _fertig = true;
+      }),
+      onDone: () => setState(() => _fertig = true),
+    );
+  }
+
+  @override
+  void dispose() {
+    _abo?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(_fertig ? 'Suche beendet' : 'Suche Drucker im WLAN …', style: Theme.of(context).textTheme.titleMedium),
+            if (!_fertig) const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: LinearProgressIndicator()),
+            for (final d in _gefunden)
+              ListTile(
+                leading: const Icon(Icons.print),
+                title: Text(d.name),
+                subtitle: Text('${d.adresse}${d.info == null ? '' : ' · ${d.info!.kannPdf ? 'PDF' : 'Raster'}'}'
+                    '${d.info?.kannDuplex == true ? ' · beidseitig' : ''}'),
+                onTap: () => Navigator.pop(context, d),
+              ),
+            if (_fertig && _gefunden.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(_fehler ??
+                    'Kein Drucker gefunden. Ist er eingeschaltet und im selben WLAN? Manche Drucker schlafen '
+                        'tief – einmal eine Taste drücken und noch mal suchen. Sonst die IP-Adresse von Hand eintragen.'),
+              ),
+          ]),
+        ),
+      );
 }

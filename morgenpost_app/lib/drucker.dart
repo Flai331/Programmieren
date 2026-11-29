@@ -460,3 +460,85 @@ Future<String?> zustellen(Ausgabe a, Einstellungen e, {bool mitDruck = true, Uin
   }
   return meldungen.join('\n');
 }
+
+// ------------------------------------------------------------- Drucker suchen
+
+class GefundenerDrucker {
+  GefundenerDrucker(this.adresse, this.info);
+  final String adresse;
+  final DruckerInfo? info;
+  String get name => info?.name ?? 'Gerät mit Druckdienst';
+}
+
+typedef Verbinder = Future<bool> Function(String host, int port, Duration zeit);
+
+Future<bool> _portOffen(String host, int port, Duration zeit) async {
+  try {
+    final s = await Socket.connect(host, port, timeout: zeit);
+    s.destroy();
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Eigene IPv4-Adressen im Heimnetz (WLAN), z. B. 192.168.178.23
+Future<List<String>> eigeneAdressen() async {
+  final privat = RegExp(r'^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)');
+  try {
+    final liste = await NetworkInterface.list(type: InternetAddressType.IPv4);
+    // WLAN zuerst (Android: wlan0), Mobilfunk (rmnet…) fällt mangels privater Adresse meist raus
+    liste.sort((a, b) => (b.name.startsWith('wlan') ? 1 : 0) - (a.name.startsWith('wlan') ? 1 : 0));
+    return [
+      for (final n in liste)
+        for (final a in n.addresses)
+          if (privat.hasMatch(a.address)) a.address,
+    ];
+  } catch (_) {
+    return [];
+  }
+}
+
+/// Sucht im eigenen Netz (/24) nach Geräten, die IPP auf Port 631 anbieten,
+/// und fragt jedes nach Name und Fähigkeiten. Liefert Treffer, sobald sie da sind.
+Stream<GefundenerDrucker> druckerSuchen({
+  List<String>? eigene,
+  Verbinder verbinden = _portOffen,
+  http.Client? client,
+  Duration zeit = const Duration(milliseconds: 800),
+}) async* {
+  final adressen = eigene ?? await eigeneAdressen();
+  if (adressen.isEmpty) {
+    throw const DruckFehler('Kein WLAN gefunden. Ist das Handy mit dem WLAN verbunden, in dem der Drucker steht?');
+  }
+  final c = client ?? http.Client();
+  final gesehen = <String>{};
+  try {
+    for (final ich in adressen) {
+      final netz = ich.substring(0, ich.lastIndexOf('.'));
+      if (!gesehen.add(netz)) continue;
+      final ziele = [for (var i = 1; i < 255; i++) '$netz.$i']..remove(ich);
+      // in Gruppen parallel anklopfen, damit das Handy nicht überlastet wird
+      for (var ab = 0; ab < ziele.length; ab += 64) {
+        final gruppe = ziele.skip(ab).take(64).toList();
+        final offen = await Future.wait(gruppe.map((h) => verbinden(h, 631, zeit)));
+        for (var k = 0; k < gruppe.length; k++) {
+          if (!offen[k]) continue;
+          final host = gruppe[k];
+          DruckerInfo? info;
+          var adresse = host;
+          for (final versuch in [host, 'ipp://$host/ipp']) {
+            try {
+              info = await druckerPruefen(versuch, client: c);
+              adresse = versuch;
+              break;
+            } catch (_) {}
+          }
+          yield GefundenerDrucker(adresse, info);
+        }
+      }
+    }
+  } finally {
+    if (client == null) c.close();
+  }
+}

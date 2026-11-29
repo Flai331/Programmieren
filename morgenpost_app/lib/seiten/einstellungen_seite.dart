@@ -250,7 +250,7 @@ class EinstellungenSeite extends StatelessWidget {
                 'Drucken: Symbol 🖨 oben in der Zeitung → Android-Druckdialog (WLAN-Drucker).\n'
                 'Jeden Morgen automatisch: Einstellungen → „Drucken & Speichern“. Entweder legt die App die '
                 'Zeitung als PDF in Download/Morgenpost ab, oder sie schickt sie direkt an deinen '
-                'Netzwerkdrucker (IP-Adresse eintragen, „Drucker prüfen“). Das Handy muss dafür im selben WLAN '
+                'Netzwerkdrucker („Drucker im WLAN suchen“ findet ihn, oder IP-Adresse eintragen). Das Handy muss dafür im selben WLAN '
                 'sein. Klappt der Druck nicht, liegt die Datei trotzdem im Ordner.\n\n'
                 'Neue Nachrichten sofort: Symbol ⟳ oben in der Zeitung.\n'
                 'Neue App-Version: Die App schaut bei jedem Start nach und fragt dich. Von Hand: '

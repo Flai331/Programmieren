@@ -38,6 +38,7 @@
   App-Ordner), Druck per IPP selbst kodiert (Get-Printer-Attributes 0x0B, Print-Job 0x02, POST
   http://host:631/ipp/print), PDF oder PWG-Raster (`pwgRaster`, über `Printing.raster`). Nur einmal pro Tag
   (prefs `gedruckt_datum`), nicht nach dem Neusetzen. Workflow setzt `usesCleartextTraffic`.
+  `druckerSuchen()`: /24 des WLAN (`eigeneAdressen`) per TCP auf Port 631, dann Get-Printer-Attributes (kein mDNS).
 - Börsenschule (`boerse.dart`): `lehrplan` (45 Lektionen, leicht → schwer), Zähler `stand.boerseLektion`
   (prefs `boerse_lektion`), Lektion steht in `inhalt['boerse_lektion']`, KI-Teil `boerseSchema`/`boerseAuftrag`
   (dynamisch im `auftragText(lektion:)`), Anzeige `seiten/boerse_ansicht.dart`.

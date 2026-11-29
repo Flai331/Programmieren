@@ -159,4 +159,32 @@ void main() {
     expect(auftraege, 1);
     await ordner.delete(recursive: true);
   });
+
+  test('Drucker im WLAN suchen', () async {
+    final angeklopft = <String>[];
+    final c = MockClient((r) async {
+      if (r.url.host == '192.168.178.40') {
+        return http.Response.bytes(
+            antwort(0, (a) => a
+              ..wert(IppTag.printer, IppTag.text, 'printer-make-and-model', ['HP OfficeJet 8010'])
+              ..wert(IppTag.printer, IppTag.mime, 'document-format-supported', ['application/pdf'])),
+            200);
+      }
+      return http.Response('nicht hier', 404);
+    });
+    final treffer = await druckerSuchen(
+      eigene: ['192.168.178.23'],
+      client: c,
+      verbinden: (h, p, _) async {
+        angeklopft.add(h);
+        expect(p, 631);
+        return h == '192.168.178.40' || h == '192.168.178.1';
+      },
+    ).toList();
+    expect(angeklopft.length, 253); // ganzes Netz außer dem Handy selbst
+    expect(angeklopft, isNot(contains('192.168.178.23')));
+    expect(treffer.map((t) => t.name), ['Gerät mit Druckdienst', 'HP OfficeJet 8010']);
+    expect(treffer.last.adresse, '192.168.178.40');
+    expect(() => druckerSuchen(eigene: []).toList(), throwsA(isA<DruckFehler>()));
+  });
 }
