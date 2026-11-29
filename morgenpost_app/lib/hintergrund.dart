@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 
 import 'modelle.dart';
@@ -63,7 +64,15 @@ Future<void> plane(AppStand stand, {bool ausHintergrund = false}) async {
   // daher bekommt jeder Termin einen eigenen Namen. Alte Termine sind harmlos:
   // sie prüfen nur, ob etwas fällig ist, und planen neu.
   if (!ausHintergrund) await Workmanager().cancelByTag(_tag);
-  await Protokoll.info('Hintergrund', 'Nächster Start geplant: ${kurzesDatum(start)} ${uhrzeit(start)}');
+  // Nur ins Protokoll, wenn sich der Termin geändert hat (sonst bei jeder Änderung)
+  final text = 'Nächster Start geplant: ${kurzesDatum(start)} ${uhrzeit(start)}';
+  try {
+    final p = await SharedPreferences.getInstance();
+    if (p.getString('plan_protokolliert') != text) {
+      await p.setString('plan_protokolliert', text);
+      await Protokoll.info('Hintergrund', text);
+    }
+  } catch (_) {}
   await Workmanager().registerOneOffTask(
     '$_aufgabe-${start.millisecondsSinceEpoch ~/ 60000}',
     _aufgabe,

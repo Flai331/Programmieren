@@ -12,8 +12,11 @@ const _apiVersion = '2026-10-21';
 const woerterProSeite = 700;
 
 class KiFehler implements Exception {
-  KiFehler(this.meldung, {this.status, this.roh});
+  KiFehler(this.meldung, {this.status, this.roh, this.verbindung = false});
   final String meldung;
+
+  /// true = Netzwerk/Zeitüberschreitung (neuer Versuch kann helfen)
+  final bool verbindung;
 
   /// HTTP-Status (falls vorhanden) und Originalmeldung des Anbieters
   final int? status;

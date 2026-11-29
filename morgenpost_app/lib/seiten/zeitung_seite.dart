@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../modelle.dart';
 import '../pdf_export.dart' as pdf;
@@ -41,6 +42,9 @@ class _ZeitungSeiteState extends State<ZeitungSeite> {
       return;
     }
     setState(() => _schritt = 'Starte …');
+    // Bildschirm anlassen: Manche Handys (z. B. Samsung) kappen sonst die
+    // Internetverbindung, sobald die App im Hintergrund ist.
+    if (widget.automatisch) WakelockPlus.enable().catchError((_) {});
     try {
       await erstelleAusgabe(s, fortschritt: (t) {
         if (mounted) setState(() => _schritt = t);
@@ -50,6 +54,7 @@ class _ZeitungSeiteState extends State<ZeitungSeite> {
       _hinweis('Fehler: $e');
       Protokoll.fehler('Ausgabe', e);
     } finally {
+      if (widget.automatisch) WakelockPlus.disable().catchError((_) {});
       await s.entsperren();
       if (mounted) setState(() => _schritt = null);
     }

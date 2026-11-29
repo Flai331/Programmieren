@@ -58,7 +58,9 @@ Future<Map<String, dynamic>> zusammenfassenGemini({
   for (final name in kandidaten) {
     for (final mitSchema in [true, false]) {
       try {
-        final ergebnis = await _geminiVersuch(apiKey: apiKey, name: name, auftrag: auftrag, mitSchema: mitSchema, client: client);
+        final ergebnis = await _mitWiederholung(
+            () => _geminiVersuch(apiKey: apiKey, name: name, auftrag: auftrag, mitSchema: mitSchema, client: client),
+            name);
         if (name != eingestellt) {
           await Protokoll.info('KI', 'Ausweichmodell $name hat funktioniert – am besten unter „Gemini-Modell“ eintragen');
         }
@@ -77,6 +79,22 @@ Future<Map<String, dynamic>> zusammenfassenGemini({
   }
   throw letzter ?? KiFehler('Gemini hat nicht geantwortet.');
 }
+
+/// Bricht die Verbindung ab (Funkloch, Handy kappt die Verbindung), wird
+/// derselbe Versuch nach kurzer Pause noch einmal gestartet.
+Future<Map<String, dynamic>> _mitWiederholung(Future<Map<String, dynamic>> Function() versuch, String name) async {
+  try {
+    return await versuch();
+  } on KiFehler catch (f) {
+    if (!f.verbindung) rethrow;
+    await Protokoll.fehler('KI', '$name: ${f.meldung} – neuer Versuch');
+    await Future<void>.delayed(wiederholPause);
+    return versuch();
+  }
+}
+
+/// Pause vor dem zweiten Versuch (in Tests 0)
+Duration wiederholPause = const Duration(seconds: 4);
 
 Future<Map<String, dynamic>> _geminiVersuch({
   required String apiKey,
@@ -106,6 +124,9 @@ Future<Map<String, dynamic>> _geminiVersuch({
     'generationConfig': {
       'responseMimeType': 'application/json',
       if (mitSchema) 'responseJsonSchema': ohneAdditionalProperties(schema),
+      // Eine Zusammenfassung braucht kaum "Nachdenken" – viel schneller.
+      // Lehnt ein Modell das ab (400), läuft der zweite Versuch ohne diese Angaben.
+      if (mitSchema) 'thinkingConfig': {'thinkingLevel': 'LOW'},
       'maxOutputTokens': 16384,
     },
   };
@@ -119,11 +140,11 @@ Future<Map<String, dynamic>> _geminiVersuch({
           headers: {'content-type': 'application/json', 'x-goog-api-key': apiKey.trim()},
           body: jsonEncode(body),
         )
-        .timeout(const Duration(minutes: 6));
+        .timeout(const Duration(minutes: 4));
   } on TimeoutException {
-    throw KiFehler('Gemini hat nicht rechtzeitig geantwortet.');
+    throw KiFehler('Gemini hat nicht rechtzeitig geantwortet.', verbindung: true);
   } catch (e) {
-    throw KiFehler('Gemini ist nicht erreichbar ($e).');
+    throw KiFehler('Gemini ist nicht erreichbar ($e).', verbindung: true);
   } finally {
     if (client == null) c.close();
   }

@@ -264,6 +264,27 @@ void main() {
       expect(log.any((x) => x.text.contains('Ausweichmodell gemini-3.8-flash')), isTrue);
     });
 
+    test('Verbindungsabbruch -> ein neuer Versuch, Denktiefe LOW', () async {
+      Protokoll.testSpeicher = [];
+      wiederholPause = Duration.zero;
+      addTearDown(() {
+        Protokoll.testSpeicher = null;
+        wiederholPause = const Duration(seconds: 4);
+      });
+      var n = 0;
+      final c = MockClient((r) async {
+        n++;
+        expect((jsonDecode(r.body) as Map)['generationConfig']['thinkingConfig'], {'thinkingLevel': 'LOW'});
+        if (n == 1) throw http.ClientException('Software caused connection abort');
+        return http.Response.bytes(
+            utf8.encode(jsonEncode({'candidates': [{'finishReason': 'STOP', 'content': {'parts': [{'text': jsonEncode(_inhalt)}]}}]})), 200);
+      });
+      final e = await rufe(c);
+      expect(n, 2);
+      expect(e['gruss'], 'Guten Morgen!');
+      expect((await Protokoll.lesen()).first.text, contains('neuer Versuch'));
+    });
+
     test('verständliche Fehler', () async {
       Future<void> pruefe(http.Response antwort, String erwartet) => expectLater(
           rufe(MockClient((_) async => antwort)),
