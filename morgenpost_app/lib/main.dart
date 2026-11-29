@@ -1,7 +1,10 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'hintergrund.dart';
+import 'protokoll.dart';
 import 'seiten/einstellungen_seite.dart';
 import 'seiten/quellen_seite.dart';
 import 'seiten/schichten_seite.dart';
@@ -11,12 +14,23 @@ import 'update.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Unerwartete Fehler ins Fehlerprotokoll schreiben
+  final vorher = FlutterError.onError;
+  FlutterError.onError = (d) {
+    Protokoll.fehler('App', '${d.exceptionAsString()} – ${d.stack.toString().split('\n').take(3).join(' | ')}');
+    vorher?.call(d);
+  };
+  PlatformDispatcher.instance.onError = (e, st) {
+    Protokoll.fehler('App', '$e – ${st.toString().split('\n').take(3).join(' | ')}');
+    return false;
+  };
   final stand = await AppStand.laden();
   try {
     await hintergrundStarten();
     await plane(stand);
   } catch (e) {
     debugPrint('MORGENPOST: Hintergrund nicht verfügbar: $e');
+    await Protokoll.fehler('Hintergrund', 'Nicht verfügbar: $e');
   }
   runApp(MorgenpostApp(stand: stand));
 }

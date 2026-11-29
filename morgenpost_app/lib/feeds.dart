@@ -222,6 +222,7 @@ Future<List<Meldung>> holeMeldungen(
   List<Rubrik> rubriken,
   DateTime seit, {
   void Function(int fertig, int gesamt)? fortschritt,
+  void Function(Feed feed, Object fehler)? beiFehler,
 }) async {
   final aufgaben = <(Rubrik, Feed)>[for (final r in rubriken) for (final f in r.feeds) (r, f)];
   var fertig = 0;
@@ -230,7 +231,8 @@ Future<List<Meldung>> holeMeldungen(
     final ergebnisse = await Future.wait(aufgaben.map((a) async {
       try {
         return (await ladeFeed(a.$2, rubrik: a.$1.name, client: client)).eintraege;
-      } catch (_) {
+      } catch (e) {
+        beiFehler?.call(a.$2, e);
         return <Meldung>[];
       } finally {
         fortschritt?.call(++fertig, aufgaben.length);

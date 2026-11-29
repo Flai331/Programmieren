@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../modelle.dart';
 import '../pdf_export.dart' as pdf;
+import '../protokoll.dart';
 import '../redaktion.dart';
 import '../stand.dart';
 import 'alte_zeitung.dart';
@@ -47,6 +48,7 @@ class _ZeitungSeiteState extends State<ZeitungSeite> {
       _gewaehlt = null;
     } catch (e) {
       _hinweis('Fehler: $e');
+      Protokoll.fehler('Ausgabe', e);
     } finally {
       await s.entsperren();
       if (mounted) setState(() => _schritt = null);
@@ -105,6 +107,7 @@ class _ZeitungSeiteState extends State<ZeitungSeite> {
                       w == 'drucken' ? await pdf.drucken(a, s.einstellungen) : await pdf.teilen(a, s.einstellungen);
                     } catch (e) {
                       _hinweis('PDF fehlgeschlagen: $e');
+                      Protokoll.fehler('Druck', e);
                     }
                   },
                   itemBuilder: (_) => const [

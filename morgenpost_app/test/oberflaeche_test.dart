@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:morgenpost/main.dart';
 import 'package:morgenpost/modelle.dart';
+import 'package:morgenpost/protokoll.dart';
 import 'package:morgenpost/stand.dart';
 
 void main() {
@@ -105,6 +106,25 @@ void main() {
     expect(find.text('Claude-API-Schlüssel'), findsNothing);
     await t.scrollUntilVisible(find.text('Gemini-Schlüssel besorgen'), 300, scrollable: find.byType(Scrollable).last);
     expect(find.text('Gemini-Schlüssel'), findsOneWidget);
+  });
+
+  testWidgets('Fehlerprotokoll zeigt Einträge', (t) async {
+    t.view.physicalSize = const Size(1080, 2400);
+    t.view.devicePixelRatio = 2.75;
+    addTearDown(t.view.reset);
+    Protokoll.testSpeicher = [];
+    addTearDown(() => Protokoll.testSpeicher = null);
+    await Protokoll.fehler('Quelle', 'Polizei Bremen: Zeitüberschreitung');
+    await t.pumpWidget(MorgenpostApp(stand: AppStand.imSpeicher(), imTest: true));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Einstellungen').last);
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.text('Fehlerprotokoll'), 300, scrollable: find.byType(Scrollable).last);
+    await t.tap(find.text('Fehlerprotokoll'));
+    await t.pumpAndSettle();
+    expect(find.text('1 Fehler in 1 Einträgen'), findsOneWidget);
+    expect(find.text('Quelle: Polizei Bremen: Zeitüberschreitung'), findsOneWidget);
+    expect(find.text('Bericht teilen'), findsOneWidget);
   });
 
   testWidgets('Leere Zeitung zeigt Hinweis', (t) async {

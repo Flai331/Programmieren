@@ -15,6 +15,9 @@
 - Gemini (`lib/gemini.dart`, modell == 'gemini'): REST `v1beta/models/<m>:generateContent`, Kopf `x-goog-api-key`,
   `systemInstruction` oben, `generationConfig.responseJsonSchema` (ohne additionalProperties), Antworttext aus
   `candidates[0].content.parts` ohne `thought`-Teile. Feldnamen aus dem Google-SDK python-genai übernommen.
+- Fehlerprotokoll (`lib/protokoll.dart`, `seiten/protokoll_seite.dart`): nur lokal (SharedPreferences, max. 300),
+  bewusst KEIN Server (Entscheidung des Nutzers). `Protokoll.fehler/info(bereich, text)`, Schlüssel werden per
+  `schwaerzen` entfernt. Bericht kommt per „Bericht teilen“ in den Chat. Neue Fehlerquellen dort mitprotokollieren.
 - Selbst-Update (`lib/update.dart`, wie Suchgebiet-Karten v103): Workflow lädt `version.json`
   (`code` = run_number) neben die APK; App vergleicht mit `PackageInfo.buildNumber`, lädt per `ota_update`
   und öffnet den Installer. FileProvider-Eintrag ergänzt der Workflow im Manifest.

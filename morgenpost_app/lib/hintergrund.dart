@@ -3,6 +3,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:workmanager/workmanager.dart';
 
 import 'modelle.dart';
+import 'protokoll.dart';
 import 'redaktion.dart';
 import 'stand.dart';
 
@@ -24,6 +25,7 @@ void callbackDispatcher() {
       final jetzt = DateTime.now();
       if (stand.istFaellig(jetzt) && await stand.sperren()) {
         try {
+          await Protokoll.info('Hintergrund', 'Gestartet, Ausgabe ist fällig');
           final a = await erstelleAusgabe(stand);
           if (stand.einstellungen.benachrichtigung) await zeigeBenachrichtigung(a, stand.einstellungen.titel);
         } finally {
@@ -34,6 +36,7 @@ void callbackDispatcher() {
       return true;
     } catch (e) {
       debugPrint('MORGENPOST HINTERGRUND: $e');
+      await Protokoll.fehler('Hintergrund', e);
       return false; // Android versucht es später erneut
     }
   });
@@ -60,6 +63,7 @@ Future<void> plane(AppStand stand, {bool ausHintergrund = false}) async {
   // daher bekommt jeder Termin einen eigenen Namen. Alte Termine sind harmlos:
   // sie prüfen nur, ob etwas fällig ist, und planen neu.
   if (!ausHintergrund) await Workmanager().cancelByTag(_tag);
+  await Protokoll.info('Hintergrund', 'Nächster Start geplant: ${kurzesDatum(start)} ${uhrzeit(start)}');
   await Workmanager().registerOneOffTask(
     '$_aufgabe-${start.millisecondsSinceEpoch ~/ 60000}',
     _aufgabe,

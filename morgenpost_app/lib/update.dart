@@ -7,6 +7,8 @@ import 'package:ota_update/ota_update.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'protokoll.dart';
+
 /// Selbst-Update wie bei Suchgebiet-Karten: Der Workflow legt neben die APK eine
 /// version.json ({"code": <Build-Nummer>, "name": "1.0.<n>"}). Ist sie neuer als die
 /// installierte Version, lädt die App die APK und öffnet den Android-Installer
@@ -140,11 +142,13 @@ class _UpdateDialogState extends State<_UpdateDialog> {
         default:
           _fehler = true;
           _text = 'Das Update hat nicht geklappt (${e.value ?? e.status.name}).';
+          Protokoll.fehler('Update', _text);
       }
     });
   }
 
   void _zeigeFehler(String text) {
+    Protokoll.fehler('Update', text);
     if (!mounted) return;
     setState(() {
       _fehler = true;

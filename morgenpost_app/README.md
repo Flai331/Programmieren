@@ -63,6 +63,21 @@ Unter Quellen → **Quellensammlungen** kommen per Fingertipp viele weitere dazu
 ZEIT, FAZ, SZ, BBC, Guardian, Golem, t3n, Hackaday, netzpolitik.org, kicker, NDR, WDR, hessenschau
 und rbb24, außerdem Suchbegriffe wie Rettungshunde, Imkerei oder dein Ort.
 
+## Fehlerprotokoll
+
+Die App schreibt mit, was bei jeder Ausgabe geklappt hat und was nicht:
+- welche Quellen geliefert haben und welche nicht
+- ob die KI die Zeitung geschrieben hat
+- Wetter, Hintergrundstarts, Druck- und Update-Fehler
+- unerwartete Abstürze
+
+Nicht erreichbare Quellen stehen außerdem direkt in der Zeitung („Anmerkung der Redaktion“).
+
+**Einstellungen → Fehlerprotokoll** zeigt alle Einträge. Mit **„Bericht teilen“** oder **Kopieren**
+schickst du den Bericht z. B. an Claude im Chat. Das Protokoll bleibt auf dem Handy, es geht nichts
+automatisch ins Internet. Der Bericht enthält keine API-Schlüssel (auch versehentlich enthaltene
+werden geschwärzt), keine Schichten und keine Zeitungstexte.
+
 ## API-Schlüssel und Kosten
 
 Für die Zusammenfassung brauchst du einen API-Schlüssel von Anthropic:

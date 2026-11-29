@@ -9,6 +9,7 @@ import 'package:morgenpost/gemini.dart';
 import 'package:morgenpost/katalog.dart';
 import 'package:morgenpost/modelle.dart';
 import 'package:morgenpost/pdf_export.dart';
+import 'package:morgenpost/protokoll.dart';
 import 'package:morgenpost/redaktion.dart';
 import 'package:morgenpost/seiten/alte_zeitung.dart';
 import 'package:morgenpost/stand.dart';
@@ -310,6 +311,44 @@ void main() {
       expect(await neuesteVersion(client: MockClient((_) async => http.Response('Not Found', 404))), isNull);
       expect(await neuesteVersion(client: MockClient((_) async => http.Response('<html>', 200))), isNull);
       expect(istNeuer(Version(1, '1.0.1'), null), isFalse);
+    });
+  });
+
+  group('Fehlerprotokoll', () {
+    setUp(() => Protokoll.testSpeicher = []);
+    tearDown(() => Protokoll.testSpeicher = null);
+
+    test('Schlüssel werden geschwärzt', () {
+      expect(schwaerzen('401 bei sk-ant-api03-abcDEF_123-xyz'), '401 bei sk-ant-•••');
+      expect(schwaerzen('AIzaSyA1234567890abcdefg ungültig'), 'AIza••• ungültig');
+      expect(schwaerzen('https://x?key=geheim&a=1'), 'https://x?key=•••&a=1');
+    });
+
+    test('Einträge und Bericht', () async {
+      await Protokoll.info('Quellen', '3 von 4 Quellen geliefert');
+      await Protokoll.fehler('KI', Exception('Schlüssel sk-ant-geheim123 ungültig'));
+      final e = await Protokoll.lesen();
+      expect(e.first.fehler, isTrue);
+      expect(e.first.text, 'Schlüssel sk-ant-••• ungültig');
+      final b = berichtText(appVersion: '1.0.7 (Build 7)', ueberblick: ['KI: gemini'], eintraege: e);
+      expect(b, contains('App-Version: 1.0.7'));
+      expect(b, contains('2 (davon 1 Fehler)'));
+      expect(b, contains('FEHLER  [KI]'));
+      expect(b, isNot(contains('geheim123')));
+    });
+
+    test('Ausgabe protokolliert nicht erreichbare Quellen und zeigt sie als Hinweis', () async {
+      final s = AppStand.imSpeicher()
+        ..einstellungen.modell = 'aus'
+        ..rubriken = [
+          Rubrik(name: 'Polizeiberichte', feeds: [Feed(name: 'Polizei Bremen', url: 'https://example.invalid/rss')]),
+        ];
+      final a = await erstelleAusgabe(s, jetzt: DateTime(2026, 12, 10, 8));
+      expect(a.hinweis, contains('Nicht erreichbar: Polizei Bremen'));
+      final e = await Protokoll.lesen();
+      expect(e.any((x) => x.fehler && x.bereich == 'Quelle' && x.text.startsWith('Polizei Bremen:')), isTrue);
+      expect(e.any((x) => x.bereich == 'Quellen' && x.text.startsWith('0 von 1 Quellen')), isTrue);
+      expect(a.nummer, 1);
     });
   });
 

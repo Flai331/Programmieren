@@ -2,6 +2,7 @@ import 'claude.dart';
 import 'feeds.dart';
 import 'gemini.dart';
 import 'modelle.dart';
+import 'protokoll.dart';
 import 'stand.dart';
 import 'wetter.dart';
 
@@ -55,12 +56,20 @@ Future<Ausgabe> erstelleAusgabe(
   if (seit.isBefore(max)) seit = max;
 
   fortschritt?.call('Hole Nachrichten …');
+  final kaputt = <String>[];
+  final quellen = stand.rubriken.fold<int>(0, (n, r) => n + r.feeds.length);
   var meldungen = await holeMeldungen(stand.rubriken, seit.toUtc(),
-      fortschritt: (f, g) => fortschritt?.call('Hole Nachrichten ($f von $g Quellen) …'));
+      fortschritt: (f, g) => fortschritt?.call('Hole Nachrichten ($f von $g Quellen) …'),
+      beiFehler: (feed, fehler) {
+        kaputt.add(feed.name);
+        Protokoll.fehler('Quelle', '${feed.name}: $fehler (${feed.adresse})');
+      });
+  await Protokoll.info('Quellen', '${quellen - kaputt.length} von $quellen Quellen geliefert, ${meldungen.length} neue Meldungen');
   if (meldungen.length > maxMeldungen) meldungen = meldungen.sublist(0, maxMeldungen);
 
   fortschritt?.call('Hole Wetter …');
   final wetter = await holeWetter(e.wetterOrt, e.breite, e.laenge);
+  if (wetter == null && e.breite != null) Protokoll.fehler('Wetter', 'Open-Meteo nicht erreichbar (${e.wetterOrt})');
 
   final vorher = schichtNamen[plan.vorher]!;
   final heute = schichtNamen[plan.heute]!;
@@ -92,10 +101,16 @@ Future<Ausgabe> erstelleAusgabe(
         wenigerDavon: stand.wenigerDavon,
       );
       ohne = false;
+      await Protokoll.info('KI', '${e.istGemini ? 'Gemini ${e.geminiModell}' : e.modell}: Zeitung geschrieben');
     } on KiFehler catch (f) {
       inhalt = ohneKi(meldungen, plan.regel.seiten, grussOhne);
       hinweis = 'KI-Zusammenfassung fehlgeschlagen: ${f.meldung}';
+      await Protokoll.fehler('KI', '${e.istGemini ? 'Gemini ${e.geminiModell}' : e.modell}: ${f.meldung}');
     }
+  }
+  if (kaputt.isNotEmpty) {
+    final nicht = 'Nicht erreichbar: ${kaputt.join(', ')}.';
+    hinweis = hinweis == null ? nicht : '$hinweis $nicht';
   }
 
   final ausgabe = Ausgabe(

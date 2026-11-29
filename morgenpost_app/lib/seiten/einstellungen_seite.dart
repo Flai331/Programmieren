@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../gemini.dart';
 import '../hintergrund.dart';
 import '../modelle.dart';
+import 'protokoll_seite.dart';
 import '../stand.dart';
 import '../update.dart';
 import '../wetter.dart';
@@ -203,6 +204,13 @@ class EinstellungenSeite extends StatelessWidget {
                 onTap: () => sucheUpdate(context),
               ),
             ),
+            ListTile(
+              leading: const Icon(Icons.bug_report_outlined),
+              title: const Text('Fehlerprotokoll'),
+              subtitle: const Text('Was geklappt hat und was nicht – als Bericht teilen'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => ProtokollSeite(stand: stand))),
+            ),
             const _Ueberschrift('Hilfe'),
             const ListTile(
               leading: Icon(Icons.help_outline),
@@ -220,7 +228,8 @@ class EinstellungenSeite extends StatelessWidget {
                 'Neue Nachrichten sofort: Symbol ⟳ oben in der Zeitung.\n'
                 'Neue App-Version: Die App schaut bei jedem Start nach und fragt dich. Von Hand: '
                 'Einstellungen → „Nach Update suchen“. Android fragt dann einmal „Installieren?“, '
-                'deine Daten bleiben erhalten.',
+                'deine Daten bleiben erhalten.\n\n'
+                'Klappt etwas nicht? Einstellungen → Fehlerprotokoll → „Bericht teilen“ und Claude schicken.',
               ),
             ),
             const SizedBox(height: 24),
