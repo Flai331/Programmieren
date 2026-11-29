@@ -8,6 +8,7 @@ import '../protokoll.dart';
 import '../redaktion.dart';
 import '../stand.dart';
 import 'alte_zeitung.dart';
+import 'boerse_ansicht.dart';
 import 'raetsel_ansicht.dart';
 import 'streichen_seite.dart';
 
@@ -358,6 +359,7 @@ class ZeitungAnsicht extends StatelessWidget {
             ),
           ),
         ],
+        BoerseAnsicht(ausgabe: ausgabe, alt: false),
         RaetselVorschau(ausgabe: ausgabe, einstellungen: einstellungen),
         if (fussnote != null)
           Padding(

@@ -34,6 +34,9 @@ class AppStand extends ChangeNotifier {
 
   /// Auf dem Ausdruck durchgestrichene Artikel (Titel) – kommen nicht wieder.
   List<String> gestrichen = [];
+
+  /// Nächste Lektion der Börsenschule (beginnt bei 0 = „Was ist eine Aktie?“)
+  int boerseLektion = 0;
   List<Regel> regeln = standardRegeln();
   Einstellungen einstellungen = Einstellungen();
   List<Ausgabe> ausgaben = [];
@@ -88,6 +91,7 @@ class AppStand extends ChangeNotifier {
         ];
     wenigerDavon = _prefs?.getStringList('weniger_davon') ?? ['Promi-Klatsch'];
     gestrichen = _prefs?.getStringList('gestrichen') ?? [];
+    boerseLektion = _prefs?.getInt('boerse_lektion') ?? 0;
   }
 
   /// Ergebnis der Foto-Auswertung übernehmen: Titel merken (die letzten 60),
@@ -128,6 +132,7 @@ class AppStand extends ChangeNotifier {
       await p.setStringList('interessen', interessen);
       await p.setStringList('weniger_davon', wenigerDavon);
       await p.setStringList('gestrichen', gestrichen);
+      await p.setInt('boerse_lektion', boerseLektion);
     }
     notifyListeners();
   }

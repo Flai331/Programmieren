@@ -140,7 +140,8 @@ void main() {
     );
     final pdf = await ausgabeAlsPdf(Ausgabe.fromJson(jsonDecode(a.alsText()) as Map), Einstellungen(leser: 'Klaas'));
     ablegen('kurz.pdf', pdf);
-    expect(seitenZahl(pdf), 4);
+    // Nachrichten + Börsenschule ergeben zusammen mindestens 3 Seiten, dazu die Rätselseite
+    expect(seitenZahl(pdf), greaterThanOrEqualTo(mindestSeiten + 1));
     final modern = await ausgabeAlsPdf(a, Einstellungen(stil: 'modern'));
     ablegen('modern.pdf', modern);
     expect(seitenZahl(modern), greaterThanOrEqualTo(2));

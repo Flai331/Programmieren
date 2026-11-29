@@ -26,6 +26,12 @@
   App-Ansicht `seiten/raetsel_ansicht.dart` per `Printing.raster`): Schach (`schach.dart`, lichess-Puzzle des Tages,
   Paket `chess`, Ersatz `schachSammlung` per Test geprüft), Comic + Krimi aus dem KI-Schema (`raetsel.dart`,
   `raetselSchema`/`raetselAuftrag`), sonst aus der Sammlung. Figuren werden in PDF-Koordinaten gezeichnet (y nach oben).
+- Titelseite (`pdf_alt.dart`): Ohren (Witterung / Nr.+Preis), Datumszeile, Inhaltsverzeichnis im Fluss;
+  zwei Satzläufe (`setzen`), der erste liefert über `_Fest.marke` die Seitenzahlen. Überschriften nur spaltenbreit.
+  `_Umbruch(banner:)` beginnt die Börsenschule-Seite. Nachrichten + Börsenschule ≥ `mindestSeiten`.
+- Börsenschule (`boerse.dart`): `lehrplan` (45 Lektionen, leicht → schwer), Zähler `stand.boerseLektion`
+  (prefs `boerse_lektion`), Lektion steht in `inhalt['boerse_lektion']`, KI-Teil `boerseSchema`/`boerseAuftrag`
+  (dynamisch im `auftragText(lektion:)`), Anzeige `seiten/boerse_ansicht.dart`.
 - Wegstreichen (`streichen.dart`, `seiten/streichen_seite.dart`): Fotos (image_picker) → Gemini/Claude mit Bild →
   `{gestrichen:[{titel, thema}]}` → `stand.streichungenMerken` (Themen zu wenigerDavon, Titel in `gestrichen`, gehen
   per `auftragText(gestrichen:)` an die KI) → optional `erstelleAusgabe(neuSetzen: true)` (gleiche Nummer).

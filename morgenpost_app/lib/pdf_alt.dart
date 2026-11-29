@@ -4,12 +4,15 @@ import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'boerse.dart';
 import 'modelle.dart';
 import 'pdf_raetsel.dart';
 import 'seiten/alte_zeitung.dart' show roemisch;
 
-/// DIN-A4-Zeitungsblatt im Stil um 1890: Fraktur-Kopf und drei Spalten,
-/// in denen der Text von Spalte zu Spalte weiterläuft.
+/// DIN-A4-Zeitungsblatt im Stil um 1890: Titelseite mit Fraktur-Kopf,
+/// „Ohren“ links und rechts, Datumszeile und Inhaltsverzeichnis; Überschriften
+/// sind wie damals nur eine Spalte breit. Der Text läuft in drei Spalten von
+/// Spalte zu Spalte weiter. Danach folgen die Börsenschule und die Rätselseite.
 ///
 /// Das pdf-Paket kann keinen Spaltenfluss, deshalb wird hier selbst gesetzt:
 /// Jeder Block wird vorab gemessen, Absätze werden bei Bedarf wortweise
@@ -48,11 +51,27 @@ class _Absatz extends _Block {
 
 /// Unteilbarer Block (Überschrift, Linie, Kasten).
 class _Fest extends _Block {
-  _Fest(this.bau, {this.mitNaechstem = false});
+  _Fest(this.bau, {this.mitNaechstem = false, this.marke});
   final pw.Widget Function() bau;
 
   /// Nicht allein am Spaltenende stehen lassen (Überschriften)
   final bool mitNaechstem;
+
+  /// Name für das Inhaltsverzeichnis: Auf welcher Seite steht dieser Block?
+  final String? marke;
+}
+
+/// Beginnt eine neue Seite; [banner] steht dann über allen drei Spalten.
+class _Umbruch extends _Block {
+  _Umbruch({this.banner});
+  final pw.Widget Function()? banner;
+}
+
+class _Seite {
+  _Seite({this.banner}) : spalten = List.generate(_spalten, (_) => <pw.Widget Function()>[]);
+  final List<List<pw.Widget Function()>> spalten;
+  final pw.Widget Function()? banner;
+  bool get leer => spalten.every((sp) => sp.isEmpty);
 }
 
 pw.Widget _doppellinie({bool dick = false}) => pw.Column(children: [
@@ -102,9 +121,11 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
 
   final text = pw.TextStyle(font: s.normal, fontSize: 9, lineSpacing: 1.2, color: _tinte);
   final kursiv = text.copyWith(font: s.kursiv);
+  final kap = pw.TextStyle(font: s.kapitaelchen, color: _tinte);
   final datum = DateTime.parse(a.datum);
   final i = a.inhalt;
   final auf = (i['aufmacher'] as Map?) ?? {};
+  final boerse = boersenstunde(i, a.nummer);
 
   // Messkontext: Widgets lassen sich darin vorab auslegen
   final messDoc = PdfDocument();
@@ -114,55 +135,69 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
     return w.box!.height;
   }
 
-  // ----------------------------------------------------------------- Kopf
+  // ----------------------------------------------------------------- Titelkopf
+  final w = a.wetter;
+  final tage = ((w?['tage'] as List?) ?? []).cast<Map>();
+
+  pw.Widget ohr(List<pw.Widget> inhalt) => pw.Container(
+        width: 112,
+        padding: const pw.EdgeInsets.fromLTRB(4, 3, 4, 3),
+        decoration: pw.BoxDecoration(border: pw.Border.all(width: .7, color: _tinte)),
+        child: pw.Column(mainAxisSize: pw.MainAxisSize.min, children: inhalt),
+      );
+
   pw.Widget kopf() => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
-        pw.Row(children: [
-          pw.Expanded(child: pw.Text('No. ${roemisch(a.nummer)}', style: pw.TextStyle(font: s.kapitaelchen, fontSize: 9))),
-          pw.Text('Preis: eine Tasse Kaffee', style: pw.TextStyle(font: s.kapitaelchen, fontSize: 9)),
+        pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
+          ohr([
+            pw.Text(tage.isEmpty ? 'Für den Leser' : 'Witterung', style: kap.copyWith(fontSize: 8.5)),
+            pw.SizedBox(height: 1),
+            if (tage.isEmpty)
+              pw.Text(e.leser.isEmpty ? 'Eine Zeitung für eine Person.' : 'Eigens gedruckt für ${e.leser}.',
+                  textAlign: pw.TextAlign.center, style: kursiv.copyWith(fontSize: 7.2))
+            else ...[
+              for (final t in tage.take(2))
+                pw.Text('${t['name']}: ${t['text']}, ${t['max']}°/${t['min']}°',
+                    textAlign: pw.TextAlign.center, style: text.copyWith(fontSize: 7, lineSpacing: .4)),
+              pw.Text('${w?['ort'] ?? ''} · Sonne ${tage.first['aufgang']}–${tage.first['untergang']}',
+                  textAlign: pw.TextAlign.center, style: kursiv.copyWith(fontSize: 6.6, color: _blass)),
+            ],
+          ]),
+          pw.Expanded(
+            child: pw.Column(children: [
+              pw.FittedBox(
+                fit: pw.BoxFit.scaleDown,
+                child: pw.Text(e.titel, style: pw.TextStyle(font: s.fraktur, fontSize: 46, color: _tinte)),
+              ),
+              if (e.leser.isNotEmpty && tage.isNotEmpty)
+                pw.Text('Eigens gedruckt für ${e.leser}', style: kursiv.copyWith(fontSize: 8.5)),
+            ]),
+          ),
+          ohr([
+            pw.Text('No. ${roemisch(a.nummer)}', style: kap.copyWith(fontSize: 9)),
+            pw.Text('Preis: eine Tasse Kaffee', textAlign: pw.TextAlign.center, style: kursiv.copyWith(fontSize: 7.2)),
+            pw.Text('Mit Börsenschule und Rätselseite', textAlign: pw.TextAlign.center, style: kursiv.copyWith(fontSize: 6.6, color: _blass)),
+          ]),
         ]),
-        pw.Center(child: pw.Text(e.titel, style: pw.TextStyle(font: s.fraktur, fontSize: 54, color: _tinte))),
-        if (e.leser.isNotEmpty)
-          pw.Center(child: pw.Text('Eigens gedruckt für ${e.leser}', style: kursiv.copyWith(fontSize: 9.5))),
-        pw.SizedBox(height: 5),
+        pw.SizedBox(height: 4),
         _doppellinie(dick: true),
         pw.Padding(
           padding: const pw.EdgeInsets.symmetric(vertical: 2.5),
-          child: pw.Center(
-            child: pw.Text('${langesDatum(datum)}   ·   ${a.info}', style: pw.TextStyle(font: s.kapitaelchen, fontSize: 10)),
-          ),
+          child: pw.Row(children: [
+            pw.Expanded(child: pw.Text('Jahrgang ${roemisch(math.max(1, datum.year - 2025))}', style: kap.copyWith(fontSize: 8.5))),
+            pw.Text(langesDatum(datum), style: kap.copyWith(fontSize: 10)),
+            pw.Expanded(child: pw.Text(a.info, textAlign: pw.TextAlign.right, style: kap.copyWith(fontSize: 8.5))),
+          ]),
         ),
-        _doppellinie(),
-        if ((i['gruss'] ?? '').toString().isNotEmpty)
-          pw.Padding(
-            padding: const pw.EdgeInsets.only(top: 6),
-            child: pw.Center(child: pw.Text(i['gruss'].toString(), style: kursiv.copyWith(fontSize: 10.5))),
-          ),
-        pw.SizedBox(height: 8),
-        pw.Center(
-          child: pw.Text((auf['titel'] ?? '').toString(),
-              textAlign: pw.TextAlign.center, style: pw.TextStyle(font: s.fett, fontSize: 21, color: _tinte)),
-        ),
-        if ((auf['unterzeile'] ?? '').toString().isNotEmpty)
-          pw.Padding(
-            padding: const pw.EdgeInsets.only(top: 2),
-            child: pw.Center(
-              child: pw.Text(auf['unterzeile'].toString(), textAlign: pw.TextAlign.center, style: kursiv.copyWith(fontSize: 11.5)),
-            ),
-          ),
-        pw.SizedBox(height: 4),
-        _zierlinie(breite: 110),
-        pw.SizedBox(height: 6),
         _doppellinie(),
         pw.SizedBox(height: 6),
       ]);
 
   pw.Widget laufkopf() => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
         pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
-          pw.Expanded(child: pw.Text(langesDatum(datum), style: pw.TextStyle(font: s.kapitaelchen, fontSize: 8.5))),
+          pw.Expanded(child: pw.Text(langesDatum(datum), style: kap.copyWith(fontSize: 8.5))),
           pw.Text(e.titel, style: pw.TextStyle(font: s.fraktur, fontSize: 18, color: _tinte)),
           pw.Expanded(
-            child: pw.Text('No. ${roemisch(a.nummer)}',
-                textAlign: pw.TextAlign.right, style: pw.TextStyle(font: s.kapitaelchen, fontSize: 8.5)),
+            child: pw.Text('No. ${roemisch(a.nummer)}', textAlign: pw.TextAlign.right, style: kap.copyWith(fontSize: 8.5)),
           ),
         ]),
         pw.SizedBox(height: 2),
@@ -170,8 +205,7 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
         pw.SizedBox(height: 6),
       ]);
 
-  // Der Hinweis "ohne KI" steht in der Fußzeile der letzten Seite – früher
-  // landete er manchmal allein auf einer eigenen Seite.
+  // Der Hinweis "ohne KI" steht in der Fußzeile der letzten Seite.
   pw.Widget fuss(int seite, {bool letzte = false}) => pw.Padding(
         padding: const pw.EdgeInsets.only(top: 4),
         child: pw.Row(children: [
@@ -179,105 +213,49 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
             child: pw.Text(letzte && a.ohneKi ? 'Ohne Zusammenfassung durch die KI gesetzt.' : '',
                 style: kursiv.copyWith(fontSize: 7, color: _blass)),
           ),
-          pw.Text('— $seite —', style: pw.TextStyle(font: s.kapitaelchen, fontSize: 8, color: _blass)),
+          pw.Text('— $seite —', style: kap.copyWith(fontSize: 8, color: _blass)),
           pw.Expanded(child: pw.SizedBox()),
         ]),
       );
 
-  // ----------------------------------------------------------------- Inhalt als Blöcke
-  final bloecke = <_Block>[];
-  void absaetze(Object? roh) {
-    for (final z in (roh ?? '').toString().split('\n').where((z) => z.trim().isNotEmpty)) {
-      bloecke.add(_Absatz(z.trim(), text));
-    }
-  }
-
-  void quelle(Map art) {
-    final namen = ((art['quellen'] as List?) ?? []).join(', ');
-    if (namen.isNotEmpty) {
-      bloecke.add(_Absatz('(Nach $namen.)', kursiv.copyWith(fontSize: 8, color: _blass),
-          einzug: false, ausrichtung: pw.TextAlign.right, abstand: 2));
-    }
-  }
-
-  void rubrik(String name) => bloecke.add(_Fest(
-        () => pw.Padding(
-          padding: const pw.EdgeInsets.only(top: 6, bottom: 5),
-          child: pw.Column(children: [
-            _doppellinie(),
-            pw.Padding(
-              padding: const pw.EdgeInsets.symmetric(vertical: 2.5),
-              child: pw.Text(name, textAlign: pw.TextAlign.center, style: pw.TextStyle(font: s.kapitaelchen, fontSize: 12.5)),
-            ),
-            _doppellinie(),
-          ]),
-        ),
-        mitNaechstem: true,
-      ));
-
-  void titel(Object? t) => bloecke.add(_Fest(
-        () => pw.Padding(
-          padding: const pw.EdgeInsets.only(top: 2, bottom: 3),
-          child: pw.Center(
-            child: pw.Text((t ?? '').toString().toUpperCase(),
-                textAlign: pw.TextAlign.center,
-                style: pw.TextStyle(font: s.fett, fontSize: 9, letterSpacing: .5, lineSpacing: 1, color: _tinte)),
+  // ----------------------------------------------------------------- Bausteine
+  pw.Widget rubrikKopf(String name) => pw.Padding(
+        padding: const pw.EdgeInsets.only(top: 6, bottom: 5),
+        child: pw.Column(children: [
+          _doppellinie(),
+          pw.Padding(
+            padding: const pw.EdgeInsets.symmetric(vertical: 2.5),
+            child: pw.Text(name, textAlign: pw.TextAlign.center, style: kap.copyWith(fontSize: 12.5)),
           ),
-        ),
-        mitNaechstem: true,
-      ));
+          _doppellinie(),
+        ]),
+      );
 
-  void zier() => bloecke.add(_Fest(() => pw.Padding(padding: const pw.EdgeInsets.symmetric(vertical: 3), child: _zierlinie())));
+  pw.Widget kurzeLinie() => pw.Center(child: pw.Container(width: 34, height: .6, color: _tinte, margin: const pw.EdgeInsets.symmetric(vertical: 2.5)));
 
-  // Witterung als Kasten oben in der ersten Spalte
-  final w = a.wetter;
-  final tage = ((w?['tage'] as List?) ?? []).cast<Map>();
-  if (tage.isNotEmpty) {
-    bloecke.add(_Fest(() => pw.Container(
-          margin: const pw.EdgeInsets.only(bottom: 7),
-          padding: const pw.EdgeInsets.fromLTRB(5, 3, 5, 4),
-          decoration: pw.BoxDecoration(border: pw.Border.all(width: .9, color: _tinte)),
-          child: pw.Column(children: [
-            pw.Text('Witterung zu ${w?['ort'] ?? ''}', style: pw.TextStyle(font: s.kapitaelchen, fontSize: 10)),
-            pw.SizedBox(height: 2),
-            for (final t in tage)
-              pw.Text('${t['name']}: ${t['text']}, ${t['max']}°/${t['min']}°, Regen ${t['regen']} %',
-                  textAlign: pw.TextAlign.center, style: text.copyWith(fontSize: 8.2)),
-            pw.Text('Sonne ${tage.first['aufgang']} bis ${tage.first['untergang']}',
-                style: kursiv.copyWith(fontSize: 8, color: _blass)),
-          ]),
-        )));
-  }
-
-  if (a.hinweis != null) {
-    bloecke.add(_Absatz('Anmerkung der Redaktion: ${a.hinweis}', kursiv, einzug: false));
-  }
-  absaetze(auf['text']);
-  quelle(auf);
-  for (final r in ((i['rubriken'] as List?) ?? []).cast<Map>()) {
-    rubrik((r['name'] ?? '').toString());
-    final artikel = ((r['artikel'] as List?) ?? []).cast<Map>();
-    for (var n = 0; n < artikel.length; n++) {
-      if (n > 0) zier();
-      titel(artikel[n]['titel']);
-      absaetze(artikel[n]['text']);
-      quelle(artikel[n]);
-    }
-  }
-  final kurz = ((i['kurz_notiert'] as List?) ?? []).cast<Object?>();
-  if (kurz.isNotEmpty) {
-    rubrik('Vermischtes');
-    for (final k in kurz) {
-      bloecke.add(_Absatz('— $k', text));
-    }
-  }
-  final gut = i['gute_nachricht'] as Map?;
-  if (gut != null && (gut['titel'] ?? '').toString().isNotEmpty) {
-    rubrik('Erfreuliches');
-    titel(gut['titel']);
-    absaetze(gut['text']);
-    quelle(gut);
-  }
+  // Inhaltsverzeichnis wie in den Zeitungen um 1890 – Seitenzahlen aus dem ersten Satzlauf
+  pw.Widget verzeichnis(List<String> eintraege, Map<String, int> seitenVon) => pw.Container(
+        margin: const pw.EdgeInsets.only(bottom: 7),
+        padding: const pw.EdgeInsets.fromLTRB(5, 3, 5, 4),
+        decoration: pw.BoxDecoration(border: pw.Border.all(width: .9, color: _tinte)),
+        child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+          pw.Text('Inhalt dieser Ausgabe', textAlign: pw.TextAlign.center, style: kap.copyWith(fontSize: 10)),
+          pw.SizedBox(height: 2),
+          for (final n in eintraege)
+            pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
+              pw.Text(n, style: text.copyWith(fontSize: 8)),
+              pw.Expanded(
+                child: pw.Container(
+                  margin: const pw.EdgeInsets.fromLTRB(2, 0, 2, 2.2),
+                  decoration: const pw.BoxDecoration(
+                    border: pw.Border(bottom: pw.BorderSide(width: .5, color: _blass, style: pw.BorderStyle.dotted)),
+                  ),
+                ),
+              ),
+              pw.Text(seitenVon[n] == null ? '–' : 'S. ${seitenVon[n]}', style: text.copyWith(fontSize: 8)),
+            ]),
+        ]),
+      );
 
   // Füllmaterial: weitere Schlagzeilen, bis die Mindestseitenzahl voll ist
   final benutzt = <Object?>{};
@@ -288,38 +266,187 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
       merke(art['ids']);
     }
   }
+  final gut = i['gute_nachricht'] as Map?;
   merke((gut ?? const {})['ids']);
-  final fueller = <_Block>[];
   final uebrig = a.meldungen.where((m) => !benutzt.contains(m['id'])).toList();
-  if (uebrig.isNotEmpty) {
-    fueller.add(_Fest(
+  final kurz = ((i['kurz_notiert'] as List?) ?? []).cast<Object?>();
+  final rubriken = ((i['rubriken'] as List?) ?? []).cast<Map>();
+
+  const leitartikel = 'Leitartikel';
+  const fuellName = 'In aller Kürze';
+  const boerseName = 'Die kleine Börsenschule';
+  const raetselName = 'Rätsel & Kurzweil';
+  final eintraege = [
+    leitartikel,
+    for (final r in rubriken) (r['name'] ?? '').toString(),
+    if (kurz.isNotEmpty) 'Vermischtes',
+    if (gut != null && (gut['titel'] ?? '').toString().isNotEmpty) 'Erfreuliches',
+    if (uebrig.isNotEmpty) fuellName,
+    boerseName,
+    raetselName,
+  ];
+
+  // ----------------------------------------------------------------- Inhalt als Blöcke
+  (List<_Block>, List<_Block>, List<_Block>) bloeckeBauen(Map<String, int> seitenVon) {
+    var ziel = <_Block>[];
+    void absaetze(Object? roh, {pw.TextStyle? stil}) {
+      for (final z in (roh ?? '').toString().split('\n').where((z) => z.trim().isNotEmpty)) {
+        ziel.add(_Absatz(z.trim(), stil ?? text));
+      }
+    }
+
+    void quelle(Map art) {
+      final namen = ((art['quellen'] as List?) ?? []).join(', ');
+      if (namen.isNotEmpty) {
+        ziel.add(_Absatz('(Nach $namen.)', kursiv.copyWith(fontSize: 8, color: _blass),
+            einzug: false, ausrichtung: pw.TextAlign.right, abstand: 2));
+      }
+    }
+
+    void rubrik(String name) => ziel.add(_Fest(() => rubrikKopf(name), mitNaechstem: true, marke: name));
+    void titel(Object? t) => ziel.add(_Fest(
+          () => pw.Padding(
+            padding: const pw.EdgeInsets.only(top: 2, bottom: 3),
+            child: pw.Center(
+              child: pw.Text((t ?? '').toString().toUpperCase(),
+                  textAlign: pw.TextAlign.center,
+                  style: pw.TextStyle(font: s.fett, fontSize: 9, letterSpacing: .5, lineSpacing: 1, color: _tinte)),
+            ),
+          ),
+          mitNaechstem: true,
+        ));
+    void zier() => ziel.add(_Fest(() => pw.Padding(padding: const pw.EdgeInsets.symmetric(vertical: 3), child: _zierlinie())));
+
+    // --- Titelseite: Verzeichnis, Anmerkung, Gruß, Leitartikel
+    ziel.add(_Fest(() => verzeichnis(eintraege, seitenVon)));
+    if (a.hinweis != null) ziel.add(_Absatz('Anmerkung der Redaktion: ${a.hinweis}', kursiv, einzug: false));
+    if ((i['gruss'] ?? '').toString().isNotEmpty) {
+      ziel.add(_Absatz(i['gruss'].toString(), kursiv.copyWith(fontSize: 8.6), einzug: false, ausrichtung: pw.TextAlign.center, abstand: 5));
+    }
+    // Überschrift des Leitartikels: eine Spalte breit, gestaffelt wie um 1890
+    ziel.add(_Fest(
       () => pw.Padding(
-        padding: const pw.EdgeInsets.only(top: 6, bottom: 5),
+        padding: const pw.EdgeInsets.only(top: 2, bottom: 4),
         child: pw.Column(children: [
           _doppellinie(),
-          pw.Padding(
-            padding: const pw.EdgeInsets.symmetric(vertical: 2.5),
-            child: pw.Text('In aller Kürze', textAlign: pw.TextAlign.center, style: pw.TextStyle(font: s.kapitaelchen, fontSize: 12.5)),
-          ),
-          _doppellinie(),
+          pw.SizedBox(height: 4),
+          pw.Text((auf['titel'] ?? '').toString().toUpperCase(),
+              textAlign: pw.TextAlign.center,
+              style: pw.TextStyle(font: s.fett, fontSize: 11.5, letterSpacing: .4, lineSpacing: 1.2, color: _tinte)),
+          if ((auf['unterzeile'] ?? '').toString().isNotEmpty) ...[
+            kurzeLinie(),
+            pw.Text(auf['unterzeile'].toString(), textAlign: pw.TextAlign.center, style: kursiv.copyWith(fontSize: 9.2)),
+          ],
+          pw.SizedBox(height: 3),
+          _zierlinie(breite: 70),
         ]),
       ),
       mitNaechstem: true,
+      marke: leitartikel,
     ));
-    for (final m in uebrig) {
-      final t = '— ${m['titel']} ';
-      final q = '(${m['quelle']})';
-      fueller.add(_Fest(() => pw.Padding(
-            padding: const pw.EdgeInsets.only(bottom: 2.5),
-            child: pw.RichText(
-              textAlign: pw.TextAlign.left,
-              text: pw.TextSpan(style: text.copyWith(fontSize: 8.5), children: [
-                pw.TextSpan(text: t),
-                pw.TextSpan(text: q, style: kursiv.copyWith(fontSize: 7.5, color: _blass)),
-              ]),
-            ),
+    absaetze(auf['text']);
+    quelle(auf);
+
+    for (final r in rubriken) {
+      rubrik((r['name'] ?? '').toString());
+      final artikel = ((r['artikel'] as List?) ?? []).cast<Map>();
+      for (var n = 0; n < artikel.length; n++) {
+        if (n > 0) zier();
+        titel(artikel[n]['titel']);
+        absaetze(artikel[n]['text']);
+        quelle(artikel[n]);
+      }
+    }
+    if (kurz.isNotEmpty) {
+      rubrik('Vermischtes');
+      for (final k in kurz) {
+        ziel.add(_Absatz('— $k', text));
+      }
+    }
+    if (gut != null && (gut['titel'] ?? '').toString().isNotEmpty) {
+      rubrik('Erfreuliches');
+      titel(gut['titel']);
+      absaetze(gut['text']);
+      quelle(gut);
+    }
+    final haupt = ziel;
+
+    // --- Füllmaterial
+    final fueller = ziel = <_Block>[];
+    if (uebrig.isNotEmpty) {
+      rubrik(fuellName);
+      for (final m in uebrig) {
+        ziel.add(_Fest(() => pw.Padding(
+              padding: const pw.EdgeInsets.only(bottom: 2.5),
+              child: pw.RichText(
+                text: pw.TextSpan(style: text.copyWith(fontSize: 8.5), children: [
+                  pw.TextSpan(text: '— ${m['titel']} '),
+                  pw.TextSpan(text: '(${m['quelle']})', style: kursiv.copyWith(fontSize: 7.5, color: _blass)),
+                ]),
+              ),
+            )));
+      }
+    }
+
+    // --- Börsenschule (eigene Seite mit Banner über alle Spalten)
+    final bo = ziel = <_Block>[];
+    ziel.add(_Umbruch(
+      banner: () => pw.Padding(
+        padding: const pw.EdgeInsets.only(bottom: 8),
+        child: pw.Column(children: [
+          pw.Text(boerseName, style: pw.TextStyle(font: s.fraktur, fontSize: 26, color: _tinte)),
+          pw.Text('Lektion ${roemisch(boerse.nr)} von ${roemisch(lehrplan.length)}: ${boerse.titel}',
+              textAlign: pw.TextAlign.center, style: kap.copyWith(fontSize: 12)),
+          pw.SizedBox(height: 3),
+          _doppellinie(),
+        ]),
+      ),
+    ));
+    ziel.add(_Fest(() => pw.SizedBox(), marke: boerseName));
+    absaetze(boerse.text);
+    if (boerse.beispiel.isNotEmpty) {
+      titel('Ein Beispiel');
+      absaetze(boerse.beispiel);
+    }
+    if (boerse.merke.isNotEmpty) {
+      ziel.add(_Fest(() => pw.Container(
+            margin: const pw.EdgeInsets.symmetric(vertical: 5),
+            padding: const pw.EdgeInsets.fromLTRB(6, 4, 6, 5),
+            decoration: pw.BoxDecoration(border: pw.Border.all(width: 1.1, color: _tinte)),
+            child: pw.Column(children: [
+              pw.Text('Merke', style: kap.copyWith(fontSize: 11)),
+              pw.Text(boerse.merke, textAlign: pw.TextAlign.center, style: kursiv.copyWith(fontSize: 9.5)),
+            ]),
           )));
     }
+    if (boerse.begriffe.isNotEmpty) {
+      ziel.add(_Fest(() => rubrikKopf('Kleines Börsenlexikon'), mitNaechstem: true));
+      for (final (begriff, erklaerung) in boerse.begriffe) {
+        ziel.add(_Fest(() => pw.Padding(
+              padding: const pw.EdgeInsets.only(bottom: 3),
+              child: pw.RichText(
+                textAlign: pw.TextAlign.justify,
+                text: pw.TextSpan(style: text, children: [
+                  pw.TextSpan(text: '$begriff. ', style: pw.TextStyle(font: s.fett)),
+                  pw.TextSpan(text: erklaerung),
+                ]),
+              ),
+            )));
+      }
+    }
+    if (!boerse.ausKi) {
+      ziel.add(_Absatz('Mit eingeschalteter KI wird jede Lektion ausführlich erklärt, mit Beispiel und Lexikon.',
+          kursiv.copyWith(fontSize: 8), einzug: false));
+    }
+    if (boerse.ausblick.isNotEmpty) {
+      ziel.add(_Fest(() => rubrikKopf('Demnächst in der Börsenschule'), mitNaechstem: true));
+      for (final l in boerse.ausblick) {
+        titel(l.titel);
+        absaetze(l.kurz);
+      }
+    }
+    ziel.add(_Absatz(boerseHinweis, kursiv.copyWith(fontSize: 7.5, color: _blass), einzug: false, ausrichtung: pw.TextAlign.center));
+    return (haupt, fueller, bo);
   }
 
   // ----------------------------------------------------------------- Spaltenfluss
@@ -327,127 +454,152 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
   final ersteHoehe = hoeheGesamt - hoehe(kopf(), breite) - fussHoehe;
   final weitereHoehe = hoeheGesamt - hoehe(laufkopf(), breite) - fussHoehe;
   final zeile = text.fontSize! * 1.25 + text.lineSpacing!;
+  final mindest = math.max(mindestSeiten, a.seiten);
 
-  final seiten = <List<List<pw.Widget Function()>>>[];
-  void neueSeite() => seiten.add(List.generate(_spalten, (_) => <pw.Widget Function()>[]));
-  neueSeite();
-  var spalte = 0;
-  var rest = ersteHoehe;
-
-  void naechsteSpalte() {
-    spalte++;
-    if (spalte == _spalten) {
-      neueSeite();
-      spalte = 0;
-    }
-    rest = weitereHoehe;
-    if (seiten.length == 1) rest = ersteHoehe;
-  }
-
-  bool spalteLeer() => seiten.last[spalte].isEmpty;
-  void setze(pw.Widget Function() bau, double h) {
-    seiten.last[spalte].add(bau);
-    rest -= h;
-  }
-
-  final ziel = math.max(mindestSeiten, a.seiten);
-  final hauptBloecke = bloecke.length;
-  bloecke.addAll(fueller);
-  var seitenVorFueller = 0;
-  for (var k = 0; k < bloecke.length; k++) {
-    if (k == hauptBloecke) {
-      seitenVorFueller = seiten.length;
-      if (seiten.length > ziel) break; // Zeitung ist schon lang genug
-    }
-    if (k >= hauptBloecke && seiten.length > ziel) break;
-    final b = bloecke[k];
-    switch (b) {
-      case _Fest():
-        final h = hoehe(b.bau(), spaltenBreite);
-        var noetig = h;
-        if (b.mitNaechstem && k + 1 < bloecke.length) {
-          final n = bloecke[k + 1];
-          noetig += n is _Absatz ? math.min(hoehe(n.bau(), spaltenBreite), 3 * zeile) : hoehe((n as _Fest).bau(), spaltenBreite);
-        }
-        if (noetig > rest && !spalteLeer()) naechsteSpalte();
-        setze(b.bau, h);
-      case _Absatz():
-        var woerter = b.text.split(' ');
-        var erster = true;
-        // Stück aus den ersten n Wörtern: Einzug nur am Absatzanfang,
-        // Abstand nur hinter dem letzten Stück.
-        _Absatz stueck(int n, {required bool letztes}) => _Absatz(woerter.take(n).join(' '), b.stil,
-            einzug: b.einzug && erster, ausrichtung: b.ausrichtung, abstand: letztes ? b.abstand : 0);
-        while (woerter.isNotEmpty) {
-          final ganz = stueck(woerter.length, letztes: true);
-          final hg = hoehe(ganz.bau(), spaltenBreite);
-          if (hg <= rest) {
-            setze(ganz.bau, hg);
-            break;
-          }
-          if (rest < 2 * zeile && !spalteLeer()) {
-            naechsteSpalte();
-            continue;
-          }
-          // größtes Stück suchen, das noch in die Spalte passt
-          var lo = 1, hi = woerter.length - 1, best = 0;
-          while (lo <= hi) {
-            final mid = (lo + hi) ~/ 2;
-            if (hoehe(stueck(mid, letztes: false).bau(), spaltenBreite) <= rest) {
-              best = mid;
-              lo = mid + 1;
-            } else {
-              hi = mid - 1;
-            }
-          }
-          if (best == 0) {
-            if (!spalteLeer()) {
-              naechsteSpalte();
-              continue;
-            }
-            best = 1; // nie endlos warten
-          }
-          final teil = stueck(best, letztes: false);
-          setze(teil.bau, hoehe(teil.bau(), spaltenBreite));
-          woerter = woerter.sublist(best);
-          erster = false;
-          naechsteSpalte();
-        }
-    }
-  }
-
-  if (bloecke.length == hauptBloecke) seitenVorFueller = seiten.length;
-  // Füllmaterial, das auf eine Seite über dem Ziel gerutscht ist, wieder weg
-  while (seiten.length > math.max(ziel, seitenVorFueller)) {
-    seiten.removeLast();
-  }
-  while (seiten.length > 1 && seiten.last.every((sp) => sp.isEmpty)) {
-    seiten.removeLast();
-  }
-  // Mindestumfang: notfalls leere Seiten mit Raum für Notizen
-  while (seiten.length < ziel) {
-    seiten.add(List.generate(_spalten, (_) => <pw.Widget Function()>[]));
-  }
   pw.Widget notizen() => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
-        pw.Text('Notizen', textAlign: pw.TextAlign.center, style: pw.TextStyle(font: s.kapitaelchen, fontSize: 11)),
+        pw.Text('Notizen', textAlign: pw.TextAlign.center, style: kap.copyWith(fontSize: 11)),
         for (var z = 0; z < (ersteHoehe / 22).floor() - 2; z++)
           pw.Container(height: 22, decoration: const pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(width: .3, color: _blass)))),
       ]);
-  for (final sp in seiten) {
-    for (final spalte in sp) {
-      if (spalte.isEmpty) spalte.add(notizen);
+
+  (List<_Seite>, Map<String, int>) setzen(Map<String, int> seitenVon) {
+    final (haupt, fueller, bo) = bloeckeBauen(seitenVon);
+    final seiten = <_Seite>[_Seite()];
+    final gefunden = <String, int>{};
+    var spalte = 0;
+    double hoeheFuer(_Seite p) =>
+        (identical(p, seiten.first) ? ersteHoehe : weitereHoehe) - (p.banner == null ? 0 : hoehe(p.banner!(), breite));
+    var rest = ersteHoehe;
+
+    void naechsteSpalte() {
+      spalte++;
+      if (spalte == _spalten) {
+        seiten.add(_Seite());
+        spalte = 0;
+      }
+      rest = hoeheFuer(seiten.last);
     }
+
+    bool spalteLeer() => seiten.last.spalten[spalte].isEmpty;
+    void setze(pw.Widget Function() bau, double h) {
+      seiten.last.spalten[spalte].add(bau);
+      rest -= h;
+    }
+
+    /// [nurBis]: Füllmaterial – nur so lange, wie die Seitenzahl nicht überschritten wird.
+    void fliesse(List<_Block> liste, {int? nurBis}) {
+      for (var k = 0; k < liste.length; k++) {
+        final b = liste[k];
+        switch (b) {
+          case _Umbruch():
+            if (!seiten.last.leer || seiten.last.banner != null) {
+              seiten.add(_Seite(banner: b.banner));
+            } else {
+              seiten[seiten.length - 1] = _Seite(banner: b.banner);
+            }
+            spalte = 0;
+            rest = hoeheFuer(seiten.last);
+          case _Fest():
+            final h = hoehe(b.bau(), spaltenBreite);
+            var noetig = h;
+            if (b.mitNaechstem && k + 1 < liste.length) {
+              final n = liste[k + 1];
+              noetig += n is _Absatz
+                  ? math.min(hoehe(n.bau(), spaltenBreite), 3 * zeile)
+                  : n is _Fest
+                      ? hoehe(n.bau(), spaltenBreite)
+                      : 0;
+            }
+            if (noetig > rest && !spalteLeer()) {
+              if (nurBis != null && spalte == _spalten - 1 && seiten.length >= nurBis) return;
+              naechsteSpalte();
+            }
+            if (nurBis != null && seiten.length > nurBis) return;
+            if (b.marke != null) gefunden.putIfAbsent(b.marke!, () => seiten.length);
+            setze(b.bau, h);
+          case _Absatz():
+            var woerter = b.text.split(' ');
+            var erster = true;
+            // Stück aus den ersten n Wörtern: Einzug nur am Absatzanfang,
+            // Abstand nur hinter dem letzten Stück.
+            _Absatz stueck(int n, {required bool letztes}) => _Absatz(woerter.take(n).join(' '), b.stil,
+                einzug: b.einzug && erster, ausrichtung: b.ausrichtung, abstand: letztes ? b.abstand : 0);
+            while (woerter.isNotEmpty) {
+              final ganz = stueck(woerter.length, letztes: true);
+              final hg = hoehe(ganz.bau(), spaltenBreite);
+              if (hg <= rest) {
+                setze(ganz.bau, hg);
+                break;
+              }
+              if (rest < 2 * zeile && !spalteLeer()) {
+                naechsteSpalte();
+                continue;
+              }
+              // größtes Stück suchen, das noch in die Spalte passt
+              var lo = 1, hi = woerter.length - 1, best = 0;
+              while (lo <= hi) {
+                final mid = (lo + hi) ~/ 2;
+                if (hoehe(stueck(mid, letztes: false).bau(), spaltenBreite) <= rest) {
+                  best = mid;
+                  lo = mid + 1;
+                } else {
+                  hi = mid - 1;
+                }
+              }
+              if (best == 0) {
+                if (!spalteLeer()) {
+                  naechsteSpalte();
+                  continue;
+                }
+                best = 1; // nie endlos warten
+              }
+              final teil = stueck(best, letztes: false);
+              setze(teil.bau, hoehe(teil.bau(), spaltenBreite));
+              woerter = woerter.sublist(best);
+              erster = false;
+              naechsteSpalte();
+            }
+        }
+      }
+    }
+
+    fliesse(haupt);
+    if (seiten.length <= mindest) fliesse(fueller, nurBis: mindest);
+    while (seiten.length > 1 && seiten.last.leer) {
+      seiten.removeLast();
+    }
+    // Mindestumfang (zusammen mit der Börsenschule): notfalls Seiten mit Raum für Notizen
+    while (seiten.length + 1 < mindest) {
+      seiten.add(_Seite());
+    }
+    for (final p in seiten) {
+      for (final sp in p.spalten) {
+        if (sp.isEmpty) sp.add(notizen);
+      }
+    }
+    spalte = _spalten - 1; // Börsenschule beginnt auf einer neuen Seite
+    fliesse(bo);
+    while (seiten.last.leer && seiten.last.banner == null) {
+      seiten.removeLast();
+    }
+    gefunden[raetselName] = seiten.length + 1;
+    return (seiten, gefunden);
   }
+
+  // Zwei Satzläufe: der erste ermittelt die Seitenzahlen fürs Inhaltsverzeichnis
+  final (_, seitenVon) = setzen(const {});
+  final (seiten, _) = setzen(seitenVon);
 
   // ----------------------------------------------------------------- Seiten bauen
   final doc = pw.Document(title: '${e.titel} ${a.datum}', author: e.titel);
   for (var p = 0; p < seiten.length; p++) {
-    final spaltenInhalt = seiten[p];
+    final seite = seiten[p];
     doc.addPage(pw.Page(
       pageFormat: format,
       margin: const pw.EdgeInsets.all(_rand),
       build: (_) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
         p == 0 ? kopf() : laufkopf(),
+        if (seite.banner != null) seite.banner!(),
         pw.Expanded(
           child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
             for (var c = 0; c < _spalten; c++) ...[
@@ -460,7 +612,7 @@ Future<Uint8List> alteZeitungAlsPdf(Ausgabe a, Einstellungen e) async {
                 width: spaltenBreite,
                 child: pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-                  children: [for (final bau in spaltenInhalt[c]) bau()],
+                  children: [for (final bau in seite.spalten[c]) bau()],
                 ),
               ),
             ],

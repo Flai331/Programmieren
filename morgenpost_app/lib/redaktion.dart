@@ -1,5 +1,6 @@
 import 'package:http/http.dart' as http;
 
+import 'boerse.dart';
 import 'claude.dart';
 import 'feeds.dart';
 import 'gemini.dart';
@@ -117,6 +118,9 @@ Future<Ausgabe> erstelleAusgabe(
   final situation = 'Gestern: $vorher. Heute: $heute. Gelesen wird gegen ${plan.regel.uhrzeit} Uhr.';
   const grussOhne = 'Guten Morgen! Hier sind die Nachrichten seit der letzten Ausgabe.';
 
+  final nummer = ersetzt?.nummer ?? (stand.neuesteEchte?.nummer ?? 0) + 1;
+  // Börsenschule: jede neue Ausgabe die nächste Lektion, neu gesetzt bleibt sie gleich
+  final lektion = ((ersetzt?.inhalt['boerse_lektion'] as num?)?.toInt() ?? stand.boerseLektion) % lehrplan.length;
   Map<String, dynamic> inhalt;
   var ohne = true;
   String? hinweis;
@@ -141,6 +145,7 @@ Future<Ausgabe> erstelleAusgabe(
               interessen: stand.interessen,
               wenigerDavon: stand.wenigerDavon,
               gestrichen: stand.gestrichen,
+              lektion: lektion,
               client: client,
               fortschritt: (n) => fortschritt?.call('Gemini schreibt die Zeitung … $n Zeichen'),
             )
@@ -154,6 +159,7 @@ Future<Ausgabe> erstelleAusgabe(
               interessen: stand.interessen,
               wenigerDavon: stand.wenigerDavon,
               gestrichen: stand.gestrichen,
+              lektion: lektion,
               client: client,
             );
       ohne = false;
@@ -166,6 +172,7 @@ Future<Ausgabe> erstelleAusgabe(
   }
   fortschritt?.call('Hole die Schachaufgabe …');
   inhalt['schach'] = (await holeSchach(now, client: client)).toJson();
+  inhalt['boerse_lektion'] = lektion;
 
   if (kaputt.isNotEmpty) {
     final nicht = 'Nicht erreichbar: ${kaputt.join(', ')}.';
@@ -185,9 +192,13 @@ Future<Ausgabe> erstelleAusgabe(
     wetter: wetter,
     ohneKi: ohne,
     hinweis: hinweis,
-    nummer: ersetzt?.nummer ?? (stand.neuesteEchte?.nummer ?? 0) + 1,
+    nummer: nummer,
   );
   await stand.ausgabeSpeichern(ausgabe);
+  if (ersetzt == null) {
+    stand.boerseLektion = (lektion + 1) % lehrplan.length;
+    await stand.speichern();
+  }
   fortschritt?.call('Fertig');
   return ausgabe;
 }

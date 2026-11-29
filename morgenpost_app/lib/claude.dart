@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import 'feeds.dart';
+import 'boerse.dart';
 import 'raetsel.dart';
 
 /// Für Dart gibt es kein offizielles Anthropic-SDK – daher direkter HTTP-Aufruf
@@ -69,8 +70,9 @@ const schema = {
     },
     'gruss': _text,
     ...raetselSchema,
+    ...boerseSchema,
   },
-  'required': ['aufmacher', 'rubriken', 'kurz_notiert', 'gute_nachricht', 'gruss', 'krimi', 'comic'],
+  'required': ['aufmacher', 'rubriken', 'kurz_notiert', 'gute_nachricht', 'gruss', 'krimi', 'comic', 'boerse'],
   'additionalProperties': false,
 };
 
@@ -84,6 +86,7 @@ Arbeitsweise:
 was nicht in den Meldungen steht. Gibt eine Meldung nur eine Schlagzeile her, bleibt der Artikel kurz \
 oder wandert in "kurz_notiert".
 - Meldungen in anderen Sprachen übersetzt du ins Deutsche.
+- Überschriften sind sachlich und genau: Sie geben wieder, was im Artikel steht, mit den offiziellen Bezeichnungen, ohne Zuspitzung (z. B. „Schweiz nimmt Feuerwerks-Initiative an“ statt „Böllerverbot“). Keine wertenden Wörter wie „historisch“, „dramatisch“ oder „Schock“, wenn das nicht so in den Meldungen steht.
 - Das wichtigste Ereignis wird der Aufmacher. Danach kommen die Rubriken in der vorgegebenen Reihenfolge. \
 Leere Rubriken lässt du weg. Absätze trennst du mit einem Zeilenumbruch.
 - "quellen" sind die Namen der Medien (z. B. "tagesschau"), keine Links. "ids" sind die Nummern \
@@ -128,6 +131,7 @@ String auftragText({
   required List<String> interessen,
   required List<String> wenigerDavon,
   List<String> gestrichen = const [],
+  int? lektion,
 }) =>
     'Situation des Lesers: $situation\n'
     'Umfang: ca. $seiten DIN-A4-Seiten Nachrichten, also etwa ${seiten * woerterProSeite} Wörter '
@@ -136,6 +140,7 @@ String auftragText({
     'Besonders interessiert an: ${interessen.isEmpty ? '–' : interessen.join(', ')}\n'
     'Bitte nur kurz oder gar nicht: ${wenigerDavon.isEmpty ? '–' : wenigerDavon.join(', ')}\n'
     '${gestrichen.isEmpty ? '' : 'Vom Leser durchgestrichen (nicht wieder bringen, durch andere Meldungen ersetzen): ${gestrichen.join(' | ')}\n'}\n'
+    '${lektion == null ? '' : '${boerseAuftrag(lektion)}\n\n'}'
     'Rohmeldungen:\n${material(meldungen)}';
 
 Future<Map<String, dynamic>> zusammenfassen({
@@ -148,6 +153,7 @@ Future<Map<String, dynamic>> zusammenfassen({
   required List<String> interessen,
   required List<String> wenigerDavon,
   List<String> gestrichen = const [],
+  int? lektion,
   http.Client? client,
 }) async {
   final auftrag = auftragText(
@@ -157,7 +163,8 @@ Future<Map<String, dynamic>> zusammenfassen({
       rubriken: rubriken,
       interessen: interessen,
       wenigerDavon: wenigerDavon,
-      gestrichen: gestrichen);
+      gestrichen: gestrichen,
+      lektion: lektion);
 
   final opus = modell.startsWith('claude-opus');
   final body = <String, dynamic>{

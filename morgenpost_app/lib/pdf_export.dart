@@ -5,6 +5,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
+import 'boerse.dart';
 import 'modelle.dart';
 import 'pdf_alt.dart';
 import 'pdf_raetsel.dart';
@@ -180,6 +181,45 @@ Future<Uint8List> modernesPdf(Ausgabe a, Einstellungen e) async {
         pw.Text(t(gut['titel']), style: pw.TextStyle(font: s.sansFett, fontSize: 10)),
         ...absaetze(gut['text']),
       ],
+      ...() {
+        final b = boersenstunde(inhalt, a.nummer);
+        return <pw.Widget>[
+          pw.NewPage(),
+          pw.Center(child: pw.Text(t('Die kleine Börsenschule'), style: pw.TextStyle(font: s.serifFett, fontSize: 22))),
+          pw.Center(child: pw.Text(t('Lektion ${b.nr} von ${lehrplan.length}: ${b.titel}'), style: pw.TextStyle(font: s.sans, fontSize: 11))),
+          pw.SizedBox(height: 8),
+          ...absaetze(b.text),
+          if (b.beispiel.isNotEmpty) ...[rubrikKopf('Ein Beispiel'), ...absaetze(b.beispiel)],
+          if (b.merke.isNotEmpty)
+            pw.Container(
+              margin: const pw.EdgeInsets.symmetric(vertical: 6),
+              padding: const pw.EdgeInsets.all(6),
+              decoration: pw.BoxDecoration(border: pw.Border.all(width: 1)),
+              child: pw.Text(t('Merke: ${b.merke}'), style: pw.TextStyle(font: s.serifKursiv, fontSize: 10)),
+            ),
+          if (b.begriffe.isNotEmpty) ...[
+            rubrikKopf('Kleines Börsenlexikon'),
+            for (final (begriff, erklaerung) in b.begriffe)
+              pw.Padding(
+                padding: const pw.EdgeInsets.only(bottom: 3),
+                child: pw.RichText(
+                  text: pw.TextSpan(style: text, children: [
+                    pw.TextSpan(text: t('$begriff. '), style: pw.TextStyle(font: s.serifFett)),
+                    pw.TextSpan(text: t(erklaerung)),
+                  ]),
+                ),
+              ),
+          ],
+          if (b.ausblick.isNotEmpty) ...[
+            rubrikKopf('Demnächst in der Börsenschule'),
+            for (final l in b.ausblick) ...[
+              pw.Text(t(l.titel), style: pw.TextStyle(font: s.sansFett, fontSize: 10)),
+              ...absaetze(l.kurz),
+            ],
+          ],
+          pw.Text(t(boerseHinweis), style: klein),
+        ];
+      }(),
       if (a.ohneKi)
         pw.Padding(
           padding: const pw.EdgeInsets.only(top: 10),

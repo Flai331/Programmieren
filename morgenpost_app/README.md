@@ -57,6 +57,28 @@ Unter **Einstellungen → Aussehen** wählst du zwischen zwei Stilen:
 Schriften: UnifrakturMaguntia, Old Standard TT, IM Fell English SC und die Schachfiguren aus
 Noto Sans Symbols 2 (alle SIL Open Font License, siehe `fonts/`).
 
+## Titelseite wie um 1890
+
+Die erste Seite ist aufgebaut wie die Titelseiten der Zeitungen um 1890:
+* oben der Titel in Fraktur, links und rechts davon kleine Kästen (die „Ohren“) mit der
+  Witterung sowie Nummer und Preis,
+* darunter die Datumszeile zwischen doppelten Linien,
+* in der ersten Spalte ein **Inhaltsverzeichnis** mit Seitenzahlen.
+
+Überschriften sind wie damals **nur eine Spalte breit** und stehen direkt über ihrem Artikel. Beim
+Leitartikel sind sie gestaffelt: Titel in Versalien, Unterzeile, Zierlinie. Die KI soll die
+Überschriften sachlich halten, mit offiziellen Bezeichnungen und ohne Zuspitzung.
+
+## Die kleine Börsenschule
+
+Vor der Rätselseite steht immer eine Seite Börsenwissen für Einsteiger. Es gibt 45 Lektionen in fester
+Reihenfolge, eine pro Ausgabe. Sie beginnen bei „Was ist eine Aktie?“ und gehen über Depot, ETF,
+Sparplan, Kosten und Ordertypen bis zu Anleihen, Steuern (Abgeltungsteuer, Sparerpauschbetrag),
+Kennzahlen und Strategien wie Buy and Hold oder Rebalancing. Eine neu gesetzte Ausgabe behält
+ihre Lektion. Die KI schreibt zu jeder Lektion eine Erklärung, ein Rechenbeispiel, einen
+„Merke“-Kasten und ein kleines Lexikon. Ohne KI erscheint eine Kurzfassung und ein Ausblick auf die
+nächsten Lektionen. Das Ganze ist keine Anlageberatung.
+
 ## Rätselseite (letzte Seite)
 
 * **Schachaufgabe:** das kostenlose „Puzzle des Tages“ von lichess.org (Stellung und Lösung in

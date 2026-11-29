@@ -44,6 +44,7 @@ Future<Map<String, dynamic>> zusammenfassenGemini({
   required List<String> interessen,
   required List<String> wenigerDavon,
   List<String> gestrichen = const [],
+  int? lektion,
   http.Client? client,
   void Function(int zeichen)? fortschritt,
 }) async {
@@ -56,7 +57,8 @@ Future<Map<String, dynamic>> zusammenfassenGemini({
       rubriken: rubriken,
       interessen: interessen,
       wenigerDavon: wenigerDavon,
-      gestrichen: gestrichen);
+      gestrichen: gestrichen,
+      lektion: lektion);
   KiFehler? letzter;
   for (final name in kandidaten) {
     for (final mitSchema in [true, false]) {
