@@ -5,6 +5,8 @@ import 'package:beebrain/services/personalization_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import '../support/legacy_schema.dart';
+
 /// Die Bestellung und die Rechnung, die aus ihr wird.
 ///
 /// Für diesen Weg gab es keinen Test: er stand zweimal fast gleich in
@@ -367,6 +369,12 @@ void main() {
           updated_at TEXT
         )
       ''');
+      // Das Lager liegt auf einem v8-Gerät längst da – seit v5. Es gehört
+      // in die Ausgangslage, weil die Kette bis heute weiterläuft: der
+      // Schritt auf v10 rüstet an `stock_movements` zwei Spalten nach und
+      // bräche ohne die Tabelle ab, mitten in der Migration.
+      await db.execute(DatabaseService.stockItemsTableSql);
+      await db.execute(stockMovementsV9Sql);
       return db;
     }
 
@@ -444,11 +452,21 @@ void main() {
       expect(await spalten(db), containsAll(erwartet));
     });
 
-    test('der ganze Weg von v8 nach v9', () async {
+    test('der ganze Weg von v8 bis heute', () async {
       final db = await alteDb();
-      // `upgradeForTests` läuft den Schritt, den ein Gerät mit v8 geht.
+      // `upgradeForTests` läuft alle Schritte, die ein Gerät mit v8 geht –
+      // nicht nur den auf v9. Dass das hier mitgeprüft wird, hat einen
+      // Grund: ein später angehängter Schritt, der über eine Tabelle
+      // stolpert, die in dieser Ausgangslage fehlt, lässt die Migration
+      // auf dem Gerät abbrechen. Dann wäre auch `source_id` nicht da,
+      // obwohl der Schritt davor sauber ist.
       await DatabaseService().upgradeForTests(db, 8);
+
       expect(await spalten(db), containsAll(erwartet));
+      final tabellen = await db.rawQuery(
+          "SELECT name FROM sqlite_master WHERE type='table'");
+      expect(tabellen.map((r) => r['name']), contains('purchases'),
+          reason: 'der Schritt auf v10 muss auch gelaufen sein');
     });
   });
 }

@@ -193,6 +193,37 @@ class StockSaleSuggestion {
   bool get isEmpty => lines.isEmpty;
 }
 
+/// Eine Zeile eines Einkaufs: welcher Posten, wieviel, zu welchem Preis.
+///
+/// Das Gegenstück zu [StockSaleLine], nur ohne Rätselraten: der Posten ist
+/// hier ausgewählt und nicht über einen Freitext erschlossen.
+///
+/// Gespeichert wird so eine Zeile nicht – daraus wird eine Lagerbuchung mit
+/// `purchase_id`, und die *ist* der Posten der Lieferung.
+class PurchaseLine {
+  final String itemId;
+
+  /// Menge in der Einheit des Postens.
+  final double quantity;
+
+  /// Preis je Einheit, brutto, wie auf der Rechnung des Händlers. Null,
+  /// wenn kein Preis dransteht – eine Beigabe, ein Werbegeschenk.
+  final double? unitCost;
+
+  final String? note;
+
+  const PurchaseLine({
+    required this.itemId,
+    required this.quantity,
+    this.unitCost,
+    this.note,
+  });
+
+  /// Die Zeilensumme, brutto. Ohne Preis null und nicht 0: „kein Preis
+  /// angegeben" ist etwas anderes als „kostet nichts".
+  double? get total => unitCost == null ? null : quantity.abs() * unitCost!;
+}
+
 /// Lager: Bestände, Warnungen und Buchungen.
 ///
 /// Der Bestand wird abgeleitet, nicht gespeichert – wie beim Saison-Stand.
@@ -277,6 +308,8 @@ class StockService {
     String? note,
     String? hiveActionId,
     String? invoiceId,
+    String? purchaseId,
+    double? unitCost,
   }) async {
     final movement = StockMovementModel(
       id: const Uuid().v4(),
@@ -287,6 +320,8 @@ class StockService {
       note: note,
       hiveActionId: hiveActionId,
       invoiceId: invoiceId,
+      purchaseId: purchaseId,
+      unitCost: unitCost,
       createdAt: DateTime.now(),
     );
     await _db.insertStockMovement(movement);
@@ -459,6 +494,36 @@ class StockService {
         date: date,
         note: z.label,
         invoiceId: invoiceId,
+      );
+    }
+  }
+
+  /// Die Posten eines Einkaufs buchen.
+  ///
+  /// Wie [bookSale], nur in die andere Richtung: frühere Buchungen desselben
+  /// Einkaufs weichen den neuen, damit eine nachträglich geänderte Menge
+  /// nicht doppelt im Bestand landet.
+  ///
+  /// Zeilen ohne Menge werden übersprungen – eine leere Zeile im Editor ist
+  /// kein Zugang über 0. Gebucht wird der Betrag der Menge: der Grund
+  /// „Zugang" zählt nach oben, eine negative Zahl wäre ein Tippfehler und
+  /// keine Rückgabe (die führt die App nicht).
+  Future<void> bookPurchase({
+    required String purchaseId,
+    required List<PurchaseLine> lines,
+    required DateTime date,
+  }) async {
+    await _db.deleteStockMovementsForPurchase(purchaseId);
+    for (final z in lines) {
+      if (z.quantity == 0) continue;
+      await book(
+        itemId: z.itemId,
+        quantity: z.quantity.abs(),
+        reason: StockReasons.purchase,
+        date: date,
+        note: z.note,
+        purchaseId: purchaseId,
+        unitCost: z.unitCost,
       );
     }
   }

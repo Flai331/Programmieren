@@ -4,6 +4,8 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:beebrain/models/models.dart';
 import 'package:beebrain/services/database_service.dart';
 
+import '../support/legacy_schema.dart';
+
 /// Schema der Datenbank-Version 4 – so, wie es auf den Installationen
 /// liegt, die das Lager noch nicht kennen. Nur die Tabellen, die der
 /// Migrationsschritt berühren könnte.
@@ -95,6 +97,11 @@ void main() {
   Future<List<String>> tables(Database db) async {
     final rows = await db.rawQuery(
         "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name");
+    return rows.map((r) => r['name'] as String).toList();
+  }
+
+  Future<List<String>> spalten(Database db, String tabelle) async {
+    final rows = await db.rawQuery('PRAGMA table_info($tabelle)');
     return rows.map((r) => r['name'] as String).toList();
   }
 
@@ -566,6 +573,136 @@ void main() {
     });
   });
 
+  group('Migration v9 → v10: der Einkauf', () {
+    /// Eine Installation, die den Einkauf noch nicht kennt: Lager ja,
+    /// `purchases` nein, und an `stock_movements` fehlen die zwei Spalten.
+    Future<Database> openV9() async {
+      final db = await databaseFactory.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(version: 9),
+      );
+      await db.execute(DatabaseService.stockItemsTableSql);
+      // Eingefroren, nicht aus `stockMovementsTableSql`: die beschreibt
+      // inzwischen v10, und damit prüfte der Test sich selbst.
+      await db.execute(stockMovementsV9Sql);
+      return db;
+    }
+
+    test('legt die Einkaufs-Tabelle an', () async {
+      final db = await openV9();
+      addTearDown(db.close);
+
+      expect(await tables(db), isNot(contains('purchases')));
+
+      await DatabaseService.createPurchases(db);
+
+      expect(await tables(db), contains('purchases'));
+    });
+
+    test('rüstet purchase_id und unit_cost nach', () async {
+      final db = await openV9();
+      addTearDown(db.close);
+
+      // Ausgeschrieben und nicht aus `purchaseMovementColumns` gelesen: ein
+      // Test, der die Namen aus der Konstante nimmt, bestätigt nur sich
+      // selbst – umbenannt wäre sie, und er bliebe grün.
+      final vorher = await spalten(db, 'stock_movements');
+      expect(vorher, isNot(contains('purchase_id')));
+      expect(vorher, isNot(contains('unit_cost')));
+
+      await DatabaseService.createPurchases(db);
+
+      final nachher = await spalten(db, 'stock_movements');
+      expect(nachher, contains('purchase_id'));
+      expect(nachher, contains('unit_cost'));
+    });
+
+    test('gebuchte Bewegungen bleiben erhalten und werden lesbar', () async {
+      final db = await openV9();
+      addTearDown(db.close);
+      await db.insert('stock_items', _glas().toMap());
+      await db.insert('stock_movements', {
+        'id': 'alt-1',
+        'item_id': 'glas-500',
+        'date': DateTime(2026, 4, 1).toIso8601String(),
+        'quantity': 200.0,
+        'reason': StockReasons.purchase,
+        'note': 'vor der Migration',
+        'created_at': DateTime(2026, 4, 1).toIso8601String(),
+      });
+
+      await DatabaseService.createPurchases(db);
+
+      final reihe = (await db.query('stock_movements')).single;
+      // Erst die Spalten, dann die Werte: `reihe['purchase_id']` wäre auch
+      // null, wenn die Spalte gar nicht angelegt worden wäre – die Prüfung
+      // auf null ginge dann durch, ohne etwas zu zeigen.
+      expect(reihe.keys, containsAll(['purchase_id', 'unit_cost']));
+      expect(reihe['purchase_id'], isNull);
+      expect(reihe['unit_cost'], isNull);
+
+      final gelesen = StockMovementModel.fromMap(reihe);
+      expect(gelesen.note, 'vor der Migration');
+      expect(gelesen.quantity, 200);
+      expect(gelesen.isLinked, isFalse,
+          reason: 'eine von Hand gebuchte Bewegung bleibt von Hand löschbar');
+    });
+
+    test('ist mehrfach ausführbar', () async {
+      // Ein abgebrochenes Update darf beim zweiten Versuch nicht scheitern –
+      // und `ALTER TABLE ADD COLUMN` würde es, denn SQLite kennt kein
+      // „if not exists" für Spalten.
+      final db = await openV9();
+      addTearDown(db.close);
+
+      for (var i = 0; i < 3; i++) {
+        await DatabaseService.createPurchases(db);
+      }
+
+      expect((await tables(db)).where((t) => t == 'purchases'), hasLength(1));
+      expect(await spalten(db, 'stock_movements'), contains('purchase_id'));
+    });
+
+    test('danach lässt sich ein Einkauf mit Posten schreiben', () async {
+      final db = await openV9();
+      addTearDown(db.close);
+      await db.insert('stock_items', _glas().toMap());
+
+      await DatabaseService.createPurchases(db);
+
+      await db.insert('purchases', {
+        'id': 'ek-1',
+        'date': DateTime(2026, 12, 3).toIso8601String(),
+        'supplier': 'Glashandel Nord',
+        'invoice_number': 'R-4711',
+        'total_gross': 195.9,
+        'vat_rate': 19.0,
+        'paid': 0,
+        'created_at': DateTime(2026, 12, 3).toIso8601String(),
+      });
+      await db.insert('stock_movements', {
+        'id': 'neu-1',
+        'item_id': 'glas-500',
+        'date': DateTime(2026, 12, 3).toIso8601String(),
+        'quantity': 500.0,
+        'reason': StockReasons.purchase,
+        'purchase_id': 'ek-1',
+        'unit_cost': 0.38,
+        'created_at': DateTime(2026, 12, 3).toIso8601String(),
+      });
+
+      final einkauf = PurchaseModel.fromMap((await db.query('purchases')).single);
+      expect(einkauf.supplier, 'Glashandel Nord');
+      expect(einkauf.vat, closeTo(195.9 - 195.9 / 1.19, 0.005));
+
+      final posten =
+          StockMovementModel.fromMap((await db.query('stock_movements')).single);
+      expect(posten.purchaseId, 'ek-1');
+      expect(posten.unitCost, 0.38);
+      expect(posten.lineTotal, closeTo(190, 0.005));
+      expect(posten.isLinked, isTrue);
+    });
+  });
 }
 
 StockItemModel _glas() => StockItemModel(

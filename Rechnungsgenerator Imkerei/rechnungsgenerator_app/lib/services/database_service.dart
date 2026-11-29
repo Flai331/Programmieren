@@ -43,7 +43,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 9;
+  static const int _dbVersion = 10;
 
   /// Nur für Tests: das frische Schema anlegen, wie beim ersten Start.
   @visibleForTesting
@@ -84,7 +84,45 @@ class DatabaseService {
     if (oldVersion < 9) {
       await addOrderColumns(db);
     }
+    if (oldVersion < 10) {
+      await createPurchases(db);
+    }
   }
+
+  /// Schritt auf v10: der Einkauf.
+  ///
+  /// Zwei Dinge auf einmal, weil sie zusammen erst einen Einkauf ergeben:
+  /// die Tabelle `purchases` für den Kopf der Lieferung und die zwei
+  /// Spalten an `stock_movements`, mit denen eine Buchung zu einem Posten
+  /// dieser Lieferung wird:
+  ///
+  /// * `purchase_id` – der Einkauf, aus dem der Zugang kam. Daran hängt
+  ///   auch, dass die Buchung im Lager nicht einzeln gelöscht werden kann
+  ///   (siehe `StockMovementModel.isLinked`).
+  /// * `unit_cost` – Preis je Einheit, brutto, wie auf der Rechnung des
+  ///   Händlers.
+  ///
+  /// Derselbe Weg gilt für die Neuanlage: wer `stock_movements` aus dem
+  /// heutigen `CREATE TABLE` bekommt, hat die beiden Spalten schon, und
+  /// `IF NOT EXISTS` und `addColumnIfMissing` machen den Schritt für beide
+  /// Fälle gefahrlos wiederholbar. Nicht in `createStockTables`
+  /// einhängen: der Schritt dort ist v5 und soll nicht nebenbei eine
+  /// Tabelle von v10 anlegen.
+  @visibleForTesting
+  static Future<void> createPurchases(Database db) async {
+    await db.execute(purchasesTableSql);
+    for (final spalte in purchaseMovementColumns.entries) {
+      await addColumnIfMissing(db, 'stock_movements', spalte.key, spalte.value);
+    }
+  }
+
+  /// Die Spalten aus [createPurchases] — hier, damit der Test sie nicht
+  /// abschreiben muss und beide nicht auseinanderlaufen können.
+  @visibleForTesting
+  static const Map<String, String> purchaseMovementColumns = {
+    'purchase_id': 'TEXT',
+    'unit_cost': 'REAL',
+  };
 
   /// Schritt auf v9: die zwei Spalten, die eine Bestellung braucht.
   ///
@@ -354,6 +392,8 @@ class DatabaseService {
         note TEXT,
         hive_action_id TEXT,
         invoice_id TEXT,
+        purchase_id TEXT,
+        unit_cost REAL,
         created_at TEXT,
         FOREIGN KEY (item_id) REFERENCES stock_items (id) ON DELETE CASCADE
       )
@@ -363,6 +403,39 @@ class DatabaseService {
   static const String stockMovementsIndexSql =
       'CREATE INDEX IF NOT EXISTS idx_stock_movements_item '
       'ON stock_movements (item_id, date DESC)';
+
+  /// DDL der Einkäufe: „Ware ist da, hat das gekostet, hier ist der Beleg."
+  ///
+  /// Nur der Kopf der Lieferung. **Die Posten sind die Lagerbuchungen** mit
+  /// `stock_movements.purchase_id` – es gibt keine zweite Wahrheit über
+  /// Mengen, so wie der Bestand auch nirgends als Spalte steht.
+  ///
+  /// `total_gross` ist die Leitzahl und nicht die Summe der Zeilen: auf der
+  /// Rechnung steht Versand, manchmal ein Rabatt. Ein Einkauf ohne Posten
+  /// ist erlaubt (Werkzeug, Porto, Kursgebühr), dann fehlt nur die
+  /// Lagerwirkung.
+  ///
+  /// Kein Fremdschlüssel von `stock_movements.purchase_id` hierher: eine
+  /// Spalte, die über `ALTER TABLE` nachkommt, kann keine Beziehung
+  /// mitbringen. Ein Gerät mit nachgerüsteter Spalte verhielte sich sonst
+  /// anders als eine frische Installation – wie bei `invoice_id` räumt
+  /// darum der Code auf, nicht SQLite.
+  @visibleForTesting
+  static const String purchasesTableSql = '''
+      CREATE TABLE IF NOT EXISTS purchases (
+        id TEXT PRIMARY KEY,
+        date TEXT NOT NULL,
+        supplier TEXT,
+        invoice_number TEXT,
+        total_gross REAL,
+        vat_rate REAL,
+        paid INTEGER DEFAULT 0,
+        receipt_photo TEXT,
+        note TEXT,
+        created_at TEXT,
+        updated_at TEXT
+      )
+    ''';
 
   /// DDL der Honig-Eimer. Ein Eimer ist ein Einzelstück: eigene Sorte,
   /// eigenes Erntedatum, eigener Zustand, eigener Platz. Der aktuelle
@@ -662,6 +735,7 @@ class DatabaseService {
     await _createHiveActionsTable(db);
     await createStockTables(db);
     await createPersonalizationTables(db);
+    await createPurchases(db);
 
     FeedbackService.log('🗄️ SQLite-Schema erstellt (v$_dbVersion)');
   }
@@ -1477,6 +1551,86 @@ class DatabaseService {
     final db = await database;
     await db.delete('stock_movements',
         where: 'invoice_id = ?', whereArgs: [invoiceId]);
+  }
+
+  /// Die Posten eines Einkaufs. Grundlage dafür, dass ein zweimal
+  /// gespeicherter Einkauf den Bestand nicht zweimal erhöht.
+  Future<List<StockMovementModel>> getStockMovementsForPurchase(
+      String purchaseId) async {
+    try {
+      final db = await database;
+      final result = await db.query(
+        'stock_movements',
+        where: 'purchase_id = ?',
+        whereArgs: [purchaseId],
+        orderBy: 'created_at',
+      );
+      return result.map((m) => StockMovementModel.fromMap(m)).toList();
+    } catch (e) {
+      FeedbackService.logError('getStockMovementsForPurchase: $e',
+          context: 'stock_movements');
+      return [];
+    }
+  }
+
+  Future<void> deleteStockMovementsForPurchase(String purchaseId) async {
+    final db = await database;
+    await db.delete('stock_movements',
+        where: 'purchase_id = ?', whereArgs: [purchaseId]);
+  }
+
+  // ============ PURCHASE OPERATIONS (Einkäufe) ============
+
+  /// Alle Einkäufe, der neueste zuerst.
+  Future<List<PurchaseModel>> getAllPurchases() async {
+    try {
+      final db = await database;
+      final result =
+          await db.query('purchases', orderBy: 'date DESC, created_at DESC');
+      return result.map((m) => PurchaseModel.fromMap(m)).toList();
+    } catch (e) {
+      FeedbackService.logError('getAllPurchases: $e', context: 'purchases');
+      return [];
+    }
+  }
+
+  Future<PurchaseModel?> getPurchase(String id) async {
+    final db = await database;
+    final result = await db.query('purchases', where: 'id = ?', whereArgs: [id]);
+    return result.isNotEmpty ? PurchaseModel.fromMap(result.first) : null;
+  }
+
+  Future<void> insertPurchase(PurchaseModel purchase) async {
+    final db = await database;
+    await db.insert(
+      'purchases',
+      purchase.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+    FeedbackService.logDbOperation('INSERT', 'purchases', id: purchase.id);
+  }
+
+  Future<void> updatePurchase(PurchaseModel purchase) async {
+    final db = await database;
+    await db.update(
+      'purchases',
+      purchase.toMap(),
+      where: 'id = ?',
+      whereArgs: [purchase.id],
+    );
+    FeedbackService.logDbOperation('UPDATE', 'purchases', id: purchase.id);
+  }
+
+  /// Löscht den Einkauf **und seine Lagerbuchungen**.
+  ///
+  /// Die Buchungen gehören zum Einkauf, nicht zum Lager: bliebe eine
+  /// zurück, zeigte das Lager einen Zugang ohne Beleg und ohne Weg, ihn
+  /// loszuwerden – `isLinked` sperrt das Löschen am Posten ja gerade.
+  Future<void> deletePurchase(String id) async {
+    final db = await database;
+    await deleteStockMovementsForPurchase(id);
+    await db.delete('purchases', where: 'id = ?', whereArgs: [id]);
+    FeedbackService.logDbOperation('DELETE', 'purchases', id: id);
   }
 
   // ============ HONEY BUCKET OPERATIONS (Eimer) ============

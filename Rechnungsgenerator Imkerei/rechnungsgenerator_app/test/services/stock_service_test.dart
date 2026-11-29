@@ -483,4 +483,21 @@ void main() {
       expect(StockItemModel.normalizeName('Straßenhonig'), 'strassenhonig');
     });
   });
+
+  group('Die Zeile eines Einkaufs', () {
+    test('Zeilensumme ist Menge mal Preis je Einheit', () {
+      const zeile =
+          PurchaseLine(itemId: 'glas', quantity: 500, unitCost: 0.38);
+
+      expect(zeile.total, closeTo(190, 0.005));
+    });
+
+    test('ohne Preis gibt es keine Zeilensumme – auch keine über 0 €', () {
+      const zeile = PurchaseLine(itemId: 'glas', quantity: 500);
+
+      expect(zeile.total, isNull,
+          reason: '„kein Preis angegeben" ist etwas anderes als '
+              '„kostet nichts" – eine 0 landete sonst in der Summe');
+    });
+  });
 }

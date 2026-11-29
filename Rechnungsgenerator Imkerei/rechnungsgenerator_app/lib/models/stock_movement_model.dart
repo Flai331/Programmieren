@@ -26,6 +26,14 @@ class StockMovementModel {
   /// Rechnung, über die der Abgang verkauft wurde.
   final String? invoiceId;
 
+  /// Einkauf, aus dem der Zugang kam. Die Posten eines Einkaufs *sind* diese
+  /// Buchungen – siehe `PurchaseModel`.
+  final String? purchaseId;
+
+  /// Preis je Einheit, brutto, wie auf der Rechnung des Händlers. Nur bei
+  /// einem Einkauf gesetzt: eine Ernte hat keinen Einkaufspreis.
+  final double? unitCost;
+
   final DateTime createdAt;
 
   const StockMovementModel({
@@ -37,6 +45,8 @@ class StockMovementModel {
     this.note,
     this.hiveActionId,
     this.invoiceId,
+    this.purchaseId,
+    this.unitCost,
     required this.createdAt,
   });
 
@@ -44,9 +54,20 @@ class StockMovementModel {
 
   String get reasonLabel => StockReasons.labelOf(reason);
 
-  /// Stammt die Bewegung aus einer Maßnahme oder Rechnung? Solche Buchungen
-  /// gehören zu ihrem Ursprung und werden dort geändert, nicht im Lager.
-  bool get isLinked => hiveActionId != null || invoiceId != null;
+  /// Stammt die Bewegung aus einer Maßnahme, einer Rechnung oder einem
+  /// Einkauf? Solche Buchungen gehören zu ihrem Ursprung und werden dort
+  /// geändert, nicht im Lager – sonst liefen Beleg und Bestand auseinander.
+  bool get isLinked =>
+      hiveActionId != null || invoiceId != null || purchaseId != null;
+
+  /// Die Zeilensumme im Einkauf: Menge mal Preis je Einheit, brutto. Null,
+  /// wenn kein Preis dransteht.
+  ///
+  /// Mit dem Betrag der Menge gerechnet, nicht mit dem Vorzeichen: ein
+  /// Zugang ist positiv, aber eine Rückgabe wäre negativ – und ein
+  /// negativer Betrag ist etwas anderes als eine Zeile über 0 €.
+  double? get lineTotal =>
+      unitCost == null ? null : quantity.abs() * unitCost!;
 
   Map<String, dynamic> toMap() => {
         'id': id,
@@ -57,6 +78,8 @@ class StockMovementModel {
         'note': note,
         'hive_action_id': hiveActionId,
         'invoice_id': invoiceId,
+        'purchase_id': purchaseId,
+        'unit_cost': unitCost,
         'created_at': createdAt.toIso8601String(),
       };
 
@@ -70,6 +93,8 @@ class StockMovementModel {
         note: m['note'] as String?,
         hiveActionId: m['hive_action_id'] as String?,
         invoiceId: m['invoice_id'] as String?,
+        purchaseId: m['purchase_id'] as String?,
+        unitCost: (m['unit_cost'] as num?)?.toDouble(),
         createdAt: DateTime.parse(m['created_at'] as String),
       );
 
@@ -82,6 +107,8 @@ class StockMovementModel {
     String? note,
     String? hiveActionId,
     String? invoiceId,
+    String? purchaseId,
+    double? unitCost,
     DateTime? createdAt,
   }) =>
       StockMovementModel(
@@ -93,6 +120,8 @@ class StockMovementModel {
         note: note ?? this.note,
         hiveActionId: hiveActionId ?? this.hiveActionId,
         invoiceId: invoiceId ?? this.invoiceId,
+        purchaseId: purchaseId ?? this.purchaseId,
+        unitCost: unitCost ?? this.unitCost,
         createdAt: createdAt ?? this.createdAt,
       );
 }
