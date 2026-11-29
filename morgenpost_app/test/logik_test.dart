@@ -307,6 +307,29 @@ void main() {
       expect(stand.length, greaterThanOrEqualTo(3));
     });
 
+    test('503 „high demand“ -> zwei neue Versuche, dann Ersatzmodell', () async {
+      Protokoll.testSpeicher = [];
+      wiederholPausen = const [Duration.zero, Duration.zero];
+      addTearDown(() {
+        Protokoll.testSpeicher = null;
+        wiederholPausen = const [Duration(seconds: 5), Duration(seconds: 20)];
+      });
+      final versuche = <String>[];
+      final c = MockClient((r) async {
+        final m = r.url.pathSegments.last.split(':').first;
+        versuche.add(m);
+        if (m == 'gemini-3.8-flash') {
+          return http.Response(jsonEncode({'error': {'code': 503, 'message': 'This model is currently experiencing high demand.'}}), 503);
+        }
+        return http.Response.bytes(
+            utf8.encode(jsonEncode({'candidates': [{'finishReason': 'STOP', 'content': {'parts': [{'text': jsonEncode(_inhalt)}]}}]})), 200);
+      });
+      final e = await rufe(c);
+      expect(e['aufmacher']['titel'], 'Große Nachricht');
+      expect(versuche, ['gemini-3.8-flash', 'gemini-3.8-flash', 'gemini-3.8-flash', 'gemini-3.6-flash']);
+      expect((await Protokoll.lesen()).any((x) => x.text.contains('Ausweichmodell gemini-3.6-flash')), isTrue);
+    });
+
     test('verständliche Fehler', () async {
       Future<void> pruefe(http.Response antwort, String erwartet) => expectLater(
           rufe(MockClient((_) async => antwort)),

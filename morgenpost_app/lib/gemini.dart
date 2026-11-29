@@ -70,14 +70,17 @@ Future<Map<String, dynamic>> zusammenfassenGemini({
         return ergebnis;
       } on KiFehler catch (f) {
         letzter = f;
-        await Protokoll.fehler('KI', '$name${mitSchema ? '' : ' (ohne Schema)'}: ${f.status ?? ''} ${f.roh ?? f.meldung}');
+        await Protokoll.fehler('KI', '$name${mitSchema ? '' : ' (ohne Schema)'}: ${f.status ?? ''} ${f.meldung}${f.roh != null && f.roh != f.meldung ? ' [${f.roh}]' : ''}');
         final schluessel = f.meldung.contains('Schlüssel ist ungültig');
         if (schluessel) rethrow; // anderer Versuch hilft nicht
         if (mitSchema && (f.status == 400 || f.meldung.contains('Format'))) continue; // ohne Schema probieren
         break; // nächstes Modell
       }
     }
-    if (letzter != null && letzter.status != 404 && letzter.status != 429 && letzter.status != 400) break;
+    // Bei fehlendem Modell, erschöpftem Kontingent, abgelehntem Format oder Überlastung
+    // das nächste Modell probieren – sonst (z. B. kein Internet) hilft das nicht.
+    final s = letzter?.status;
+    if (s == null || !(s == 404 || s == 429 || s == 400 || s >= 500)) break;
   }
   throw letzter ?? KiFehler('Gemini hat nicht geantwortet.');
 }
@@ -161,12 +164,14 @@ Future<Map<String, dynamic>> _geminiVersuch({
         fehler = ((j is List && j.isNotEmpty ? j.first : j) as Map)['error'] as Map?;
       } catch (_) {}
       final msg = (fehler?['message'] ?? 'unbekannter Fehler').toString();
-      throw KiFehler(status: r.statusCode, roh: msg, switch (r.statusCode) {
+      // 5xx (z. B. 503 „high demand“) ist meist kurz – wie ein Verbindungsproblem wiederholen
+      throw KiFehler(status: r.statusCode, roh: msg, verbindung: r.statusCode >= 500, switch (r.statusCode) {
         400 when msg.toLowerCase().contains('api key') =>
           'Der Gemini-Schlüssel ist ungültig. Bitte in den Einstellungen prüfen.',
         401 || 403 => 'Kein Zugriff auf Gemini ($msg).',
         404 => 'Das Gemini-Modell „$name“ gibt es nicht (mehr). Bitte in den Einstellungen ein anderes eintragen.',
         429 => 'Das kostenlose Gemini-Kontingent ist erschöpft – später noch einmal oder anderes Modell wählen.',
+        503 => 'Gemini ist gerade überlastet (503).',
         >= 500 => 'Gemini hat gerade Probleme (${r.statusCode}).',
         _ => 'Gemini-Fehler ${r.statusCode}: $msg',
       });
@@ -215,6 +220,14 @@ Future<Map<String, dynamic>> _geminiVersuch({
   } on TimeoutException {
     throw KiFehler('Gemini hat zu lange nichts geschickt (Verbindung still).', verbindung: true);
   } catch (e) {
+    final t = e.toString();
+    if (t.contains('Failed host lookup') || t.contains('failed to connect')) {
+      throw KiFehler(
+          'Gemini ist in diesem Netz nicht erreichbar – vermutlich sperrt das WLAN die Adresse. '
+          'Über mobile Daten oder ein anderes WLAN probieren.',
+          roh: t,
+          verbindung: true);
+    }
     throw KiFehler('Gemini ist nicht erreichbar ($e).', verbindung: true);
   } finally {
     if (client == null) c.close();
