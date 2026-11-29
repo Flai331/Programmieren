@@ -492,10 +492,14 @@
     <p id="send-assign" class="small"></p>
     <p id="send-size" class="info"></p>
     <h2 class="sub">3. Übergeben</h2>
-    <div class="row">
+    <p id="send-sim-hint" class="info" hidden>🧪 Simuliertes Team – sucht sein Gebiet automatisch ab, kein QR-Code nötig.</p>
+    <div class="row" id="send-real-row">
       <button id="send-qr" class="primary">🔳 QR-Code zeigen</button>
       <button id="send-share">📤 Per WhatsApp/SMS senden</button>
       <button id="send-copy">📋 Link kopieren</button>
+    </div>
+    <div class="row" id="send-sim-row" hidden>
+      <button id="send-sim" class="primary">🧪 Simulation starten</button>
     </div>
     <button class="close">Schließen</button>
   </section>
