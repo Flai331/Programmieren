@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -169,9 +170,40 @@ class AppStand extends ChangeNotifier {
     return Tagesplan(d, vorher, heute, regel);
   }
 
-  bool hatAusgabeFuer(DateTime tag) => ausgaben.any((a) => a.datum == isoDatum(tag));
+  bool hatAusgabeFuer(DateTime tag) => ausgaben.any((a) => !a.vorschau && a.datum == isoDatum(tag));
 
+  /// Neueste Ausgabe zum Anzeigen (auch Vorschau)
   Ausgabe? get neueste => ausgaben.isEmpty ? null : ausgaben.first;
+
+  /// Neueste echte Ausgabe (für Nachrichtenzeitraum und Nummer)
+  Ausgabe? get neuesteEchte {
+    for (final a in ausgaben) {
+      if (!a.vorschau) return a;
+    }
+    return null;
+  }
+
+  /// Legt einmalig die mitgelieferte Vorschau-Ausgabe ins Archiv.
+  Future<void> vorschauEinlesen() async {
+    const schluessel = 'vorschau_2026-11-30';
+    final p = _prefs;
+    if (p == null || p.getBool(schluessel) == true) return;
+    await p.setBool(schluessel, true);
+    try {
+      final j = jsonDecode(await rootBundle.loadString('assets/$schluessel.json')) as Map;
+      await ausgabeSpeichern(Ausgabe(
+        erstellt: DateTime.now(),
+        datum: j['datum'] as String,
+        info: j['info'] as String,
+        inhalt: Map<String, dynamic>.from(j['inhalt'] as Map),
+        meldungen: ((j['meldungen'] as List?) ?? []).map((m) => Map<String, dynamic>.from(m as Map)).toList(),
+        nummer: (neuesteEchte?.nummer ?? 0) + 1,
+        vorschau: true,
+      ));
+    } catch (e) {
+      debugPrint('MORGENPOST: Vorschau nicht lesbar: $e');
+    }
+  }
 
   /// So lange vor der Druckzeit darf die Ausgabe schon erstellt werden.
   static const vorlauf = Duration(minutes: 40);

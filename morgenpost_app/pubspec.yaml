@@ -31,6 +31,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/vorschau_2026-11-30.json
   # Schriften für den Stil "Altes Zeitungsblatt" (alle SIL Open Font License, siehe fonts/OFL-*.txt)
   fonts:
     - family: Fraktur

@@ -49,7 +49,7 @@ Future<Ausgabe> erstelleAusgabe(
   final e = stand.einstellungen;
 
   // Nachrichten seit der letzten Ausgabe – mindestens 12 h, höchstens 36 h zurück
-  var seit = stand.neueste?.erstellt ?? now.subtract(const Duration(hours: 24));
+  var seit = stand.neuesteEchte?.erstellt ?? now.subtract(const Duration(hours: 24));
   final min = now.subtract(const Duration(hours: 12));
   final max = now.subtract(const Duration(hours: 36));
   if (seit.isAfter(min)) seit = min;
@@ -137,7 +137,7 @@ Future<Ausgabe> erstelleAusgabe(
     wetter: wetter,
     ohneKi: ohne,
     hinweis: hinweis,
-    nummer: (stand.neueste?.nummer ?? 0) + 1,
+    nummer: (stand.neuesteEchte?.nummer ?? 0) + 1,
   );
   await stand.ausgabeSpeichern(ausgabe);
   fortschritt?.call('Fertig');

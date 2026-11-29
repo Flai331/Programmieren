@@ -61,6 +61,17 @@ void main() {
       s.ausgaben.add(_ausgabe('2026-12-10'));
       expect(s.naechsterStart(DateTime(2026, 12, 10, 8, 5)), DateTime(2026, 12, 11, 7, 35));
     });
+    test('Vorschau-Ausgabe blockiert die echte Ausgabe nicht', () {
+      final s = AppStand.imSpeicher();
+      s.ausgaben.add(Ausgabe(
+          erstellt: DateTime(2026, 12, 10, 6), datum: '2026-12-10', info: 'Vorschau', inhalt: {}, meldungen: [],
+          vorschau: true));
+      expect(s.hatAusgabeFuer(DateTime(2026, 12, 10)), isFalse);
+      expect(s.istFaellig(DateTime(2026, 12, 10, 8, 0)), isTrue);
+      expect(s.neueste!.vorschau, isTrue);
+      expect(s.neuesteEchte, isNull);
+    });
+
     test('verpasster Start -> in einer Minute', () {
       final s = AppStand.imSpeicher();
       final jetzt = DateTime(2026, 12, 10, 8, 30);

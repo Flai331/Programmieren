@@ -25,6 +25,7 @@ Future<void> main() async {
     return false;
   };
   final stand = await AppStand.laden();
+  await stand.vorschauEinlesen();
   try {
     await hintergrundStarten();
     await plane(stand);

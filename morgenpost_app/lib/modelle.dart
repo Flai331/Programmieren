@@ -232,7 +232,12 @@ class Ausgabe {
     this.ohneKi = false,
     this.hinweis,
     this.nummer = 1,
+    this.vorschau = false,
   });
+
+  /// Von Claude im Chat zusammengestellte Probe-Ausgabe: zählt nicht als
+  /// echte Ausgabe (blockiert also nicht die automatische Zeitung).
+  final bool vorschau;
 
   final DateTime erstellt;
 
@@ -277,6 +282,7 @@ class Ausgabe {
         'ohneKi': ohneKi,
         'hinweis': hinweis,
         'nummer': nummer,
+        'vorschau': vorschau,
       };
 
   static Ausgabe fromJson(Map j) => Ausgabe(
@@ -291,6 +297,7 @@ class Ausgabe {
         ohneKi: (j['ohneKi'] as bool?) ?? false,
         hinweis: j['hinweis'] as String?,
         nummer: (j['nummer'] as num?)?.toInt() ?? 1,
+        vorschau: (j['vorschau'] as bool?) ?? false,
       );
 
   String alsText() => jsonEncode(toJson());
