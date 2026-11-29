@@ -185,10 +185,16 @@ class AppStand extends ChangeNotifier {
 
   /// Legt einmalig die mitgelieferte Vorschau-Ausgabe ins Archiv.
   Future<void> vorschauEinlesen() async {
-    const schluessel = 'vorschau_2026-11-30';
+    const schluessel = 'vorschau_2026-11-30b';
     final p = _prefs;
     if (p == null || p.getBool(schluessel) == true) return;
     await p.setBool(schluessel, true);
+    // ältere Vorschau-Ausgaben ersetzen
+    for (final alt in ausgaben.where((a) => a.vorschau).toList()) {
+      ausgaben.remove(alt);
+      final f = File('${_ordner?.path}/${alt.dateiname}');
+      if (await f.exists()) await f.delete();
+    }
     try {
       final j = jsonDecode(await rootBundle.loadString('assets/$schluessel.json')) as Map;
       await ausgabeSpeichern(Ausgabe(

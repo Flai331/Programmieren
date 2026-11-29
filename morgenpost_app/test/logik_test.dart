@@ -180,7 +180,7 @@ void main() {
       final text = (body['messages'] as List).first['content'] as String;
       expect(text, contains('[0] (tagesschau'));
       expect(text, contains('| en) B'));
-      expect(text, contains('1400 Wörter'));
+      expect(text, contains('2000 Wörter'));
     });
     test('Haiku ohne Fallback-Parameter', () async {
       late http.Request anfrage;
@@ -359,6 +359,19 @@ void main() {
       final e = Einstellungen.fromJson(Einstellungen(modell: 'gemini', geminiKey: 'k').toJson());
       expect([e.modell, e.geminiKey, e.geminiModell], ['gemini', 'k', 'gemini-3.8-flash']);
     });
+  });
+
+  test('Langer Volltext wird genommen, Material bleibt unter der Obergrenze', () {
+    final lang = List.filled(300, 'Wort').join(' ');
+    const xml = '''<rss><channel><title>t</title><item><title>T</title>
+<description>Kurz</description><content:encoded>LANG</content:encoded></item></channel></rss>''';
+    final m = parseFeed(xml.replaceFirst('LANG', lang), feed: Feed(name: 'x', url: 'https://x'), rubrik: 'r')
+        .eintraege
+        .single;
+    expect(m.text.length, greaterThan(1000));
+    final viele = List.generate(160, (i) => Meldung(rubrik: 'r', quelle: 'q', titel: 'T$i', text: lang, link: ''));
+    final k = kuerzeMaterial(viele);
+    expect(k.fold<int>(0, (n, x) => n + x.titel.length + x.text.length), lessThanOrEqualTo(maxMaterial + 160 * 2));
   });
 
   test('Ausgabe ohne KI und JSON hin und zurück', () {

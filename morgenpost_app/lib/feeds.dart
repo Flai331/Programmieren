@@ -113,6 +113,16 @@ String? _kind(XmlElement e, List<String> namen) {
   return null;
 }
 
+/// Längster Inhalt aus mehreren Feldern (Volltext statt Anriss, wenn vorhanden).
+String _laengster(XmlElement e, List<String> namen) {
+  var best = '';
+  for (final n in namen) {
+    final t = _kind(e, [n]) ?? '';
+    if (t.length > best.length) best = t;
+  }
+  return best;
+}
+
 /// Zerlegt einen RSS-2.0-, RSS-1.0- oder Atom-Feed.
 FeedErgebnis parseFeed(String xml, {required Feed feed, required String rubrik}) {
   final doc = XmlDocument.parse(xml);
@@ -133,7 +143,7 @@ FeedErgebnis parseFeed(String xml, {required Feed feed, required String rubrik})
         feed: feed,
         rubrik: rubrik,
         titel: _text(e, 'title'),
-        text: _kind(e, ['summary', 'content']) ?? '',
+        text: _laengster(e, ['content', 'summary']),
         link: link.getAttribute('href') ?? '',
         zeit: leseDatum(_kind(e, ['published', 'updated'])),
         medium: null,
@@ -147,7 +157,7 @@ FeedErgebnis parseFeed(String xml, {required Feed feed, required String rubrik})
         feed: feed,
         rubrik: rubrik,
         titel: _text(e, 'title'),
-        text: _kind(e, ['description', 'content:encoded', 'summary']) ?? '',
+        text: _laengster(e, ['content:encoded', 'description', 'summary']),
         link: _kind(e, ['link', 'guid']) ?? '',
         zeit: leseDatum(_kind(e, ['pubDate', 'dc:date', 'date'])),
         medium: _kind(e, ['source']),
@@ -176,7 +186,7 @@ Meldung _meldung({
   }
   var x = bereinige(text);
   if (x == t) x = '';
-  if (x.length > 500) x = '${x.substring(0, 500)}…';
+  if (x.length > 1500) x = '${x.substring(0, 1500)}…';
   return Meldung(
     rubrik: rubrik,
     quelle: quelle,

@@ -8,6 +8,33 @@ import 'wetter.dart';
 
 const maxMeldungen = 160;
 
+/// Obergrenze für das gesamte Material an die KI (Zeichen) – hält Anfrage und Kosten im Rahmen.
+const maxMaterial = 120000;
+
+/// Kürzt die Texte gleichmäßig, bis alles zusammen unter [maxMaterial] liegt.
+List<Meldung> kuerzeMaterial(List<Meldung> meldungen) {
+  for (final grenze in [1500, 1000, 700, 450, 300]) {
+    final summe = meldungen.fold<int>(0, (n, m) => n + m.titel.length + (m.text.length < grenze ? m.text.length : grenze));
+    if (summe <= maxMaterial || grenze == 300) {
+      return [
+        for (final m in meldungen)
+          m.text.length <= grenze
+              ? m
+              : Meldung(
+                  rubrik: m.rubrik,
+                  quelle: m.quelle,
+                  titel: m.titel,
+                  text: '${m.text.substring(0, grenze)}…',
+                  link: m.link,
+                  zeit: m.zeit,
+                  sprache: m.sprache,
+                ),
+      ];
+    }
+  }
+  return meldungen;
+}
+
 /// Einfache Ausgabe ohne KI: Schlagzeilen + Anrisstexte.
 Map<String, dynamic> ohneKi(List<Meldung> meldungen, int seiten, String gruss) {
   final proRubrik = 3 + 3 * seiten;
@@ -66,6 +93,7 @@ Future<Ausgabe> erstelleAusgabe(
       });
   await Protokoll.info('Quellen', '${quellen - kaputt.length} von $quellen Quellen geliefert, ${meldungen.length} neue Meldungen');
   if (meldungen.length > maxMeldungen) meldungen = meldungen.sublist(0, maxMeldungen);
+  meldungen = kuerzeMaterial(meldungen);
 
   fortschritt?.call('Hole Wetter …');
   final wetter = await holeWetter(e.wetterOrt, e.breite, e.laenge);

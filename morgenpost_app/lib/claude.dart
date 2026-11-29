@@ -9,7 +9,8 @@ import 'feeds.dart';
 /// der Messages API.
 const _apiUrl = 'https://api.anthropic.com/v1/messages';
 const _apiVersion = '2026-10-21';
-const woerterProSeite = 700;
+/// Drei enge Spalten fassen viel Text – etwa so viele Wörter pro A4-Seite.
+const woerterProSeite = 1000;
 
 class KiFehler implements Exception {
   KiFehler(this.meldung, {this.status, this.roh, this.verbindung = false});
@@ -90,6 +91,11 @@ der Rohmeldungen in eckigen Klammern, auf denen der Text beruht.
 wahre Kuriosität aus den Meldungen.
 - "gruss": ein freundlicher Satz an den Leser, passend zur Schichtsituation (z. B. nach der \
 Nachtschicht: "Ausgeschlafen? Das ist passiert, während du gearbeitet hast.").
+- Schreibe ausführlich wie eine Tageszeitung, keine Kurzmeldungen: Der Aufmacher hat 250–400 Wörter, \
+wichtige Artikel 150–250 Wörter, kleinere Artikel mindestens 80 Wörter. Nutze dafür alle Einzelheiten \
+aus den Meldungen (wer, was, wann, wo, Hintergrund, Zitate, Hinweise wie Zeugentelefone) und führe \
+mehrere Meldungen zum selben Thema zusammen. Erfinde nichts dazu – reicht das Material nicht, bleibt \
+der Artikel kürzer.
 - Halte dich an den Umfang: Alle Texte zusammen sollen ungefähr die angegebene Wortzahl haben.''';
 
 String material(List<Meldung> meldungen) {

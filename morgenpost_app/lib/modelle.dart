@@ -149,7 +149,7 @@ List<Rubrik> standardRubriken() => [
     ];
 
 const kiModelle = {
-  'claude-opus-5-5': 'Claude Opus 5.5 – beste Texte (ca. 15–20 Cent pro Ausgabe)',
+  'claude-opus-5-5': 'Claude Opus 5.5 – beste Texte (ca. 20–35 Cent pro Ausgabe)',
   'claude-haiku-5-5': 'Claude Haiku 5.5 – günstig (unter 1 Cent pro Ausgabe)',
   'gemini': 'Google Gemini – kostenlos (eigener Schlüssel von Google)',
   'aus': 'Ohne KI – nur Schlagzeilen und Anrisstexte',
