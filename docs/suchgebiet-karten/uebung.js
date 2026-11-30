@@ -4,24 +4,23 @@
 // Reine Logik ohne DOM, damit sie testbar ist.
 import { uid, MARK_COLORS } from './store.js';
 import { cleanUnit } from './units.js';
+import { originOf, lassoPolygon, splitArea, toTracks, mpArea, MAX_AREA_M2 } from './forest.js';
 
-// Raster in möglichst gleich große, zusammenhängende Streifen aufteilen (Spalten- oder Zeilen-Bänder,
-// je nachdem welche Richtung mehr Felder hat) – eine Rolle pro Streifen, Reihenfolge wie in teamIds.
-export function splitGridAmong(grid, teamIds) {
-  const n = teamIds.length;
-  const fills = {};
-  if (!n || !grid) return fills;
-  const vertical = grid.cols >= grid.rows; // breiter als hoch -> in Spalten aufteilen, sonst in Zeilen
-  const total = vertical ? grid.cols : grid.rows;
-  const other = vertical ? grid.rows : grid.cols;
-  for (let i = 0; i < total; i++) {
-    const teamId = teamIds[Math.min(n - 1, Math.floor((i * n) / total))];
-    for (let j = 0; j < other; j++) {
-      const [c, r] = vertical ? [i, j] : [j, i];
-      fills[`${c},${r}`] = teamId;
-    }
-  }
-  return fills;
+// Aktuellen Kartenausschnitt (ein Rechteck) unter den Team-Rollen aufteilen – als echte, unregelmäßig
+// geschnittene Umrisse (genau wie „✂️ Umriss aufteilen“), kein Raster: praxisnäher (siehe v130.56/57-
+// Rückmeldung „weniger Rastern, mehr Umrisse“) und ohne Rasterfeldgröße/„zu viele Felder“-Problem.
+// Ohne Wege-Ausrichtung (schnell, kein Netz nötig) – die Übung soll sofort losgehen können.
+// -> [{ name, to (Team-Id), pts: [[lat, lon]…] }] oder [] bei zu großer/ungültiger Fläche.
+export function splitBoundsAmong(bounds, teams) {
+  const n = teams.length;
+  if (!n) return [];
+  const corners = [[bounds.north, bounds.west], [bounds.north, bounds.east], [bounds.south, bounds.east], [bounds.south, bounds.west]];
+  const o = originOf(corners);
+  const mp = lassoPolygon(corners, o);
+  if (!mp.length || mpArea(mp) > MAX_AREA_M2) return [];
+  const shares = teams.map(() => 1 / n);
+  const parts = splitArea(mp, shares, [], { followWays: false });
+  return toTracks(parts, teams.map((t) => t.label), teams.map((t) => t.id), o);
 }
 
 // Team-Markierungen aus der Rollen-Besetzung eines Szenarios anlegen (ohne die 'el'-Rolle, die ist kein

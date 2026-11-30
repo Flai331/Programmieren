@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { splitGridAmong, teamsFromRoster } from '../web/uebung.js';
+import { splitBoundsAmong, teamsFromRoster } from '../web/uebung.js';
 import { SCENARIOS, scenarioById, rosterFromScenario } from '../web/scenarios.js';
-import { makeGrid } from '../web/grid.js';
 
 test('scenarios: mindestens 5 Vorlagen, jede mit genau einer EL-Rolle und Team-Rollen mit gültigem Typ', () => {
   assert.ok(SCENARIOS.length >= 5);
@@ -24,31 +23,29 @@ test('rosterFromScenario: Kopie mit real:false, Original bleibt unverändert', (
   assert.equal(s.roster[0].real, undefined);
 });
 
-test('splitGridAmong: breites Raster -> Spalten-Bänder, jedes Feld genau einer Rolle', () => {
-  const grid = { cols: 4, rows: 2 };
-  const fills = splitGridAmong(grid, ['a', 'b']);
-  assert.equal(Object.keys(fills).length, 8);
-  // Spalten 0,1 -> a; Spalten 2,3 -> b (vertical split, da cols >= rows)
-  assert.equal(fills['0,0'], 'a');
-  assert.equal(fills['1,1'], 'a');
-  assert.equal(fills['2,0'], 'b');
-  assert.equal(fills['3,1'], 'b');
+test('splitBoundsAmong: keine Teams -> keine Umrisse', () => {
+  const bounds = { north: 50.01, south: 50.0, west: 8.0, east: 8.02 };
+  assert.deepEqual(splitBoundsAmong(bounds, []), []);
 });
 
-test('splitGridAmong: hohes Raster -> Zeilen-Bänder', () => {
-  const grid = { cols: 2, rows: 4 };
-  const fills = splitGridAmong(grid, ['a', 'b']);
-  assert.equal(fills['0,0'], 'a');
-  assert.equal(fills['1,1'], 'a');
-  assert.equal(fills['0,2'], 'b');
-  assert.equal(fills['1,3'], 'b');
+test('splitBoundsAmong: Kartenausschnitt wird unter allen Teams aufgeteilt, jedes bekommt einen Umriss', () => {
+  const bounds = { north: 50.01, south: 50.0, west: 8.0, east: 8.03 };
+  const teams = [{ id: 'a', label: 'Team A' }, { id: 'b', label: 'Team B' }, { id: 'c', label: 'Team C' }];
+  const tracks = splitBoundsAmong(bounds, teams);
+  assert.equal(tracks.length, 3);
+  assert.deepEqual(tracks.map((t) => t.to).sort(), ['a', 'b', 'c']);
+  for (const t of tracks) {
+    assert.ok(t.pts.length >= 3, `${t.name}: Umriss braucht mindestens 3 Punkte`);
+    for (const [lat, lon] of t.pts) {
+      assert.ok(lat >= bounds.south - 1e-3 && lat <= bounds.north + 1e-3);
+      assert.ok(lon >= bounds.west - 1e-3 && lon <= bounds.east + 1e-3);
+    }
+  }
 });
 
-test('splitGridAmong: echtes Raster aus makeGrid, keine Rollen -> keine Felder', () => {
-  const grid = makeGrid({ north: 1, south: 0, west: 0, east: 1 }, 100);
-  assert.deepEqual(splitGridAmong(grid, []), {});
-  const fills = splitGridAmong(grid, ['x']);
-  assert.equal(Object.keys(fills).length, grid.cols * grid.rows);
+test('splitBoundsAmong: zu großer Kartenausschnitt -> keine Umrisse statt Absturz', () => {
+  const bounds = { north: 60, south: -60, west: -170, east: 170 }; // weit über 25 km²
+  assert.deepEqual(splitBoundsAmong(bounds, [{ id: 'x', label: 'X' }]), []);
 });
 
 test('teamsFromRoster: EL-Rolle wird übersprungen, Team-Rollen bekommen Typ/Label/Farbe, ohne real: sim-Haken', () => {

@@ -25,7 +25,7 @@ import { nextTeamLabel, uaPrefix, sameTeamName, uaName, uaTitle, joinUaNames, re
 import { typeIcon, typeText, unitType, unitInfo, isDog, isSim, unitLine, cleanUnit, nextFunkrufname, UNIT_TYPES, ORGS, forcesFromTeams, forcesText, whoText, packReportTeam, teamFromReportItem } from './units.js'; // v128
 import { simPath, simStep, simNote } from './simulate.js'; // v130.56: Testmodus (simulierte Teams)
 import { SCENARIOS, scenarioById, rosterFromScenario } from './scenarios.js'; // v130.57: Übung erstellen
-import { splitGridAmong, teamsFromRoster } from './uebung.js'; // v130.57: Übung erstellen
+import { splitBoundsAmong, teamsFromRoster } from './uebung.js'; // v130.57: Übung erstellen
 import { FUNK_KINDS, funkKind, funkLabel, timeOfDay, funkTargets, buildFunkMsg, addFunkMsg, buildFindMsg, msgSource } from './funk.js'; // v128
 import { FIND_KINDS, findKind, findLabel, FIND_A, forAllUa, checkText, isFind, findStatusText } from './finds.js'; // v128
 import { buildZusatz, applyZusatz, isZusatz, ZUSATZ_MAX } from './zusatz.js'; // v130
@@ -84,7 +84,7 @@ import {
 } from './store.js';
 
 // Bei jeder Änderung erhöhen (gleich wie VERSION in sw.js) – steht im Export-Fenster
-const APP_VERSION = 'v130.57';
+const APP_VERSION = 'v130.58';
 // Status-Server (Google-Tabelle von Klaas); pro Gerät unter „⚙️ Mehr → Dieses Gerät“ überschreibbar
 const STATUS_URL = 'https://script.google.com/macros/s/AKfycbzDnsK7N-7uJigNMewDMQx8o2U7FhlOIHpPnzgXb3HKqjahrnQJXwgPKUf8U8G604CRxg/exec';
 const STORE_KEY = 'suchgebiet-karten-v2';
@@ -4560,11 +4560,11 @@ async function prepareSend() {
   touch(); // auch den (neuen) Status-Schlüssel des Einsatzes sichern
   return c;
 }
-// v130.57: Übung erstellen – Auftrag für ein Team ohne Panel/Auswahl bauen (Felder sind schon über
-// splitGridAmong verteilt, daher reicht fields:'team'; ohne Felder/Umrisse gibt es nichts zu senden -> null).
-async function createUebungAuftrag(team, { person = false, hint = '' } = {}) {
+// v130.57: Übung erstellen – Auftrag für ein Team ohne Panel/Auswahl bauen (das Gebiet ist schon als
+// Umriss in P.items angelegt, itemIdx verweist darauf; ohne Umriss gibt es nichts zu senden -> null).
+async function createUebungAuftrag(team, { person = false, hint = '', itemIdx = [] } = {}) {
   const sel = {
-    teamId: team.id, gridIds: [P.gridId], fields: 'team', picked: {}, itemIdx: [], meet: false, rescue: [],
+    teamId: team.id, gridIds: [], fields: 'team', picked: {}, itemIdx, meet: false, rescue: [],
     poiIds: [], hint, person, liveUrl: db.statusUrl || (P.live && P.live.url) || STATUS_URL, contacts: [],
   };
   const a = buildAssignment(P, sel);
@@ -4574,9 +4574,9 @@ async function createUebungAuftrag(team, { person = false, hint = '' } = {}) {
   if (!P.sent.some((x) => x.id === a.id)) {
     if (link.length <= 30000) (P.sentLinks = P.sentLinks || {})[a.id] = link;
     P.sent.push({
-      id: a.id, teamId: team.id, team: team.label, grids: a.g.map((g) => g.i), at: Date.now(),
+      id: a.id, teamId: team.id, team: team.label, grids: [], at: Date.now(),
       what: assignmentSummary(a), n: 0, ctr: assignmentCenter(a), ...(a.ls ? { live: true } : {}),
-      acc: 0, items: [], cells: Object.fromEntries(a.g.map((g) => [g.i, [...g.f]])),
+      acc: 0, items: itemIdx.map((i) => P.items[i] && (P.items[i].id || (P.items[i].id = uid()))).filter(Boolean), cells: {},
     });
   }
   return P.sent.find((x) => x.id === a.id);
@@ -4620,15 +4620,22 @@ $('ueb-create').addEventListener('click', async () => {
   const teams = teamsFromRoster(uebRoster);
   P.marks.push(...teams);
   const elRole = uebRoster.find((r) => !r.ty);
+  const itemIdxByTeam = {};
   if (!(elRole && elRole.real) && teams.length) {
     const b = map.getBounds().pad(-0.08);
-    if (!setArea({ north: b.getNorth(), south: b.getSouth(), west: b.getWest(), east: b.getEast() })) {
-      toast('Gebiet konnte nicht angelegt werden (zu viele Felder im aktuellen Kartenausschnitt) – bitte weiter rauszoomen und erneut versuchen.');
+    const bounds = { north: b.getNorth(), south: b.getSouth(), west: b.getWest(), east: b.getEast() };
+    const tracks = splitBoundsAmong(bounds, teams);
+    if (!tracks.length) {
+      toast('Gebiet konnte nicht aufgeteilt werden (höchstens 25 km² Kartenausschnitt) – bitte näher heranzoomen und erneut versuchen.');
       changed();
       renderMarks();
       return;
     }
-    P.fills = splitGridAmong(grid, teams.map((t) => t.id));
+    for (const t of tracks) {
+      const team = teams.find((tm) => tm.id === t.to);
+      const idx = P.items.push({ kind: 'track', name: t.name, color: team ? team.color : db.color, w: 4, pts: t.pts, to: t.to }) - 1;
+      (itemIdxByTeam[t.to] = itemIdxByTeam[t.to] || []).push(idx);
+    }
   }
   changed();
   closePanels();
@@ -4636,7 +4643,7 @@ $('ueb-create').addEventListener('click', async () => {
   renderSentList();
   let realCount = 0;
   for (const t of teams) {
-    const sent = await createUebungAuftrag(t, { person: !!scenario.person, hint: scenario.hint });
+    const sent = await createUebungAuftrag(t, { person: !!scenario.person, hint: scenario.hint, itemIdx: itemIdxByTeam[t.id] || [] });
     if (!sent) continue;
     if (isSim(t)) startSim(sent, t, 2 + Math.random() * 3);
     else realCount++;

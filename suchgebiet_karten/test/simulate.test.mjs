@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { teamFieldCells, sawtoothOrder, simPath, simStep, simNote, SIM_NOTES } from '../web/simulate.js';
+import { teamFieldCells, sawtoothOrder, simPath, simStep, simNote, SIM_NOTES, outlinePath } from '../web/simulate.js';
 import { newProject } from '../web/store.js';
 
 function withFields() {
@@ -51,6 +51,26 @@ test('simStep: Fortschritt 0..1 -> entsprechend viele Felder/Punkte, ganz fertig
   assert.equal(full.complete, true);
   // ein einziges Feld erst bei winzigem Fortschritt > 0, nicht erst ab 25 %
   assert.equal(simStep(path, 0.01).doneCells.length, 1);
+});
+
+test('outlinePath: Sägezahn-Bahnen innerhalb eines rechteckigen Umrisses, abwechselnde Richtung', () => {
+  const rect = [[50.002, 8.0], [50.002, 8.004], [50.0, 8.004], [50.0, 8.0]]; // ~220 x 280 m
+  const pts = outlinePath(rect, 50);
+  assert.ok(pts.length >= 4);
+  for (const [lat, lon] of pts) {
+    assert.ok(lat >= 49.999 && lat <= 50.003);
+    assert.ok(lon >= 7.999 && lon <= 8.005);
+  }
+  assert.deepEqual(outlinePath([[1, 1], [1, 2]]), []); // zu wenige Punkte
+});
+
+test('simPath: ohne Rasterfelder, aber mit zugeteiltem Umriss (Übung erstellen) -> Bahnen aus dem Umriss', () => {
+  const p = newProject('Test');
+  p.items = [{ kind: 'track', to: 't1', pts: [[50.002, 8.0], [50.002, 8.004], [50.0, 8.004], [50.0, 8.0]] }];
+  const path = simPath(p, 't1');
+  assert.ok(path.cells.length >= 4);
+  assert.equal(path.pts.length, path.cells.length);
+  assert.deepEqual(simPath(p, 'anderes-team'), { cells: [], pts: [] });
 });
 
 test('simNote: liefert immer einen der festen Texte', () => {
