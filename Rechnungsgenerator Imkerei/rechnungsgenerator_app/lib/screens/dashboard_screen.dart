@@ -7,12 +7,35 @@ import '../utils/feedback_service.dart';
 import '../utils/utils.dart';
 import '../services/honey_service.dart';
 import '../services/stock_service.dart';
+import '../services/order_service.dart';
 import 'honey_bucket_screen.dart';
 import 'honey_stock_screen.dart';
 import 'invoice_edit_screen.dart';
+import 'orders_screen.dart';
 import 'season_task_detail_screen.dart';
 import 'stock_item_screen.dart';
 import 'stock_screen.dart';
+
+/// Eine offene Bestellung, wie der Start-Bildschirm sie zeigt.
+///
+/// Kunde, Zeilen und Dringlichkeit stehen hier schon fertig: gerechnet wird
+/// beim Laden, einmal für alle, und nicht in jeder Zeile neu.
+class _OrderNote {
+  final OrderModel order;
+  final String customer;
+
+  /// „24 × Sommerblüte 500 g · 12 × Raps 250 g"
+  final String summary;
+
+  final OrderDue due;
+
+  const _OrderNote({
+    required this.order,
+    required this.customer,
+    required this.summary,
+    required this.due,
+  });
+}
 
 // ── Kachel-Definition ────────────────────────────────────────────
 class _TileDef {
@@ -40,14 +63,17 @@ class _DashboardStats {
   final List<InvoiceModel> openQuotes;
   final List<InvoiceModel> doneQuotes;
 
-  /// Bestellungen, aus denen noch keine Rechnung geworden ist. Der vierte
-  /// Stand „Abgerechnet" ist abgeleitet, nicht gespeichert – darum steht
-  /// hier eine Liste und kein Zähler über einer Spalte.
-  final List<InvoiceModel> openOrders;
+  /// Die offenen Bestellungen – Merkzettel, aus denen noch keine Rechnung
+  /// geworden ist und die auch nicht von Hand abgehakt wurden. „Erledigt"
+  /// ist abgeleitet, nicht gespeichert – darum steht hier eine Liste und
+  /// kein Zähler über einer Spalte.
+  ///
+  /// Die Kachel zeigt dieselbe Zahl: sie öffnet genau diese Liste, und was
+  /// sie zählt, muss dort auch stehen. Die alten Bestell-**Belege** aus
+  /// `invoices` kommen hier nicht vor; sie stehen in der Belegliste.
+  final List<_OrderNote> openOrders;
 
-  /// Alle Bestellungen – für die Kachel. Sie öffnet die ungefilterte Liste,
-  /// und beide müssen dieselbe Zahl zeigen.
-  final int orders;
+  int get orders => openOrders.length;
 
   final Map<String, String> customerMap;
 
@@ -75,7 +101,6 @@ class _DashboardStats {
     required this.openQuotes,
     required this.doneQuotes,
     required this.openOrders,
-    required this.orders,
     required this.customerMap,
     required this.seasonOpen,
     required this.honeyKg,
@@ -102,10 +127,11 @@ class DashboardScreen extends StatefulWidget {
   ///
   /// [invoiceStatusFilter] setzt beim Rechnungs-Tab direkt den Status-Filter,
   /// damit die Liste genau die Datensätze zeigt, die die Kachel gezählt hat.
-  /// [documentType] öffnet die Liste beim gewünschten Dokumenttyp
-  /// ('invoice' | 'quote' | 'order').
-  final void Function(int tabIndex,
-      {String? invoiceStatusFilter, String? documentType})? onNavigate;
+  ///
+  /// Für Angebote und Bestellungen gibt es hier keinen Dokumenttyp: in der
+  /// Belegliste schaltet man selbst um, und die Bestellungen sind seit dem
+  /// Merkzettel ein eigener Bildschirm.
+  final void Function(int tabIndex, {String? invoiceStatusFilter})? onNavigate;
   const DashboardScreen({Key? key, this.onNavigate}) : super(key: key);
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -154,7 +180,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     // Angebote zählen NICHT als Umsatz/Rechnung
     final invoices  = all.where((i) => i.documentType == 'invoice').toList();
     final quotes    = all.where((i) => i.documentType == 'quote').toList();
-    final orders    = all.where((i) => i.documentType == 'order').toList();
     final customers = await _dbService.getAllCustomers();
     final customerMap = {for (final c in customers) c.id: c.name};
 
@@ -193,14 +218,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
             q.normalizedStatus == 'accepted' || q.normalizedStatus == 'rejected')
         .toList()
       ..sort(byDate);
-    // Offen ist eine Bestellung, solange keine Rechnung auf sie zeigt –
-    // gleich, ob sie erst angenommen, schon abgefüllt oder geliefert ist.
-    // Der Stand sagt, wie weit die Ware ist; die Rechnung sagt, dass der
-    // Vorgang zu Ende ist.
-    final openOrders = orders
-        .where((o) => !DocumentService.isInvoiced(o, all))
-        .toList()
-      ..sort(byDate);
+    // Die Bestellungen: offen ist ein Merkzettel, solange keine Rechnung auf
+    // ihn zeigt und niemand ihn von Hand abgehakt hat. Beides ist
+    // abgeleitet, nicht gespeichert – siehe [OrderService.isSettled].
+    final merkzettel = await _dbService.getAllOrders();
+    final bestellZeilen = await _dbService.getAllOrderItems();
+    final zeilenJeZettel = <String, List<OrderItemModel>>{};
+    for (final z in bestellZeilen) {
+      zeilenJeZettel.putIfAbsent(z.orderId, () => []).add(z);
+    }
+    final jetzt = DateTime.now();
+    final openOrders = [
+      for (final o in OrderService.open(merkzettel, all))
+        _OrderNote(
+          order: o,
+          customer: customerMap[o.customerId] ?? 'Unbekannter Kunde',
+          summary: OrderService.summaryOf(
+              zeilenJeZettel[o.id] ?? const <OrderItemModel>[]),
+          due: OrderService.dueOf(o, jetzt),
+        ),
+    ];
 
     final stats = _DashboardStats(
       revenue:      AppUtils.formatCurrency(revenue),
@@ -213,7 +250,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
       openQuotes:   openQuotes,
       doneQuotes:   doneQuotes,
       openOrders:   openOrders,
-      orders:       orders.length,
       customerMap:  customerMap,
       seasonOpen:   saison,
       honeyKg:      '${AppUtils.formatNumber(HoneyService.totalKg(eimer))} kg',
@@ -289,10 +325,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       return;
     }
     if (id == 'orders') {
-      // Ungefiltert, damit in der Liste genau so viele Bestellungen stehen,
-      // wie die Kachel gezählt hat.
-      widget.onNavigate
-          ?.call(2, invoiceStatusFilter: 'all', documentType: 'order');
+      // Die Bestellungen hängen wie das Lager nicht in der Leiste – die
+      // trägt schon neun Ziele.
+      _openOrders();
       return;
     }
     final filter = switch (id) {
@@ -302,6 +337,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _       => 'all', // Umsatz + Rechnungen → alle Rechnungen
     };
     widget.onNavigate?.call(2, invoiceStatusFilter: filter);
+  }
+
+  /// Die Bestellungen öffnen – dieselbe Liste, die die Kachel zählt.
+  Future<void> _openOrders() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const OrdersScreen()),
+    );
+    _reload();
   }
 
   // Dokument öffnen/bearbeiten
@@ -557,6 +600,63 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
       );
 
+  /// Eine offene Bestellung. Kein Betrag und kein Stand: auf dem Merkzettel
+  /// steht kein Preis, und mehr als „offen" kennt er nicht.
+  Widget _orderRow(_OrderNote zettel) {
+    final farbe = switch (zettel.due) {
+      OrderDue.overdue => const Color(0xFFff6b6b),
+      OrderDue.today => const Color(0xFFf59e0b),
+      _ => const Color(0xFF8a8a94),
+    };
+    final termin = zettel.order.dueDate;
+    return InkWell(
+      onTap: _openOrders,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: const Color(0xFF18181c),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: const Color(0x14ffffff)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(zettel.customer,
+                      style: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w600),
+                      overflow: TextOverflow.ellipsis),
+                  Text(
+                      zettel.summary.isEmpty
+                          ? 'keine Zeilen'
+                          : zettel.summary,
+                      style: const TextStyle(
+                          fontSize: 10, color: Color(0xFF8a8a94)),
+                      overflow: TextOverflow.ellipsis),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              termin == null
+                  ? zettel.due.label
+                  : '${AppUtils.formatDate(termin)} · ${zettel.due.label}',
+              style: TextStyle(
+                fontSize: 10,
+                color: farbe,
+                fontWeight: zettel.due.isUrgent ? FontWeight.w700 : null,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _docRow(InvoiceModel doc, Map<String, String> customerMap,
       {bool showConvert = false}) {
     final color = StatusStyle.color(doc.normalizedStatus);
@@ -760,8 +860,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     if (openOrders.isEmpty)
                       _emptyHint('Keine offenen Bestellungen')
                     else
-                      ...openOrders.map(
-                          (d) => _docRow(d, customerMap, showConvert: true)),
+                      ...openOrders.map(_orderRow),
 
                     const SizedBox(height: 16),
 

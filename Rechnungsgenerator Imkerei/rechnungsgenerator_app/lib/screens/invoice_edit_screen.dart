@@ -19,6 +19,7 @@ import '../widgets/invoice_layout_canvas.dart';
 import '../widgets/gradient_button.dart';
 import '../widgets/feedback_actions.dart';
 import '../widgets/cached_picture.dart';
+import '../widgets/customer_picker.dart';
 import 'pdf_preview_screen.dart';
 import 'design_customizer_screen.dart';
 
@@ -768,20 +769,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     ];
   }
 
-  Map<String, double> _calculateTotals({List<InvoiceItemModel>? items}) {
-    final list = items ?? _items;
-    double subtotal = 0;
-    double vat = 0;
-    for (var item in list) {
-      final itemNet = _isGrossPrice
-          ? item.total / (1 + item.taxRate / 100)
-          : item.total;
-      subtotal += itemNet;
-      vat += itemNet * (item.taxRate / 100);
-    }
-    final total = subtotal + vat;
-    return {'subtotal': subtotal, 'vat': vat, 'total': total};
-  }
+  /// Die Summen. Gerechnet wird in [DocumentService.totals] – dieselbe
+  /// Rechnung braucht die Rechnung aus einer Bestellung, und zweimal
+  /// abgeschrieben würde sie auseinanderlaufen.
+  Map<String, double> _calculateTotals({List<InvoiceItemModel>? items}) =>
+      DocumentService.totals(items ?? _items, isGrossPrice: _isGrossPrice);
 
   /// Gibt Map<taxRate, {netto, vat}> zurück — für gruppierte Zusammenfassung.
   Map<double, Map<String, double>> _calculateTotalsByRate({List<InvoiceItemModel>? items}) {
@@ -1405,7 +1397,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
             onPressed: () async {
               final selected = await showDialog<CustomerModel>(
                 context: context,
-                builder: (_) => const _AddressPickerDialog(),
+                builder: (_) => const CustomerPicker(),
               );
               if (selected != null && mounted) {
                 setState(() {
@@ -1932,66 +1924,6 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     _taxRateCtrl.dispose();
     _additionalInfoCtrl.dispose();
     super.dispose();
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════
-//  ADRESSBUCH-PICKER (Dialog)
-// ═══════════════════════════════════════════════════════════════
-class _AddressPickerDialog extends StatefulWidget {
-  const _AddressPickerDialog({Key? key}) : super(key: key);
-
-  @override
-  State<_AddressPickerDialog> createState() => _AddressPickerDialogState();
-}
-
-class _AddressPickerDialogState extends State<_AddressPickerDialog> {
-  final _db = DatabaseService();
-  List<CustomerModel> _customers = [];
-  bool _loading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final list = await _db.getAllCustomers();
-    if (mounted) setState(() { _customers = list; _loading = false; });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Kunde auswählen'),
-      content: SizedBox(
-        width: 320,
-        child: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : _customers.isEmpty
-                ? const Text('Noch keine Kunden vorhanden.')
-                : ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: _customers.length,
-                    itemBuilder: (_, i) {
-                      final c = _customers[i];
-                      return ListTile(
-                        leading: const Icon(Icons.person_outline),
-                        title: Text(c.name),
-                        subtitle: Text('${c.zipcode} ${c.city}'),
-                        onTap: () => Navigator.of(context).pop(c),
-                      );
-                    },
-                  ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Abbrechen'),
-        ),
-      ],
-    );
   }
 }
 

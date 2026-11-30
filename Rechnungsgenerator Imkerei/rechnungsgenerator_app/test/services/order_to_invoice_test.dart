@@ -478,6 +478,9 @@ void main() {
               .toSet();
       expect(eimerSpalten, containsAll(['origin', 'origin_name', 'beekeeper']),
           reason: 'und der auf v12');
+      expect(tabellen.map((r) => r['name']),
+          containsAll(['orders', 'order_items']),
+          reason: 'und der auf v13 – der Merkzettel');
     });
   });
 }

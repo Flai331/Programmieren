@@ -42,6 +42,8 @@ void main() {
     'invoice_item_model.dart': 'invoice_items',
     'invoice_model.dart': 'invoices',
     'letter_model.dart': 'letters',
+    'order_item_model.dart': 'order_items',
+    'order_model.dart': 'orders',
     'purchase_model.dart': 'purchases',
     'stock_item_model.dart': 'stock_items',
     'stock_movement_model.dart': 'stock_movements',

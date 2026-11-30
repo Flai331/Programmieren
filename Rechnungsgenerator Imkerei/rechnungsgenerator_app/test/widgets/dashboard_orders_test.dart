@@ -11,10 +11,11 @@ import '../support/invoice_rows.dart';
 
 /// Die Bestellungen auf dem Start-Bildschirm.
 ///
-/// Zwei Zahlen stehen hier nebeneinander, und sie sind absichtlich
-/// verschieden: der Abschnitt zeigt die **offenen** Bestellungen, die Kachel
-/// zählt **alle**. Die Kachel öffnet nämlich die ungefilterte Liste, und was
-/// sie zählt, muss dort auch stehen.
+/// Gezählt und gezeigt werden die **Merkzettel** aus `orders` – wer will was
+/// bis wann. Die Bestell-**Belege** aus `invoices` kommen hier nicht mehr
+/// vor: die haben Preise und eine Nummer und stehen in der Belegliste.
+/// Kachel und Abschnitt zeigen dieselbe Zahl, denn die Kachel öffnet genau
+/// diese Liste.
 void main() {
   setUpAll(() {
     sqfliteFfiInit();
@@ -24,14 +25,15 @@ void main() {
   final datenbank = DatabaseService();
   final einstellungen = PersonalizationService();
 
-  /// Legt die Datenbank an und gibt sie zurück – noch ohne Bildschirm.
   Future<void> seed(
-    WidgetTester tester,
-    List<Map<String, Object?>> dokumente,
-  ) async {
+    WidgetTester tester, {
+    List<Map<String, Object?>> dokumente = const [],
+    List<OrderModel> merkzettel = const [],
+    Map<String, List<OrderItemModel>> zeilen = const {},
+  }) async {
     await tester.runAsync(() async {
       final db = await databaseFactory.openDatabase(inMemoryDatabasePath,
-          options: OpenDatabaseOptions(version: 9));
+          options: OpenDatabaseOptions(version: 13));
       addTearDown(() async {
         datenbank.databaseForTests = null;
         einstellungen.databaseOverride = null;
@@ -55,6 +57,10 @@ void main() {
       for (final d in dokumente) {
         await db.insert('invoices', d);
       }
+      for (final m in merkzettel) {
+        await datenbank.insertOrder(m);
+        await datenbank.replaceOrderItems(m.id, zeilen[m.id] ?? const []);
+      }
     });
   }
 
@@ -66,85 +72,42 @@ void main() {
       await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump(const Duration(milliseconds: 20));
-      if (finder.evaluate().isNotEmpty) return;
+      if (finder.evaluate().isNotEmpty) {
+        await tester.pump(const Duration(milliseconds: 400));
+        return;
+      }
     }
     fail('nicht aufgetaucht: ${warum ?? finder.toString()}');
   }
 
-  /// Eine offene und eine abgerechnete Bestellung, dazu die Rechnung, die auf
-  /// die zweite zeigt.
-  List<Map<String, Object?>> zweiBestellungen() => [
-        dokumentZeile(
-            id: 'best-1',
-            nummer: 'BE-2026-001',
-            typ: 'order',
-            stand: 'ready',
-            summe: 53.5,
-            liefertermin: '2026-12-06T00:00:00.000'),
-        dokumentZeile(
-            id: 'best-2',
-            nummer: 'BE-2026-002',
-            typ: 'order',
-            stand: 'delivered',
-            summe: 24.0),
-        dokumentZeile(
-            id: 're-9',
-            nummer: 'RE-2026-009',
-            typ: 'invoice',
-            stand: 'sent',
-            summe: 24.0,
-            quelle: 'best-2',
-            // Die Rechnung aus einer Bestellung erbt deren Termin – sie
-            // zeigt ihn aber nicht, sondern ihr eigenes Datum.
-            liefertermin: '2026-12-20T00:00:00.000'),
-      ];
+  OrderItemModel zeile(String id, String orderId, String sorte, int groesse,
+          int anzahl) =>
+      OrderItemModel(
+        id: id,
+        orderId: orderId,
+        variety: sorte,
+        jarSizeG: groesse,
+        jars: anzahl,
+        createdAt: DateTime(2026, 11, 20),
+      );
 
-  group('Der Abschnitt „Offene Bestellungen"', () {
-    testWidgets('zeigt die Bestellung mit ihrem Liefertermin',
-        (tester) async {
-      await seed(tester, zweiBestellungen());
-      await tester.pumpWidget(const MaterialApp(home: DashboardScreen()));
+  /// Zwei Merkzettel: einer offen, einer schon abgerechnet – dazu die
+  /// Rechnung, die auf den zweiten zeigt. Und ein alter Bestell-Beleg, der
+  /// hier nichts mehr zu suchen hat.
+  final offener = OrderModel(
+    id: 'best-1',
+    customerId: 'kunde-1',
+    wantedBy: DateTime(2026, 12, 6),
+    createdAt: DateTime(2026, 11, 20, 9),
+  );
+  final abgerechneter = OrderModel(
+    id: 'best-2',
+    customerId: 'kunde-1',
+    wantedBy: DateTime(2026, 12, 20),
+    createdAt: DateTime(2026, 11, 21, 9),
+  );
 
-      // Nummer und Kundenname stehen in einem Text-Widget beieinander,
-      // darum `textContaining`.
-      await wartenAuf(tester, find.textContaining('BE-2026-001'),
-          warum: 'die offene Bestellung');
-      expect(find.text('Offene Bestellungen (1)'), findsOneWidget);
-      // Genau so steht es an der Zeile – Nummer und Kunde zusammen. Der
-      // Kundenname allein käme auch an der offenen Rechnung vor.
-      expect(find.text('BE-2026-001  ·  Hofladen Meyer'), findsOneWidget,
-          reason: 'der Kunde gehört an die Zeile');
-      expect(find.text('Liefertermin: 06.12.2026'), findsOneWidget,
-          reason: 'an der Bestellung zählt, wann die Ware beim Kunden ist');
-      expect(find.text('Bereit'), findsOneWidget, reason: 'der Stand');
-      expect(find.text('Liefertermin: 20.12.2026'), findsNothing,
-          reason: 'die Rechnung erbt den Termin, zeigt aber ihr Datum');
-      expect(find.text('20.11.2026'), findsWidgets,
-          reason: 'und zwar dieses – sonst prüft die Zeile darüber nichts');
-      expect(find.byTooltip('In Rechnung umwandeln'), findsOneWidget,
-          reason: 'der Umwandeln-Knopf gehört an die offene Bestellung');
-    });
-
-    testWidgets('lässt die abgerechnete Bestellung weg', (tester) async {
-      await seed(tester, zweiBestellungen());
-      await tester.pumpWidget(const MaterialApp(home: DashboardScreen()));
-
-      await wartenAuf(tester, find.textContaining('BE-2026-001'));
-      // „Abgerechnet" ist abgeleitet: es gibt eine Rechnung, die auf best-2
-      // zeigt. Darum ist die Bestellung hier fertig, obwohl ihr Stand
-      // „geliefert" ist und niemand ihn weitergeschaltet hat.
-      expect(find.textContaining('BE-2026-002'), findsNothing,
-          reason: 'RE-2026-009 zeigt auf sie, damit ist sie erledigt');
-    });
-
-    testWidgets('sagt es, wenn keine offen ist', (tester) async {
-      await seed(tester, [
-        dokumentZeile(
-            id: 'best-2',
-            nummer: 'BE-2026-002',
-            typ: 'order',
-            stand: 'delivered',
-            summe: 24.0),
+  List<Map<String, Object?>> dieRechnungDazu() => [
         dokumentZeile(
             id: 're-9',
             nummer: 'RE-2026-009',
@@ -152,7 +115,105 @@ void main() {
             stand: 'sent',
             summe: 24.0,
             quelle: 'best-2'),
+      ];
+
+  Future<void> zweiMerkzettel(WidgetTester tester,
+          {List<Map<String, Object?>> extra = const []}) =>
+      seed(
+        tester,
+        dokumente: [...dieRechnungDazu(), ...extra],
+        merkzettel: [offener, abgerechneter],
+        zeilen: {
+          'best-1': [
+            zeile('z1', 'best-1', HoneyVarieties.summer, 500, 24),
+            zeile('z2', 'best-1', HoneyVarieties.rape, 250, 12),
+          ],
+          'best-2': [zeile('z3', 'best-2', HoneyVarieties.lime, 500, 6)],
+        },
+      );
+
+  group('Der Abschnitt „Offene Bestellungen"', () {
+    testWidgets('zeigt Kunde, Zeilen und Termin', (tester) async {
+      await zweiMerkzettel(tester);
+      await tester.pumpWidget(const MaterialApp(home: DashboardScreen()));
+
+      await wartenAuf(tester, find.text('Offene Bestellungen (1)'),
+          warum: 'der Abschnitt');
+      expect(find.text('Hofladen Meyer'), findsOneWidget,
+          reason: 'der Kunde gehört an die Zeile');
+      // Die Zeilen in Worten – das ist, was der Imker abfüllen muss.
+      expect(find.text('24 × Sommerblüte 500 g · 12 × Raps 250 g'),
+          findsOneWidget);
+      expect(find.textContaining('06.12.2026'), findsOneWidget,
+          reason: 'bis wann der Kunde sie spätestens haben will');
+      // Kein Betrag an dieser Zeile: auf dem Merkzettel steht kein Preis.
+      // Nur in der Zeile gesucht – die Umsatz-Kachel zeigt natürlich einen.
+      final zeile = find
+          .ancestor(
+              of: find.text('Hofladen Meyer'), matching: find.byType(InkWell))
+          .first;
+      expect(find.descendant(of: zeile, matching: find.textContaining('€')),
+          findsNothing);
+    });
+
+    testWidgets('lässt den abgerechneten Merkzettel weg', (tester) async {
+      await zweiMerkzettel(tester);
+      await tester.pumpWidget(const MaterialApp(home: DashboardScreen()));
+
+      await wartenAuf(tester, find.text('Offene Bestellungen (1)'));
+      // „Abgerechnet" ist abgeleitet: RE-2026-009 zeigt auf best-2. Niemand
+      // hat irgendwo einen Stand gesetzt.
+      expect(find.text('6 × Linde 500 g'), findsNothing,
+          reason: 'RE-2026-009 zeigt auf ihn, damit ist er vom Tisch');
+    });
+
+    testWidgets('lässt den von Hand abgehakten weg', (tester) async {
+      await seed(
+        tester,
+        merkzettel: [
+          offener,
+          OrderModel(
+            id: 'best-3',
+            customerId: 'kunde-1',
+            doneAt: DateTime(2026, 11, 25),
+            createdAt: DateTime(2026, 11, 22),
+          ),
+        ],
+        zeilen: {
+          'best-1': [zeile('z1', 'best-1', HoneyVarieties.summer, 500, 24)],
+          'best-3': [zeile('z4', 'best-3', HoneyVarieties.forest, 250, 3)],
+        },
+      );
+      await tester.pumpWidget(const MaterialApp(home: DashboardScreen()));
+
+      await wartenAuf(tester, find.text('Offene Bestellungen (1)'));
+      expect(find.text('3 × Wald 250 g'), findsNothing,
+          reason: 'der Direktverkauf ist erledigt, auch ohne Rechnung');
+    });
+
+    testWidgets('ein alter Bestell-Beleg steht hier nicht mehr',
+        (tester) async {
+      await zweiMerkzettel(tester, extra: [
+        dokumentZeile(
+            id: 'alt-1',
+            nummer: 'BE-2026-001',
+            typ: 'order',
+            stand: 'ready',
+            summe: 53.5,
+            liefertermin: '2026-12-06T00:00:00.000'),
       ]);
+      await tester.pumpWidget(const MaterialApp(home: DashboardScreen()));
+
+      await wartenAuf(tester, find.text('Offene Bestellungen (1)'));
+      // Er ist nicht verloren – er liegt in der Belegliste, mit seinen
+      // Preisen und seinem PDF. Auf dem Start-Bildschirm stehen die
+      // Merkzettel.
+      expect(find.textContaining('BE-2026-001'), findsNothing);
+    });
+
+    testWidgets('sagt es, wenn keine offen ist', (tester) async {
+      await seed(tester,
+          dokumente: dieRechnungDazu(), merkzettel: [abgerechneter]);
       await tester.pumpWidget(const MaterialApp(home: DashboardScreen()));
 
       await wartenAuf(tester, find.text('Keine offenen Bestellungen'),
@@ -162,24 +223,32 @@ void main() {
   });
 
   group('Die Kachel „Bestellungen"', () {
-    testWidgets('zählt alle, auch die abgerechnete', (tester) async {
-      await seed(tester, zweiBestellungen());
+    testWidgets('zählt die offenen Merkzettel', (tester) async {
+      await zweiMerkzettel(tester, extra: [
+        dokumentZeile(
+            id: 'alt-1',
+            nummer: 'BE-2026-001',
+            typ: 'order',
+            stand: 'ready',
+            summe: 53.5),
+      ]);
       await tester.pumpWidget(const MaterialApp(home: DashboardScreen()));
 
-      await wartenAuf(tester, find.text('Bestellungen'),
-          warum: 'die Kachel');
+      await wartenAuf(tester, find.text('Bestellungen'), warum: 'die Kachel');
       final kachel = find.ancestor(
           of: find.text('Bestellungen'), matching: find.byType(Column));
-      expect(find.descendant(of: kachel.first, matching: find.text('2')),
+      // Einer von zwei Merkzetteln ist offen, der alte Beleg zählt nicht
+      // mehr mit. Die Kachel öffnet diese Liste – und was sie zählt, muss
+      // dort auch stehen.
+      expect(find.descendant(of: kachel.first, matching: find.text('1')),
           findsOneWidget,
-          reason: 'die Kachel öffnet die ungefilterte Liste – dort stehen '
-              'beide Bestellungen, also muss sie auch beide zählen');
+          reason: 'die Kachel zeigt, was offen ist');
     });
 
-    testWidgets('öffnet die Liste bei den Bestellungen', (tester) async {
-      // Der ganze Weg, nicht nur der Rückruf: tippen, und in der Liste muss
-      // die Bestellung stehen und keine Rechnung.
-      await seed(tester, zweiBestellungen());
+    testWidgets('öffnet die Bestellungen', (tester) async {
+      // Der ganze Weg, nicht nur der Rückruf: tippen, und der Merkzettel
+      // muss in der Liste stehen.
+      await zweiMerkzettel(tester);
       await tester.pumpWidget(const MaterialApp(home: MainNavigationScreen()));
 
       await wartenAuf(tester, find.text('Bestellungen'),
@@ -187,34 +256,45 @@ void main() {
       await tester.tap(find.text('Bestellungen').first);
       await tester.pump(const Duration(milliseconds: 20));
 
-      await wartenAuf(tester, find.text('BE-2026-002'),
-          warum: 'die zweite Bestellung in der Liste');
-      expect(find.text('BE-2026-001'), findsOneWidget);
-      expect(find.text('RE-2026-009'), findsNothing,
-          reason: 'die Liste steht bei den Bestellungen, nicht bei den '
-              'Rechnungen');
+      await wartenAuf(tester, find.text('offen (1)'),
+          warum: 'der Filter-Chip der Bestellungen');
+      expect(find.text('alle (2)'), findsOneWidget,
+          reason: 'der abgerechnete ist noch da, nur nicht offen');
+      expect(find.text('Rechnung daraus machen'), findsOneWidget,
+          reason: 'der Weg zur Rechnung gehört an den offenen Merkzettel');
     });
 
     testWidgets('und die Leiste holt die Rechnungen zurück', (tester) async {
-      // Sonst bliebe der Dokumenttyp der Kachel hängen: wer danach unten auf
-      // „Rechng." tippt, sähe weiter Bestellungen.
-      await seed(tester, zweiBestellungen());
+      // Die Bestellungen liegen jetzt über dem Start-Bildschirm, nicht im
+      // Rechnungs-Tab: zurück führt der Zurück-Pfeil, und die Leiste zeigt
+      // weiter die Rechnungen.
+      await zweiMerkzettel(tester);
       await tester.pumpWidget(const MaterialApp(home: MainNavigationScreen()));
 
       await wartenAuf(tester, find.text('Bestellungen'),
           warum: 'die Kachel auf dem Start-Bildschirm');
       await tester.tap(find.text('Bestellungen').first);
       await tester.pump(const Duration(milliseconds: 20));
-      await wartenAuf(tester, find.text('BE-2026-002'),
+      await wartenAuf(tester, find.text('offen (1)'),
           warum: 'die Liste der Bestellungen');
+
+      // Zurück – und warten, bis die Seite wirklich weg ist. Solange sie
+      // noch ausläuft, liegt sie über der Leiste und fängt den Tipp ab.
+      await tester.pageBack();
+      for (var i = 0; i < 40 && find.text('offen (1)').evaluate().isNotEmpty;
+          i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      expect(find.text('offen (1)'), findsNothing,
+          reason: 'der Zurück-Pfeil führt vom Merkzettel zurück');
 
       await tester.tap(find.text('Rechng.'));
       await tester.pump(const Duration(milliseconds: 20));
 
       await wartenAuf(tester, find.text('RE-2026-009'),
           warum: 'die Rechnung in der Liste');
-      expect(find.text('BE-2026-002'), findsNothing,
-          reason: 'die Leiste zeigt die Rechnungen, nicht die Bestellungen');
+      expect(find.text('offen (1)'), findsNothing,
+          reason: 'die Leiste zeigt die Belege, nicht die Merkzettel');
     });
   });
 }

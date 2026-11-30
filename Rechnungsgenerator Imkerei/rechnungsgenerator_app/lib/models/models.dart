@@ -16,3 +16,5 @@ export 'stock_movement_model.dart';
 export 'honey_bucket_model.dart';
 export 'bottling_rule_model.dart';
 export 'purchase_model.dart';
+export 'order_model.dart';
+export 'order_item_model.dart';

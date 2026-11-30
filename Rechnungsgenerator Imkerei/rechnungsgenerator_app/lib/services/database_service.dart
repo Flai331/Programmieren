@@ -43,7 +43,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 12;
+  static const int _dbVersion = 13;
 
   /// Nur für Tests: das frische Schema anlegen, wie beim ersten Start.
   @visibleForTesting
@@ -93,6 +93,22 @@ class DatabaseService {
     if (oldVersion < 12) {
       await createHoneyOrigin(db);
     }
+    if (oldVersion < 13) {
+      await createOrders(db);
+    }
+  }
+
+  /// Schritt auf v13: die Bestellung als Merkzettel.
+  ///
+  /// Zwei eigene Tabellen, `orders` und `order_items`. **Die alten
+  /// Bestell-Belege in `invoices` bleiben unberührt**: sie haben Preise und
+  /// eine Nummer, und ein Umschreiben in den Merkzettel müsste beides
+  /// wegwerfen. Sie bleiben in der Belegliste lesbar.
+  @visibleForTesting
+  static Future<void> createOrders(Database db) async {
+    await db.execute(ordersTableSql);
+    await db.execute(orderItemsTableSql);
+    await db.execute(orderItemsIndexSql);
   }
 
   /// Schritt auf v12: die Herkunft am Eimer.
@@ -486,6 +502,53 @@ class DatabaseService {
       'CREATE INDEX IF NOT EXISTS idx_bottling_rules_size '
       'ON bottling_rules (jar_size_g, sort_order)';
 
+  /// DDL des Merkzettels: wer will was bis wann.
+  ///
+  /// Keine `invoice_id` und kein `settled`: dass abgerechnet ist, erkennt
+  /// [OrderService.isSettled] an der Rechnung, die über `source_id` hierher
+  /// zeigt. Ein zweiter, gespeicherter Stand könnte dem widersprechen.
+  @visibleForTesting
+  static const String ordersTableSql = '''
+      CREATE TABLE IF NOT EXISTS orders (
+        id TEXT PRIMARY KEY,
+        customer_id TEXT NOT NULL,
+        wanted_by TEXT,
+        planned_date TEXT,
+        done_at TEXT,
+        note TEXT,
+        created_at TEXT,
+        updated_at TEXT
+      )
+    ''';
+
+  /// DDL der Zeilen: Sorte, Glasgröße, Anzahl – kein Preis.
+  ///
+  /// `ON DELETE CASCADE` wie bei `invoice_items`: ein gelöschter Merkzettel
+  /// nimmt seine Zeilen mit. Hier trägt der Fremdschlüssel, weil die Tabelle
+  /// mit ihm angelegt wird – anders als eine Spalte, die über `ALTER TABLE`
+  /// nachkommt. Zusätzlich räumt [deleteOrder] von Hand auf: SQLite erzwingt
+  /// Fremdschlüssel nur, wenn `PRAGMA foreign_keys` an ist, und das steht
+  /// nicht in unserer Hand.
+  @visibleForTesting
+  static const String orderItemsTableSql = '''
+      CREATE TABLE IF NOT EXISTS order_items (
+        id TEXT PRIMARY KEY,
+        order_id TEXT NOT NULL,
+        variety TEXT NOT NULL,
+        variety_name TEXT,
+        jar_size_g INTEGER NOT NULL,
+        jars INTEGER NOT NULL,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT,
+        FOREIGN KEY (order_id) REFERENCES orders (id) ON DELETE CASCADE
+      )
+    ''';
+
+  @visibleForTesting
+  static const String orderItemsIndexSql =
+      'CREATE INDEX IF NOT EXISTS idx_order_items_order '
+      'ON order_items (order_id, sort_order)';
+
   @visibleForTesting
   static const String purchasesTableSql = '''
       CREATE TABLE IF NOT EXISTS purchases (
@@ -806,6 +869,7 @@ class DatabaseService {
     await createPersonalizationTables(db);
     await createPurchases(db);
     await createBottlingRules(db);
+    await createOrders(db);
 
     FeedbackService.log('🗄️ SQLite-Schema erstellt (v$_dbVersion)');
   }
@@ -1703,6 +1767,110 @@ class DatabaseService {
     FeedbackService.logDbOperation('DELETE', 'purchases', id: id);
   }
 
+  // ============ ORDER OPERATIONS (Bestellungen als Merkzettel) ============
+
+  /// Alle Merkzettel. Sortiert wird nicht hier, sondern in
+  /// [OrderService.sorted]: die Reihenfolge hängt am Termin und daran, ob
+  /// schon eine Rechnung dazu existiert – und das weiß die Tabelle nicht.
+  Future<List<OrderModel>> getAllOrders() async {
+    try {
+      final db = await database;
+      final reihen = await db.query('orders', orderBy: 'created_at DESC');
+      return reihen.map((m) => OrderModel.fromMap(m)).toList();
+    } catch (e) {
+      FeedbackService.logError('getAllOrders: $e', context: 'orders');
+      return [];
+    }
+  }
+
+  Future<OrderModel?> getOrder(String id) async {
+    final db = await database;
+    final reihen = await db.query('orders', where: 'id = ?', whereArgs: [id]);
+    return reihen.isNotEmpty ? OrderModel.fromMap(reihen.first) : null;
+  }
+
+  Future<void> insertOrder(OrderModel order) async {
+    final db = await database;
+    await db.insert(
+      'orders',
+      order.toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+    FeedbackService.logDbOperation('INSERT', 'orders', id: order.id);
+  }
+
+  Future<void> updateOrder(OrderModel order) async {
+    final db = await database;
+    await db.update(
+      'orders',
+      order.toMap(),
+      where: 'id = ?',
+      whereArgs: [order.id],
+    );
+    FeedbackService.logDbOperation('UPDATE', 'orders', id: order.id);
+  }
+
+  /// Löscht den Merkzettel **und seine Zeilen**.
+  ///
+  /// Die Zeilen von Hand, nicht nur über `ON DELETE CASCADE`: das greift in
+  /// SQLite erst, wenn `PRAGMA foreign_keys = ON` gesetzt ist, und das
+  /// hängt an der Verbindung, nicht am Schema. Bliebe eine Zeile zurück,
+  /// stünde sie für immer ohne Merkzettel da.
+  Future<void> deleteOrder(String id) async {
+    final db = await database;
+    await db.delete('order_items', where: 'order_id = ?', whereArgs: [id]);
+    await db.delete('orders', where: 'id = ?', whereArgs: [id]);
+    FeedbackService.logDbOperation('DELETE', 'orders', id: id);
+  }
+
+  /// Die Zeilen eines Merkzettels, in der Reihenfolge, in der sie
+  /// aufgeschrieben wurden.
+  Future<List<OrderItemModel>> getOrderItems(String orderId) async {
+    final db = await database;
+    final reihen = await db.query(
+      'order_items',
+      where: 'order_id = ?',
+      whereArgs: [orderId],
+      orderBy: 'sort_order, created_at',
+    );
+    return reihen.map((m) => OrderItemModel.fromMap(m)).toList();
+  }
+
+  /// Alle Zeilen aller Merkzettel – für die Liste, die zu jedem die
+  /// Zusammenfassung zeigt. Eine Abfrage statt einer je Karte.
+  Future<List<OrderItemModel>> getAllOrderItems() async {
+    try {
+      final db = await database;
+      final reihen =
+          await db.query('order_items', orderBy: 'order_id, sort_order');
+      return reihen.map((m) => OrderItemModel.fromMap(m)).toList();
+    } catch (e) {
+      FeedbackService.logError('getAllOrderItems: $e', context: 'orders');
+      return [];
+    }
+  }
+
+  /// Setzt die Zeilen eines Merkzettels neu: erst weg, dann hin.
+  ///
+  /// Dasselbe Vorgehen wie bei der Abfüll-Vorgabe. Einzelne Zeilen
+  /// abzugleichen wäre aufwändiger und hätte keinen Gewinn – gelöschte,
+  /// geänderte und neue Zeilen kommen beim Speichern gemeinsam an.
+  Future<void> replaceOrderItems(
+      String orderId, List<OrderItemModel> zeilen) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete('order_items', where: 'order_id = ?', whereArgs: [orderId]);
+      for (var i = 0; i < zeilen.length; i++) {
+        await txn.insert(
+          'order_items',
+          zeilen[i].copyWith(orderId: orderId, sortOrder: i).toMap(),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+    });
+    FeedbackService.logDbOperation('REPLACE', 'order_items', id: orderId);
+  }
+
   // ============ BOTTLING RULES (Abfüll-Vorgabe) ============
 
   /// Alle Zeilen aller Größen, nach Größe und Reihenfolge.
@@ -1959,6 +2127,8 @@ class DatabaseService {
     await db.delete('stock_items');
     await db.delete('honey_bucket_events');
     await db.delete('honey_buckets');
+    await db.delete('order_items');
+    await db.delete('orders');
     FeedbackService.log('🗄️ Alle Daten gelöscht');
   }
 

@@ -32,26 +32,15 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   /// geöffnet wird ('all' | 'draft' | 'sent' | 'paid').
   String _invoiceFilter = 'all';
 
-  /// Dokumenttyp, mit dem die Liste öffnet ('invoice' | 'quote' | 'order').
-  String _invoiceDocType = 'invoice';
-
-  void _goToTab(int index,
-      {String? invoiceStatusFilter, String? documentType}) {
+  void _goToTab(int index, {String? invoiceStatusFilter}) {
     setState(() {
       _selectedIndex = index;
       if (invoiceStatusFilter != null) _invoiceFilter = invoiceStatusFilter;
-      // Kommt kein Typ mit, ist die Rechnungsliste gemeint: eine Kachel
-      // ohne Typ soll nicht bei den Bestellungen landen, nur weil vorher die
-      // Bestell-Kachel getippt wurde. Zum Start-Bildschirm führt heute nur
-      // die Navigationsleiste zurück, und die setzt es ohnehin zurück –
-      // diese Zeile hält es auch, wenn einmal ein Weg an ihr vorbeiführt.
-      _invoiceDocType = documentType ?? 'invoice';
     });
     FeedbackService.logUserAction('Tab gewechselt (Dashboard)',
         context: {
           'tab': index.toString(),
           'filter': ?invoiceStatusFilter,
-          'typ': ?documentType,
         });
   }
 
@@ -60,10 +49,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         const BeeYearScreen(),
         InvoiceListScreen(
           // Der Key erzwingt einen frischen State, wenn das Dashboard einen
-          // anderen Filter oder Dokumenttyp anfordert.
-          key: ValueKey('invoices-$_invoiceFilter-$_invoiceDocType'),
+          // anderen Filter anfordert.
+          key: ValueKey('invoices-$_invoiceFilter'),
           initialFilter: _invoiceFilter,
-          initialDocType: _invoiceDocType,
         ),
         const AddressBookScreen(),
         const ArticlesScreen(),
@@ -157,10 +145,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             setState(() {
               _selectedIndex = index;
               // Direkt über die Navigationsleiste: ungefilterte Liste der
-              // Rechnungen zeigen, damit weder Filter noch Dokumenttyp einer
-              // Dashboard-Kachel hängen bleiben.
+              // Rechnungen zeigen, damit der Filter einer Dashboard-Kachel
+              // nicht hängen bleibt.
               _invoiceFilter = 'all';
-              _invoiceDocType = 'invoice';
             });
             FeedbackService.logScreenLoad(_titles[index]);
             FeedbackService.logUserAction('Tab gewechselt',
@@ -206,12 +193,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               leading:
                   const Icon(Icons.shopping_basket_outlined, color: _peach),
               title: const Text('Neue Bestellung'),
+              // Der Merkzettel, nicht der Rechnungs-Editor: Kunde, Sorte,
+              // Menge, Termin. Die alten Bestell-Belege bleiben über die
+              // Belegliste erreichbar.
               onTap: () {
                 Navigator.pop(ctx);
                 FeedbackService.logUserAction('Neue Bestellung (FAB)');
                 Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => const InvoiceEditScreen(
-                      documentType: 'order'),
+                  builder: (_) => const OrderEditScreen(),
                 ));
               },
             ),

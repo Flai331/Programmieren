@@ -42,6 +42,33 @@ class DocumentService {
   static bool isInvoiced(InvoiceModel quelle, List<InvoiceModel> alle) =>
       invoiceFrom(quelle, alle) != null;
 
+  /// Die Summen eines Belegs: netto, Umsatzsteuer, brutto.
+  ///
+  /// Je Posten aus **seinem** Steuersatz gerechnet und dann summiert, nicht
+  /// ein Satz auf die Gesamtsumme: Honig trägt 7 %, ein Glas Pflegeprodukt
+  /// 19 %, und beide stehen auf derselben Rechnung.
+  ///
+  /// [isGrossPrice] sagt, ob die Preise an den Posten brutto sind – dann
+  /// wird die Steuer herausgerechnet (`brutto / (1 + satz/100)`) und nicht
+  /// aufgeschlagen. Der häufige Fehler wäre `brutto × satz`: bei 119 € und
+  /// 19 % ergäbe das 22,61 € statt 19,00 €.
+  ///
+  /// Stand bisher nur als private Methode im Rechnungs-Editor. Jetzt hier,
+  /// weil die Rechnung aus einer Bestellung dieselbe Rechnung braucht – und
+  /// zwei Abschriften derselben Steuerrechnung laufen auseinander.
+  static Map<String, double> totals(List<InvoiceItemModel> posten,
+      {required bool isGrossPrice}) {
+    double netto = 0;
+    double steuer = 0;
+    for (final p in posten) {
+      final einzelNetto =
+          isGrossPrice ? p.total / (1 + p.taxRate / 100) : p.total;
+      netto += einzelNetto;
+      steuer += einzelNetto * (p.taxRate / 100);
+    }
+    return {'subtotal': netto, 'vat': steuer, 'total': netto + steuer};
+  }
+
   /// Der Stand eines Dokuments, nachdem es verschickt wurde.
   ///
   /// [current] ist der bisherige Stand, `null` bei einem neuen Dokument.

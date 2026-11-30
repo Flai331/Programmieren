@@ -1,0 +1,273 @@
+import 'package:beebrain/models/models.dart';
+import 'package:beebrain/services/database_service.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+/// Der Merkzettel in der Datenbank: Schritt auf v13, schreiben, lesen,
+/// löschen.
+///
+/// Die Ausgangslage ist hier einfach: vor v13 gab es die beiden Tabellen
+/// gar nicht. Darum steht in `test/support/legacy_schema.dart` nichts dazu –
+/// eine fehlende Tabelle muss man nicht einfrieren.
+void main() {
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+
+  final dienst = DatabaseService();
+
+  /// Die Spaltennamen ausgeschrieben, nicht aus dem Code geholt: so fällt
+  /// eine umbenannte Spalte auf. Würde der Test die Liste aus
+  /// `ordersTableSql` lesen, prüfte er die Konstante gegen sich selbst.
+  const erwarteteOrders = {
+    'id',
+    'customer_id',
+    'wanted_by',
+    'planned_date',
+    'done_at',
+    'note',
+    'created_at',
+    'updated_at',
+  };
+
+  const erwarteteZeilen = {
+    'id',
+    'order_id',
+    'variety',
+    'variety_name',
+    'jar_size_g',
+    'jars',
+    'sort_order',
+    'created_at',
+  };
+
+  Future<Set<String>> tabellen(Database db) async {
+    final reihen =
+        await db.rawQuery("SELECT name FROM sqlite_master WHERE type='table'");
+    return reihen.map((r) => r['name'] as String).toSet();
+  }
+
+  Future<Set<String>> spalten(Database db, String tabelle) async {
+    final reihen = await db.rawQuery('PRAGMA table_info($tabelle)');
+    return reihen.map((r) => r['name'] as String).toSet();
+  }
+
+  /// Eine Datenbank, wie sie vor v13 auf dem Gerät lag: ohne die beiden
+  /// Tabellen. Ein leeres v12 genügt dafür – der Schritt auf v13 rührt
+  /// keine andere Tabelle an.
+  Future<Database> v12() async {
+    final db = await databaseFactory.openDatabase(inMemoryDatabasePath,
+        options: OpenDatabaseOptions(version: 12));
+    addTearDown(db.close);
+    return db;
+  }
+
+  group('Migration v12 → v13: die Bestellung als Merkzettel', () {
+    test('vorher gibt es die Tabellen nicht', () async {
+      final db = await v12();
+      final vorhanden = await tabellen(db);
+      expect(vorhanden, isNot(contains('orders')));
+      expect(vorhanden, isNot(contains('order_items')));
+    });
+
+    test('nachher stehen beide da, mit allen Spalten', () async {
+      final db = await v12();
+      await DatabaseService.createOrders(db);
+
+      expect(await tabellen(db), containsAll(['orders', 'order_items']));
+      expect(await spalten(db, 'orders'), erwarteteOrders);
+      expect(await spalten(db, 'order_items'), erwarteteZeilen);
+    });
+
+    test('der Schritt kommt auch bei einem Gerät an, das von v12 hochzieht',
+        () async {
+      final db = await v12();
+      await dienst.upgradeForTests(db, 12);
+      expect(await tabellen(db), containsAll(['orders', 'order_items']));
+    });
+
+    test('zweimal anlegen tut nicht weh', () async {
+      final db = await v12();
+      await DatabaseService.createOrders(db);
+      await DatabaseService.createOrders(db);
+      expect(await spalten(db, 'orders'), erwarteteOrders);
+    });
+
+    test('der Index auf die Zeilen steht', () async {
+      final db = await v12();
+      await DatabaseService.createOrders(db);
+      final indizes = await db.rawQuery(
+          "SELECT name FROM sqlite_master WHERE type='index'");
+      expect(indizes.map((r) => r['name']),
+          contains('idx_order_items_order'),
+          reason: 'ohne Index liest die Liste jede Zeile jedes Merkzettels');
+    });
+
+    test('kein Preis und kein Stand „abgerechnet" in der Tabelle', () async {
+      final db = await v12();
+      await DatabaseService.createOrders(db);
+      final alle = {
+        ...await spalten(db, 'orders'),
+        ...await spalten(db, 'order_items'),
+      };
+      // Das ist keine Spitzfindigkeit: ein gespeichertes „abgerechnet"
+      // könnte der Wirklichkeit widersprechen, sobald die Rechnung wieder
+      // gelöscht wird. Es wird aus der Rechnung abgeleitet, die hierher
+      // zeigt – siehe OrderService.isSettled.
+      expect(alle, isNot(contains('price')));
+      expect(alle, isNot(contains('tax_rate')));
+      expect(alle, isNot(contains('settled')));
+      expect(alle, isNot(contains('invoice_id')));
+    });
+  });
+
+  group('Schreiben und lesen', () {
+    /// Eine frische Datenbank mit dem heutigen Schema.
+    Future<Database> frisch() async {
+      final db = await databaseFactory.openDatabase(inMemoryDatabasePath,
+          options: OpenDatabaseOptions(version: 13));
+      await dienst.createSchemaForTests(db);
+      dienst.databaseForTests = db;
+      addTearDown(() async {
+        dienst.databaseForTests = null;
+        await db.close();
+      });
+      return db;
+    }
+
+    OrderModel merkzettel({DateTime? wunsch, DateTime? plan}) => OrderModel(
+          id: 'b1',
+          customerId: 'kunde-1',
+          wantedBy: wunsch,
+          plannedDate: plan,
+          note: 'klingelt hinten',
+          createdAt: DateTime(2026, 11, 20, 9),
+        );
+
+    OrderItemModel zeile(String id, String sorte, int groesse, int anzahl,
+            {String? freierName}) =>
+        OrderItemModel(
+          id: id,
+          orderId: 'b1',
+          variety: sorte,
+          varietyName: freierName,
+          jarSizeG: groesse,
+          jars: anzahl,
+          createdAt: DateTime(2026, 11, 20, 9),
+        );
+
+    test('alles kommt zurück, Wert für Wert', () async {
+      await frisch();
+      await dienst.insertOrder(merkzettel(
+          wunsch: DateTime(2026, 12, 6), plan: DateTime(2026, 12, 4)));
+
+      final gelesen = await dienst.getOrder('b1');
+      expect(gelesen, isNotNull);
+      expect(gelesen!.customerId, 'kunde-1');
+      // Die zwei Termine einzeln und absichtlich verschieden: wären sie
+      // vertauscht, fiele es hier auf.
+      expect(gelesen.wantedBy, DateTime(2026, 12, 6));
+      expect(gelesen.plannedDate, DateTime(2026, 12, 4));
+      expect(gelesen.note, 'klingelt hinten');
+      expect(gelesen.doneAt, isNull);
+      expect(gelesen.isDone, isFalse);
+    });
+
+    test('ohne Termine bleibt er terminlos', () async {
+      await frisch();
+      await dienst.insertOrder(merkzettel());
+      final gelesen = await dienst.getOrder('b1');
+      expect(gelesen!.wantedBy, isNull);
+      expect(gelesen.plannedDate, isNull);
+      expect(gelesen.dueDate, isNull);
+    });
+
+    test('die Zeilen kommen in der aufgeschriebenen Reihenfolge', () async {
+      await frisch();
+      await dienst.insertOrder(merkzettel());
+      await dienst.replaceOrderItems('b1', [
+        zeile('z1', HoneyVarieties.summer, 500, 24),
+        zeile('z2', HoneyVarieties.rape, 250, 12),
+        zeile('z3', HoneyVarieties.other, 1000, 2,
+            freierName: 'Phacelia'),
+      ]);
+
+      final zeilen = await dienst.getOrderItems('b1');
+      expect(zeilen.map((z) => z.id), ['z1', 'z2', 'z3']);
+      expect(zeilen[0].jars, 24);
+      expect(zeilen[0].jarSizeG, 500);
+      expect(zeilen[1].variety, HoneyVarieties.rape);
+      // Der freie Sortenname muss mitkommen – sonst hieße die Zeile beim
+      // nächsten Öffnen „Sonstige".
+      expect(zeilen[2].varietyName, 'Phacelia');
+      expect(zeilen[2].varietyLabel, 'Phacelia');
+      // Die Reihenfolge steht in der Tabelle, nicht nur in der Liste.
+      expect(zeilen.map((z) => z.sortOrder), [0, 1, 2]);
+    });
+
+    test('neu setzen ersetzt die Zeilen, es bleibt keine liegen', () async {
+      await frisch();
+      await dienst.insertOrder(merkzettel());
+      await dienst.replaceOrderItems('b1', [
+        zeile('z1', HoneyVarieties.summer, 500, 24),
+        zeile('z2', HoneyVarieties.rape, 250, 12),
+      ]);
+      await dienst.replaceOrderItems(
+          'b1', [zeile('z3', HoneyVarieties.lime, 500, 6)]);
+
+      final zeilen = await dienst.getOrderItems('b1');
+      expect(zeilen.map((z) => z.id), ['z3']);
+    });
+
+    test('der gelöschte Merkzettel nimmt seine Zeilen mit', () async {
+      final db = await frisch();
+      await dienst.insertOrder(merkzettel());
+      await dienst.replaceOrderItems(
+          'b1', [zeile('z1', HoneyVarieties.summer, 500, 24)]);
+
+      await dienst.deleteOrder('b1');
+
+      expect(await dienst.getOrder('b1'), isNull);
+      // Nicht über die Methode gefragt, sondern in der Tabelle nachgesehen:
+      // eine Zeile ohne Merkzettel fiele sonst niemandem auf.
+      final uebrig = await db.query('order_items');
+      expect(uebrig, isEmpty,
+          reason: 'eine Zeile ohne ihren Merkzettel steht für immer da');
+    });
+
+    test('„alle Daten löschen" räumt die Merkzettel mit weg', () async {
+      final db = await frisch();
+      await dienst.insertOrder(merkzettel());
+      await dienst.replaceOrderItems(
+          'b1', [zeile('z1', HoneyVarieties.summer, 500, 24)]);
+
+      await dienst.clearAllData();
+
+      expect(await db.query('orders'), isEmpty);
+      expect(await db.query('order_items'), isEmpty);
+    });
+
+    test('alle Zeilen auf einmal – für die Liste', () async {
+      await frisch();
+      await dienst.insertOrder(merkzettel());
+      await dienst.insertOrder(OrderModel(
+          id: 'b2', customerId: 'kunde-2', createdAt: DateTime(2026, 11, 21)));
+      await dienst.replaceOrderItems(
+          'b1', [zeile('z1', HoneyVarieties.summer, 500, 24)]);
+      await dienst.replaceOrderItems('b2', [
+        OrderItemModel(
+            id: 'z9',
+            orderId: 'b2',
+            variety: HoneyVarieties.forest,
+            jarSizeG: 250,
+            jars: 4,
+            createdAt: DateTime(2026, 11, 21)),
+      ]);
+
+      final alle = await dienst.getAllOrderItems();
+      expect(alle.length, 2);
+      expect(alle.map((z) => z.orderId).toSet(), {'b1', 'b2'});
+    });
+  });
+}
