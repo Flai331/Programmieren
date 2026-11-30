@@ -26,6 +26,8 @@ void main() {
     'wanted_by',
     'planned_date',
     'done_at',
+    // Seit v16: „ausgeliefert, Rechnung fehlt noch".
+    'delivered_at',
     'note',
     'created_at',
     'updated_at',
@@ -122,6 +124,90 @@ void main() {
     });
   });
 
+  group('Migration v15 → v16: ausgeliefert, Rechnung fehlt', () {
+    /// Die Tabelle, wie sie bis v15 auf dem Gerät lag – von Hand
+    /// abgeschrieben und **eingefroren**.
+    ///
+    /// Käme sie aus `ordersTableSql`, hätte sie die neue Spalte schon und
+    /// der Schritt hätte nichts zu tun: der Test prüfte sich selbst.
+    const v15Orders = '''
+      CREATE TABLE orders (
+        id TEXT PRIMARY KEY,
+        customer_id TEXT NOT NULL,
+        wanted_by TEXT,
+        planned_date TEXT,
+        done_at TEXT,
+        note TEXT,
+        created_at TEXT,
+        updated_at TEXT
+      )
+    ''';
+
+    Future<Database> v15({bool mitTabelle = true}) async {
+      final db = await databaseFactory.openDatabase(inMemoryDatabasePath,
+          options: OpenDatabaseOptions(version: 15));
+      addTearDown(db.close);
+      if (mitTabelle) await db.execute(v15Orders);
+      return db;
+    }
+
+    test('vorher fehlt die Spalte, nachher ist sie da', () async {
+      final db = await v15();
+      expect(await spalten(db, 'orders'), isNot(contains('delivered_at')));
+
+      await DatabaseService.createOrderDelivery(db);
+
+      expect(await spalten(db, 'orders'), contains('delivered_at'));
+      expect(await spalten(db, 'orders'), erwarteteOrders);
+    });
+
+    test('die bestehende Bestellung bleibt stehen und bleibt ungeliefert',
+        () async {
+      final db = await v15();
+      await db.insert('orders', {
+        'id': 'alt-1',
+        'customer_id': 'kunde-1',
+        'wanted_by': '2026-11-20T00:00:00.000',
+        'note': 'von früher',
+        'created_at': '2026-11-01T08:00:00.000',
+      });
+
+      await DatabaseService.createOrderDelivery(db);
+
+      final reihen = await db.query('orders');
+      expect(reihen, hasLength(1));
+      expect(reihen.first['note'], 'von früher');
+      // **Leer, nicht geraten.** Ob diese Bestellung je ausgeliefert wurde,
+      // weiß die App nicht – ein gesetztes Datum wäre eine Erfindung.
+      expect(reihen.first['delivered_at'], isNull);
+      expect(OrderModel.fromMap(reihen.first).isDelivered, isFalse);
+    });
+
+    test('der Schritt kommt bei einem Gerät an, das von v15 hochzieht',
+        () async {
+      final db = await v15();
+      await dienst.upgradeForTests(db, 15);
+      expect(await spalten(db, 'orders'), contains('delivered_at'));
+    });
+
+    test('zweimal anlegen tut nicht weh', () async {
+      final db = await v15();
+      await DatabaseService.createOrderDelivery(db);
+      await DatabaseService.createOrderDelivery(db);
+      expect(await spalten(db, 'orders'), erwarteteOrders);
+    });
+
+    test('ohne die Tabelle bricht der Schritt nicht ab', () async {
+      // Ein Gerät vor v13 hat noch kein `orders`; der Schritt auf v13 legt
+      // es dann eine Zeile vorher mit der Spalte an. Der Migrationstest
+      // fährt aber gegen eingefrorene Minimal-Schemata, und `ALTER TABLE`
+      // auf eine fehlende Tabelle wäre ein Fehler.
+      final db = await v15(mitTabelle: false);
+      await DatabaseService.createOrderDelivery(db);
+      expect(await tabellen(db), isNot(contains('orders')));
+    });
+  });
+
   group('Schreiben und lesen', () {
     /// Eine frische Datenbank mit dem heutigen Schema.
     Future<Database> frisch() async {
@@ -172,6 +258,33 @@ void main() {
       expect(gelesen.note, 'klingelt hinten');
       expect(gelesen.doneAt, isNull);
       expect(gelesen.isDone, isFalse);
+      expect(gelesen.deliveredAt, isNull);
+      expect(gelesen.isDelivered, isFalse);
+    });
+
+    test('der Liefertag kommt zurück – und lässt sich wieder wegräumen',
+        () async {
+      await frisch();
+      await dienst.insertOrder(merkzettel(wunsch: DateTime(2026, 12, 6)));
+
+      await dienst.updateOrder((await dienst.getOrder('b1'))!
+          .copyWith(deliveredAt: DateTime(2026, 11, 25, 16, 30)));
+
+      final geliefert = await dienst.getOrder('b1');
+      expect(geliefert!.deliveredAt, DateTime(2026, 11, 25, 16, 30));
+      expect(geliefert.isDelivered, isTrue);
+      // Der Haken „erledigt" bleibt davon unberührt: ausgeliefert heißt
+      // nicht abgehakt.
+      expect(geliefert.isDone, isFalse);
+
+      await dienst
+          .updateOrder(geliefert.copyWith(clearDeliveredAt: true));
+
+      final zurueck = await dienst.getOrder('b1');
+      expect(zurueck!.deliveredAt, isNull,
+          reason: 'ein versehentlicher Griff muss sich zurücknehmen lassen');
+      expect(zurueck.wantedBy, DateTime(2026, 12, 6),
+          reason: 'das Zurücknehmen darf nichts anderes mitnehmen');
     });
 
     test('ohne Termine bleibt er terminlos', () async {

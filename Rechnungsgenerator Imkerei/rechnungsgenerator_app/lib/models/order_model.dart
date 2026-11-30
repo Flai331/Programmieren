@@ -16,6 +16,11 @@
 /// Regel, die auch an den alten Bestell-Belegen gilt. Ein gespeicherter Stand
 /// könnte der Wirklichkeit widersprechen: löschte man die Rechnung wieder,
 /// bliebe die Bestellung „abgerechnet".
+///
+/// **Drei Wege aus einer Bestellung**, und nur zwei davon beenden sie:
+/// eine Rechnung daraus ([OrderService.toInvoice]), der Haken „erledigt"
+/// ([doneAt]) – und [deliveredAt], das sie gerade *nicht* beendet: die Ware
+/// ist raus, die Rechnung fehlt noch.
 class OrderModel {
   final String id;
 
@@ -44,6 +49,19 @@ class OrderModel {
   /// bleibt.
   final DateTime? doneAt;
 
+  /// Wann die Ware beim Kunden war.
+  ///
+  /// **Nicht dasselbe wie [doneAt].** Der Haken heißt „vom Tisch, kein Beleg
+  /// nötig"; dieses Datum heißt „raus, Rechnung kommt noch". Darum ist eine
+  /// ausgelieferte Bestellung ausdrücklich **nicht** erledigt – sie bleibt
+  /// offen und nagt weiter, bis eine Rechnung auf sie zeigt oder jemand sie
+  /// abhakt (siehe [OrderService.isSettled] und
+  /// [OrderService.needsInvoice]).
+  ///
+  /// Ein Zeitpunkt und kein Schalter, damit „seit wann fehlt die Rechnung?"
+  /// beantwortbar bleibt – dieselbe Überlegung wie bei [doneAt].
+  final DateTime? deliveredAt;
+
   final String? note;
 
   final DateTime createdAt;
@@ -55,6 +73,7 @@ class OrderModel {
     this.wantedBy,
     this.plannedDate,
     this.doneAt,
+    this.deliveredAt,
     this.note,
     required this.createdAt,
     this.updatedAt,
@@ -64,6 +83,10 @@ class OrderModel {
   /// [OrderService.isSettled], das beides zusammennimmt.
   bool get isDone => doneAt != null;
 
+  /// Ist die Ware raus? Sagt nichts darüber, ob sie abgerechnet ist – das
+  /// ist genau der Punkt dieses Datums.
+  bool get isDelivered => deliveredAt != null;
+
   /// Der Termin, nach dem sich die Liste richtet.
   ///
   /// Der Wunsch des Kunden geht vor: er ist die Zusage, die zu halten ist.
@@ -71,12 +94,20 @@ class OrderModel {
   /// Merkzettel terminlos und wandert ans Ende.
   DateTime? get dueDate => wantedBy ?? plannedDate;
 
+  /// Das Datum, nach dem die Liste sortiert ([OrderService.sorted]).
+  ///
+  /// Ist die Ware raus, zählt der Liefertag: seitdem fehlt die Rechnung, und
+  /// die am längsten fehlende gehört nach oben. Der Wunschtermin hat sich
+  /// dann erledigt – er wäre sonst ein Datum, das nichts mehr verlangt.
+  DateTime? get sortDate => deliveredAt ?? dueDate;
+
   Map<String, dynamic> toMap() => {
         'id': id,
         'customer_id': customerId,
         'wanted_by': wantedBy?.toIso8601String(),
         'planned_date': plannedDate?.toIso8601String(),
         'done_at': doneAt?.toIso8601String(),
+        'delivered_at': deliveredAt?.toIso8601String(),
         'note': note,
         'created_at': createdAt.toIso8601String(),
         'updated_at': updatedAt?.toIso8601String(),
@@ -88,6 +119,7 @@ class OrderModel {
         wantedBy: _datum(m['wanted_by']),
         plannedDate: _datum(m['planned_date']),
         doneAt: _datum(m['done_at']),
+        deliveredAt: _datum(m['delivered_at']),
         note: m['note'] as String?,
         createdAt: _datum(m['created_at']) ?? DateTime.now(),
         updatedAt: _datum(m['updated_at']),
@@ -111,6 +143,8 @@ class OrderModel {
     bool clearPlannedDate = false,
     DateTime? doneAt,
     bool clearDoneAt = false,
+    DateTime? deliveredAt,
+    bool clearDeliveredAt = false,
     String? note,
     bool clearNote = false,
     DateTime? createdAt,
@@ -123,8 +157,45 @@ class OrderModel {
         plannedDate:
             clearPlannedDate ? null : (plannedDate ?? this.plannedDate),
         doneAt: clearDoneAt ? null : (doneAt ?? this.doneAt),
+        deliveredAt:
+            clearDeliveredAt ? null : (deliveredAt ?? this.deliveredAt),
         note: clearNote ? null : (note ?? this.note),
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
       );
+}
+
+/// Ab wann eine fehlende Rechnung drängt.
+///
+/// Die Ware ist beim Kunden, die Rechnung noch nicht geschrieben – das ist
+/// ein Zustand mit Verfallsdatum. Nach dieser Frist färbt sich der Hinweis
+/// rot, wie bei einem überfälligen Termin.
+///
+/// Einstellbar wie die Wärmeschrank-Stunden ([HoneyWarmer]): die Zahl liegt
+/// unter [AppNumbers.invoiceGraceDays] in den App-Einstellungen, wird beim
+/// Laden hier hineingeschoben und von hier gelesen – nicht bei jeder Abfrage
+/// aus der Datenbank geholt.
+class OrderInvoiceDeadline {
+  /// Fünf Tage. Lang genug, dass ein Wochenende dazwischen passt, kurz
+  /// genug, dass die Lieferung noch erinnerlich ist.
+  static const int defaultDays = 5;
+
+  static int _days = defaultDays;
+
+  /// Die eingestellte Frist in Tagen. Von Haus aus [defaultDays].
+  static int get days => _days;
+
+  /// Die Einstellung übernehmen. Unbrauchbares fällt auf die Vorgabe
+  /// zurück – eine Frist von null Tagen wäre keine, und eine von zehn
+  /// Jahren auch nicht.
+  static void apply(double? days) {
+    if (days == null || days.isNaN) {
+      _days = defaultDays;
+      return;
+    }
+    final gerundet = days.round();
+    _days = (gerundet < 1 || gerundet > 365) ? defaultDays : gerundet;
+  }
+
+  static void useDefaults() => _days = defaultDays;
 }

@@ -29,11 +29,16 @@ class _OrderNote {
 
   final OrderDue due;
 
+  /// Wie lange die Rechnung schon fehlt – `null`, wenn nicht ausgeliefert
+  /// oder nichts aussteht. Siehe [OrderService.needsInvoice].
+  final int? invoiceWaitDays;
+
   const _OrderNote({
     required this.order,
     required this.customer,
     required this.summary,
     required this.due,
+    this.invoiceWaitDays,
   });
 }
 
@@ -236,6 +241,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
           summary: OrderService.summaryOf(
               zeilenJeZettel[o.id] ?? const <OrderItemModel>[]),
           due: OrderService.dueOf(o, jetzt),
+          // `open` hat die abgerechneten und abgehakten schon
+          // herausgenommen – ausgeliefert heißt hier also „Rechnung fehlt".
+          invoiceWaitDays: OrderService.invoiceWaitDays(o, jetzt),
         ),
     ];
 
@@ -602,13 +610,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   /// Eine offene Bestellung. Kein Betrag und kein Stand: auf dem Merkzettel
   /// steht kein Preis, und mehr als „offen" kennt er nicht.
+  ///
+  /// Eine Ausnahme: Ist die Ware raus und die Rechnung fehlt, steht das
+  /// unter der Zusammenfassung – mit demselben Satz wie in der
+  /// Bestellliste ([OrderService.invoiceWaitLabel]).
   Widget _orderRow(_OrderNote zettel) {
+    const warn = Color(0xFFff6b6b);
+    const amber = Color(0xFFf59e0b);
     final farbe = switch (zettel.due) {
-      OrderDue.overdue => const Color(0xFFff6b6b),
-      OrderDue.today => const Color(0xFFf59e0b),
+      OrderDue.overdue => warn,
+      OrderDue.today => amber,
       _ => const Color(0xFF8a8a94),
     };
-    final termin = zettel.order.dueDate;
+    final wartet = zettel.invoiceWaitDays;
+    final draengt = wartet != null && OrderService.invoiceOverdue(wartet);
+    // Ist geliefert, steht hier der Liefertag: der Wunschtermin hat sich
+    // damit erledigt, und `due` sagt „ausgeliefert".
+    final termin = zettel.order.deliveredAt ?? zettel.order.dueDate;
     return InkWell(
       onTap: _openOrders,
       borderRadius: BorderRadius.circular(8),
@@ -637,6 +655,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       style: const TextStyle(
                           fontSize: 10, color: Color(0xFF8a8a94)),
                       overflow: TextOverflow.ellipsis),
+                  if (wartet != null)
+                    Text(
+                      OrderService.invoiceWaitLabel(wartet),
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: draengt ? warn : amber,
+                        fontWeight:
+                            draengt ? FontWeight.w700 : FontWeight.w600,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                 ],
               ),
             ),

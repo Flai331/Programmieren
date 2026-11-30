@@ -10,9 +10,9 @@ import 'stock_service.dart';
 
 /// Wie dringend ein Merkzettel ist.
 ///
-/// Vier Fälle, weil sie verschieden aussehen sollen und nicht alle vier
-/// „irgendwann" heißen. Die Reihenfolge ist die Dringlichkeit – danach
-/// sortiert [OrderService.sorted].
+/// Vier Stufen der Dringlichkeit, weil sie verschieden aussehen sollen und
+/// nicht alle vier „irgendwann" heißen, dazu zwei Fälle ohne Dringlichkeit:
+/// terminlos und schon geliefert.
 enum OrderDue {
   /// Der Termin ist vorbei. Das ist der Fall, der oben stehen muss.
   overdue,
@@ -27,7 +27,15 @@ enum OrderDue {
   later,
 
   /// Kein Termin angegeben – „wenn du wieder abfüllst".
-  none;
+  none,
+
+  /// Die Ware ist raus. Der Termin hat sich damit erledigt, auch ein
+  /// längst vergangener: zu liefern ist nichts mehr.
+  ///
+  /// Was jetzt noch aussteht, ist die **Rechnung** – und das ist eine
+  /// andere Frage, die [OrderService.needsInvoice] beantwortet, weil
+  /// dafür die Rechnungen bekannt sein müssen.
+  delivered;
 
   /// Was in der Liste darüber steht.
   String get label => switch (this) {
@@ -36,6 +44,7 @@ enum OrderDue {
         OrderDue.thisWeek => 'diese Woche',
         OrderDue.later => 'später',
         OrderDue.none => 'kein Termin',
+        OrderDue.delivered => 'ausgeliefert',
       };
 
   /// Drängt es? Daran hängt die Farbe.
@@ -135,8 +144,22 @@ class OrderService {
   /// Zwei Wege führen dahin: eine Rechnung daraus, oder der Haken „erledigt"
   /// für den Direktverkauf ohne Beleg. Abgeleitet, nicht gespeichert – wird
   /// die Rechnung gelöscht, ist der Merkzettel von selbst wieder offen.
+  ///
+  /// **„Ausgeliefert" ist absichtlich kein dritter Weg.** Die Ware ist dann
+  /// raus, aber nichts ist abgerechnet; der Merkzettel bleibt offen und
+  /// nagt weiter, bis eine Rechnung auf ihn zeigt oder jemand ihn abhakt.
+  /// Genau das soll er – sonst verschwände er mit der Lieferung aus der
+  /// Liste und die Rechnung mit ihm.
   static bool isSettled(OrderModel order, List<InvoiceModel> alle) =>
       order.isDone || isInvoiced(order, alle);
+
+  /// Ist die Ware raus, aber die Rechnung fehlt noch?
+  ///
+  /// Der einzige Stand, der nagt. Wer von Hand abhakt, meint „kein Beleg
+  /// nötig" – das ist dann keine fehlende Rechnung mehr, sondern eine, die
+  /// es nie geben sollte.
+  static bool needsInvoice(OrderModel order, List<InvoiceModel> alle) =>
+      order.isDelivered && !order.isDone && !isInvoiced(order, alle);
 
   /// Die offenen Merkzettel, der dringendste zuerst.
   static List<OrderModel> open(
@@ -153,11 +176,14 @@ class OrderService {
   /// Terminlose nach hinten und nicht nach vorn: ein Merkzettel ohne Datum
   /// drängt nicht, und oben steht, was drängt. Unter Gleichen entscheidet,
   /// was zuerst aufgeschrieben wurde.
+  ///
+  /// Gerechnet wird mit [OrderModel.sortDate], nicht mit `dueDate`: ist die
+  /// Ware raus, zählt der Liefertag, weil seitdem die Rechnung fehlt.
   static List<OrderModel> sorted(Iterable<OrderModel> alle) {
     final liste = alle.toList();
     liste.sort((a, b) {
-      final ta = a.dueDate;
-      final tb = b.dueDate;
+      final ta = a.sortDate;
+      final tb = b.sortDate;
       if (ta == null && tb == null) return a.createdAt.compareTo(b.createdAt);
       if (ta == null) return 1;
       if (tb == null) return -1;
@@ -173,7 +199,12 @@ class OrderService {
   /// prüfbar, und der Bildschirm fragt einmal nach der Uhrzeit statt je
   /// Karte. Gerechnet wird in ganzen Tagen – eine Bestellung, die heute
   /// fällig ist, ist um 23 Uhr nicht überfällig.
+  /// Die Lieferung wird **zuerst** geprüft: ist die Ware raus, ist kein
+  /// Termin mehr fällig, auch ein vergangener nicht. Sonst stünde an einer
+  /// gelieferten Bestellung weiter „überfällig" und meinte etwas, das längst
+  /// geschehen ist.
   static OrderDue dueOf(OrderModel order, DateTime heute) {
+    if (order.isDelivered) return OrderDue.delivered;
     final termin = order.dueDate;
     if (termin == null) return OrderDue.none;
     final tage = _tagDifferenz(termin, heute);
@@ -182,6 +213,32 @@ class OrderService {
     if (tage <= 7) return OrderDue.thisWeek;
     return OrderDue.later;
   }
+
+  /// Wie lange die Rechnung schon fehlt, in ganzen Tagen – `null`, wenn
+  /// nichts ausgeliefert wurde.
+  ///
+  /// In ganzen Tagen wie [dueOf]: eine Lieferung von gestern Abend ist einen
+  /// Tag her, auch wenn seitdem erst zehn Stunden vergangen sind.
+  static int? invoiceWaitDays(OrderModel order, DateTime heute) {
+    final geliefert = order.deliveredAt;
+    if (geliefert == null) return null;
+    return -_tagDifferenz(geliefert, heute);
+  }
+
+  /// Drängt die fehlende Rechnung? Ab [OrderInvoiceDeadline.days] Tagen –
+  /// von Haus aus fünf, einstellbar.
+  static bool invoiceOverdue(int tage) => tage >= OrderInvoiceDeadline.days;
+
+  /// „Rechnung fehlt seit 6 Tagen".
+  ///
+  /// Einmal geschrieben, weil die Bestellliste und der Start-Bildschirm
+  /// denselben Satz sagen sollen – sie standen bei den Terminen schon
+  /// zweimal da und liefen auseinander.
+  static String invoiceWaitLabel(int tage) => switch (tage) {
+        <= 0 => 'Rechnung fehlt – heute ausgeliefert',
+        1 => 'Rechnung fehlt seit einem Tag',
+        _ => 'Rechnung fehlt seit $tage Tagen',
+      };
 
   static int _tagDifferenz(DateTime termin, DateTime heute) {
     final a = DateTime(termin.year, termin.month, termin.day);
@@ -350,6 +407,23 @@ class OrderService {
     return neu;
   }
 
+  /// Die Lieferung festhalten – oder zurücknehmen.
+  ///
+  /// Zwilling von [setDone], mit einem Unterschied: hier ist nichts vom
+  /// Tisch. Der Merkzettel bleibt offen, bis eine Rechnung daraus wird.
+  Future<OrderModel> setDelivered(OrderModel order, bool geliefert) async {
+    final neu = order.copyWith(
+      deliveredAt: geliefert ? DateTime.now() : null,
+      clearDeliveredAt: !geliefert,
+      updatedAt: DateTime.now(),
+    );
+    await _db.updateOrder(neu);
+    FeedbackService.logUserAction(geliefert
+        ? 'Bestellung ausgeliefert'
+        : 'Lieferung zurückgenommen');
+    return neu;
+  }
+
   /// Macht aus dem Merkzettel eine Rechnung: eigene Nummer, Stand
   /// „Entwurf", Posten aus den Zeilen und den Preisen der Artikelliste.
   ///
@@ -393,9 +467,12 @@ class OrderService {
       total: summen['total']!,
       status: 'draft',
       documentType: 'invoice',
-      // Der geplante Liefertermin ist eine Tatsache über diesen Vorgang –
-      // ihn beim Umwandeln wegzuwerfen hieße, ihn zu vergessen.
-      deliveryDate: order.plannedDate ?? order.wantedBy,
+      // Der Liefertermin ist eine Tatsache über diesen Vorgang – ihn beim
+      // Umwandeln wegzuwerfen hieße, ihn zu vergessen. Der **wirkliche**
+      // Liefertag geht dabei vor: wurde schon ausgeliefert, ist er die
+      // Tatsache und der geplante nur noch der Plan, der es war.
+      deliveryDate:
+          order.deliveredAt ?? order.plannedDate ?? order.wantedBy,
       sourceId: order.id,
       createdAt: DateTime.now(),
       updatedAt: DateTime.now(),

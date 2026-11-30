@@ -191,6 +191,42 @@ void main() {
           reason: 'der Direktverkauf ist erledigt, auch ohne Rechnung');
     });
 
+    testWidgets('der ausgelieferte zählt mit und sagt, was fehlt',
+        (tester) async {
+      // Ausgeliefert heißt nicht abgerechnet: Er bleibt in der Kachel
+      // stehen – sonst verschwände mit ihm die Erinnerung an die Rechnung.
+      await seed(
+        tester,
+        merkzettel: [
+          offener,
+          OrderModel(
+            id: 'best-4',
+            customerId: 'kunde-1',
+            wantedBy: DateTime(2026, 12, 2),
+            deliveredAt:
+                DateTime.now().subtract(const Duration(days: 6)),
+            createdAt: DateTime(2026, 11, 22),
+          ),
+        ],
+        zeilen: {
+          'best-1': [zeile('z1', 'best-1', HoneyVarieties.summer, 500, 24)],
+          'best-4': [zeile('z5', 'best-4', HoneyVarieties.forest, 250, 3)],
+        },
+      );
+      await tester.pumpWidget(const MaterialApp(home: DashboardScreen()));
+
+      await wartenAuf(tester, find.text('Offene Bestellungen (2)'),
+          warum: 'der ausgelieferte zählt mit');
+      expect(find.text('3 × Wald 250 g'), findsOneWidget);
+      // Derselbe Satz wie in der Bestellliste – er steht nur einmal im
+      // Quelltext (OrderService.invoiceWaitLabel).
+      expect(find.text('Rechnung fehlt seit 6 Tagen'), findsOneWidget);
+      // Und der Termin ist nicht mehr der Wunsch, sondern der Liefertag.
+      expect(find.textContaining('02.12.2026'), findsNothing,
+          reason: 'der zugesagte Tag hat sich mit der Lieferung erledigt');
+      expect(find.textContaining('ausgeliefert'), findsOneWidget);
+    });
+
     testWidgets('ein alter Bestell-Beleg steht hier nicht mehr',
         (tester) async {
       await zweiMerkzettel(tester, extra: [

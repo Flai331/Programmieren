@@ -43,7 +43,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 15;
+  static const int _dbVersion = 16;
 
   /// Nur für Tests: das frische Schema anlegen, wie beim ersten Start.
   @visibleForTesting
@@ -101,6 +101,9 @@ class DatabaseService {
     }
     if (oldVersion < 15) {
       await mergeStirredIntoReady(db);
+    }
+    if (oldVersion < 16) {
+      await createOrderDelivery(db);
     }
   }
 
@@ -218,6 +221,23 @@ class DatabaseService {
     await db.execute(ordersTableSql);
     await db.execute(orderItemsTableSql);
     await db.execute(orderItemsIndexSql);
+  }
+
+  /// Schritt auf v16: „ausgeliefert" am Merkzettel.
+  ///
+  /// Eine Spalte an `orders`. Bestehende Bestellungen bleiben **leer** – ob
+  /// sie je ausgeliefert wurden, weiß die App nicht, und geraten wird nicht.
+  ///
+  /// Wer von einer Fassung vor v13 kommt, legt die Tabelle einen Schritt
+  /// vorher über [createOrders] schon mit der Spalte an; [addColumnIfMissing]
+  /// ist dann ein Nichts. Die Tabellenprüfung steht davor, weil der
+  /// Migrationstest gegen eingefrorene Minimal-Schemata fährt, in denen es
+  /// `orders` noch nicht gibt – `PRAGMA table_info` schweigt dazu, aber
+  /// `ALTER TABLE` nicht.
+  @visibleForTesting
+  static Future<void> createOrderDelivery(Database db) async {
+    if (!await _tableExists(db, 'orders')) return;
+    await addColumnIfMissing(db, 'orders', 'delivered_at', 'TEXT');
   }
 
   /// Schritt auf v12: die Herkunft am Eimer.
@@ -624,6 +644,7 @@ class DatabaseService {
         wanted_by TEXT,
         planned_date TEXT,
         done_at TEXT,
+        delivered_at TEXT,
         note TEXT,
         created_at TEXT,
         updated_at TEXT

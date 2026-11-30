@@ -191,27 +191,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   // ── Wärmeschrank ───────────────────────────────────────────────
 
-  /// Die beiden Stundenzahlen. Geändert wird hier, gerechnet am Eimer.
+  /// Die drei Stundenzahlen. Geändert wird hier, gerechnet am Eimer.
   Widget _buildWarmerCard() => Card(
         child: Column(
           children: [
-            _warmerRow(
+            _zahlZeile(
               titel: 'Beim ersten Mal',
-              stunden: HoneyWarmer.firstHours,
+              wert: HoneyWarmer.firstHours,
               name: AppNumbers.warmerFirstHours,
               vorgabe: HoneyWarmer.defaultFirstHours,
             ),
             const Divider(height: 1),
-            _warmerRow(
+            _zahlZeile(
               titel: 'Wenn er schon einmal drin war',
-              stunden: HoneyWarmer.repeatHours,
+              wert: HoneyWarmer.repeatHours,
               name: AppNumbers.warmerRepeatHours,
               vorgabe: HoneyWarmer.defaultRepeatHours,
             ),
             const Divider(height: 1),
-            _warmerRow(
+            _zahlZeile(
               titel: 'Zu lange drin ab',
-              stunden: HoneyWarmer.maxHours,
+              wert: HoneyWarmer.maxHours,
               name: AppNumbers.warmerMaxHours,
               vorgabe: HoneyWarmer.defaultMaxHours,
             ),
@@ -219,33 +219,67 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       );
 
-  Widget _warmerRow({
+  /// Die Frist für eine fehlende Rechnung. Gerechnet wird an der
+  /// Bestellliste und auf dem Start-Bildschirm.
+  Widget _buildOrderCard() => Card(
+        child: _zahlZeile(
+          titel: 'Rechnung fehlt – drängt ab',
+          wert: OrderInvoiceDeadline.days,
+          name: AppNumbers.invoiceGraceDays,
+          vorgabe: OrderInvoiceDeadline.defaultDays,
+          einheit: 'Tage',
+          einheitLang: 'Tage',
+          max: 365,
+        ),
+      );
+
+  /// Eine einstellbare Zahl als Zeile.
+  ///
+  /// Stand dreimal für Stunden da; mit der Rechnungsfrist kam eine vierte
+  /// Zahl in einer anderen Einheit dazu, und zwei fast gleiche Zeilen
+  /// laufen auseinander. Darum eine Zeile mit einer Einheit.
+  Widget _zahlZeile({
     required String titel,
-    required int stunden,
+    required int wert,
     required String name,
     required int vorgabe,
+    String einheit = 'h',
+    String einheitLang = 'Stunden',
+    int max = 500,
   }) =>
       ListTile(
         dense: true,
         title: Text(titel, style: const TextStyle(fontSize: 13)),
         subtitle: Text(
-          stunden == vorgabe ? 'Vorgabe' : 'geändert, Vorgabe $vorgabe h',
+          wert == vorgabe
+              ? 'Vorgabe'
+              : 'geändert, Vorgabe $vorgabe $einheit',
           style: const TextStyle(fontSize: 10, color: Color(0xFF8a8a94)),
         ),
-        trailing: Text('$stunden h',
+        trailing: Text('$wert $einheit',
             style: const TextStyle(
                 fontSize: 14, fontWeight: FontWeight.w700)),
-        onTap: () => _editWarmerHours(
-            titel: titel, name: name, stunden: stunden, vorgabe: vorgabe),
+        onTap: () => _editZahl(
+          titel: titel,
+          name: name,
+          wert: wert,
+          vorgabe: vorgabe,
+          einheit: einheit,
+          einheitLang: einheitLang,
+          max: max,
+        ),
       );
 
-  Future<void> _editWarmerHours({
+  Future<void> _editZahl({
     required String titel,
     required String name,
-    required int stunden,
+    required int wert,
     required int vorgabe,
+    required String einheit,
+    required String einheitLang,
+    required int max,
   }) async {
-    final ctrl = TextEditingController(text: '$stunden');
+    final ctrl = TextEditingController(text: '$wert');
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -258,15 +292,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
               controller: ctrl,
               autofocus: true,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Stunden',
+              decoration: InputDecoration(
+                labelText: einheitLang,
                 isDense: true,
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
               ),
               onSubmitted: (_) => Navigator.pop(ctx, true),
             ),
             const SizedBox(height: 8),
-            Text('Vorgabe: $vorgabe h',
+            Text('Vorgabe: $vorgabe $einheit',
                 style: const TextStyle(
                     fontSize: 10, color: Color(0xFF8a8a94))),
           ],
@@ -283,20 +317,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     if (ok != true) return;
 
-    final wert = int.tryParse(ctrl.text.trim());
-    if (wert == null || wert < 1 || wert > 500) {
+    final neu = int.tryParse(ctrl.text.trim());
+    if (neu == null || neu < 1 || neu > max) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Zwischen 1 und 500 Stunden, bitte als ganze Zahl')),
+        SnackBar(
+            content: Text('Zwischen 1 und $max $einheitLang, bitte als '
+                'ganze Zahl')),
       );
       return;
     }
-    await PersonalizationService().setNumber(name, wert.toDouble());
+    await PersonalizationService().setNumber(name, neu.toDouble());
     if (!mounted) return;
     setState(() {});
     ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text('$titel: $wert h')));
+        .showSnackBar(SnackBar(content: Text('$titel: $neu $einheit')));
   }
 
   // ── Wärmeschrank-Stecker (Tapo) ────────────────────────────────
@@ -805,6 +840,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const SizedBox(height: 12),
             _buildTapoCard(),
+            const SizedBox(height: 32),
+
+            // ── Bestellungen ──────────────────────────────────────
+            const Text(
+              'Bestellungen',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Eine ausgelieferte Bestellung bleibt offen, bis eine Rechnung '
+              'daraus wird – sie trägt dann die Marke „Rechnung fehlt". Nach '
+              'dieser Frist färbt sich der Hinweis rot.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+            ),
+            const SizedBox(height: 12),
+            _buildOrderCard(),
             const SizedBox(height: 32),
 
             // ── Fehlerberichte ────────────────────────────────────

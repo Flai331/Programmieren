@@ -118,6 +118,7 @@ class PersonalizationService {
       repeatHours: _zahlen[AppNumbers.warmerRepeatHours],
       maxHours: _zahlen[AppNumbers.warmerMaxHours],
     );
+    OrderInvoiceDeadline.apply(_zahlen[AppNumbers.invoiceGraceDays]);
     StockCategories.catalog.apply(entries(Catalogs.stockCategory));
     StockReasons.catalog.apply(entries(Catalogs.stockReason));
     HiveActionTypes.catalog.apply(entries(Catalogs.hiveActionType));
@@ -129,6 +130,7 @@ class PersonalizationService {
     HoneyVarieties.catalog.useDefaults();
     HoneyOrigins.catalog.useDefaults();
     HoneyWarmer.useDefaults();
+    OrderInvoiceDeadline.useDefaults();
     StockCategories.catalog.useDefaults();
     StockReasons.catalog.useDefaults();
     HiveActionTypes.catalog.useDefaults();

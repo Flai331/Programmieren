@@ -18,6 +18,11 @@ import 'order_edit_screen.dart';
 /// den zweiten zöge sich die Liste mit Vorgängen zu, die längst vom Tisch
 /// sind.
 ///
+/// Ein dritter Knopf, **ausgeliefert**, beendet nichts: Er hält fest, dass
+/// die Ware raus ist, während die Rechnung noch fehlt. Der Merkzettel bleibt
+/// dann unter „offen" und trägt die Marke „Rechnung fehlt" – genau damit er
+/// weiter daran erinnert (siehe [OrderService.needsInvoice]).
+///
 /// Die Bestellungen, die vor dieser Trennung als Dokument angelegt wurden,
 /// stehen weiter in der Belegliste – im Menü oben führt ein Weg dorthin.
 class OrdersScreen extends StatefulWidget {
@@ -37,6 +42,10 @@ class _Karte {
   final InvoiceModel? invoice;
   final List<OrderCoverage> coverage;
 
+  /// Wie lange die Rechnung schon fehlt – `null`, wenn nicht ausgeliefert.
+  /// Einmal in `_load` gerechnet, wo die Uhrzeit liegt.
+  final int? invoiceWaitDays;
+
   const _Karte({
     required this.order,
     required this.items,
@@ -44,9 +53,15 @@ class _Karte {
     required this.due,
     required this.invoice,
     required this.coverage,
+    required this.invoiceWaitDays,
   });
 
   bool get isInvoiced => invoice != null;
+
+  /// Ware raus, Rechnung fehlt. Siehe [OrderService.needsInvoice] – hier
+  /// ohne die Rechnungsliste, weil [invoice] sie schon beantwortet hat.
+  bool get needsInvoice =>
+      order.isDelivered && !order.isDone && !isInvoiced;
 
   /// Fehlt für irgendeine Zeile etwas im Lager?
   bool get isShort => coverage.any((d) => d.isShort);
@@ -63,6 +78,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
   static const _muted = Color(0xFF8a8a94);
   static const _warn = Color(0xFFff6b6b);
   static const _ok = Color(0xFF22c55e);
+  static const _amber = Color(0xFFf59e0b);
 
   final _db = DatabaseService();
   final _orders = OrderService();
@@ -105,6 +121,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
           due: OrderService.dueOf(o, heute),
           invoice: OrderService.invoiceOf(o, rechnungen),
           coverage: OrderService.coverage(meine, bestand),
+          invoiceWaitDays: OrderService.invoiceWaitDays(o, heute),
         );
       }
 
@@ -173,6 +190,22 @@ class _OrdersScreenState extends State<OrdersScreen> {
     await _load();
   }
 
+  /// Die Lieferung festhalten – und dabei sagen, dass es *nicht* vorbei ist.
+  ///
+  /// Der Satz in der Meldung ist der Punkt: Wer „ausgeliefert" antippt,
+  /// könnte sonst glauben, der Vorgang sei abgeschlossen. Er bleibt offen,
+  /// bis die Rechnung da ist.
+  Future<void> _geliefertSetzen(_Karte karte, bool geliefert) async {
+    final neu = await _orders.setDelivered(karte.order, geliefert);
+    if (mounted) {
+      _snack(geliefert
+          ? 'Ausgeliefert am ${AppUtils.formatDate(neu.deliveredAt!)} – '
+              'die Rechnung fehlt noch.'
+          : 'Lieferung zurückgenommen.');
+    }
+    await _load();
+  }
+
   Future<void> _loeschen(_Karte karte) async {
     final sicher = await showDialog<bool>(
       context: context,
@@ -213,7 +246,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   Color _dueColor(OrderDue due) => switch (due) {
         OrderDue.overdue => _warn,
-        OrderDue.today => const Color(0xFFf59e0b),
+        OrderDue.today => _amber,
+        // „ausgeliefert" und „kein Termin" drängen nicht – was an einer
+        // ausgelieferten Bestellung drängt, ist die Rechnung, und die hat
+        // ihre eigene Zeile.
         _ => _muted,
       };
 
@@ -332,7 +368,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   Widget _karte(_Karte k) {
     final erledigt = k.order.isDone || k.isInvoiced;
-    final termin = k.order.dueDate;
+    // Ist die Ware raus, steht hier der Liefertag: der Wunschtermin hat
+    // sich damit erledigt, und `due` sagt dazu „ausgeliefert".
+    final termin = k.order.deliveredAt ?? k.order.dueDate;
+    final wartet = k.needsInvoice ? (k.invoiceWaitDays ?? 0) : null;
+    final draengt = wartet != null && OrderService.invoiceOverdue(wartet);
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
@@ -352,7 +392,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 if (k.isInvoiced)
                   _marke('abgerechnet', _ok)
                 else if (k.order.isDone)
-                  _marke('erledigt', _ok),
+                  _marke('erledigt', _ok)
+                else if (k.needsInvoice)
+                  _marke('Rechnung fehlt', draengt ? _warn : _amber),
               ],
             ),
             const SizedBox(height: 4),
@@ -365,8 +407,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
             const SizedBox(height: 6),
             Row(
               children: [
-                Icon(Icons.event_outlined,
-                    size: 13, color: _dueColor(k.due)),
+                Icon(
+                    k.order.isDelivered
+                        ? Icons.local_shipping_outlined
+                        : Icons.event_outlined,
+                    size: 13,
+                    color: _dueColor(k.due)),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
@@ -392,7 +438,20 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   ),
               ],
             ),
-            if (k.isShort && !erledigt) ...[
+            if (wartet != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                OrderService.invoiceWaitLabel(wartet),
+                style: TextStyle(
+                  fontSize: 11,
+                  color: draengt ? _warn : _amber,
+                  fontWeight: draengt ? FontWeight.w700 : FontWeight.w600,
+                ),
+              ),
+            ],
+            // Die Fehlmenge nur, solange die Gläser noch hier stehen: nach
+            // der Lieferung wäre „12 fehlen" eine Falschaussage.
+            if (k.isShort && !erledigt && !k.order.isDelivered) ...[
               const SizedBox(height: 4),
               Text(k.shortLabel,
                   style: const TextStyle(
@@ -407,25 +466,46 @@ class _OrdersScreenState extends State<OrdersScreen> {
             const SizedBox(height: 2),
             Row(
               children: [
-                if (!erledigt) ...[
-                  TextButton.icon(
-                    onPressed: () => _zurRechnung(k),
-                    icon: const Icon(Icons.receipt_outlined, size: 16),
-                    label: const Text('Rechnung daraus machen',
-                        style: TextStyle(fontSize: 11)),
+                // Drei Textknöpfe passen auf einem schmalen Handy nicht in
+                // eine Zeile. Im `Wrap` fließen sie in eine zweite, statt
+                // überzulaufen; Ändern und Löschen bleiben rechts.
+                Expanded(
+                  child: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (!erledigt) ...[
+                        TextButton.icon(
+                          onPressed: () => _zurRechnung(k),
+                          icon: const Icon(Icons.receipt_outlined, size: 16),
+                          label: const Text('Rechnung daraus machen',
+                              style: TextStyle(fontSize: 11)),
+                        ),
+                        if (k.order.isDelivered)
+                          TextButton(
+                            onPressed: () => _geliefertSetzen(k, false),
+                            child: const Text('nicht geliefert',
+                                style: TextStyle(fontSize: 11)),
+                          )
+                        else
+                          TextButton(
+                            onPressed: () => _geliefertSetzen(k, true),
+                            child: const Text('ausgeliefert',
+                                style: TextStyle(fontSize: 11)),
+                          ),
+                        TextButton(
+                          onPressed: () => _erledigtSetzen(k, true),
+                          child: const Text('erledigt',
+                              style: TextStyle(fontSize: 11)),
+                        ),
+                      ] else if (k.order.isDone && !k.isInvoiced)
+                        TextButton(
+                          onPressed: () => _erledigtSetzen(k, false),
+                          child: const Text('wieder offen',
+                              style: TextStyle(fontSize: 11)),
+                        ),
+                    ],
                   ),
-                  TextButton(
-                    onPressed: () => _erledigtSetzen(k, true),
-                    child: const Text('erledigt',
-                        style: TextStyle(fontSize: 11)),
-                  ),
-                ] else if (k.order.isDone && !k.isInvoiced)
-                  TextButton(
-                    onPressed: () => _erledigtSetzen(k, false),
-                    child: const Text('wieder offen',
-                        style: TextStyle(fontSize: 11)),
-                  ),
-                const Spacer(),
+                ),
                 IconButton(
                   onPressed: () => _aendern(k.order),
                   icon: const Icon(Icons.edit_outlined,

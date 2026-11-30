@@ -22,6 +22,13 @@ class AppNumbers {
   /// über Tage steigt der HMF, und Diastase und Invertase gehen kaputt. Diese
   /// Zahl ist die zweite Meldung – die, die den Honig schützt.
   static const String warmerMaxHours = 'waermeschrank_max_h';
+
+  /// Nach wievielen Tagen eine fehlende Rechnung drängt.
+  ///
+  /// Gemessen vom Liefertag an; gelesen wird sie über
+  /// `OrderInvoiceDeadline.days` (hier ohne Verweis, damit diese Datei ohne
+  /// Abhängigkeiten bleibt).
+  static const String invoiceGraceDays = 'rechnung_frist_tage';
 }
 
 /// Die Namen der einstellbaren Texte. Siehe [AppNumbers].

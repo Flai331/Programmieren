@@ -435,6 +435,34 @@ void main() {
       expect(HoneyWarmer.firstHours, 36);
     });
 
+    test('die Frist für eine fehlende Rechnung gilt genauso sofort',
+        () async {
+      await frischeDb();
+      await dienst.load();
+      addTearDown(OrderInvoiceDeadline.useDefaults);
+      expect(OrderInvoiceDeadline.days, OrderInvoiceDeadline.defaultDays);
+
+      await dienst.setNumber(AppNumbers.invoiceGraceDays, 10);
+      expect(OrderInvoiceDeadline.days, 10);
+
+      dienst.resetForTests();
+      await dienst.load();
+      expect(OrderInvoiceDeadline.days, 10);
+    });
+
+    test('eine unbrauchbare Frist fällt auf die Vorgabe zurück', () async {
+      final db = await frischeDb();
+      await db.insert('app_settings',
+          {'name': AppNumbers.invoiceGraceDays, 'value': '0'});
+      addTearDown(OrderInvoiceDeadline.useDefaults);
+
+      await dienst.load();
+
+      // Eine Frist von null Tagen wäre keine – dann stünde an jeder
+      // Lieferung vom selben Tag schon „zu spät".
+      expect(OrderInvoiceDeadline.days, OrderInvoiceDeadline.defaultDays);
+    });
+
     test('derselbe Schlüssel wird durchgezählt', () {
       expect(PersonalizationService.freeKey('raps', {}), 'raps');
       expect(PersonalizationService.freeKey('raps', {'raps'}), 'raps_2');
