@@ -804,6 +804,131 @@ void main() {
       expect(BottlingRuleModel.fromMap(reihe).quantityFor(120), 120);
     });
   });
+
+  group('Migration v11 → v12: die Herkunft am Eimer', () {
+    /// Eine Installation mit Eimern, aber ohne Herkunft: die Tabelle so,
+    /// wie sie von v5 bis v11 auf den Geräten lag.
+    Future<Database> openV11() async {
+      final db = await databaseFactory.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(version: 11),
+      );
+      await db.execute(honeyBucketsV11Sql);
+      return db;
+    }
+
+    /// Ausgeschrieben, nicht aus `DatabaseService.honeyOriginColumns`
+    /// gelesen: sonst schrumpft die Erwartung mit dem Fehler mit.
+    const erwartet = {'origin', 'origin_name', 'beekeeper'};
+
+    test('migriert werden genau diese drei Spalten', () {
+      expect(DatabaseService.honeyOriginColumns.keys.toSet(), erwartet,
+          reason: 'Liste im Code und Erwartung im Test dürfen nicht '
+              'auseinanderlaufen');
+    });
+
+    test('die drei Spalten fehlen vorher und sind nachher da', () async {
+      final db = await openV11();
+      addTearDown(db.close);
+
+      final vorher = await spalten(db, 'honey_buckets');
+      for (final spalte in erwartet) {
+        expect(vorher, isNot(contains(spalte)));
+      }
+
+      await DatabaseService.createHoneyOrigin(db);
+
+      expect(await spalten(db, 'honey_buckets'), containsAll(erwartet));
+    });
+
+    test('ist mehrfach ausführbar', () async {
+      final db = await openV11();
+      addTearDown(db.close);
+
+      for (var i = 0; i < 3; i++) {
+        await DatabaseService.createHoneyOrigin(db);
+      }
+
+      final liste = await spalten(db, 'honey_buckets');
+      expect(liste.where((s) => s == 'origin'), hasLength(1));
+    });
+
+    test('ein bestehender Eimer behält alles und liest sich als '
+        'geschleudert', () async {
+      final db = await openV11();
+      addTearDown(db.close);
+      // Ausgeschrieben: ein Test, der die Namen aus `toMap()` nimmt,
+      // bestätigt nur sich selbst – und `toMap` kennt die neuen Spalten.
+      await db.insert('honey_buckets', {
+        'id': 'alt-1',
+        'code': 'SO-042-26',
+        'number': 42,
+        'variety': HoneyVarieties.summer,
+        'harvest_date': '2026-07-14T00:00:00.000',
+        'bucket_size_kg': 25.0,
+        'filled_kg': 25.0,
+        'water_content': 17.2,
+        'state': HoneyStates.readyToBottle,
+        'location': 'Keller links',
+        'note': 'erste Schleuderung',
+        'created_at': '2026-07-14T18:00:00.000',
+      });
+
+      await DatabaseService.createHoneyOrigin(db);
+
+      final reihe = (await db.query('honey_buckets')).single;
+      expect(reihe['code'], 'SO-042-26');
+      expect(reihe['filled_kg'], 25.0);
+      expect(reihe['state'], HoneyStates.readyToBottle);
+      expect(reihe['note'], 'erste Schleuderung');
+      // Erst nachsehen, dass die Spalten da sind: ein fehlender Schlüssel
+      // liest sich aus der Zeile genauso wie ein leerer Wert, `isNull`
+      // allein wäre also auch ohne Migration grün.
+      expect(reihe.keys, containsAll(erwartet));
+      expect(reihe['origin'], isNull,
+          reason: 'kein erfundener Wert in deinen Daten');
+      expect(reihe['origin_name'], isNull);
+      expect(reihe['beekeeper'], isNull);
+
+      // Und so liest die App ihn: vor dieser Änderung war jeder Eimer
+      // einer, den der Imker selbst geschleudert hat – das Feld hieß ja
+      // „Schleuderdatum".
+      final gelesen = HoneyBucketModel.fromMap(reihe);
+      expect(gelesen.origin, isNull, reason: 'in der Zeile steht nichts');
+      expect(gelesen.originKey, HoneyOrigins.extracted);
+      expect(gelesen.originLabel, 'Geschleudert');
+      expect(gelesen.dateLabel, 'Schleuderdatum');
+    });
+
+    test('danach lässt sich die Herkunft schreiben und lesen', () async {
+      final db = await openV11();
+      addTearDown(db.close);
+      await DatabaseService.createHoneyOrigin(db);
+
+      await db.insert('honey_buckets', {
+        'id': 'neu-1',
+        'code': 'XX-001-26',
+        'number': 1,
+        'variety': HoneyVarieties.other,
+        'variety_name': 'Methonig',
+        'origin': HoneyOrigins.other,
+        'origin_name': 'Reste vom Abfüllen',
+        'beekeeper': 'Imkerei Degen',
+        'harvest_date': '2026-12-03T00:00:00.000',
+        'filled_kg': 4.5,
+        'state': HoneyStates.readyToBottle,
+        'created_at': '2026-12-03T10:00:00.000',
+      });
+
+      final gelesen = HoneyBucketModel.fromMap(
+          (await db.query('honey_buckets')).single);
+      expect(gelesen.originKey, HoneyOrigins.other);
+      expect(gelesen.originName, 'Reste vom Abfüllen');
+      expect(gelesen.beekeeper, 'Imkerei Degen');
+      expect(gelesen.dateLabel, 'Datum',
+          reason: '„Schleuderdatum" wäre bei Resten falsch');
+    });
+  });
 }
 
 StockItemModel _glas() => StockItemModel(

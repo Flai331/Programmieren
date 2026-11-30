@@ -4,6 +4,7 @@ import '../models/models.dart';
 import '../utils/app_utils.dart';
 import '../utils/bucket_code.dart';
 import '../utils/feedback_service.dart';
+import '../utils/name_suggestions.dart';
 import 'database_service.dart';
 import 'stock_service.dart';
 
@@ -230,6 +231,22 @@ class HoneyService {
     return gruppen;
   }
 
+  /// Die Imker, die schon an einem Eimer stehen – der häufigste zuerst.
+  ///
+  /// Dasselbe wie die Lieferanten im Einkauf: bei einer Handvoll Kollegen
+  /// braucht es keinen Stammdatensatz. [own] ist die eigene Imkerei und
+  /// steht oben, denn beim selbst geschleuderten Honig ist sie der Imker.
+  static List<String> beekeepers(List<HoneyBucketModel> alle, {String? own}) =>
+      NameSuggestions.rankedWith(alle.map((e) => e.beekeeper), own);
+
+  /// Vorschläge, die zu einer Eingabe passen. Bei leerer Eingabe alle.
+  static List<String> beekeeperSuggestions(
+    List<HoneyBucketModel> alle,
+    String eingabe, {
+    String? own,
+  }) =>
+      NameSuggestions.matching(beekeepers(alle, own: own), eingabe);
+
   // ── Anlegen ────────────────────────────────────────────────────
 
   /// Neuen Eimer anlegen und seinen Code vergeben.
@@ -239,6 +256,9 @@ class HoneyService {
   Future<HoneyBucketModel> createBucket({
     required String variety,
     String? varietyName,
+    String? origin,
+    String? originName,
+    String? beekeeper,
     required DateTime harvestDate,
     required double filledKg,
     double? bucketSizeKg,
@@ -257,6 +277,9 @@ class HoneyService {
       number: nummer,
       variety: variety,
       varietyName: varietyName,
+      origin: origin,
+      originName: originName,
+      beekeeper: beekeeper,
       harvestDate: harvestDate,
       bucketSizeKg: bucketSizeKg,
       filledKg: filledKg,
@@ -285,6 +308,61 @@ class HoneyService {
   }
 
   // ── Ändern ─────────────────────────────────────────────────────
+
+  /// Die Stammdaten eines bestehenden Eimers: Herkunft, Imker, freier Name,
+  /// Datum und Notiz.
+  ///
+  /// **Der Code bleibt**, auch wenn sich das Datum ändert. Er steht mit
+  /// Permanentmarker auf dem Eimer im Keller, und was dort steht, kann die
+  /// App nicht umschreiben – ein Code, der nicht mehr zum Eimer passt, wäre
+  /// schlimmer als ein Jahr, das nicht zum Datum passt.
+  ///
+  /// Einwaage und Sorte stehen hier nicht: aus der Einwaage wird der Inhalt
+  /// gerechnet, eine stille Änderung verschöbe jede Abfüllung – und die
+  /// Sorte steckt im Code.
+  ///
+  /// Leere Eingaben löschen das Feld. Ein Imker, der nur ein Tippfehler
+  /// war, muss wieder weggehen können.
+  Future<HoneyBucketModel> updateBasics(
+    HoneyBucketModel bucket, {
+    required String origin,
+    String? originName,
+    String? beekeeper,
+    required DateTime harvestDate,
+    String? note,
+  }) async {
+    // Der freie Name gehört zu „Sonstiges". Wechselt die Herkunft weg,
+    // muss er weg – sonst stünde „Methonig" an einem gekauften Eimer.
+    final freierName = origin == HoneyOrigins.other
+        ? _leerIstNull(originName)
+        : null;
+    final imker = _leerIstNull(beekeeper);
+    final notiz = _leerIstNull(note);
+
+    final neu = bucket.copyWith(
+      origin: origin,
+      originName: freierName,
+      clearOriginName: freierName == null,
+      beekeeper: imker,
+      clearBeekeeper: imker == null,
+      harvestDate: harvestDate,
+      note: notiz,
+      clearNote: notiz == null,
+      updatedAt: DateTime.now(),
+    );
+    await _db.updateHoneyBucket(neu);
+
+    FeedbackService.logUserAction('Stammdaten geändert', context: {
+      'code': neu.code,
+      'herkunft': neu.originKey,
+    });
+    return neu;
+  }
+
+  static String? _leerIstNull(String? wert) {
+    final getrimmt = (wert ?? '').trim();
+    return getrimmt.isEmpty ? null : getrimmt;
+  }
 
   /// Zustand setzen und im Verlauf festhalten.
   Future<HoneyBucketModel> setState(

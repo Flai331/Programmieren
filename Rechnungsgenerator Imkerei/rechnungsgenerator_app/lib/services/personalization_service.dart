@@ -112,6 +112,7 @@ class PersonalizationService {
     HoneyCrystallization.catalog
         .apply(entries(Catalogs.honeyCrystallization));
     HoneyVarieties.catalog.apply(entries(Catalogs.honeyVariety));
+    HoneyOrigins.catalog.apply(entries(Catalogs.honeyOrigin));
     HoneyWarmer.apply(
       firstHours: _zahlen[AppNumbers.warmerFirstHours],
       repeatHours: _zahlen[AppNumbers.warmerRepeatHours],
@@ -125,6 +126,7 @@ class PersonalizationService {
     HoneyStates.useDefaults();
     HoneyCrystallization.catalog.useDefaults();
     HoneyVarieties.catalog.useDefaults();
+    HoneyOrigins.catalog.useDefaults();
     HoneyWarmer.useDefaults();
     StockCategories.catalog.useDefaults();
     StockReasons.catalog.useDefaults();
@@ -198,6 +200,9 @@ class PersonalizationService {
     ],
     Catalogs.honeyVariety: [
       ['honey_buckets', 'variety'],
+    ],
+    Catalogs.honeyOrigin: [
+      ['honey_buckets', 'origin'],
     ],
     Catalogs.stockCategory: [
       ['stock_items', 'category'],

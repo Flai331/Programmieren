@@ -1,4 +1,5 @@
 import '../models/models.dart';
+import '../utils/name_suggestions.dart';
 
 /// Die Einkäufe: was im Jahr zusammengekommen ist, wieviel Vorsteuer darin
 /// steckt, was noch offen ist – und wer bisher geliefert hat.
@@ -45,38 +46,15 @@ class PurchaseService {
   /// braucht es keine zweite Tabelle, die gepflegt werden will. Groß- und
   /// Kleinschreibung entscheidet nicht über zwei Einträge – geschrieben
   /// wird, wie der Imker es zuerst getippt hat.
-  static List<String> suppliers(List<PurchaseModel> alle) {
-    final anzahl = <String, int>{};
-    final schreibweise = <String, String>{};
-    for (final einkauf in alle) {
-      final name = einkauf.supplier?.trim() ?? '';
-      if (name.isEmpty) continue;
-      final key = name.toLowerCase();
-      anzahl[key] = (anzahl[key] ?? 0) + 1;
-      schreibweise.putIfAbsent(key, () => name);
-    }
-    final keys = anzahl.keys.toList()
-      ..sort((a, b) {
-        final haeufigkeit = anzahl[b]!.compareTo(anzahl[a]!);
-        // Bei gleicher Häufigkeit alphabetisch, damit die Liste nicht bei
-        // jedem Aufruf anders aussieht.
-        return haeufigkeit != 0 ? haeufigkeit : a.compareTo(b);
-      });
-    return [for (final key in keys) schreibweise[key]!];
-  }
+  /// Dieselbe Rechnung wie beim Imker am Eimer – siehe [NameSuggestions].
+  static List<String> suppliers(List<PurchaseModel> alle) =>
+      NameSuggestions.ranked(alle.map((e) => e.supplier));
 
   /// Vorschläge, die zu einer Eingabe passen – Teiltreffer, Groß- und
   /// Kleinschreibung gleich. Bei leerer Eingabe alle.
   static List<String> supplierSuggestions(
-      List<PurchaseModel> alle, String eingabe) {
-    final suche = eingabe.trim().toLowerCase();
-    final namen = suppliers(alle);
-    if (suche.isEmpty) return namen;
-    return [
-      for (final name in namen)
-        if (name.toLowerCase().contains(suche)) name,
-    ];
-  }
+          List<PurchaseModel> alle, String eingabe) =>
+      NameSuggestions.matching(suppliers(alle), eingabe);
 
   static double _sum(
           Iterable<PurchaseModel> liste, double Function(PurchaseModel) wert) =>

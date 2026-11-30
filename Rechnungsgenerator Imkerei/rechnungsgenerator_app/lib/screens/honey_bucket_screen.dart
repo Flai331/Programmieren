@@ -12,6 +12,7 @@ import '../services/warmer_alarms.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
 import '../utils/photo_storage.dart';
+import '../widgets/origin_fields.dart';
 import 'bottling_rules_screen.dart';
 import 'stock_item_screen.dart';
 
@@ -802,6 +803,68 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
     );
   }
 
+  // ── Stammdaten ändern ──────────────────────────────────────────
+
+  /// Herkunft, Imker, freier Name, Datum und Notiz nachträglich ändern.
+  ///
+  /// Es gibt sonst keinen Weg dorthin: angelegt wird der Eimer einmal, und
+  /// wer sich beim Imker vertippt hat, soll ihn nicht löschen müssen.
+  ///
+  /// Nicht dabei sind Sorte und Einwaage: die Sorte steckt im Code, und aus
+  /// der Einwaage wird der Inhalt gerechnet – eine stille Änderung verschöbe
+  /// jede Abfüllung.
+  Future<void> _editBasics() async {
+    final bucket = _bucket;
+    if (bucket == null) return;
+
+    // Die Vorschläge fürs Imker-Feld. Scheitert das, fehlen nur die Chips.
+    var alleEimer = <HoneyBucketModel>[];
+    String? eigene;
+    try {
+      alleEimer = await _db.getAllHoneyBuckets();
+      final firmen = await _db.getAllCompanies();
+      eigene = firmen.isEmpty ? null : firmen.first.name;
+    } catch (e) {
+      FeedbackService.logError(e.toString(),
+          context: 'HoneyBucket._editBasics');
+    }
+    if (!mounted) return;
+
+    // Das Blatt hält seine Eingabefelder selbst: wird hier aufgeräumt,
+    // sobald `showModalBottomSheet` zurückkommt, sind sie weg, während das
+    // Blatt noch zuklappt – und baut sich mit entsorgten Feldern neu.
+    final geaendert = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => _BasicsSheet(
+        bucket: bucket,
+        buckets: alleEimer,
+        ownName: eigene,
+        onSave: ({
+          required String origin,
+          required String originName,
+          required String beekeeper,
+          required DateTime harvestDate,
+          required String note,
+        }) =>
+            _honey.updateBasics(
+          bucket,
+          origin: origin,
+          originName: originName,
+          beekeeper: beekeeper,
+          harvestDate: harvestDate,
+          note: note,
+        ),
+      ),
+    );
+
+    if (geaendert == true) {
+      _dirty = true;
+      await _load();
+      _snack('Stammdaten geändert');
+    }
+  }
+
   // ── Löschen ────────────────────────────────────────────────────
 
   Future<void> _delete() async {
@@ -886,7 +949,21 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(bucket.code),
+        // Unter dem Code steht, woher der Honig kommt: „Gekauft von
+        // Imkerei Degen · 03.12.2026". Das Datum allein sagte nicht, was
+        // es bedeutet.
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(bucket.code),
+            Text(
+              '${bucket.originPhrase} · '
+              '${AppUtils.formatDate(bucket.harvestDate)}',
+              style: const TextStyle(fontSize: 11, color: _muted),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.of(context).pop(_dirty),
@@ -951,7 +1028,17 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
 
             _section('Honig'),
             _facts(bucket),
-            const SizedBox(height: 18),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: _editBasics,
+                icon: const Icon(Icons.edit_outlined, size: 15),
+                label: const Text('Stammdaten ändern',
+                    style: TextStyle(fontSize: 12)),
+                style: TextButton.styleFrom(foregroundColor: _peach),
+              ),
+            ),
+            const SizedBox(height: 10),
 
             _section('Foto vom Etikett'),
             _labelPhoto(bucket),
@@ -1492,7 +1579,10 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
   Widget _facts(HoneyBucketModel bucket) {
     final zeilen = <List<String>>[
       ['Sorte', bucket.varietyLabel],
-      ['Geschleudert', AppUtils.formatDate(bucket.harvestDate)],
+      ['Herkunft', bucket.originLabel],
+      if (bucket.beekeeper != null) ['Imker', bucket.beekeeper!],
+      // Ein Eimer hat ein Datum – wie es heißt, entscheidet die Herkunft.
+      [bucket.dateLabel, AppUtils.formatDate(bucket.harvestDate)],
       ['Einwaage', '${AppUtils.formatNumber(bucket.filledKg)} kg'],
       if (bucket.bucketSizeKg != null)
         ['Gebinde', '${AppUtils.formatNumber(bucket.bucketSizeKg!)} kg'],
@@ -1647,6 +1737,209 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Was beim Speichern der Stammdaten zu tun ist. Die Felder kommen so
+/// heraus, wie sie dastehen – was leer heißt, entscheidet der Dienst.
+typedef BasicsSaver = Future<void> Function({
+  required String origin,
+  required String originName,
+  required String beekeeper,
+  required DateTime harvestDate,
+  required String note,
+});
+
+/// Das Blatt „Stammdaten ändern".
+///
+/// Eigener Baustein mit eigenem Zustand, nicht nur ein `StatefulBuilder` im
+/// Bildschirm: so räumt das Blatt seine Eingabefelder selbst auf, wenn es
+/// zu ist – und zwar erst dann.
+class _BasicsSheet extends StatefulWidget {
+  final HoneyBucketModel bucket;
+
+  /// Alle Eimer, für die Imker-Vorschläge.
+  final List<HoneyBucketModel> buckets;
+
+  /// Die eigene Imkerei, steht bei den Vorschlägen oben.
+  final String? ownName;
+
+  final BasicsSaver onSave;
+
+  const _BasicsSheet({
+    required this.bucket,
+    required this.buckets,
+    required this.ownName,
+    required this.onSave,
+  });
+
+  @override
+  State<_BasicsSheet> createState() => _BasicsSheetState();
+}
+
+class _BasicsSheetState extends State<_BasicsSheet> {
+  static const _peach = Color(0xFFfda085);
+  static const _muted = Color(0xFF8a8a94);
+
+  late final TextEditingController _originName;
+  late final TextEditingController _beekeeper;
+  late final TextEditingController _note;
+
+  late String _origin;
+  late DateTime _date;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final eimer = widget.bucket;
+    _originName = TextEditingController(text: eimer.originName ?? '');
+    _beekeeper = TextEditingController(text: eimer.beekeeper ?? '');
+    _note = TextEditingController(text: eimer.note ?? '');
+    // Nicht `origin`, sondern `originKey`: ein alter Eimer ohne Eintrag
+    // steht als „geschleudert" da, nicht als nichts.
+    _origin = eimer.originKey;
+    _date = eimer.harvestDate;
+  }
+
+  @override
+  void dispose() {
+    _originName.dispose();
+    _beekeeper.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final gewaehlt = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime(2015),
+      lastDate: DateTime.now().add(const Duration(days: 1)),
+      helpText: '${HoneyOrigins.dateLabelOf(_origin)}?',
+    );
+    if (gewaehlt != null) setState(() => _date = gewaehlt);
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    try {
+      await widget.onSave(
+        origin: _origin,
+        originName: _originName.text,
+        beekeeper: _beekeeper.text,
+        harvestDate: _date,
+        note: _note.text,
+      );
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Fehler: $e'), backgroundColor: Colors.red),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+          16, 16, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text('Stammdaten ändern',
+                      style: TextStyle(
+                          fontSize: 15, fontWeight: FontWeight.w700)),
+                ),
+                Text(widget.bucket.code,
+                    style: const TextStyle(
+                        fontSize: 12,
+                        color: _muted,
+                        fontWeight: FontWeight.w600)),
+              ],
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Der Code bleibt, wie er ist – er steht mit Stift auf dem '
+              'Eimer im Keller und darf nicht davonlaufen. Sorte und '
+              'Einwaage stehen hier auch nicht: aus der Einwaage wird der '
+              'Inhalt gerechnet.',
+              style: TextStyle(fontSize: 11, color: _muted, height: 1.35),
+            ),
+            const SizedBox(height: 16),
+            OriginFields(
+              origin: _origin,
+              onOriginChanged: (h) => setState(() => _origin = h),
+              originName: _originName,
+              beekeeper: _beekeeper,
+              buckets: widget.buckets,
+              ownName: widget.ownName,
+              accent: _peach,
+              muted: _muted,
+            ),
+            const SizedBox(height: 14),
+            OutlinedButton.icon(
+              onPressed: _pickDate,
+              icon: const Icon(Icons.calendar_today_outlined,
+                  size: 16, color: _peach),
+              label: Text(
+                '${HoneyOrigins.dateLabelOf(_origin)}: '
+                '${AppUtils.formatDate(_date)}',
+                style: const TextStyle(color: _peach, fontSize: 13),
+              ),
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: _peach),
+                minimumSize: const Size.fromHeight(44),
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _note,
+              maxLines: 2,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                labelText: 'Notiz',
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton(
+                    onPressed: _saving
+                        ? null
+                        : () => Navigator.pop(context, false),
+                    child: const Text('Abbrechen'),
+                  ),
+                ),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: _saving ? null : _save,
+                    style: ElevatedButton.styleFrom(
+                        backgroundColor: _peach,
+                        foregroundColor: Colors.white),
+                    child: const Text('Speichern'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
       ),
     );
   }

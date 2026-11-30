@@ -6,6 +6,7 @@ import '../services/honey_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/bucket_code.dart';
 import '../utils/feedback_service.dart';
+import '../widgets/origin_fields.dart';
 
 /// Einen Eimer anlegen. Die App vergibt den Code – er wird hier schon
 /// angezeigt, damit er gleich auf den Eimer geschrieben werden kann.
@@ -39,12 +40,20 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
   final _size = TextEditingController(text: '25');
   final _water = TextEditingController();
   final _varietyName = TextEditingController();
+  final _originName = TextEditingController();
+  final _beekeeper = TextEditingController();
   final _location = TextEditingController();
   final _note = TextEditingController();
 
   String _variety = HoneyVarieties.summer;
+  String _origin = HoneyOrigins.extracted;
   DateTime _date = DateTime.now();
   String _state = HoneyStates.extracted;
+
+  /// Die bisherigen Eimer und die eigene Imkerei – nur für die
+  /// Imker-Vorschläge.
+  List<HoneyBucketModel> _buckets = const [];
+  String? _ownName;
 
   /// Der Code, den dieser Eimer bekommen wird – aus der höchsten bisher
   /// vergebenen Nummer. Nur eine Vorschau: Vergeben wird er beim Speichern.
@@ -62,6 +71,7 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
       _kg.text = AppUtils.formatNumber(widget.initialKg!);
     }
     _loadNextNumber();
+    _loadSuggestions();
   }
 
   @override
@@ -70,6 +80,8 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
     _size.dispose();
     _water.dispose();
     _varietyName.dispose();
+    _originName.dispose();
+    _beekeeper.dispose();
     _location.dispose();
     _note.dispose();
     super.dispose();
@@ -81,8 +93,25 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
     setState(() => _nextNumber = BucketCode.nextNumber(hoechste));
   }
 
+  /// Die Imker-Vorschläge. Scheitert das, fehlen nur die Chips – getippt
+  /// werden kann der Name ohnehin.
+  Future<void> _loadSuggestions() async {
+    try {
+      final eimer = await _db.getAllHoneyBuckets();
+      final firmen = await _db.getAllCompanies();
+      if (!mounted) return;
+      setState(() {
+        _buckets = eimer;
+        _ownName = firmen.isEmpty ? null : firmen.first.name;
+      });
+    } catch (e) {
+      FeedbackService.logError(e.toString(),
+          context: 'HoneyBucketNew._loadSuggestions');
+    }
+  }
+
   /// Der Code, wie er nachher auf dem Eimer steht. Zieht mit, wenn du Sorte
-  /// oder Schleuderdatum änderst – das Jahr darin kommt aus dem Datum.
+  /// oder Datum änderst – das Jahr darin kommt aus dem Datum.
   String get _codePreview => _nextNumber == null
       ? '…'
       : BucketCode.format(_variety, _nextNumber!, _date.year);
@@ -108,6 +137,13 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
         varietyName: _variety == HoneyVarieties.other
             ? _nullable(_varietyName.text)
             : null,
+        origin: _origin,
+        // Der freie Name gehört zu „Sonstiges". Bei einer anderen Herkunft
+        // stünde sonst „Methonig" am gekauften Eimer.
+        originName: _origin == HoneyOrigins.other
+            ? _nullable(_originName.text)
+            : null,
+        beekeeper: _nullable(_beekeeper.text),
         harvestDate: _date,
         filledKg: kg,
         bucketSizeKg: AppUtils.parseNumber(_size.text),
@@ -181,7 +217,7 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
       initialDate: _date,
       firstDate: DateTime(2015),
       lastDate: DateTime.now().add(const Duration(days: 1)),
-      helpText: 'Wann geschleudert?',
+      helpText: '${HoneyOrigins.dateLabelOf(_origin)}?',
     );
     if (picked != null) setState(() => _date = picked);
   }
@@ -278,7 +314,22 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
           ],
           const SizedBox(height: 18),
 
-          _section('Geschleudert'),
+          _section('Herkunft'),
+          OriginFields(
+            origin: _origin,
+            onOriginChanged: (h) => setState(() => _origin = h),
+            originName: _originName,
+            beekeeper: _beekeeper,
+            buckets: _buckets,
+            ownName: _ownName,
+            accent: _peach,
+            muted: _muted,
+          ),
+          const SizedBox(height: 18),
+
+          // Ein Eimer hat ein Datum – wie es heißt, entscheidet die
+          // Herkunft. „Schleuderdatum" am zugekauften Eimer wäre falsch.
+          _section(HoneyOrigins.dateLabelOf(_origin)),
           OutlinedButton.icon(
             onPressed: _pickDate,
             icon: const Icon(Icons.calendar_today_outlined,

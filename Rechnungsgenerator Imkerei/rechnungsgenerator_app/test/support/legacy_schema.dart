@@ -26,3 +26,27 @@ const String stockMovementsV9Sql = '''
     FOREIGN KEY (item_id) REFERENCES stock_items (id) ON DELETE CASCADE
   )
 ''';
+
+/// Die Honigeimer von v5 bis v11: ohne `origin`, `origin_name` und
+/// `beekeeper`. So liegt die Tabelle auf jedem Gerät, auf dem jeder Eimer
+/// noch ein „Schleuderdatum" hatte und sonst nichts über seine Herkunft.
+const String honeyBucketsV11Sql = '''
+  CREATE TABLE honey_buckets (
+    id TEXT PRIMARY KEY,
+    code TEXT UNIQUE NOT NULL,
+    number INTEGER NOT NULL,
+    variety TEXT NOT NULL,
+    variety_name TEXT,
+    harvest_date TEXT NOT NULL,
+    bucket_size_kg REAL,
+    filled_kg REAL NOT NULL,
+    water_content REAL,
+    state TEXT NOT NULL,
+    crystallization TEXT,
+    location TEXT,
+    label_photo TEXT,
+    note TEXT,
+    created_at TEXT,
+    updated_at TEXT
+  )
+''';

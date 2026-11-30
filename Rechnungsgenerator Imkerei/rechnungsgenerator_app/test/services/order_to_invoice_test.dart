@@ -375,6 +375,9 @@ void main() {
       // bräche ohne die Tabelle ab, mitten in der Migration.
       await db.execute(DatabaseService.stockItemsTableSql);
       await db.execute(stockMovementsV9Sql);
+      // Die Eimer aus demselben Grund: der Schritt auf v12 rüstet an
+      // `honey_buckets` die Herkunft nach.
+      await db.execute(honeyBucketsV11Sql);
       return db;
     }
 
@@ -469,6 +472,12 @@ void main() {
           reason: 'der Schritt auf v10 muss auch gelaufen sein');
       expect(tabellen.map((r) => r['name']), contains('bottling_rules'),
           reason: 'und der auf v11');
+      final eimerSpalten =
+          (await db.rawQuery('PRAGMA table_info(honey_buckets)'))
+              .map((r) => r['name'])
+              .toSet();
+      expect(eimerSpalten, containsAll(['origin', 'origin_name', 'beekeeper']),
+          reason: 'und der auf v12');
     });
   });
 }

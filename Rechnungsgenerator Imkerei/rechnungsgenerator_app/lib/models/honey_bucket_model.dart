@@ -32,6 +32,20 @@ class HoneyBucketModel {
   /// Freier Sortenname – nur bei [HoneyVarieties.other] gesetzt.
   final String? varietyName;
 
+  /// Woher der Honig kommt, siehe [HoneyOrigins]. Leer bei Eimern aus der
+  /// Zeit vor dieser Angabe – die lesen sich als „geschleudert".
+  final String? origin;
+
+  /// Freier Name der Herkunft – bei [HoneyOrigins.other]: Reste, Methonig.
+  final String? originName;
+
+  /// Wer geschleudert hat; bei Zukauf: von wem. Freitext mit Vorschlägen,
+  /// kein Stammdatensatz – ein Kollege ist kein Kunde.
+  final String? beekeeper;
+
+  /// Das eine Datum am Eimer. Wie es heißt, entscheidet die Herkunft:
+  /// Schleuderdatum, Kaufdatum, sonst schlicht Datum. Der Spaltenname
+  /// bleibt `harvest_date` – er steht so in den Daten auf dem Gerät.
   final DateTime harvestDate;
 
   /// Gebindegröße in kg, z.B. 25. Nur zur Einordnung, nicht zur Rechnung.
@@ -70,6 +84,9 @@ class HoneyBucketModel {
     required this.number,
     required this.variety,
     this.varietyName,
+    this.origin,
+    this.originName,
+    this.beekeeper,
     required this.harvestDate,
     this.bucketSizeKg,
     required this.filledKg,
@@ -94,6 +111,30 @@ class HoneyBucketModel {
 
   String get stateLabel => HoneyStates.labelOf(state);
 
+  /// Die Herkunft, mit der zu rechnen ist – leer heißt „geschleudert".
+  String get originKey => HoneyOrigins.normalize(origin);
+
+  /// Herkunft zum Anzeigen: das Verzeichnis, bei „Sonstiges" der freie Name.
+  String get originLabel {
+    if (originKey == HoneyOrigins.other) {
+      final eigen = (originName ?? '').trim();
+      if (eigen.isNotEmpty) return eigen;
+    }
+    return HoneyOrigins.labelOf(originKey);
+  }
+
+  /// Wie das Datum an diesem Eimer heißt.
+  String get dateLabel => HoneyOrigins.dateLabelOf(origin);
+
+  /// Eine Zeile für den Kopf des Eimers: „Gekauft von Imkerei Degen".
+  ///
+  /// Ohne Imker bleibt es bei der Herkunft allein – „von" ohne Namen wäre
+  /// ein angefangener Satz.
+  String get originPhrase {
+    final wer = (beekeeper ?? '').trim();
+    return wer.isEmpty ? originLabel : '$originLabel von $wer';
+  }
+
   /// Ist an diesem Eimer etwas zu tun?
   ///
   /// Der Zustand sagt das meiste, eine gesetzte Markierung kommt dazu. Die
@@ -116,6 +157,9 @@ class HoneyBucketModel {
         'number': number,
         'variety': variety,
         'variety_name': varietyName,
+        'origin': origin,
+        'origin_name': originName,
+        'beekeeper': beekeeper,
         'harvest_date': harvestDate.toIso8601String(),
         'bucket_size_kg': bucketSizeKg,
         'filled_kg': filledKg,
@@ -135,6 +179,12 @@ class HoneyBucketModel {
         number: (m['number'] as num?)?.toInt() ?? 0,
         variety: (m['variety'] as String?) ?? HoneyVarieties.other,
         varietyName: m['variety_name'] as String?,
+        // Nicht normalisiert gelesen: leer bleibt leer. Dass leer
+        // „geschleudert" heißt, sagt [originKey] – so bleibt sichtbar, ob
+        // am Eimer wirklich etwas steht.
+        origin: m['origin'] as String?,
+        originName: m['origin_name'] as String?,
+        beekeeper: m['beekeeper'] as String?,
         harvestDate: DateTime.parse(m['harvest_date'] as String),
         bucketSizeKg: (m['bucket_size_kg'] as num?)?.toDouble(),
         filledKg: (m['filled_kg'] as num?)?.toDouble() ?? 0,
@@ -162,6 +212,11 @@ class HoneyBucketModel {
     int? number,
     String? variety,
     String? varietyName,
+    String? origin,
+    String? originName,
+    bool clearOriginName = false,
+    String? beekeeper,
+    bool clearBeekeeper = false,
     DateTime? harvestDate,
     double? bucketSizeKg,
     double? filledKg,
@@ -172,6 +227,7 @@ class HoneyBucketModel {
     String? location,
     String? labelPhoto,
     String? note,
+    bool clearNote = false,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) =>
@@ -181,6 +237,11 @@ class HoneyBucketModel {
         number: number ?? this.number,
         variety: variety ?? this.variety,
         varietyName: varietyName ?? this.varietyName,
+        origin: origin ?? this.origin,
+        // Wechselt die Herkunft weg von „Sonstiges", muss der freie Name
+        // weg – sonst stünde „Methonig" an einem gekauften Eimer.
+        originName: clearOriginName ? null : (originName ?? this.originName),
+        beekeeper: clearBeekeeper ? null : (beekeeper ?? this.beekeeper),
         harvestDate: harvestDate ?? this.harvestDate,
         bucketSizeKg: bucketSizeKg ?? this.bucketSizeKg,
         filledKg: filledKg ?? this.filledKg,
@@ -191,7 +252,7 @@ class HoneyBucketModel {
             : (crystallization ?? this.crystallization),
         location: location ?? this.location,
         labelPhoto: labelPhoto ?? this.labelPhoto,
-        note: note ?? this.note,
+        note: clearNote ? null : (note ?? this.note),
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
       );
@@ -385,6 +446,75 @@ class HoneyVarieties {
   static String labelOf(String variety) => catalog.labelOf(variety);
 
   static bool isKnown(String variety) => catalog.isKnown(variety);
+}
+
+/// Woher der Honig im Eimer kommt.
+///
+/// Drei Werkseinträge, eigene lassen sich anlegen wie bei den Sorten. Anders
+/// als die Sorten sind das keine Kürzel auf dem Eimer, sondern eine Angabe
+/// in der App – umbenennen ist darum harmlos.
+///
+/// Daran hängt zweierlei: wie das eine Datum am Eimer heißt
+/// ([dateLabelOf]), und ob der Imker daneben als „von wem" gelesen wird.
+class HoneyOrigins {
+  /// Selbst geschleudert – mit Schleuderdatum.
+  static const String extracted = 'geschleudert';
+
+  /// Bei einem Kollegen gekauft – mit Kaufdatum und dessen Namen.
+  static const String bought = 'gekauft';
+
+  /// Alles andere: Reste, Methonig, Rührhonig aus zwei Eimern. Der Name
+  /// wird frei eingetragen, wie bei [HoneyVarieties.other].
+  static const String other = 'sonstiges';
+
+  static const List<String> defaultAll = [extracted, bought, other];
+
+  static const Map<String, String> defaultLabels = {
+    extracted: 'Geschleudert',
+    bought: 'Gekauft',
+    other: 'Sonstiges',
+  };
+
+  /// Wie das Datum am Eimer heißt – je Herkunft.
+  ///
+  /// Ein Eimer hat ein Datum, und es bedeutet je nach Herkunft etwas
+  /// anderes. Eine zweite Datumsspalte bliebe bei den eigenen Eimern immer
+  /// leer.
+  static const Map<String, String> defaultDateLabels = {
+    extracted: 'Schleuderdatum',
+    bought: 'Kaufdatum',
+    other: 'Datum',
+  };
+
+  static final SimpleCatalog catalog = SimpleCatalog(
+    name: Catalogs.honeyOrigin,
+    defaultKeys: defaultAll,
+    defaultLabels: defaultLabels,
+  );
+
+  static List<String> get all => catalog.keys;
+
+  static String labelOf(String origin) => catalog.labelOf(origin);
+
+  static bool isKnown(String origin) => catalog.isKnown(origin);
+
+  /// Eine leere Herkunft heißt „geschleudert".
+  ///
+  /// Das ist keine erfundene Angabe: vor dieser Änderung hieß das Feld am
+  /// Eimer „Schleuderdatum", jeder Eimer war also einer, den der Imker
+  /// selbst geschleudert hat. Die Daten trugen die Angabe schon, sie stand
+  /// nur nirgends. Darum wird auch kein `UPDATE` auf die alten Zeilen
+  /// gefahren – gelesen wird, was sie bedeuten.
+  static String normalize(String? origin) {
+    final wert = (origin ?? '').trim();
+    return wert.isEmpty ? extracted : wert;
+  }
+
+  /// Die Beschriftung des Datums. Bei einer selbst angelegten Herkunft
+  /// bleibt es beim schlichten „Datum": was der Imker sich ausdenkt, kann
+  /// die App nicht benennen.
+  static String dateLabelOf(String? origin) =>
+      defaultDateLabels[normalize(origin)] ?? 'Datum';
 }
 
 /// Der Weg des Honigs im Eimer – eine Hakenliste, keine Auswahl.

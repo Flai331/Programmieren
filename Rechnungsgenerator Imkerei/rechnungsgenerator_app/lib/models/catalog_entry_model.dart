@@ -131,6 +131,7 @@ class Catalogs {
   static const String honeyState = 'honig_zustand';
   static const String honeyCrystallization = 'honig_kristall';
   static const String honeyVariety = 'honig_sorte';
+  static const String honeyOrigin = 'honig_herkunft';
   static const String stockCategory = 'lager_kategorie';
   static const String stockReason = 'lager_grund';
   static const String hiveActionType = 'massnahme_art';
@@ -140,6 +141,7 @@ class Catalogs {
     honeyState,
     honeyCrystallization,
     honeyVariety,
+    honeyOrigin,
     stockCategory,
     stockReason,
     hiveActionType,
@@ -149,6 +151,7 @@ class Catalogs {
     honeyState: 'Zustände am Eimer',
     honeyCrystallization: 'Markierungen am Honig',
     honeyVariety: 'Honigsorten',
+    honeyOrigin: 'Herkunft des Honigs',
     stockCategory: 'Lager-Kategorien',
     stockReason: 'Buchungsgründe',
     hiveActionType: 'Maßnahmen am Volk',
@@ -162,6 +165,8 @@ class Catalogs {
         'ist das Melitherm.',
     honeyVariety: 'Die Kürzel stehen auf den Eimern. Sie lassen sich '
         'umbenennen, aber nicht umschlüsseln.',
+    honeyOrigin: 'Woher der Honig im Eimer kommt. Danach richtet sich auch, '
+        'wie das Datum am Eimer heißt – Schleuderdatum oder Kaufdatum.',
     stockCategory: 'Wie die Lagerposten einsortiert werden.',
     stockReason: 'Warum etwas ins Lager kam oder hinausging. Jeder Grund muss '
         'sagen, in welche Richtung er zählt.',

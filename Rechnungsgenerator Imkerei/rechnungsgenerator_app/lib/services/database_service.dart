@@ -43,7 +43,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 11;
+  static const int _dbVersion = 12;
 
   /// Nur für Tests: das frische Schema anlegen, wie beim ersten Start.
   @visibleForTesting
@@ -90,7 +90,33 @@ class DatabaseService {
     if (oldVersion < 11) {
       await createBottlingRules(db);
     }
+    if (oldVersion < 12) {
+      await createHoneyOrigin(db);
+    }
   }
+
+  /// Schritt auf v12: die Herkunft am Eimer.
+  ///
+  /// Drei Spalten an `honey_buckets`. Bestehende Eimer bleiben **leer** und
+  /// lesen sich als „geschleudert" – siehe [HoneyOrigins.normalize]. Kein
+  /// `UPDATE` auf die Daten des Imkers: vor dieser Änderung hieß das Feld
+  /// „Schleuderdatum", die Angabe stand also schon drin, nur nicht in einer
+  /// eigenen Spalte.
+  @visibleForTesting
+  static Future<void> createHoneyOrigin(Database db) async {
+    for (final spalte in honeyOriginColumns.entries) {
+      await addColumnIfMissing(db, 'honey_buckets', spalte.key, spalte.value);
+    }
+  }
+
+  /// Die Spalten aus [createHoneyOrigin] – hier, damit die Neuanlage und
+  /// das Hochziehen dieselbe Liste benutzen.
+  @visibleForTesting
+  static const Map<String, String> honeyOriginColumns = {
+    'origin': 'TEXT',
+    'origin_name': 'TEXT',
+    'beekeeper': 'TEXT',
+  };
 
   /// Schritt auf v11: die Abfüll-Vorgabe.
   ///
@@ -489,6 +515,9 @@ class DatabaseService {
         number INTEGER NOT NULL,
         variety TEXT NOT NULL,
         variety_name TEXT,
+        origin TEXT,
+        origin_name TEXT,
+        beekeeper TEXT,
         harvest_date TEXT NOT NULL,
         bucket_size_kg REAL,
         filled_kg REAL NOT NULL,

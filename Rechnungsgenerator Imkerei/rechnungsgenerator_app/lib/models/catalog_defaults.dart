@@ -23,6 +23,7 @@ class CatalogDefaults {
             farbe: HoneyCrystallization.defaultColor,
           ),
         Catalogs.honeyVariety => _einfach(catalog, HoneyVarieties.catalog),
+        Catalogs.honeyOrigin => _einfach(catalog, HoneyOrigins.catalog),
         Catalogs.stockCategory => _einfach(catalog, StockCategories.catalog),
         Catalogs.stockReason => _buchungsgruende(),
         Catalogs.hiveActionType => _einfach(catalog, HiveActionTypes.catalog),
