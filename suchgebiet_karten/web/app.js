@@ -4608,7 +4608,6 @@ $('more-uebung').addEventListener('click', () => {
   const sel = $('ueb-scenario');
   if (!sel.options.length) sel.innerHTML = SCENARIOS.map((s) => `<option value="${s.id}">${esc(s.title)}</option>`).join('');
   renderUebScenario();
-  closePanels();
   openPanel('panel-uebung');
 });
 $('ueb-scenario').addEventListener('change', renderUebScenario);
