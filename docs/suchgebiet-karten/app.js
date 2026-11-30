@@ -84,7 +84,7 @@ import {
 } from './store.js';
 
 // Bei jeder Änderung erhöhen (gleich wie VERSION in sw.js) – steht im Export-Fenster
-const APP_VERSION = 'v130.61';
+const APP_VERSION = 'v130.62';
 // Status-Server (Google-Tabelle von Klaas); pro Gerät unter „⚙️ Mehr → Dieses Gerät“ überschreibbar
 const STATUS_URL = 'https://script.google.com/macros/s/AKfycbzDnsK7N-7uJigNMewDMQx8o2U7FhlOIHpPnzgXb3HKqjahrnQJXwgPKUf8U8G604CRxg/exec';
 const STORE_KEY = 'suchgebiet-karten-v2';
@@ -3986,7 +3986,7 @@ function startFakeWalk(minutes) {
     if (run.noteAts.length && f >= run.noteAts[0]) {
       run.noteAts.shift();
       run.asking = true;
-      await doneDialog();
+      await doneDialog('🚶 Automatische Zwischenmeldung des Testlaufs –');
       if (fakeWalk === run) run.asking = false;
       return;
     }
@@ -4020,7 +4020,7 @@ async function finishFakeWalk(run) {
   saveNow();
   updateRecBtn();
   redraw();
-  await closeDialog();
+  await closeDialog('🚶 Der Testlauf hat das zugeteilte Gebiet fertig (fiktiv) abgelaufen –');
 }
 async function askWalkMinutes() {
   let minutes = 2;
@@ -5909,11 +5909,13 @@ const pctResult = (rows, multi, txt) => ({
   pc: Math.min(...rows.map((x) => Number(x.rng.value))), txt: txt.value.trim(),
 });
 // Stand melden: der Hundeführer schätzt selbst, wie viel abgesucht ist (100 % = fertig) – bei mehreren Gebieten je Gebiet
-async function doneDialog() {
+// note (v130.62, Klaas' Rückmeldung): erklärt, wenn der Dialog nicht durch eigenen Tipp, sondern automatisch
+// erscheint (🚶 Testlauf) – sonst wirkt ein ungefragt aufploppender Dialog verwirrend.
+async function doneDialog(note = '') {
   const areas = hfAreas();
   const multi = areas.length > 1;
   const r = await openDlg((box, close) => {
-    dlgHead(box, '📊 Stand melden', multi ? 'Wie viel ist je Gebiet abgesucht? 100 % = Gebiet fertig.' : 'Wie viel vom Gebiet hast du abgesucht? Erst 100 % meldet „Gebiet fertig“.');
+    dlgHead(box, '📊 Stand melden', `${note ? `${note} ` : ''}${multi ? 'Wie viel ist je Gebiet abgesucht? 100 % = Gebiet fertig.' : 'Wie viel vom Gebiet hast du abgesucht? Erst 100 % meldet „Gebiet fertig“.'}`);
     const rows = pctRows(box, areas, multi);
     const txt = document.createElement('input');
     txt.type = 'text';
@@ -5927,11 +5929,11 @@ async function doneDialog() {
   sendStatus({ s: 'fertig', pc: r.pc, ar: r.ar, txt: r.txt });
 }
 // ✅ Auftrag abschließen: Rückfrage mit Stand je Gebiet (auch unter 100 %) und optionalem Grund; danach gleich 📤 Zurückgeben
-async function closeDialog() {
+async function closeDialog(note = '') {
   const areas = hfAreas();
   const multi = areas.length > 1;
   const r = await openDlg((box, close) => {
-    dlgHead(box, '✅ Auftrag abschließen?', `${multi ? 'Wie viel ist je Gebiet abgesucht?' : 'Wie viel vom Gebiet ist abgesucht?'} Der Auftrag darf auch bei weniger als 100 % beendet oder abgebrochen werden.`);
+    dlgHead(box, '✅ Auftrag abschließen?', `${note ? `${note} ` : ''}${multi ? 'Wie viel ist je Gebiet abgesucht?' : 'Wie viel vom Gebiet ist abgesucht?'} Der Auftrag darf auch bei weniger als 100 % beendet oder abgebrochen werden.`);
     const rows = pctRows(box, areas, multi, 100); // zuletzt gemeldeter Stand, ohne Stand 100 %
     const txt = document.createElement('input');
     txt.type = 'text';

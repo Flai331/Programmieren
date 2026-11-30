@@ -117,10 +117,19 @@ export function simNote(rnd = Math.random) {
 // v130.59: 🚶 Testlauf (echter HF, ohne zu laufen) – dieselben Wegpunkte wie beim Testmodus, aber mit
 // leichter Zufallsbewegung, damit der aufgezeichnete Weg wie ein echter GPS-Weg aussieht statt einer
 // unnatürlich perfekten Geraden/Sägezahn-Linie.
+// v130.62 (Klaas' Rückmeldung „nicht so parallel“): ein unabhängiger Zufallswert je Punkt ließ benachbarte
+// Sägezahn-Bahnen wie exakt parallele, nur leicht zitternde Kopien aussehen. Jetzt ein „Irrlauf“ (random walk):
+// die Abweichung wandert von Punkt zu Punkt weiter, statt bei jedem Punkt neu zu würfeln – dadurch mäandert
+// der Weg insgesamt, bleibt aber höchstens jitterM von der ursprünglichen Bahn entfernt (begrenzt/geklemmt).
 export function jitterPath(pts, jitterM = 8, rnd = Math.random) {
-  const dLat = jitterM / 111320;
+  if (!pts.length || !jitterM) return pts.slice();
+  const dLat0 = jitterM / 111320;
+  let oLat = 0;
+  let oLon = 0;
   return pts.map(([lat, lon]) => {
-    const dLon = dLat / (Math.cos((lat * Math.PI) / 180) || 1);
-    return [lat + (rnd() - 0.5) * 2 * dLat, lon + (rnd() - 0.5) * 2 * dLon];
+    const dLon0 = dLat0 / (Math.cos((lat * Math.PI) / 180) || 1);
+    oLat = Math.max(-dLat0, Math.min(dLat0, oLat + (rnd() - 0.5) * dLat0));
+    oLon = Math.max(-dLon0, Math.min(dLon0, oLon + (rnd() - 0.5) * dLon0));
+    return [lat + oLat, lon + oLon];
   });
 }
