@@ -15,6 +15,13 @@ class AppNumbers {
 
   /// Stunden, wenn der Eimer schon einmal drin war.
   static const String warmerRepeatHours = 'waermeschrank_wieder_h';
+
+  /// Ab wann ein Eimer zu lange im Wärmeschrank steht.
+  ///
+  /// Nicht dasselbe wie „fertig": fertig ist er nach 48 h, aber bei 40 °C
+  /// über Tage steigt der HMF, und Diastase und Invertase gehen kaputt. Diese
+  /// Zahl ist die zweite Meldung – die, die den Honig schützt.
+  static const String warmerMaxHours = 'waermeschrank_max_h';
 }
 
 /// Die Namen der einstellbaren Texte. Siehe [AppNumbers].
@@ -28,4 +35,21 @@ class AppTexts {
   /// zurück, weil der Firmen-Bildschirm die Firma ohne das Format neu
   /// aufbaute. Eine App-Einstellung gehört in die App-Einstellungen.
   static const String invoiceNumberPattern = 'rechnungsnummer_format';
+
+  /// Die Adresse des Tapo-Steckers am Wärmeschrank, z.B. `192.168.1.42`.
+  ///
+  /// Von Hand, weil es im Netz keine Suche gibt, die wir nicht auch
+  /// nachbauen müssten. Dafür der Hinweis, im Router eine feste Adresse zu
+  /// vergeben: eine wandernde Adresse ist der häufigste Grund, warum die
+  /// Kopplung eines Tages nicht mehr greift.
+  static const String tapoHost = 'tapo_adresse';
+
+  /// Die abgeleiteten Zugangs-Hashes des TP-Link-Kontos, als Hex.
+  ///
+  /// **Nicht das Passwort.** Das lokale Protokoll rechnet nur mit diesen
+  /// Hashes; damit kommt man an den Stecker im eigenen WLAN, aber nicht ins
+  /// TP-Link-Konto. Zwei, weil die Stecker zwei Ableitungen benutzen und
+  /// erst der Handschlag verrät, welche das Gerät will.
+  static const String tapoAuthV2 = 'tapo_auth_v2';
+  static const String tapoAuthV1 = 'tapo_auth_v1';
 }

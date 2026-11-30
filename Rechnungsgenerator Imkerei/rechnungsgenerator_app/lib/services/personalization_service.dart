@@ -116,6 +116,7 @@ class PersonalizationService {
     HoneyWarmer.apply(
       firstHours: _zahlen[AppNumbers.warmerFirstHours],
       repeatHours: _zahlen[AppNumbers.warmerRepeatHours],
+      maxHours: _zahlen[AppNumbers.warmerMaxHours],
     );
     StockCategories.catalog.apply(entries(Catalogs.stockCategory));
     StockReasons.catalog.apply(entries(Catalogs.stockReason));

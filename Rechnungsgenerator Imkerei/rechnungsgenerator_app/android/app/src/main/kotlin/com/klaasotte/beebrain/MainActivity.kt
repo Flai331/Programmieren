@@ -63,10 +63,21 @@ class MainActivity : FlutterActivity() {
                     "schedule" -> {
                         val eimer = aufruf.argument<String>("bucketId")
                         val faellig = aufruf.argument<Number>("dueAtMillis")
+                        val art = aufruf.argument<String>("kind")
+                            ?: WarmerAlarms.ARTEN.first()
                         if (eimer.isNullOrEmpty() || faellig == null) {
                             antwort.error(
                                 "unvollstaendig",
                                 "Ohne Eimer und Fälligkeit gibt es nichts zu wecken.",
+                                null
+                            )
+                        } else if (art !in WarmerAlarms.ARTEN) {
+                            // Lieber abweisen als eine Weckzeit setzen, die
+                            // `cancel` nie wieder abnehmen könnte: es nimmt ab,
+                            // was in ARTEN steht.
+                            antwort.error(
+                                "unbekannte_art",
+                                "Diese Art von Meldung kennt die App nicht: $art",
                                 null
                             )
                         } else {
@@ -74,6 +85,7 @@ class MainActivity : FlutterActivity() {
                                 WarmerAlarms.schedule(
                                     this,
                                     eimer,
+                                    art,
                                     faellig.toLong(),
                                     aufruf.argument<String>("title") ?: "Wärmeschrank",
                                     aufruf.argument<String>("text")

@@ -801,23 +801,40 @@ class HoneyWarmer {
   /// War er schon einmal drin, genügen 24.
   static const int defaultRepeatHours = 24;
 
+  /// Ab hier steht er zu lange drin.
+  ///
+  /// Ideal sind 35–38 °C, und 40 °C sollen nie überschritten werden – darüber
+  /// gehen Diastase und Invertase kaputt. Üblich ist ein Tag, bei großen oder
+  /// stark kristallisierten Eimern 36–48 h. 72 h lässt den großen Eimer in
+  /// Ruhe und fängt das Vergessen ab: bei 40 °C über mehrere Tage reißt der
+  /// HMF die Grenzwerte.
+  static const int defaultMaxHours = 72;
+
   static int _firstHours = defaultFirstHours;
   static int _repeatHours = defaultRepeatHours;
+  static int _maxHours = defaultMaxHours;
 
-  /// Die eingestellten Stunden, siehe [AppNumbers]. Von Haus aus 48 und 24.
+  /// Die eingestellten Stunden, siehe [AppNumbers]. Von Haus aus 48, 24, 72.
   static int get firstHours => _firstHours;
   static int get repeatHours => _repeatHours;
+  static int get maxHours => _maxHours;
 
   /// Die Einstellung übernehmen. Unbrauchbares fällt auf die Vorgabe zurück –
   /// eine Uhr mit null Stunden wäre keine.
-  static void apply({double? firstHours, double? repeatHours}) {
+  static void apply({
+    double? firstHours,
+    double? repeatHours,
+    double? maxHours,
+  }) {
     _firstHours = _stunden(firstHours, defaultFirstHours);
     _repeatHours = _stunden(repeatHours, defaultRepeatHours);
+    _maxHours = _stunden(maxHours, defaultMaxHours);
   }
 
   static void useDefaults() {
     _firstHours = defaultFirstHours;
     _repeatHours = defaultRepeatHours;
+    _maxHours = defaultMaxHours;
   }
 
   static int _stunden(double? wert, int vorgabe) {
@@ -880,6 +897,18 @@ class HoneyWarmer {
   /// Wann er fertig ist.
   DateTime get dueAt => startedAt.add(Duration(hours: requiredHours));
 
+  /// Wann er zu lange drinsteht.
+  ///
+  /// Gerechnet wird ab dem Hineinstellen und gegen [maxHours] – nicht gegen
+  /// [requiredHours]: „fertig" und „zu lange" sind zwei verschiedene
+  /// Zeitpunkte, und der zweite schützt den Honig.
+  DateTime get tooLongAt => startedAt.add(Duration(hours: maxHours));
+
+  /// Steht er zu lange drin? Bei einer Höchstdauer unter der Fertigzeit
+  /// käme die Warnung vor dem „fertig" – unsinnig, aber nicht falsch: dann
+  /// hat der Imker sie selbst so eingestellt.
+  bool isTooLong(DateTime now) => !now.isBefore(tooLongAt);
+
   /// Wie lange er schon drin steht.
   Duration elapsed(DateTime now) => now.difference(startedAt);
 
@@ -900,5 +929,19 @@ class HoneyWarmer {
     final rest = remaining(now);
     if (rest.inMinutes < 60) return 'noch ${rest.inMinutes} min';
     return 'noch ${rest.inHours} h';
+  }
+
+  /// „einem Tag", „3 Tagen", „30 Stunden" – im Dativ, für „seit …".
+  ///
+  /// Hier doch in Tagen, anders als in [readableRemaining]: Diese Zahl steht
+  /// in der Meldung „steht seit 3 Tagen im Wärmeschrank", und die liest der
+  /// Imker nicht am Schrank, sondern irgendwo anders. „seit 72 Stunden" muss
+  /// man dort erst umrechnen.
+  static String readableDuration(int hours) {
+    if (hours % 24 == 0 && hours >= 24) {
+      final tage = hours ~/ 24;
+      return tage == 1 ? 'einem Tag' : '$tage Tagen';
+    }
+    return hours == 1 ? 'einer Stunde' : '$hours Stunden';
   }
 }

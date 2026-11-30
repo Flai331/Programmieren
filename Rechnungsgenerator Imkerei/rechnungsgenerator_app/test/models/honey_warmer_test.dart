@@ -198,4 +198,71 @@ void main() {
       expect(HoneyWarmer.repeatHours, 18);
     });
   });
+
+  group('Die Höchstdauer', () {
+    tearDown(HoneyWarmer.useDefaults);
+
+    test('von Haus aus 72 Stunden', () {
+      // Ideal sind 35–38 °C und nie über 40 °C; üblich ist ein Tag, bei
+      // großen Eimern 36–48 h. 72 h lässt den großen Eimer in Ruhe und fängt
+      // das Vergessen ab.
+      expect(HoneyWarmer.maxHours, 72);
+      expect(HoneyWarmer.defaultMaxHours, 72);
+    });
+
+    test('rechnet gegen das Hineinstellen, nicht gegen die Fertigzeit', () {
+      // Der Unterschied, auf den es ankommt: „fertig" nach 48 h, „zu lange"
+      // nach 72 h – beide ab dem Hineinstellen.
+      final u = uhr(schonMalDrin: false);
+      expect(u.dueAt, DateTime(2026, 11, 26, 9));
+      expect(u.tooLongAt, DateTime(2026, 11, 27, 9));
+    });
+
+    test('die Grenze selbst zählt schon als zu lange', () {
+      final u = uhr(schonMalDrin: false);
+      expect(u.isTooLong(DateTime(2026, 11, 27, 8, 59)), isFalse);
+      expect(u.isTooLong(DateTime(2026, 11, 27, 9)), isTrue);
+      expect(u.isTooLong(DateTime(2026, 11, 28, 9)), isTrue);
+    });
+
+    test('fertig heißt noch lange nicht zu lange', () {
+      final u = uhr(schonMalDrin: false);
+      final einenTagSpaeter = DateTime(2026, 11, 26, 10);
+      expect(u.isDue(einenTagSpaeter), isTrue);
+      expect(u.isTooLong(einenTagSpaeter), isFalse,
+          reason: 'sonst käme die Warnung mit dem „fertig" zusammen');
+    });
+
+    test('eine eigene Zahl gilt', () {
+      HoneyWarmer.apply(maxHours: 36);
+      expect(HoneyWarmer.maxHours, 36);
+      expect(uhr(schonMalDrin: false).tooLongAt, DateTime(2026, 11, 25, 21));
+    });
+
+    test('unbrauchbares fällt auf 72 zurück', () {
+      for (final wert in [0.0, -5.0, 501.0, double.nan]) {
+        HoneyWarmer.apply(maxHours: wert);
+        expect(HoneyWarmer.maxHours, HoneyWarmer.defaultMaxHours,
+            reason: '$wert');
+      }
+      HoneyWarmer.apply();
+      expect(HoneyWarmer.maxHours, HoneyWarmer.defaultMaxHours);
+    });
+
+    test('useDefaults setzt auch die Höchstdauer zurück', () {
+      HoneyWarmer.apply(maxHours: 100);
+      expect(HoneyWarmer.maxHours, 100);
+      HoneyWarmer.useDefaults();
+      expect(HoneyWarmer.maxHours, 72);
+    });
+
+    test('die Dauer im Satz: Tage, wo es Tage sind', () {
+      // Diese Zahl steht in der Meldung, und die liest der Imker nicht am
+      // Schrank.
+      expect(HoneyWarmer.readableDuration(72), '3 Tagen');
+      expect(HoneyWarmer.readableDuration(24), 'einem Tag');
+      expect(HoneyWarmer.readableDuration(30), '30 Stunden');
+      expect(HoneyWarmer.readableDuration(1), 'einer Stunde');
+    });
+  });
 }

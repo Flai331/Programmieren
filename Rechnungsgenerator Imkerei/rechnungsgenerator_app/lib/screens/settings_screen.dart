@@ -65,9 +65,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// vierzig Megabyte erneut holen.
   String? _updateFile;
 
+  // ── Wärmeschrank-Stecker ──
+  final TapoService _tapo = TapoService();
+
+  late TextEditingController _tapoHostCtrl;
+
+  /// Mail und Passwort des TP-Link-Kontos – nur, um daraus die Hashes zu
+  /// rechnen. Das Passwort wird nicht gespeichert und steht deshalb auch
+  /// nach dem Speichern nicht wieder im Feld.
+  final TextEditingController _tapoMailCtrl = TextEditingController();
+  final TextEditingController _tapoPassCtrl = TextEditingController();
+
+  bool _tapoBusy = false;
+
+  /// Was beim letzten Prüfen herauskam, im Klartext. Null heißt: noch nicht
+  /// geprüft.
+  String? _tapoMessage;
+  bool _tapoOk = false;
+
   @override
   void initState() {
     super.initState();
+    _tapoHostCtrl = TextEditingController(text: _tapo.host);
     // Das Format steht seit v8 in den App-Einstellungen und nicht mehr an der
     // Firma: so lässt es sich einstellen, bevor Firmendaten angelegt sind,
     // und das Speichern der Firmendaten kann es nicht mehr überschreiben.
@@ -87,6 +106,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void dispose() {
     _patternCtrl.removeListener(_updatePreview);
     _patternCtrl.dispose();
+    _tapoHostCtrl.dispose();
+    _tapoMailCtrl.dispose();
+    _tapoPassCtrl.dispose();
     super.dispose();
   }
 
@@ -186,6 +208,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
               name: AppNumbers.warmerRepeatHours,
               vorgabe: HoneyWarmer.defaultRepeatHours,
             ),
+            const Divider(height: 1),
+            _warmerRow(
+              titel: 'Zu lange drin ab',
+              stunden: HoneyWarmer.maxHours,
+              name: AppNumbers.warmerMaxHours,
+              vorgabe: HoneyWarmer.defaultMaxHours,
+            ),
           ],
         ),
       );
@@ -268,6 +297,189 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() {});
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text('$titel: $wert h')));
+  }
+
+  // ── Wärmeschrank-Stecker (Tapo) ────────────────────────────────
+
+  /// Die Einrichtung des Steckers – und die Diagnose, die aus einem
+  /// „geht nicht" ein „schalte X ein" macht.
+  Widget _buildTapoCard() => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: _tapoHostCtrl,
+                keyboardType: TextInputType.url,
+                decoration: const InputDecoration(
+                  labelText: 'Adresse des Steckers',
+                  hintText: '192.168.1.42',
+                  helperText: 'Steht in der Tapo-App unter den '
+                      'Geräteinformationen. Am besten im Router eine feste '
+                      'Adresse vergeben – eine wandernde Adresse ist der '
+                      'häufigste Grund, warum es eines Tages nicht mehr geht.',
+                  helperMaxLines: 4,
+                  isDense: true,
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _tapoMailCtrl,
+                keyboardType: TextInputType.emailAddress,
+                autofillHints: const [AutofillHints.email],
+                decoration: const InputDecoration(
+                  labelText: 'TP-Link-Konto: Mail',
+                  isDense: true,
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _tapoPassCtrl,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'TP-Link-Konto: Passwort',
+                  isDense: true,
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Dieselbe Mail und dasselbe Passwort wie in der Tapo-App. '
+                'Das Passwort wird nicht gespeichert – nur ein Hash daraus, '
+                'mit dem man an den Stecker im eigenen WLAN kommt, aber '
+                'nicht in dein Konto. Darum steht es nach dem Speichern auch '
+                'nicht wieder im Feld.',
+                style: TextStyle(
+                    fontSize: 10, color: Color(0xFF8a8a94), height: 1.35),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: _tapoBusy ? null : _saveAndCheckTapo,
+                      icon: _tapoBusy
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.wifi_tethering, size: 18),
+                      label: const Text('Verbindung prüfen'),
+                    ),
+                  ),
+                  if (_tapo.isConfigured) ...[
+                    const SizedBox(width: 8),
+                    TextButton(
+                      onPressed: _tapoBusy ? null : _forgetTapo,
+                      child: const Text('Entfernen'),
+                    ),
+                  ],
+                ],
+              ),
+              if (_tapoMessage != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _tapoMessage!,
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.35,
+                    color: _tapoOk
+                        ? const Color(0xFF4ade80)
+                        : const Color(0xFFff6b7a),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 12),
+              const Divider(height: 1),
+              const SizedBox(height: 12),
+              const Text(
+                'Eine Meldung, sobald der Stecker angeht, kann die Tapo-App '
+                'selbst – und zwar von überall, auch wenn du nicht im WLAN '
+                'bist: Tapo-App → Smart → + → Automation, Auslöser „Status '
+                'der Steckdose ändert sich", Aktion „Benachrichtigung '
+                'senden". BeeBrain kann das nicht ersetzen: es müsste dafür '
+                'neben dem Schrank stehen. Was BeeBrain dafür kann, und die '
+                'Tapo-App nicht: dem Stecker beim Einstellen des Eimers '
+                'sagen, wann er sich selbst abschalten soll.',
+                style: TextStyle(
+                    fontSize: 10, color: Color(0xFF8a8a94), height: 1.4),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  /// Speichern und gleich nachsehen, ob es wirklich geht.
+  ///
+  /// Beides in einem Griff, weil das eine ohne das andere nichts wert ist:
+  /// Eine gespeicherte Adresse, die niemand geprüft hat, fällt erst am
+  /// Wärmeschrank auf.
+  Future<void> _saveAndCheckTapo() async {
+    final adresse = _tapoHostCtrl.text.trim();
+    final mail = _tapoMailCtrl.text.trim();
+    final passwort = _tapoPassCtrl.text;
+    final neuerZugang = mail.isNotEmpty && passwort.isNotEmpty;
+
+    if (adresse.isEmpty || (!neuerZugang && !_tapo.isConfigured)) {
+      setState(() {
+        _tapoOk = false;
+        _tapoMessage = 'Adresse, Mail und Passwort – dieselben wie in der '
+            'Tapo-App.';
+      });
+      return;
+    }
+
+    setState(() => _tapoBusy = true);
+    if (neuerZugang) {
+      await _tapo.save(host: adresse, mail: mail, password: passwort);
+    } else {
+      // Nur die Adresse hat sich geändert; die Hashes liegen schon.
+      await PersonalizationService().setText(AppTexts.tapoHost, adresse);
+    }
+    // Das Passwort nicht im Feld stehen lassen: gespeichert ist es nicht,
+    // und ein Feld, das etwas anderes behauptet, lügt.
+    _tapoPassCtrl.clear();
+
+    final zustand = await _tapo.read();
+    if (!mounted) return;
+    setState(() {
+      _tapoBusy = false;
+      _tapoOk = zustand.ok;
+      _tapoMessage = zustand.ok
+          ? _tapoFound(zustand.value!)
+          : zustand.message;
+    });
+    FeedbackService.logUserAction('Tapo-Stecker geprüft',
+        context: {'erfolg': '${zustand.ok}'});
+  }
+
+  /// Was gefunden wurde. Modell und Firmware stehen dabei, weil sie die
+  /// nächste Frage beantworten: ob dieses Gerät das Protokoll überhaupt
+  /// noch spricht.
+  String _tapoFound(TapoState stecker) {
+    final abschaltung = stecker.shutdownAt == null
+        ? 'ohne eigene Abschaltung'
+        : 'schaltet sich von allein ab';
+    return '✓ Gefunden: ${stecker.model} · Firmware ${stecker.firmware} · '
+        'gerade ${stecker.on ? 'an' : 'aus'}, $abschaltung'
+        '${_tapo.protokoll == null ? '' : ' · ${_tapo.protokoll}'}';
+  }
+
+  Future<void> _forgetTapo() async {
+    await _tapo.forget();
+    _tapoHostCtrl.clear();
+    _tapoMailCtrl.clear();
+    _tapoPassCtrl.clear();
+    if (!mounted) return;
+    setState(() {
+      _tapoOk = false;
+      _tapoMessage = 'Entfernt. Die Uhr am Eimer läuft weiter – sie hat den '
+          'Stecker nie gebraucht.';
+    });
   }
 
   @override
@@ -571,11 +783,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const Text(
               'Wie lange ein Eimer im Wärmeschrank steht. Beim ersten Mal '
               'länger, danach genügt weniger – die Uhr am Eimer rechnet '
-              'damit.',
+              'damit. „Zu lange drin ab" ist die zweite Meldung: Bei 40 °C '
+              'über Tage steigt der HMF, und Diastase und Invertase gehen '
+              'kaputt.',
               style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
             ),
             const SizedBox(height: 12),
             _buildWarmerCard(),
+            const SizedBox(height: 20),
+            const Text(
+              'Stecker am Wärmeschrank (Tapo)',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Ist ein Tapo-Stecker eingerichtet, schaltet „Timer starten" '
+              'den Schrank mit ein und schreibt die Abschaltzeit in den '
+              'Stecker selbst: Der Schrank geht dann von allein aus – ohne '
+              'Handy, ohne WLAN, ohne Cloud.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+            ),
+            const SizedBox(height: 12),
+            _buildTapoCard(),
             const SizedBox(height: 32),
 
             // ── Fehlerberichte ────────────────────────────────────

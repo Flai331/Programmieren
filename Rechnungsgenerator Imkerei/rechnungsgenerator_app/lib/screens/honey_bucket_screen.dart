@@ -8,6 +8,8 @@ import 'package:image_picker/image_picker.dart';
 import '../models/models.dart';
 import '../services/database_service.dart';
 import '../services/honey_service.dart';
+import '../services/tapo_klap.dart' show TapoResult;
+import '../services/tapo_service.dart';
 import '../services/warmer_alarms.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
@@ -48,10 +50,20 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
   final _db = DatabaseService();
   final _honey = HoneyService();
   final _alarms = WarmerAlarms();
+  final _tapo = TapoService();
 
   /// Darf die App melden? Erst gefragt, wenn eine Uhr läuft – vorher gilt
   /// keine Nachricht als gute Nachricht.
   bool _canNotify = true;
+
+  /// Was der Stecker beim letzten Nachfragen sagte. Null heißt: nicht
+  /// eingerichtet, nicht gefragt oder nicht erreichbar – und aus keinem
+  /// Befund wird keine Warnung gebaut.
+  TapoState? _schrank;
+
+  /// Läuft gerade ein Auftrag an den Stecker? Hält den Knopf fest, damit
+  /// nicht zwei Sitzungen gleichzeitig am Gerät hängen.
+  bool _schrankBeschaeftigt = false;
 
   HoneyBucketModel? _bucket;
   double _bottledKg = 0;
@@ -102,6 +114,11 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
       if (uhr != null) {
         final darf = await _alarms.canNotify();
         if (mounted && darf != _canNotify) setState(() => _canNotify = darf);
+        // Nicht abgewartet: der Bildschirm steht schon, und die Frage an den
+        // Stecker darf ihn nicht aufhalten.
+        _askPlug();
+      } else if (_schrank != null) {
+        setState(() => _schrank = null);
       }
       if (widget.startBottling && !_bottlingOffered && bucket != null) {
         _bottlingOffered = true;
@@ -116,6 +133,19 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
       setState(() => _loading = false);
       _snack('Fehler beim Laden: $e', err: true);
     }
+  }
+
+  /// Den Stecker am Wärmeschrank fragen, wie es dort aussieht.
+  ///
+  /// Nur wenn eine Uhr läuft: ohne Uhr gibt es nichts abzugleichen, und jede
+  /// Frage kostet im schlechtesten Fall die Zeitgrenze. Ohne eingerichteten
+  /// Stecker wird gar nicht ins Netz gegriffen – das hält der Dienst selbst
+  /// so.
+  Future<void> _askPlug() async {
+    if (!_tapo.isConfigured) return;
+    final ergebnis = await _tapo.read();
+    if (!mounted) return;
+    setState(() => _schrank = ergebnis.ok ? ergebnis.value : null);
   }
 
   HoneyBucketStatus get _status =>
@@ -257,19 +287,43 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
       // Erst jetzt nach der Erlaubnis fragen: hier ist der Grund sichtbar.
       var darf = await _alarms.canNotify();
       if (!darf) darf = await _alarms.requestPermission();
+      // Beide Weckzeiten: „fertig" und die Höchstdauer, die den Honig
+      // schützt. Gezählt wird nur, ob überhaupt eine steht.
       final gesetzt = darf &&
-          await _alarms.schedule(bucket: bucket, warmer: uhr);
+          await _alarms.scheduleAll(bucket: bucket, warmer: uhr) > 0;
+
+      // Jetzt, und nur jetzt: Wer den Eimer hineinstellt, steht neben dem
+      // Schrank und damit im richtigen WLAN. Also wird hier alles erledigt,
+      // was später nicht mehr geht – einschalten und die Abschaltzeit in den
+      // Stecker schreiben. Die Uhr läuft davon unabhängig: der Stecker ist
+      // eine Zugabe, kein Tor.
+      final schrank = _tapo.isConfigured
+          ? await _tapo.startWarming(Duration(hours: uhr.requiredHours))
+          : null;
 
       await _load();
       if (!mounted) return;
-      _snack(gesetzt
-          ? 'Uhr läuft – ${uhr.requiredHours} h, ${_fertigText(uhr.dueAt)}. '
-              'Ich melde mich.'
-          : 'Uhr läuft – ${uhr.requiredHours} h, ${_fertigText(uhr.dueAt)}. '
-              'Ohne Meldung: schau am Eimer nach.');
+      _snack('Uhr läuft – ${uhr.requiredHours} h, '
+          '${_fertigText(uhr.dueAt)}.'
+          '${gesetzt ? ' Ich melde mich.' : ' Ohne Meldung: schau am Eimer '
+              'nach.'}'
+          '${_plugSentence(schrank, uhr)}');
     } catch (e) {
       _snack('Fehler: $e', err: true);
     }
+  }
+
+  /// Was mit dem Stecker geschah – als Satz hinter der Uhr-Meldung.
+  ///
+  /// Null heißt: kein Stecker eingerichtet, dann steht hier nichts. Sonst
+  /// genau das, was geprüft ist: `false` ist „an, aber ohne Abschaltung",
+  /// und das muss der Imker wissen, sonst verlässt er sich darauf.
+  String _plugSentence(TapoResult<bool>? schrank, HoneyWarmer uhr) {
+    if (schrank == null) return '';
+    if (!schrank.ok) return ' Schrank nicht geschaltet: ${schrank.message}';
+    return schrank.value == true
+        ? ' Schrank ein – er schaltet sich ${_zeitpunkt(uhr.dueAt)} selbst ab.'
+        : ' Schrank ein – aber er schaltet sich nicht selbst ab.';
   }
 
   Future<void> _stopWarmer() async {
@@ -278,12 +332,54 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
     try {
       await _honey.stopWarmer(bucket);
       await _alarms.cancel(bucket.id);
+      // Der Schrank aus und die Abschaltregel weg: eine stehengelassene
+      // Regel würde den nächsten Durchgang mitten hinein abschalten.
+      final schrank = _tapo.isConfigured ? await _tapo.switchOff() : null;
+      if (schrank != null && schrank.ok) await _tapo.clearShutdown();
       _dirty = true;
       await _load();
       if (!mounted) return;
-      _snack('Herausgenommen – die Uhr ist aus');
+      _snack('Herausgenommen – die Uhr ist aus'
+          '${schrank == null ? '' : schrank.ok ? ', der Schrank auch' : '. '
+              'Der Schrank aber nicht: ${schrank.message}'}');
     } catch (e) {
       _snack('Fehler: $e', err: true);
+    }
+  }
+
+  /// Den Schrank ausschalten, ohne den Eimer herauszunehmen – für den Fall,
+  /// dass die Uhr durch ist und der Eimer noch drinsteht.
+  Future<void> _switchPlugOff() async {
+    setState(() => _schrankBeschaeftigt = true);
+    final aus = await _tapo.switchOff();
+    if (aus.ok) await _tapo.clearShutdown();
+    if (!mounted) return;
+    setState(() => _schrankBeschaeftigt = false);
+    await _askPlug();
+    if (!mounted) return;
+    _snack(aus.ok ? 'Der Schrank ist aus' : aus.message, err: !aus.ok);
+  }
+
+  /// Die Abschaltung nachtragen, wenn der Schrank ohne sie läuft.
+  ///
+  /// Kommt vor, wenn der Schrank von Hand oder in der Tapo-App eingeschaltet
+  /// wurde: dann läuft er, bis jemand kommt. Geschrieben wird die Restzeit
+  /// der Uhr, nicht die ganze Dauer.
+  Future<void> _addPlugShutdown(HoneyWarmer uhr) async {
+    setState(() => _schrankBeschaeftigt = true);
+    final rest = uhr.remaining(DateTime.now());
+    final ergebnis = await _tapo.setShutdownIn(rest);
+    if (!mounted) return;
+    setState(() => _schrankBeschaeftigt = false);
+    await _askPlug();
+    if (!mounted) return;
+    if (!ergebnis.ok) {
+      _snack(ergebnis.message, err: true);
+    } else {
+      _snack(ergebnis.value == true
+          ? 'Der Schrank schaltet sich ${_zeitpunkt(uhr.dueAt)} selbst ab'
+          : 'Der Stecker hat die Abschaltung nicht angenommen – diese '
+              'Firmware kann sie wohl nicht.');
     }
   }
 
@@ -1409,6 +1505,7 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
                 '${AppUtils.formatDateTime(uhr.startedAt)}',
                 style: const TextStyle(fontSize: 10, color: _muted),
               ),
+              ..._plugLines(uhr, jetzt),
               if (!_canNotify) ...[
                 const SizedBox(height: 6),
                 const Text(
@@ -1443,13 +1540,97 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
             minimumSize: const Size.fromHeight(42),
           ),
         ),
+        ..._plugButtons(uhr, jetzt),
       ],
     );
+  }
+
+  /// Was der Stecker sagt – zwei Zeilen in der Uhr-Karte.
+  ///
+  /// Leer, solange kein Zustand vorliegt: Dass niemand geantwortet hat, ist
+  /// kein Befund, und daraus wird keine Warnung gebaut. Den Satz selbst
+  /// schreibt [warmerHinweis], damit dieselbe Lage überall denselben ergibt.
+  List<Widget> _plugLines(HoneyWarmer uhr, DateTime jetzt) {
+    final schrank = _schrank;
+    if (schrank == null) return const [];
+
+    final hinweis = warmerHinweis(
+      warmerMatchOf(uhr: uhr, schrank: schrank),
+      uhr: uhr,
+      now: jetzt,
+    );
+
+    return [
+      const SizedBox(height: 6),
+      Text(
+        !schrank.on
+            ? 'Schrank: aus'
+            : schrank.shutdownAt == null
+                ? 'Schrank: an · ohne eigene Abschaltung'
+                : 'Schrank: an · schaltet sich '
+                    '${_zeitpunkt(schrank.shutdownAt!)} selbst ab',
+        style: const TextStyle(fontSize: 11, color: _muted),
+      ),
+      if (hinweis != null) ...[
+        const SizedBox(height: 4),
+        Text(
+          hinweis,
+          style: const TextStyle(
+              fontSize: 12,
+              color: _red,
+              fontWeight: FontWeight.w600,
+              height: 1.3),
+        ),
+      ],
+    ];
+  }
+
+  /// Die Knöpfe zum Stecker – höchstens einer, und nur wenn er etwas ändert.
+  List<Widget> _plugButtons(HoneyWarmer uhr, DateTime jetzt) {
+    final schrank = _schrank;
+    if (schrank == null || !schrank.on) return const [];
+
+    if (uhr.isDue(jetzt)) {
+      return [
+        const SizedBox(height: 6),
+        OutlinedButton.icon(
+          onPressed: _schrankBeschaeftigt ? null : _switchPlugOff,
+          icon: const Icon(Icons.power_settings_new, size: 16),
+          label: const Text('Schrank aus'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: _muted,
+            side: const BorderSide(color: _muted),
+            minimumSize: const Size.fromHeight(42),
+          ),
+        ),
+      ];
+    }
+
+    if (schrank.shutdownAt == null) {
+      return [
+        const SizedBox(height: 6),
+        OutlinedButton.icon(
+          onPressed:
+              _schrankBeschaeftigt ? null : () => _addPlugShutdown(uhr),
+          icon: const Icon(Icons.timer, size: 16),
+          label: Text(
+              'Abschaltung nachtragen · ${uhr.readableRemaining(jetzt)}'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: _muted,
+            side: const BorderSide(color: _muted),
+            minimumSize: const Size.fromHeight(42),
+          ),
+        ),
+      ];
+    }
+
+    return const [];
   }
 
   Widget _warmerStart() {
     final schonEinmal = HoneyWarmer.wasInBeforeFrom(_events);
     final stunden = HoneyWarmer.hoursFor(wasInBefore: schonEinmal);
+    final mitStecker = _tapo.isConfigured;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1457,7 +1638,8 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
         OutlinedButton.icon(
           onPressed: _startWarmer,
           icon: const Icon(Icons.thermostat, size: 16),
-          label: Text('Timer starten · $stunden h'),
+          label: Text('Timer starten · $stunden h'
+              '${mitStecker ? ' · Schrank ein' : ''}'),
           style: OutlinedButton.styleFrom(
             foregroundColor: _peach,
             side: const BorderSide(color: _peach),
@@ -1475,6 +1657,15 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
                   'Eimer steht.',
           style: const TextStyle(fontSize: 10, color: _muted, height: 1.35),
         ),
+        if (mitStecker) ...[
+          const SizedBox(height: 4),
+          Text(
+            'Der Stecker wird mit eingeschaltet, und die Abschaltzeit geht '
+            'ins Gerät: Der Schrank geht nach $stunden h von allein aus – '
+            'auch ohne Handy. Klappt das nicht, läuft die Uhr trotzdem.',
+            style: const TextStyle(fontSize: 10, color: _muted, height: 1.35),
+          ),
+        ],
       ],
     );
   }
@@ -1483,11 +1674,13 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
   String _dauer(Duration d) =>
       d.inMinutes < 60 ? '${d.inMinutes} min' : '${d.inHours} h';
 
-  /// „fertig Do 09:00". Der Wochentag genügt, weil nie mehr als zwei Tage
+  /// „Do 09:00". Der Wochentag genügt, weil nie mehr als ein paar Tage
   /// dazwischenliegen.
-  String _fertigText(DateTime wann) =>
-      'fertig ${_wochentage[wann.weekday - 1]} '
-      '${AppUtils.formatTime(wann)}';
+  String _zeitpunkt(DateTime wann) =>
+      '${_wochentage[wann.weekday - 1]} ${AppUtils.formatTime(wann)}';
+
+  /// „fertig Do 09:00".
+  String _fertigText(DateTime wann) => 'fertig ${_zeitpunkt(wann)}';
 
   static const List<String> _wochentage = [
     'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So',

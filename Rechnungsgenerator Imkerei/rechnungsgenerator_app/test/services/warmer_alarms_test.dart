@@ -126,6 +126,76 @@ void main() {
       await alarme.cancel('b7');
       expect(gerufen.single.method, 'cancel');
       expect((gerufen.single.arguments as Map)['bucketId'], 'b7');
+      expect((gerufen.single.arguments as Map).containsKey('kind'), isFalse,
+          reason: 'ein Aufruf nimmt beide Arten ab – siehe ARTEN in Kotlin');
+    });
+  });
+
+  group('Zwei Meldungen je Eimer', () {
+    tearDown(HoneyWarmer.useDefaults);
+
+    final uhr = HoneyWarmer(
+        startedAt: DateTime(2026, 11, 24, 9), requiredHours: 48);
+
+    test('„fertig" und „zu lange" sind verschiedene Zeitpunkte', () {
+      // Der ganze Grund für die zweite Meldung: 48 h fertig, 72 h zu lange.
+      expect(WarmerAlarms.dueAtOf(uhr, WarmerAlarmKind.fertig),
+          DateTime(2026, 11, 26, 9));
+      expect(WarmerAlarms.dueAtOf(uhr, WarmerAlarmKind.zuLang),
+          DateTime(2026, 11, 27, 9));
+    });
+
+    test('beide gehen mit ihrer Art hinüber', () async {
+      final stehen = await alarme.scheduleAll(
+          bucket: eimer(), warmer: uhr, now: DateTime(2026, 11, 24, 10));
+
+      expect(stehen, 2);
+      expect(gerufen, hasLength(2));
+
+      final erst = gerufen.first.arguments as Map;
+      final zweit = gerufen.last.arguments as Map;
+      expect(erst['kind'], 'fertig');
+      expect(zweit['kind'], 'zuLang');
+      expect(erst['dueAtMillis'],
+          DateTime(2026, 11, 26, 9).millisecondsSinceEpoch);
+      expect(zweit['dueAtMillis'],
+          DateTime(2026, 11, 27, 9).millisecondsSinceEpoch);
+      expect(erst['dueAtMillis'], isNot(zweit['dueAtMillis']));
+      expect(erst['title'], isNot(zweit['title']),
+          reason: 'zwei Meldungen, zwei Nachrichten');
+    });
+
+    test('die Warnung wird nicht gesetzt, wenn sie schon vorbei ist',
+        () async {
+      // Vier Tage drin: „fertig" ist durch, und eine Warnung von vorgestern
+      // sagt nichts, was nicht schon am Eimer steht.
+      final stehen = await alarme.scheduleAll(
+          bucket: eimer(), warmer: uhr, now: DateTime(2026, 11, 28, 9));
+
+      expect(stehen, 0);
+      expect(gerufen, isEmpty, reason: 'kein Aufruf, nicht nur kein Erfolg');
+    });
+
+    test('nur die Warnung, wenn „fertig" schon durch ist', () async {
+      final stehen = await alarme.scheduleAll(
+          bucket: eimer(), warmer: uhr, now: DateTime(2026, 11, 26, 10));
+
+      expect(stehen, 1);
+      expect(gerufen, hasLength(1));
+      expect((gerufen.single.arguments as Map)['kind'], 'zuLang');
+    });
+
+    test('die eingestellte Höchstdauer verschiebt die Warnung', () async {
+      HoneyWarmer.apply(maxHours: 60);
+
+      await alarme.schedule(
+          bucket: eimer(),
+          warmer: uhr,
+          kind: WarmerAlarmKind.zuLang,
+          now: DateTime(2026, 11, 24, 10));
+
+      expect((gerufen.single.arguments as Map)['dueAtMillis'],
+          DateTime(2026, 11, 26, 21).millisecondsSinceEpoch);
     });
   });
 
@@ -168,9 +238,13 @@ void main() {
       final gesetzt = await alarme.reregister(
           honey: service, now: DateTime(2026, 11, 25, 10));
 
-      expect(gesetzt, 1);
-      expect(gerufen, hasLength(1));
-      expect((gerufen.single.arguments as Map)['bucketId'], 'b1');
+      expect(gesetzt, 1, reason: 'eine Uhr, nicht zwei Weckzeiten');
+      // Zwei Weckzeiten für diese eine Uhr: fertig und zu lange.
+      expect(gerufen, hasLength(2));
+      expect(gerufen.map((r) => (r.arguments as Map)['bucketId']),
+          ['b1', 'b1']);
+      expect(gerufen.map((r) => (r.arguments as Map)['kind']),
+          ['fertig', 'zuLang']);
     });
 
     test('abgelaufene Uhren werden nicht neu angemeldet', () async {
@@ -197,12 +271,32 @@ void main() {
   });
 
   group('Die Texte', () {
+    tearDown(HoneyWarmer.useDefaults);
+
+    final uhr = HoneyWarmer(
+        startedAt: DateTime(2026, 11, 24, 9), requiredHours: 24);
+
     test('nennen Code, Sorte und Stunden', () {
-      final uhr = HoneyWarmer(
-          startedAt: DateTime(2026, 11, 24, 9), requiredHours: 24);
       expect(WarmerAlarms.titleFor(eimer()), 'Eimer SO-042 ist durchgewärmt');
       expect(WarmerAlarms.textFor(eimer(), uhr),
           'Sommerblüte stand 24 h im Wärmeschrank und kann heraus.');
+    });
+
+    test('die Warnung sagt, wie lange – und warum', () {
+      expect(
+          WarmerAlarms.titleFor(eimer(), kind: WarmerAlarmKind.zuLang),
+          'Eimer SO-042 steht seit 3 Tagen im Wärmeschrank');
+      expect(
+          WarmerAlarms.textFor(eimer(), uhr, kind: WarmerAlarmKind.zuLang),
+          'Bei 40 °C über Tage steigt der HMF – er sollte heraus.');
+    });
+
+    test('die Höchstdauer steht im Titel, nicht die Fertigzeit', () {
+      HoneyWarmer.apply(maxHours: 36);
+      expect(WarmerAlarms.titleFor(eimer(), kind: WarmerAlarmKind.zuLang),
+          contains('36 Stunden'));
+      expect(WarmerAlarms.titleFor(eimer(), kind: WarmerAlarmKind.zuLang),
+          isNot(contains('24')));
     });
   });
 }

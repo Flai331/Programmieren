@@ -39,21 +39,33 @@ object WarmerAlarms {
     const val EXTRA_TITEL = "titel"
     const val EXTRA_TEXT = "text"
     const val EXTRA_EIMER = "eimer"
+    const val EXTRA_ART = "art"
 
     /**
-     * Eine Weckzeit setzen. Eine zweite für denselben Eimer ersetzt die erste,
-     * weil der PendingIntent an derselben Kennung hängt.
+     * Die beiden Arten von Meldung, genau wie WarmerAlarmKind in Dart:
+     * „fertig" ist die Einladung, den Eimer zu holen, „zuLang" die Warnung um
+     * den Honig. Sie hängen an verschiedenen Kennungen, damit die eine die
+     * andere nicht überschreibt — und diese Liste ist auch der Grund, warum
+     * `cancel` mit dem Eimer allein auskommt.
+     */
+    val ARTEN = listOf("fertig", "zuLang")
+
+    /**
+     * Eine Weckzeit setzen. Eine zweite derselben Art für denselben Eimer
+     * ersetzt die erste, weil der PendingIntent an derselben Kennung hängt;
+     * die andere Art bleibt stehen.
      */
     fun schedule(
         context: Context,
         bucketId: String,
+        art: String,
         dueAtMillis: Long,
         titel: String,
         text: String
     ): Boolean {
         val wecker = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
             ?: return false
-        val absicht = pendingIntent(context, bucketId, titel, text) ?: return false
+        val absicht = pendingIntent(context, bucketId, art, titel, text) ?: return false
 
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -67,19 +79,21 @@ object WarmerAlarms {
         }
     }
 
-    /** Die Weckzeit eines Eimers wieder abnehmen. */
+    /** Beide Weckzeiten eines Eimers wieder abnehmen. */
     fun cancel(context: Context, bucketId: String) {
         val wecker = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
-        // FLAG_NO_CREATE: nur holen, was es schon gibt. Die Extras spielen
-        // beim Zuordnen keine Rolle, Kennung und Absicht genügen.
-        val vorhanden = PendingIntent.getBroadcast(
-            context,
-            kennung(bucketId),
-            Intent(context, WarmerAlarmReceiver::class.java),
-            PendingIntent.FLAG_NO_CREATE or flaggen()
-        ) ?: return
-        wecker?.cancel(vorhanden)
-        vorhanden.cancel()
+        for (art in ARTEN) {
+            // FLAG_NO_CREATE: nur holen, was es schon gibt. Die Extras spielen
+            // beim Zuordnen keine Rolle, Kennung und Absicht genügen.
+            val vorhanden = PendingIntent.getBroadcast(
+                context,
+                kennung(bucketId, art),
+                Intent(context, WarmerAlarmReceiver::class.java),
+                PendingIntent.FLAG_NO_CREATE or flaggen()
+            ) ?: continue
+            wecker?.cancel(vorhanden)
+            vorhanden.cancel()
+        }
     }
 
     /** Darf die App überhaupt melden? */
@@ -89,12 +103,18 @@ object WarmerAlarms {
     /**
      * Die Meldung selbst – gerufen aus dem Receiver, wenn die Zeit um ist.
      */
-    fun notify(context: Context, bucketId: String, titel: String, text: String) {
+    fun notify(
+        context: Context,
+        bucketId: String,
+        art: String,
+        titel: String,
+        text: String
+    ) {
         ensureChannel(context)
 
         val oeffnen = PendingIntent.getActivity(
             context,
-            kennung(bucketId),
+            kennung(bucketId, art),
             Intent(context, MainActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             },
@@ -114,7 +134,7 @@ object WarmerAlarms {
             .build()
 
         try {
-            NotificationManagerCompat.from(context).notify(kennung(bucketId), meldung)
+            NotificationManagerCompat.from(context).notify(kennung(bucketId, art), meldung)
         } catch (fehler: SecurityException) {
             // Ab Android 13 ohne erteilte Erlaubnis. Die Uhr läuft trotzdem,
             // sie meldet sich nur nicht.
@@ -140,14 +160,16 @@ object WarmerAlarms {
     private fun pendingIntent(
         context: Context,
         bucketId: String,
+        art: String,
         titel: String,
         text: String
     ): PendingIntent? = try {
         PendingIntent.getBroadcast(
             context,
-            kennung(bucketId),
+            kennung(bucketId, art),
             Intent(context, WarmerAlarmReceiver::class.java).apply {
                 putExtra(EXTRA_EIMER, bucketId)
+                putExtra(EXTRA_ART, art)
                 putExtra(EXTRA_TITEL, titel)
                 putExtra(EXTRA_TEXT, text)
             },
@@ -165,11 +187,16 @@ object WarmerAlarms {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_IMMUTABLE else 0
 
     /**
-     * Eine stabile Zahl je Eimer. Gerechnet wird sie immer hier, damit
-     * Setzen und Abnehmen auf dieselbe kommen — Dart und Kotlin streuen ihre
-     * Zeichenketten-Hashes unterschiedlich.
+     * Eine stabile Zahl je Eimer **und Art**. Gerechnet wird sie immer hier,
+     * damit Setzen und Abnehmen auf dieselbe kommen — Dart und Kotlin streuen
+     * ihre Zeichenketten-Hashes unterschiedlich.
+     *
+     * Die Art gehört hinein: mit der Kennung des Eimers allein würde die
+     * Warnung „steht zu lange" die Meldung „fertig" überschreiben, und von
+     * den beiden Weckzeiten bliebe die letzte gesetzte übrig.
      */
-    private fun kennung(bucketId: String): Int = bucketId.hashCode()
+    private fun kennung(bucketId: String, art: String): Int =
+        "$bucketId#$art".hashCode()
 }
 
 /**
@@ -180,10 +207,12 @@ object WarmerAlarms {
 class WarmerAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val eimer = intent.getStringExtra(WarmerAlarms.EXTRA_EIMER) ?: return
+        val art = intent.getStringExtra(WarmerAlarms.EXTRA_ART)
+            ?: WarmerAlarms.ARTEN.first()
         val titel = intent.getStringExtra(WarmerAlarms.EXTRA_TITEL)
             ?: "Wärmeschrank"
         val text = intent.getStringExtra(WarmerAlarms.EXTRA_TEXT)
             ?: "Ein Eimer ist fertig."
-        WarmerAlarms.notify(context, eimer, titel, text)
+        WarmerAlarms.notify(context, eimer, art, titel, text)
     }
 }

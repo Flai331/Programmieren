@@ -18,3 +18,5 @@ export 'import_service.dart';
 export 'update_service.dart';
 export 'personalization_service.dart';
 export 'warmer_alarms.dart';
+export 'tapo_klap.dart';
+export 'tapo_service.dart';
