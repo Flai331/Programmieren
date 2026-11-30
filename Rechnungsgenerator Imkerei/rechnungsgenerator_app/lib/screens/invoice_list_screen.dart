@@ -9,6 +9,7 @@ import '../models/models.dart';
 import '../utils/utils.dart';
 import '../utils/feedback_service.dart';
 import 'invoice_edit_screen.dart';
+import 'orders_screen.dart';
 
 class InvoiceListScreen extends StatefulWidget {
   /// Status-Filter beim Öffnen ('all' | 'draft' | 'sent' | 'paid' | …).
@@ -269,6 +270,9 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
               ),
             ),
 
+            // Zwei Dinge heißen „Bestellung", und dieses hier ist das alte.
+            if (_docType == 'order') _merkzettelHinweis(context),
+
             // ── Filter-Tabs (Status) ──
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -392,6 +396,47 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
           ],
         );
       },
+    );
+  }
+
+  /// Der Hinweis über den alten Bestell-Belegen.
+  ///
+  /// Hier stehen die Bestellungen, die vor der Trennung als Dokument
+  /// angelegt wurden – mit Nummer, Preisen und PDF. Neue Bestellungen sind
+  /// Merkzettel und haben ihre eigene Liste. Ohne diesen Hinweis sucht man
+  /// eine gerade gespeicherte Bestellung genau hier, wo sie nie auftaucht.
+  Widget _merkzettelHinweis(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+        decoration: BoxDecoration(
+          color: const Color(0xFFfda085).withOpacity(0.10),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.history, size: 18, color: Color(0xFF8a8a94)),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Text(
+                'Das sind die früheren Bestell-Belege. Neue Bestellungen '
+                'stehen als Merkzettel in ihrer eigenen Liste.',
+                style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+              ),
+            ),
+            TextButton(
+              onPressed: () {
+                FeedbackService.logUserAction('Bestellungen (aus Belegliste)');
+                Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const OrdersScreen(),
+                ));
+              },
+              child: const Text('Öffnen'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

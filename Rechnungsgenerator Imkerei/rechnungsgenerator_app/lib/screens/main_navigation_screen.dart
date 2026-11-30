@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../models/models.dart';
 import '../utils/feedback_service.dart';
 import '../widgets/feedback_actions.dart';
 import 'screens.dart';
@@ -199,9 +200,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               onTap: () {
                 Navigator.pop(ctx);
                 FeedbackService.logUserAction('Neue Bestellung (FAB)');
-                Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => const OrderEditScreen(),
-                ));
+                _neueBestellung();
               },
             ),
             ListTile(
@@ -219,6 +218,28 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  /// Eine Bestellung aufschreiben – und danach in die Liste, in der sie
+  /// steht.
+  ///
+  /// Der Plus-Knopf hängt am Rechnungen-Tab. Ohne diesen Weg landet man nach
+  /// dem Speichern wieder auf der Rechnungsliste, in der ein Merkzettel
+  /// nichts zu suchen hat: Es sieht aus, als wäre nichts gespeichert worden,
+  /// und man schreibt dieselbe Bestellung ein zweites Mal auf.
+  Future<void> _neueBestellung() async {
+    final navigator = Navigator.of(context);
+    final angelegt = await navigator.push<OrderModel>(
+      MaterialPageRoute(builder: (_) => const OrderEditScreen()),
+    );
+    // Abgebrochen heißt abgebrochen: dann bleibt man, wo man war.
+    if (angelegt == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('✓ Bestellung gespeichert')),
+    );
+    await navigator.push(
+      MaterialPageRoute(builder: (_) => const OrdersScreen()),
     );
   }
 
