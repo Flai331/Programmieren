@@ -84,7 +84,7 @@ import {
 } from './store.js';
 
 // Bei jeder Änderung erhöhen (gleich wie VERSION in sw.js) – steht im Export-Fenster
-const APP_VERSION = 'v130.59';
+const APP_VERSION = 'v130.60';
 // Status-Server (Google-Tabelle von Klaas); pro Gerät unter „⚙️ Mehr → Dieses Gerät“ überschreibbar
 const STATUS_URL = 'https://script.google.com/macros/s/AKfycbzDnsK7N-7uJigNMewDMQx8o2U7FhlOIHpPnzgXb3HKqjahrnQJXwgPKUf8U8G604CRxg/exec';
 const STORE_KEY = 'suchgebiet-karten-v2';
@@ -3953,7 +3953,14 @@ document.addEventListener('visibilitychange', async () => {
 // abgelaufen, als „echte“ Weg-Aufzeichnung (⏺ Weg), ohne wirklich zu laufen. Zum Testen allein mit nur einem
 // Gerät/Browser (Übung als EL anlegen, per Link in den HF-Modus wechseln, Auftrag testen). Bewusst kein
 // eigener Knopf (Rückmeldung „weniger Tasten“) – Start per langem Druck auf „⏺ Weg“, siehe unten.
-let fakeWalk = null; // { timer, start, dur }
+let fakeWalk = null; // { timer, start, dur, noteAts, asking }
+// v130.60 (Klaas' Rückmeldung): der Testlauf soll wie ein echter Auftrag ablaufen – zwischendurch 1–2 Mal
+// zufällig anhalten und per „📊 Stand melden“ (Prozent + Erklärung, wie ein echtes Team es täte) abfragen;
+// wird die Abfrage weggeklickt, läuft der Testlauf einfach ohne diese Meldung weiter. Am Ende (Gebiet fertig)
+// kommt wie bei einem echten Auftrag „✅ Auftrag abschließen?“ (Prozent/Grund) und danach der Rückmeldungs-Link.
+function randomNoteAts() {
+  return (Math.random() < 0.5 ? [0.25 + Math.random() * 0.35] : [0.2 + Math.random() * 0.25, 0.55 + Math.random() * 0.3]).sort((a, b) => a - b);
+}
 function startFakeWalk(minutes) {
   ensureHf();
   const path = simPath(P, 'team');
@@ -3967,19 +3974,31 @@ function startFakeWalk(minutes) {
   P.hf.recOn = true;
   saveNow();
   const pts = jitterPath(path.pts);
-  fakeWalk = { start: Date.now(), dur: Math.max(0.2, minutes) * 60000 };
-  fakeWalk.timer = setInterval(() => {
-    const f = (Date.now() - fakeWalk.start) / fakeWalk.dur;
-    recSeg.pts = simStep({ cells: pts, pts }, f).pts;
+  const run = { start: Date.now(), dur: Math.max(0.2, minutes) * 60000, noteAts: randomNoteAts(), asking: false };
+  fakeWalk = run;
+  const tick = async () => {
+    if (fakeWalk !== run || run.asking) return;
+    const f = (Date.now() - run.start) / run.dur;
+    recSeg.pts = simStep({ cells: pts, pts }, Math.min(f, 1)).pts;
     recPersist();
     updateRecBtn();
     redraw();
-    if (f >= 1) stopFakeWalk();
-  }, 4000);
+    if (run.noteAts.length && f >= run.noteAts[0]) {
+      run.noteAts.shift();
+      run.asking = true;
+      await doneDialog();
+      if (fakeWalk === run) run.asking = false;
+      return;
+    }
+    if (f >= 1) await finishFakeWalk(run);
+  };
+  run.timer = setInterval(tick, 4000);
   updateRecBtn();
   toast(`🚶 Testlauf gestartet: eigener Auftrag wird automatisch (fiktiv) abgelaufen (~${minutes} Min.)`, 7000);
   return true;
 }
+// Vorzeitig abbrechen (⏹ antippen): nur die Aufzeichnung stoppen, der Auftrag bleibt offen – wie bei echter
+// Aufzeichnung jederzeit möglich.
 function stopFakeWalk() {
   if (!fakeWalk) return;
   clearInterval(fakeWalk.timer);
@@ -3991,6 +4010,17 @@ function stopFakeWalk() {
   recKey = null;
   updateRecBtn();
   redraw();
+}
+// Gebiet fertig abgelaufen: wie ein echtes Team, das seinen Auftrag abschließt (Prozent/Grund, Rückmeldungs-Link).
+async function finishFakeWalk(run) {
+  if (fakeWalk !== run) return;
+  clearInterval(run.timer);
+  fakeWalk = null;
+  if (P.hf) P.hf.recOn = false;
+  saveNow();
+  updateRecBtn();
+  redraw();
+  await closeDialog();
 }
 async function askWalkMinutes() {
   let minutes = 2;
@@ -4277,6 +4307,15 @@ $('qr-close').addEventListener('click', () => {
 });
 $('qr-copy').addEventListener('click', () => copyText($('qrbox').dataset.link));
 $('qr-share').addEventListener('click', () => shareLinkText($('qrbox').dataset.link, $('qr-title').textContent, $('qr-text').textContent));
+// v130.60 (Klaas' Rückmeldung): zum Testen mit nur einem Gerät/Browser – den gerade angezeigten Code (Auftrag,
+// Rückmeldung, Übergabe …) direkt auf diesem Gerät übernehmen statt ihn mit einer zweiten Kamera abzufotografieren.
+$('qr-take').addEventListener('click', () => {
+  const link = $('qrbox').dataset.link;
+  clearInterval(qrCycle);
+  $('qrbox').hidden = true;
+  while (qrDone.length) qrDone.shift()();
+  handleShared(link);
+});
 
 // ---- Hundeführer: Rückmeldung zurückgeben ----
 async function resultLink() {
@@ -4554,7 +4593,7 @@ function drawPicked(c) {
 // bekommt den Auftrag ganz normal zugeteilt, läuft dann aber von selbst los (Sägezahn-Spur, Fortschritt,
 // gelegentliche Zwischenmeldung) und schließt sich am Ende selbst ab – über denselben Weg (Status-Meldungen,
 // closeSent), über den auch eine echte Rückmeldung läuft, damit sich für die EL-Seite nichts unterscheidet.
-const simRuns = new Map(); // sentId -> { team, path, timer, start, dur, itemId, noteAt, noted }
+const simRuns = new Map(); // sentId -> { team, path, timer, start, dur, itemId, noteAts }
 function simTrackItem(run) {
   let it = P.items.find((x) => x.id === run.itemId);
   if (!it) {
@@ -4573,7 +4612,7 @@ function simTick(sent) {
   const doneId = (P.marks.find((mk) => mk.kind === 'status' && mk.label === 'abgesucht') || {}).id;
   if (doneId) for (const cell of step.doneCells) { const g = allGrids(P).find((x) => x.id === cell.gridId); if (g) g.status[cell.key] = doneId; }
   const msg = (s, pc, txt) => { P.qmsgs = mergeStatus(P.qmsgs, [buildMsg({ a: sent.id, tm: run.team.label, s, pc, txt: txt || undefined, ty: unitType(run.team) })]); };
-  if (!run.noted && f >= run.noteAt) { run.noted = true; msg('fertig', step.pct, simNote()); } else if (!step.complete) msg('fertig', step.pct);
+  if (run.noteAts.length && f >= run.noteAts[0]) { run.noteAts.shift(); msg('fertig', step.pct, simNote()); } else if (!step.complete) msg('fertig', step.pct);
   if (step.complete) {
     msg(CLOSE_STATUS.code, 100, 'Fertig (simuliert)');
     sent.last = Date.now();
@@ -4591,7 +4630,7 @@ function startSim(sent, team, minutes) {
   if (!path.cells.length) { toast('Diesem Team sind keine Felder zugeteilt – nichts zu simulieren'); return false; }
   stopSim(team.id);
   sent.acc = sent.acc || Date.now(); // v130.56: simuliertes Team "übernimmt" den Auftrag sofort, kein echter Scan nötig
-  const run = { team, path, start: Date.now(), dur: Math.max(0.2, minutes) * 60000, noteAt: 0.25 + Math.random() * 0.4, noted: false, itemId: null };
+  const run = { team, path, start: Date.now(), dur: Math.max(0.2, minutes) * 60000, noteAts: randomNoteAts(), itemId: null };
   run.timer = setInterval(() => simTick(sent), 4000);
   simRuns.set(sent.id, run);
   simTick(sent);
@@ -4673,7 +4712,10 @@ function renderUebRoster() {
     inp.checked = !!r.real;
     inp.addEventListener('change', () => { r.real = inp.checked; });
     const span = document.createElement('span');
-    span.textContent = `${r.label}${r.ty ? '' : ' (Einsatzleitung)'} – echtes Gerät${r.ty ? '' : ', sonst Gebiet automatisch verteilt'}`;
+    // v130.60 (Klaas' Rückmeldung): Text klarer – bei „Einsatzleitung“ bedeutete der Haken bisher doppelt
+    // beschriftet „Einsatzleitung (Einsatzleitung)“ und war leicht mit „ich bin die Einsatzleitung“ zu verwechseln,
+    // obwohl er eigentlich heißt: eine ZWEITE, echte Einsatzleitung ist dabei (dann KEINE automatische Verteilung).
+    span.textContent = r.ty ? `${r.label} – echtes Gerät` : `${r.label}: eine zusätzliche, echte Einsatzleitung ist dabei – sonst wird das Gebiet automatisch verteilt`;
     lbl.append(inp, span);
     box.appendChild(lbl);
   }
