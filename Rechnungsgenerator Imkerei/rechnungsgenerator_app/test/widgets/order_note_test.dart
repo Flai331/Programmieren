@@ -118,12 +118,34 @@ void main() {
     fail('nicht aufgetaucht: ${warum ?? finder.toString()}');
   }
 
-  /// Das Fenster ist breiter als ein Handy, weil die Testschrift jedes
+  /// Wartet, bis etwas **weg** ist – und lässt danach die Animation
+  /// auslaufen.
+  ///
+  /// Das Gegenstück zu [wartenAuf], für den Rückweg: dass eine Maske sich
+  /// geschlossen hat, erkennt man nur daran, dass ihre Felder fehlen.
+  Future<void> wartenBis(WidgetTester tester, Finder finder,
+      {String? warum}) async {
+    for (var i = 0; i < 100; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 20));
+      if (finder.evaluate().isEmpty) {
+        await tester.pump(const Duration(milliseconds: 400));
+        return;
+      }
+    }
+    fail('nicht verschwunden: ${warum ?? finder.toString()}');
+  }
+
+  /// Das Fenster ist viel breiter als ein Handy, weil die Testschrift jedes
   /// Zeichen als Quadrat setzt: auf 400 px liefe ein Knopf über, der auf dem
-  /// Gerät passt.
+  /// Gerät passt. Der Rechnungs-Editor, der sich hier mit öffnet, braucht
+  /// davon am meisten – auf 900 px lief eine seiner Zeilen um 28 px über.
+  /// Wie die Masken auf dem Handy wirklich aussehen, sagt dieser Test
+  /// deshalb nicht.
   Future<void> oeffne(WidgetTester tester) async {
     tester.view.devicePixelRatio = 1.0;
-    tester.view.physicalSize = const Size(900, 2200);
+    tester.view.physicalSize = const Size(1500, 2600);
     addTearDown(() {
       tester.view.resetPhysicalSize();
       tester.view.resetDevicePixelRatio();
@@ -166,6 +188,10 @@ void main() {
     await tester.pump();
 
     await tester.tap(find.widgetWithText(ElevatedButton, 'Speichern'));
+    // Auf das Verschwinden der Maske warten, nicht auf den Kundennamen: der
+    // steht auch auf der Maske, und das Speichern läuft noch.
+    await wartenBis(tester, find.text('Zeile dazu'),
+        warum: 'die gespeicherte Maske schließt sich');
   }
 
   testWidgets('aufschreiben, wiederfinden, Rechnung daraus machen',
@@ -177,9 +203,10 @@ void main() {
         reason: 'am Anfang steht nichts da');
 
     await aufschreiben(tester);
-    await wartenAuf(tester, find.text('Hofladen Meyer'),
+    await wartenAuf(tester, find.text('offen (1)'),
         warum: 'die Karte in der Liste');
 
+    expect(find.text('Hofladen Meyer'), findsOneWidget);
     // Die Zeilen in Worten – das ist, was abzufüllen ist.
     expect(find.text('24 × Sommerblüte 500 g · 12 × Raps 250 g'),
         findsOneWidget);
