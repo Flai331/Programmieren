@@ -14,7 +14,9 @@ Map<String, Object?> dokumentZeile({
   /// Das Dokument, aus dem dieses entstanden ist – trägt „Abgerechnet".
   String? quelle,
 
-  /// ISO-Datum, nur bei Bestellungen.
+  /// ISO-Datum. Steht an jedem Dokumenttyp, der einen Liefertermin trägt –
+  /// an den alten Bestell-Belegen, an einem Angebot, und an der Rechnung,
+  /// die aus einem von beiden entstand.
   String? liefertermin,
 }) =>
     {

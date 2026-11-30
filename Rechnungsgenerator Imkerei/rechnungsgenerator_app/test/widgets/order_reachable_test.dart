@@ -17,11 +17,13 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 ///
 /// Der Plus-Knopf hängt am Rechnungen-Tab, und nach dem Speichern landete
 /// man wieder auf der Rechnungsliste, in der ein Merkzettel nie steht.
-/// Daneben heißen zwei verschiedene Dinge „Bestellungen": der Umschalter in
-/// der Belegliste zeigt die alten Bestell-Belege. Wer dort sucht, findet
-/// eine leere Liste.
+/// Daneben hießen zwei verschiedene Dinge „Bestellungen": ein Umschalter in
+/// der Belegliste zeigte die alten Bestell-Belege, und wer dort suchte, fand
+/// eine leere Liste. Dieser Umschalter ist weg – alle Bestellungen stehen
+/// auf einem Haufen, die alten Belege mit.
 ///
-/// Jeder dieser Tests hält einen der Wege offen.
+/// Jeder dieser Tests hält einen der Wege offen, der letzte hält den
+/// falschen zu.
 void main() {
   setUpAll(() {
     sqfliteFfiInit();
@@ -153,20 +155,28 @@ void main() {
     expect(zeilen, isEmpty);
   });
 
-  testWidgets('die Belegliste sagt, wo die Merkzettel sind, und führt hin',
+  testWidgets('in der Belegliste gibt es keine Bestellungen mehr',
       (tester) async {
     await seede(tester);
     grossesFenster(tester);
 
+    // Hier stand einmal ein Hinweis, der erklärte, dass dieser Umschalter
+    // die *alten* Belege zeigt, und ein Knopf, der in die richtige Liste
+    // führte. Beides ist nicht verschwunden, sondern unnötig geworden: der
+    // Umschalter ist weg, und mit ihm der Knopf, der ein neues altes
+    // Bestell-Dokument anlegte. Genau das hält dieser Test fest.
     await tester.pumpWidget(const MaterialApp(
-      home: Scaffold(body: InvoiceListScreen(initialDocType: 'order')),
+      home: Scaffold(body: InvoiceListScreen()),
     ));
-    await wartenAuf(tester, find.textContaining('Bestell-Belege'),
-        warum: 'der Hinweis über den alten Belegen');
+    await wartenAuf(tester, find.text('Rechnungen'), warum: 'die Belegliste');
 
-    await tester.tap(find.widgetWithText(TextButton, 'Öffnen'));
-    await wartenAuf(tester, find.text('offen (0)'),
-        warum: 'die Bestellungen-Liste');
+    expect(find.text('Bestellungen'), findsNothing,
+        reason: 'der Umschalter, in dem man vergeblich suchte');
+    expect(find.textContaining('Bestell-Belege'), findsNothing,
+        reason: 'der Hinweis erklärte eine Verwechslung, die es nicht '
+            'mehr gibt');
+    expect(find.textContaining('Erste Bestellung erstellen'), findsNothing,
+        reason: 'der einzige Knopf, der noch alte Bestell-Dokumente anlegte');
   });
 
   testWidgets('ohne Kunden ist die Auswahl keine Sackgasse', (tester) async {

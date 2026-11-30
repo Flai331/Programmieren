@@ -9,15 +9,20 @@ import '../models/models.dart';
 import '../utils/utils.dart';
 import '../utils/feedback_service.dart';
 import 'invoice_edit_screen.dart';
-import 'orders_screen.dart';
 
+/// Die Belege: Rechnungen und Angebote.
+///
+/// **Bestellungen stehen hier nicht.** Sie haben ihre eigene Liste
+/// (`OrdersScreen`), und die alten Bestell-Belege – die vor der Trennung als
+/// Dokument angelegt wurden – stehen dort mit. Zwei Orte für eine Sache
+/// hieße: man sucht am einen und findet am anderen.
 class InvoiceListScreen extends StatefulWidget {
   /// Status-Filter beim Öffnen ('all' | 'draft' | 'sent' | 'paid' | …).
   /// Wird vom Dashboard gesetzt, damit die Liste genau die Datensätze zeigt,
   /// die die angetippte Kachel gezählt hat.
   final String initialFilter;
 
-  /// 'invoice' | 'quote' | 'order'
+  /// 'invoice' | 'quote' – mehr zeigt diese Liste nicht.
   final String initialDocType;
 
   const InvoiceListScreen({
@@ -34,7 +39,16 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
   late DatabaseService _dbService;
   late SyncService _syncService;
   late String _filter;
-  late String _docType; // 'invoice' | 'quote' | 'order'
+  late String _docType; // 'invoice' | 'quote'
+
+  /// Ein Dokumenttyp, den diese Liste wirklich zeigen kann.
+  ///
+  /// Seit die Bestellungen ihre eigene Liste haben, sind es zwei. Kommt
+  /// etwas anderes an – ein altes `'order'` aus einem gespeicherten Weg –,
+  /// wird daraus die Rechnungsliste: Ein Umschalter ohne gewähltes Feld
+  /// wäre ein Bildschirm, aus dem kein Weg herausführt.
+  static String _bekannterTyp(String wert) =>
+      wert == 'quote' ? 'quote' : 'invoice';
 
   /// Gecachte Abfrage. Ohne den Cache würde jeder Rebuild (z.B. beim Tippen
   /// eines Filter-Chips) eine neue Datenbankabfrage starten und die Liste
@@ -47,7 +61,7 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
     _dbService = DatabaseService();
     _syncService = SyncService();
     _filter = widget.initialFilter;
-    _docType = widget.initialDocType;
+    _docType = _bekannterTyp(widget.initialDocType);
     _invoicesFuture =
         FeedbackService.measure('Rechnungen laden', _dbService.getAllInvoices);
   }
@@ -60,7 +74,7 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
         widget.initialDocType != oldWidget.initialDocType) {
       setState(() {
         _filter = widget.initialFilter;
-        _docType = widget.initialDocType;
+        _docType = _bekannterTyp(widget.initialDocType);
         _invoicesFuture = _dbService.getAllInvoices();
       });
     }
@@ -227,11 +241,7 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
         final typeInvoices = allInvoices
             .where((i) => i.documentType == _docType)
             .toList();
-        final docPlural = switch (_docType) {
-          'quote' => 'Angebote',
-          'order' => 'Bestellungen',
-          _ => 'Rechnungen',
-        };
+        final docPlural = _docType == 'quote' ? 'Angebote' : 'Rechnungen';
 
         final filtered = _filter == 'all'
             ? typeInvoices
@@ -241,7 +251,11 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
 
         return Column(
           children: [
-            // ── Umschalter Rechnungen / Angebote / Bestellungen ──
+            // ── Umschalter Rechnungen / Angebote ──
+            //
+            // Ein drittes Feld „Bestellungen" stand hier einmal und zeigte
+            // die alten Bestell-Belege. Es ist weg: Bestellungen stehen auf
+            // einem Haufen in ihrer eigenen Liste, die alten Belege mit.
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: SegmentedButton<String>(
@@ -256,11 +270,6 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
                     label: Text('Angebote'),
                     icon: Icon(Icons.description_outlined, size: 18),
                   ),
-                  ButtonSegment(
-                    value: 'order',
-                    label: Text('Bestellungen'),
-                    icon: Icon(Icons.shopping_basket_outlined, size: 18),
-                  ),
                 ],
                 selected: {_docType},
                 onSelectionChanged: (s) => setState(() {
@@ -269,9 +278,6 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
                 }),
               ),
             ),
-
-            // Zwei Dinge heißen „Bestellung", und dieses hier ist das alte.
-            if (_docType == 'order') _merkzettelHinweis(context),
 
             // ── Filter-Tabs (Status) ──
             SingleChildScrollView(
@@ -309,11 +315,9 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(
-                              switch (_docType) {
-                                'quote' => Icons.description_outlined,
-                                'order' => Icons.shopping_basket_outlined,
-                                _ => Icons.receipt,
-                              },
+                              _docType == 'quote'
+                                  ? Icons.description_outlined
+                                  : Icons.receipt,
                               size: 64,
                               color: const Color(0xFF8a8a94)),
                           const SizedBox(height: 16),
@@ -396,47 +400,6 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
           ],
         );
       },
-    );
-  }
-
-  /// Der Hinweis über den alten Bestell-Belegen.
-  ///
-  /// Hier stehen die Bestellungen, die vor der Trennung als Dokument
-  /// angelegt wurden – mit Nummer, Preisen und PDF. Neue Bestellungen sind
-  /// Merkzettel und haben ihre eigene Liste. Ohne diesen Hinweis sucht man
-  /// eine gerade gespeicherte Bestellung genau hier, wo sie nie auftaucht.
-  Widget _merkzettelHinweis(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-        decoration: BoxDecoration(
-          color: const Color(0xFFfda085).withOpacity(0.10),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.history, size: 18, color: Color(0xFF8a8a94)),
-            const SizedBox(width: 10),
-            const Expanded(
-              child: Text(
-                'Das sind die früheren Bestell-Belege. Neue Bestellungen '
-                'stehen als Merkzettel in ihrer eigenen Liste.',
-                style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
-              ),
-            ),
-            TextButton(
-              onPressed: () {
-                FeedbackService.logUserAction('Bestellungen (aus Belegliste)');
-                Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => const OrdersScreen(),
-                ));
-              },
-              child: const Text('Öffnen'),
-            ),
-          ],
-        ),
-      ),
     );
   }
 

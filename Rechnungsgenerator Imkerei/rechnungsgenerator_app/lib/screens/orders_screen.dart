@@ -2,15 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../models/models.dart';
 import '../services/database_service.dart';
+import '../services/document_service.dart';
 import '../services/order_service.dart';
 import '../services/stock_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
+import '../utils/status_style.dart';
 import 'invoice_edit_screen.dart';
-import 'invoice_list_screen.dart';
 import 'order_edit_screen.dart';
 
-/// Die Bestellungen: wer will was bis wann.
+/// **Alle** Bestellungen: wer will was bis wann.
 ///
 /// Eine Karte je Merkzettel, der dringendste oben. Zwei Knöpfe entscheiden,
 /// wie ein Vorgang zu Ende geht: **Rechnung daraus machen** für den
@@ -23,8 +24,11 @@ import 'order_edit_screen.dart';
 /// dann unter „offen" und trägt die Marke „Rechnung fehlt" – genau damit er
 /// weiter daran erinnert (siehe [OrderService.needsInvoice]).
 ///
-/// Die Bestellungen, die vor dieser Trennung als Dokument angelegt wurden,
-/// stehen weiter in der Belegliste – im Menü oben führt ein Weg dorthin.
+/// **Die alten Bestell-Belege stehen hier mit**, unten in ihrer eigenen
+/// Gruppe (siehe [_Beleg]). Sie standen einmal in der Belegliste, und wer
+/// dort eine gerade gespeicherte Bestellung suchte, fand eine leere Liste:
+/// Zwei Orte für eine Sache heißt, am falschen zu suchen. Es gibt jetzt
+/// einen Ort, und von hier führt kein Weg mehr zu einer zweiten Liste.
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
 
@@ -73,6 +77,42 @@ class _Karte {
       .join(' · ');
 }
 
+/// Ein alter Bestell-Beleg, wie er in dieser Liste steht.
+///
+/// **Kein Merkzettel.** Er trägt eine Nummer (`BE-…`), Posten mit Preisen,
+/// eine Summe und ein PDF – und darum weder den Liefer-Haken noch die
+/// Lagerauskunft, die ein Merkzettel hat. So wurden Bestellungen angelegt,
+/// bevor sie Merkzettel wurden.
+///
+/// Umgeschrieben wird er **nicht**: Aus „Honig Sommerblüte 500g, 24 ×
+/// 5,80 €" ließen sich Sorte und Glasgröße nur raten, und Nummer und Preise
+/// gingen dabei verloren. Er bleibt ein Beleg und steht nur hier statt in
+/// der Belegliste – damit es einen Ort für Bestellungen gibt und nicht zwei.
+class _Beleg {
+  final InvoiceModel doc;
+  final String customer;
+
+  /// Die Rechnung, die daraus wurde – `null`, solange keine da ist.
+  ///
+  /// Abgelesen wie am Merkzettel und nicht gespeichert
+  /// ([DocumentService.invoiceFrom]): löschte man die Rechnung wieder, wäre
+  /// der Beleg von selbst wieder offen.
+  final InvoiceModel? invoice;
+
+  const _Beleg({
+    required this.doc,
+    required this.customer,
+    required this.invoice,
+  });
+
+  /// Vom Tisch? Nur, wenn eine Rechnung darauf zeigt.
+  ///
+  /// Die eigenen Stände des Belegs („offen / bereit / geliefert") sagen
+  /// dazu nichts: „geliefert" heißt, die Ware ist raus – dieselbe
+  /// Unterscheidung, die am Merkzettel [OrderService.needsInvoice] trifft.
+  bool get isSettled => invoice != null;
+}
+
 class _OrdersScreenState extends State<OrdersScreen> {
   static const _peach = Color(0xFFfda085);
   static const _muted = Color(0xFF8a8a94);
@@ -88,6 +128,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   List<_Karte> _offen = const [];
   List<_Karte> _erledigt = const [];
+
+  /// Die alten Bestell-Belege, getrennt wie die Merkzettel: einer ohne
+  /// Rechnung darauf ist eine offene Bestellung und zählt mit.
+  List<_Beleg> _belegeOffen = const [];
+  List<_Beleg> _belegeFertig = const [];
+
   bool _laedt = true;
 
   @override
@@ -129,10 +175,26 @@ class _OrdersScreenState extends State<OrdersScreen> {
       final fertig =
           OrderService.settled(alle, rechnungen).map(karte).toList();
 
+      // Die alten Bestell-Belege liegen in derselben Abfrage, die schon
+      // gelaufen ist – eine zweite braucht es nicht. Das Neueste zuerst:
+      // ein Beleg hat keinen Termin, nach dem man ihn ordnen könnte, er ist
+      // Geschichte, und Geschichte liest man von hinten.
+      final belege = [
+        for (final dok in rechnungen)
+          if (dok.isOrder)
+            _Beleg(
+              doc: dok,
+              customer: nachKunde[dok.customerId] ?? 'Unbekannter Kunde',
+              invoice: DocumentService.invoiceFrom(dok, rechnungen),
+            ),
+      ]..sort((a, b) => b.doc.date.compareTo(a.doc.date));
+
       if (!mounted) return;
       setState(() {
         _offen = offen;
         _erledigt = fertig;
+        _belegeOffen = belege.where((b) => !b.isSettled).toList();
+        _belegeFertig = belege.where((b) => b.isSettled).toList();
         _laedt = false;
       });
     } catch (e) {
@@ -231,10 +293,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
     await _load();
   }
 
-  void _oeffneBelege() {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => const InvoiceListScreen(initialDocType: 'order'),
+  /// Einen alten Beleg öffnen – in seinem Editor, mit Nummer, Liefertermin
+  /// und Posten. Was ein Beleg kann, kann er dort; hier steht er nur, damit
+  /// man ihn findet.
+  Future<void> _oeffneBeleg(_Beleg beleg) async {
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => InvoiceEditScreen(invoiceId: beleg.doc.id),
     ));
+    await _load();
   }
 
   void _snack(String text, {bool err = false}) {
@@ -256,6 +322,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
   @override
   Widget build(BuildContext context) {
     final sichtbar = _nurOffen ? _offen : [..._offen, ..._erledigt];
+    final belege =
+        _nurOffen ? _belegeOffen : [..._belegeOffen, ..._belegeFertig];
+    // Die Zahlen an den Umschaltern sagen etwas über den ganzen Haufen –
+    // sonst zählten sie eine Bestellung nicht mit, die danebensteht.
+    final offenGesamt = _offen.length + _belegeOffen.length;
+    final alleGesamt = offenGesamt + _erledigt.length + _belegeFertig.length;
 
     return Scaffold(
       appBar: AppBar(
@@ -265,17 +337,6 @@ class _OrdersScreenState extends State<OrdersScreen> {
             onPressed: _load,
             icon: const Icon(Icons.refresh),
             tooltip: 'Neu laden',
-          ),
-          PopupMenuButton<String>(
-            onSelected: (wahl) {
-              if (wahl == 'belege') _oeffneBelege();
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(
-                value: 'belege',
-                child: Text('Frühere Bestellungen (Belege)'),
-              ),
-            ],
           ),
         ],
       ),
@@ -295,7 +356,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   child: Row(
                     children: [
                       ChoiceChip(
-                        label: Text('offen (${_offen.length})',
+                        label: Text('offen ($offenGesamt)',
                             style: const TextStyle(fontSize: 11)),
                         selected: _nurOffen,
                         onSelected: (_) => setState(() => _nurOffen = true),
@@ -306,8 +367,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       ),
                       const SizedBox(width: 8),
                       ChoiceChip(
-                        label: Text(
-                            'alle (${_offen.length + _erledigt.length})',
+                        label: Text('alle ($alleGesamt)',
                             style: const TextStyle(fontSize: 11)),
                         selected: !_nurOffen,
                         onSelected: (_) => setState(() => _nurOffen = false),
@@ -320,7 +380,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   ),
                 ),
                 Expanded(
-                  child: sichtbar.isEmpty
+                  child: sichtbar.isEmpty && belege.isEmpty
                       ? _leer()
                       : RefreshIndicator(
                           onRefresh: _load,
@@ -329,6 +389,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                 const EdgeInsets.fromLTRB(16, 8, 16, 96),
                             children: [
                               for (final k in sichtbar) _karte(k),
+                              if (belege.isNotEmpty) ...[
+                                _belegUeberschrift(),
+                                for (final b in belege) _belegKarte(b),
+                              ],
                             ],
                           ),
                         ),
@@ -521,6 +585,108 @@ class _OrdersScreenState extends State<OrdersScreen> {
               ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// Die Überschrift über den alten Belegen.
+  ///
+  /// Sie sagt, warum diese Karten anders aussehen und weniger können als die
+  /// darüber – ohne diesen Satz wirkt es wie ein Fehler.
+  Widget _belegUeberschrift() => Padding(
+        padding: const EdgeInsets.fromLTRB(2, 14, 2, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Divider(height: 1, color: Color(0x22ffffff)),
+            const SizedBox(height: 12),
+            Row(
+              children: const [
+                Icon(Icons.history, size: 14, color: _muted),
+                SizedBox(width: 6),
+                Text('Frühere Bestell-Belege',
+                    style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: _muted)),
+              ],
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Vor der Umstellung als Dokument angelegt – mit Nummer und '
+              'Preisen. Antippen zum Öffnen.',
+              style: TextStyle(fontSize: 10, color: _muted, height: 1.4),
+            ),
+          ],
+        ),
+      );
+
+  /// Ein alter Beleg in der Liste: lesend, und das Antippen führt in seinen
+  /// Editor. Kein Liefer-Haken und kein „erledigt" – ein Beleg kennt die
+  /// nicht, und ein Knopf, der nichts täte, wäre eine Lüge.
+  Widget _belegKarte(_Beleg b) {
+    final stand = b.doc.normalizedStatus;
+    final termin = b.doc.deliveryDate;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: InkWell(
+        onTap: () => _oeffneBeleg(b),
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text('${b.doc.invoiceNumber} · ${b.customer}',
+                        style: const TextStyle(
+                            fontSize: 13, fontWeight: FontWeight.w700),
+                        overflow: TextOverflow.ellipsis),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(AppUtils.formatCurrency(b.doc.total),
+                      style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: _peach)),
+                  const SizedBox(width: 8),
+                  _marke(InvoiceModel.statusLabel(stand, b.doc.documentType),
+                      StatusStyle.color(stand)),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Icon(
+                      termin == null
+                          ? Icons.description_outlined
+                          : Icons.event_outlined,
+                      size: 13,
+                      color: _muted),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      termin == null
+                          ? AppUtils.formatDate(b.doc.date)
+                          : '${AppUtils.formatDate(b.doc.date)} · '
+                              'Liefertermin ${AppUtils.formatDate(termin)}',
+                      style: const TextStyle(fontSize: 11, color: _muted),
+                    ),
+                  ),
+                ],
+              ),
+              if (b.invoice != null) ...[
+                const SizedBox(height: 4),
+                Text('abgerechnet · ${b.invoice!.invoiceNumber}',
+                    style: const TextStyle(
+                        fontSize: 11, color: _ok, fontWeight: FontWeight.w600)),
+              ],
+            ],
+          ),
         ),
       ),
     );
