@@ -86,7 +86,11 @@ export function outlinePath(pts, spacingM = 40) {
 export function simPath(p, teamId) {
   const cells = sawtoothOrder(teamFieldCells(p, teamId));
   if (cells.length) return { cells, pts: cells.map((c) => [c.lat, c.lon]) };
-  const outline = (p.items || []).find((it) => it.kind === 'track' && it.to === teamId && (it.pts || []).length >= 3);
+  // v130.61 (Klaas' Rückmeldung): beim Testlauf (eigenes, importiertes Auftrags-Projekt des HF) trägt das
+  // zugeteilte Umriss-Item kein „to“ mehr – das geht beim Senden/Übernehmen des Auftrags nicht mit (packItem),
+  // dort ist es stattdessen „fromEl“ (vom EL gekommen) und kein „prev“ (keine Spur eines früheren Teams).
+  const outline = (p.items || []).find((it) => it.kind === 'track' && (it.pts || []).length >= 3
+    && (it.to === teamId || (!it.to && it.fromEl && !it.prev)));
   if (!outline) return { cells: [], pts: [] };
   const pts = outlinePath(outline.pts);
   return { cells: pts.map((pt) => ({ lat: pt[0], lon: pt[1] })), pts };

@@ -73,6 +73,20 @@ test('simPath: ohne Rasterfelder, aber mit zugeteiltem Umriss (Übung erstellen)
   assert.deepEqual(simPath(p, 'anderes-team'), { cells: [], pts: [] });
 });
 
+test('simPath: importiertes Auftrags-Projekt des HF (kein „to“, nur „fromEl“) -> trotzdem Bahnen aus dem Umriss', () => {
+  // v130.61: packItem/unpackItem (share.js) geben „to“ beim Senden/Übernehmen eines Auftrags nicht mit –
+  // auf dem HF-Gerät trägt das zugeteilte Item nur „fromEl: true“ (und kein „prev“, sonst wäre es die Spur
+  // eines früheren Teams). simPath('team') muss das Item trotzdem als eigenen Umriss erkennen.
+  const p = newProject('Test');
+  p.items = [
+    { kind: 'track', fromEl: true, prev: 'altes-team', pts: [[1, 1], [1, 2], [2, 2]] }, // Spur eines früheren Teams -> nicht die eigene
+    { kind: 'track', fromEl: true, pts: [[50.002, 8.0], [50.002, 8.004], [50.0, 8.004], [50.0, 8.0]] },
+  ];
+  const path = simPath(p, 'team');
+  assert.ok(path.cells.length >= 4);
+  assert.equal(path.pts.length, path.cells.length);
+});
+
 test('jitterPath: verschiebt jeden Punkt nur leicht (paar Meter), gleiche Länge, nicht alle identisch', () => {
   const pts = [[50.0, 8.0], [50.001, 8.001], [50.002, 8.0]];
   const out = jitterPath(pts, 8, () => 0.9); // feste "Zufallszahl" -> deterministisch prüfbar
