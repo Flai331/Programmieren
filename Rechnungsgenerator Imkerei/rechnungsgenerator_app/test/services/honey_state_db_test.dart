@@ -80,7 +80,7 @@ void main() {
       final service = await dienst();
       var bucket = await eimer(service);
 
-      bucket = await service.setState(bucket, HoneyStates.stirred);
+      bucket = await service.setState(bucket, HoneyStates.readyToBottle);
       bucket = await service.setState(
           bucket, HoneyStates.stateForTicks(1)); // zwei Haken weg
 
@@ -90,7 +90,7 @@ void main() {
       expect(verlauf, hasLength(2));
       expect(
         verlauf.map((e) => e.state).toSet(),
-        {HoneyStates.stirred, HoneyStates.stateForTicks(1)},
+        {HoneyStates.readyToBottle, HoneyStates.stateForTicks(1)},
       );
     });
   });
@@ -98,18 +98,19 @@ void main() {
   group('Markierung grob und kandiert', () {
     test('setzen lässt die Haken stehen', () async {
       final service = await dienst();
-      final bucket = await eimer(service, state: HoneyStates.stirred);
+      final bucket = await eimer(service, state: HoneyStates.readyToBottle);
 
       final geaendert = await service.setCrystallization(
           bucket, HoneyCrystallization.coarse);
 
       expect(geaendert.crystallization, HoneyCrystallization.coarse);
-      expect(geaendert.state, HoneyStates.stirred, reason: 'kein Arbeitsschritt');
+      expect(geaendert.state, HoneyStates.readyToBottle,
+          reason: 'kein Arbeitsschritt');
       expect(geaendert.needsAttention, isTrue);
 
       final gelesen = await DatabaseService().getHoneyBucket('b1');
       expect(gelesen!.crystallization, HoneyCrystallization.coarse);
-      expect(gelesen.state, HoneyStates.stirred);
+      expect(gelesen.state, HoneyStates.readyToBottle);
 
       final verlauf = await DatabaseService().getHoneyEvents('b1');
       expect(verlauf, hasLength(1));
@@ -121,7 +122,7 @@ void main() {
       // Die Falle: copyWith(crystallization: null) heißt „unverändert".
       final service = await dienst();
       final bucket = await eimer(service,
-          state: HoneyStates.stirred,
+          state: HoneyStates.readyToBottle,
           crystallization: HoneyCrystallization.solid);
 
       final geaendert = await service.setCrystallization(bucket, null);
@@ -229,13 +230,137 @@ void main() {
       // Ein Haken beschreibt den Honig, die Uhr den Ort. Die beiden dürfen
       // einander nicht anfassen.
       final service = await dienst();
-      final bucket = await eimer(service, state: HoneyStates.stirred);
+      final bucket = await eimer(service, state: HoneyStates.readyToBottle);
 
       await service.startWarmer(bucket, at: DateTime(2026, 11, 24, 9));
 
       final gelesen = await DatabaseService().getHoneyBucket('b1');
-      expect(gelesen!.state, HoneyStates.stirred);
+      expect(gelesen!.state, HoneyStates.readyToBottle);
       expect(gelesen.crystallization, isNull);
+    });
+  });
+
+  group('Zwei Haken werden einer (v14 → v15)', () {
+    final datenbank = DatabaseService();
+
+    /// Eine Datenbank, wie sie vor dem Zusammenlegen aussah: zwei Eimer und
+    /// das Verzeichnis mit dem eigenen Eintrag „fertig gerührt".
+    ///
+    /// Der Eintrag wird von Hand geschrieben, nicht ausgesät – im Code steht
+    /// er nicht mehr. Nur so prüft der Test den Schritt und nicht sich selbst.
+    Future<Database> vorher({String abfuellLabel = 'abfüllfertig'}) async {
+      final db = await databaseFactory.openDatabase(inMemoryDatabasePath,
+          options: OpenDatabaseOptions(version: 14));
+      addTearDown(() async {
+        datenbank.databaseForTests = null;
+        await db.close();
+      });
+      await datenbank.createSchemaForTests(db);
+      datenbank.databaseForTests = db;
+
+      Future<void> eintrag(String key, String label, int rang) =>
+          db.insert('catalog_entries', {
+            'catalog': Catalogs.honeyState,
+            'entry_key': key,
+            'label': label,
+            'sort_order': rang,
+            'archived': 0,
+            'built_in': 1,
+          }, conflictAlgorithm: ConflictAlgorithm.replace);
+
+      await eintrag(HoneyStates.stirred, 'fertig gerührt', 2);
+      await eintrag(HoneyStates.readyToBottle, abfuellLabel, 3);
+
+      Future<void> eimerMit(String id, String zustand) =>
+          db.insert('honey_buckets', {
+            'id': id,
+            'code': id,
+            'number': 1,
+            'variety': HoneyVarieties.summer,
+            'harvest_date': DateTime(2026, 7, 14).toIso8601String(),
+            'filled_kg': 25.0,
+            'state': zustand,
+          });
+
+      await eimerMit('geruehrt-eimer', HoneyStates.stirred);
+      await eimerMit('geimpft-eimer', HoneyStates.seeded);
+      return db;
+    }
+
+    Future<Map<String, String>> zustaende(Database db) async {
+      final reihen = await db.query('honey_buckets', columns: ['id', 'state']);
+      return {
+        for (final r in reihen) r['id'] as String: r['state'] as String,
+      };
+    }
+
+    Future<Map<String, Object?>> eintrag(Database db, String key) async {
+      final reihen = await db.query('catalog_entries',
+          where: 'catalog = ? AND entry_key = ?',
+          whereArgs: [Catalogs.honeyState, key]);
+      return reihen.single;
+    }
+
+    test('der gerührte Eimer steht danach auf abfüllfertig', () async {
+      final db = await vorher();
+
+      await DatabaseService.mergeStirredIntoReady(db);
+
+      final nachher = await zustaende(db);
+      expect(nachher['geruehrt-eimer'], HoneyStates.readyToBottle);
+      expect(nachher['geimpft-eimer'], HoneyStates.seeded,
+          reason: 'die anderen Haken bleiben, wo sie sind');
+    });
+
+    test('der alte Eintrag wird ausgeblendet, nicht gelöscht', () async {
+      // Alte Verlaufszeilen tragen den Schlüssel noch. Gelöscht wären sie
+      // unlesbar.
+      final db = await vorher();
+
+      await DatabaseService.mergeStirredIntoReady(db);
+
+      final alt = await eintrag(db, HoneyStates.stirred);
+      expect(alt['archived'], 1);
+      expect(alt['label'], 'fertig gerührt');
+    });
+
+    test('die Werkseinstellung bekommt die neue Beschriftung', () async {
+      final db = await vorher();
+
+      await DatabaseService.mergeStirredIntoReady(db);
+
+      expect((await eintrag(db, HoneyStates.readyToBottle))['label'],
+          'fertig gerührt – abfüllfertig');
+    });
+
+    test('eine eigene Beschriftung überlebt', () async {
+      // Eine Migration, die eine Eingabe des Imkers überschreibt, wäre
+      // schlimmer als eine Beschriftung, die nicht nachgezogen wird.
+      final db = await vorher(abfuellLabel: 'kann in die Gläser');
+
+      await DatabaseService.mergeStirredIntoReady(db);
+
+      expect((await eintrag(db, HoneyStates.readyToBottle))['label'],
+          'kann in die Gläser');
+    });
+
+    test('der Schritt läuft auch über upgradeForTests', () async {
+      final db = await vorher();
+
+      await datenbank.upgradeForTests(db, 14);
+
+      expect((await zustaende(db))['geruehrt-eimer'],
+          HoneyStates.readyToBottle);
+    });
+
+    test('eine Datenbank ohne Eimer und ohne Verzeichnis hält ihn aus',
+        () async {
+      // Die Tabellen entstehen erst mit der jeweiligen Fassung; ein Schritt,
+      // der liest statt anzulegen, darf daran nicht scheitern.
+      final db = await databaseFactory.openDatabase(inMemoryDatabasePath,
+          options: OpenDatabaseOptions(version: 14));
+      addTearDown(() async => db.close());
+      await expectLater(DatabaseService.mergeStirredIntoReady(db), completes);
     });
   });
 }

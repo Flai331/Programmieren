@@ -43,7 +43,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 14;
+  static const int _dbVersion = 15;
 
   /// Nur für Tests: das frische Schema anlegen, wie beim ersten Start.
   @visibleForTesting
@@ -99,6 +99,9 @@ class DatabaseService {
     if (oldVersion < 14) {
       await fixFilledJarUnits(db);
     }
+    if (oldVersion < 15) {
+      await mergeStirredIntoReady(db);
+    }
   }
 
   /// Gibt es die Tabelle schon?
@@ -111,6 +114,56 @@ class DatabaseService {
       [name],
     );
     return treffer.isNotEmpty;
+  }
+
+  /// Schritt auf v15: „fertig gerührt" und „abfüllfertig" sind ein Haken.
+  ///
+  /// Es waren zwei Haken für denselben Zustand – gerührt ist, was abfüllfertig
+  /// ist. Der Schlüssel `geruehrt` verschwindet aus der Kette, bleibt aber
+  /// lesbar: Der Verzeichniseintrag wird nur **ausgeblendet**, damit alte
+  /// Verlaufszeilen ihre Beschriftung behalten.
+  ///
+  /// Die neue Beschriftung von `abfuellfertig` kommt nur an, wo noch die alte
+  /// Werkseinstellung steht. Wer selbst etwas hingeschrieben hat, behält es –
+  /// eine Migration, die eine Eingabe des Imkers überschreibt, wäre schlimmer
+  /// als eine Beschriftung, die nicht nachgezogen wird.
+  ///
+  /// Jeder Schritt einzeln hinter [_tableExists]: Nicht jede Datenbank, die
+  /// hier ankommt, hat schon Eimer oder ein Verzeichnis.
+  @visibleForTesting
+  static Future<void> mergeStirredIntoReady(Database db) async {
+    if (await _tableExists(db, 'honey_buckets')) {
+      final gezogen = await db.update(
+        'honey_buckets',
+        {'state': HoneyStates.readyToBottle},
+        where: 'state = ?',
+        whereArgs: [HoneyStates.stirred],
+      );
+      if (gezogen > 0) {
+        FeedbackService.log('🗄️ $gezogen Eimer von „fertig gerührt" auf '
+            '„abfüllfertig" zusammengelegt');
+      }
+    }
+    if (!await _tableExists(db, 'catalog_entries')) return;
+    await db.update(
+      'catalog_entries',
+      {'archived': 1},
+      where: 'catalog = ? AND entry_key = ?',
+      whereArgs: [Catalogs.honeyState, HoneyStates.stirred],
+    );
+    await db.update(
+      'catalog_entries',
+      {'label': HoneyStates.defaultLabels[HoneyStates.readyToBottle]},
+      where: 'catalog = ? AND entry_key = ? AND label = ?',
+      whereArgs: [
+        Catalogs.honeyState,
+        HoneyStates.readyToBottle,
+        // Die Werkseinstellung von vor dieser Änderung. Von Hand, weil sie
+        // im Code nicht mehr steht – und genau das ist der Punkt: nur dieser
+        // eine Text wird ersetzt.
+        'abfüllfertig',
+      ],
+    );
   }
 
   /// Schritt auf v14: abgefüllte Gläser werden in Stück gezählt.
@@ -2122,8 +2175,11 @@ class DatabaseService {
     }
   }
 
-  /// Abfrage hinter [getBottledKgPerBucket]. Erwartet die Ereignisart als
-  /// Parameter. Als Konstante, damit ein Test dieselbe Abfrage prüft.
+  /// Abfrage hinter [getBottledKgPerBucket] und
+  /// [getWithdrawnKgPerBucket]. Erwartet die Ereignisart als Parameter: Beide
+  /// Wege nehmen Honig aus dem Eimer und schreiben dieselbe Spalte, nur zählt
+  /// der eine Gläser und der andere nicht. Als Konstante, damit ein Test
+  /// dieselbe Abfrage prüft.
   @visibleForTesting
   static const String bottledKgSql =
       'SELECT bucket_id, SUM(removed_kg) AS entnommen '
@@ -2131,18 +2187,27 @@ class DatabaseService {
 
   /// Abgefüllte Menge je Eimer. Eimer ohne Abfüllung fehlen in der Rückgabe –
   /// der Aufrufer behandelt einen fehlenden Eintrag als 0.
-  Future<Map<String, double>> getBottledKgPerBucket() async {
+  Future<Map<String, double>> getBottledKgPerBucket() =>
+      _removedKgPerBucket(HoneyEventKinds.bottling);
+
+  /// Ohne Gläser entnommene Menge je Eimer – Met, Fassware, Futterhonig.
+  ///
+  /// Getrennt von der Abfüllung, damit die Statistik „abgefüllt" nicht Honig
+  /// zählt, der nie in ein Glas kam.
+  Future<Map<String, double>> getWithdrawnKgPerBucket() =>
+      _removedKgPerBucket(HoneyEventKinds.withdrawal);
+
+  Future<Map<String, double>> _removedKgPerBucket(String kind) async {
     try {
       final db = await database;
-      final result =
-          await db.rawQuery(bottledKgSql, [HoneyEventKinds.bottling]);
+      final result = await db.rawQuery(bottledKgSql, [kind]);
       return {
         for (final r in result)
           r['bucket_id'] as String:
               (r['entnommen'] as num?)?.toDouble() ?? 0,
       };
     } catch (e) {
-      FeedbackService.logError('getBottledKgPerBucket: $e',
+      FeedbackService.logError('_removedKgPerBucket($kind): $e',
           context: 'honey_bucket_events');
       return {};
     }

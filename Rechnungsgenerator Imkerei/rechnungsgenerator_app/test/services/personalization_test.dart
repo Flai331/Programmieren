@@ -81,11 +81,12 @@ void main() {
       await dienst.load();
       await db.delete('catalog_entries',
           where: 'catalog = ? AND entry_key = ?',
-          whereArgs: [Catalogs.honeyState, HoneyStates.stirred]);
+          whereArgs: [Catalogs.honeyState, HoneyStates.feedHoney]);
 
       await dienst.load();
 
-      expect(dienst.entry(Catalogs.honeyState, HoneyStates.stirred), isNotNull);
+      expect(dienst.entry(Catalogs.honeyState, HoneyStates.feedHoney),
+          isNotNull);
     });
   });
 
@@ -110,27 +111,25 @@ void main() {
         catalog: Catalogs.honeyState,
         key: 'waermeschrank',
         label: 'im Wärmeschrank',
-        // Zwischen „fertig gerührt" (2) und „abfüllfertig" (3).
+        // Zwischen „geimpft" (2) und „abfüllfertig" (3).
         sortOrder: 2,
       ));
       await dienst.reorder(Catalogs.honeyState, [
         HoneyStates.extracted,
         HoneyStates.seeded,
-        HoneyStates.stirred,
         'waermeschrank',
         HoneyStates.readyToBottle,
-        HoneyStates.empty,
+        ...HoneyStates.defaultAside,
       ]);
 
       expect(HoneyStates.steps, [
         HoneyStates.extracted,
         HoneyStates.seeded,
-        HoneyStates.stirred,
         'waermeschrank',
         HoneyStates.readyToBottle,
       ]);
-      expect(HoneyStates.ticksOf('waermeschrank'), 4);
-      expect(HoneyStates.ticksOf(HoneyStates.readyToBottle), 5);
+      expect(HoneyStates.ticksOf('waermeschrank'), 3);
+      expect(HoneyStates.ticksOf(HoneyStates.readyToBottle), 4);
       // Der neue Schritt nimmt die vorherigen mit.
       expect(HoneyStates.isDone('waermeschrank', HoneyStates.seeded), isTrue);
       expect(HoneyStates.isDone('waermeschrank', HoneyStates.readyToBottle),
@@ -138,6 +137,30 @@ void main() {
       // Und die Striche wachsen von selbst mit.
       expect(HoneyStates.strokeHint('waermeschrank'), '|||');
       expect(HoneyStates.strokeHint(HoneyStates.readyToBottle), '||||');
+    });
+
+    test('ein zusätzlicher Schritt schiebt die Abzweige nicht in die Kette',
+        () async {
+      // Sie stehen hinten im Verzeichnis, aber nicht, weil sie hinten
+      // stehen: [HoneyStates.isAside] hält sie heraus, auch wenn jemand sie
+      // nach vorn zieht.
+      await frischeDb();
+      await dienst.load();
+
+      await dienst.reorder(Catalogs.honeyState, [
+        HoneyStates.feedHoney,
+        HoneyStates.extracted,
+        HoneyStates.empty,
+        HoneyStates.seeded,
+        HoneyStates.otherUse,
+        HoneyStates.readyToBottle,
+      ]);
+
+      expect(HoneyStates.steps, [
+        HoneyStates.extracted,
+        HoneyStates.seeded,
+        HoneyStates.readyToBottle,
+      ]);
     });
 
     test('ein ausgeblendeter Eintrag verlässt die Auswahl, nicht die Daten',
@@ -157,14 +180,15 @@ void main() {
     test('ein ausgeblendeter Zustand verbiegt alte Eimer nicht', () async {
       await frischeDb();
       await dienst.load();
-      final geruehrt = dienst.entry(Catalogs.honeyState, HoneyStates.stirred)!;
+      final geimpft = dienst.entry(Catalogs.honeyState, HoneyStates.seeded)!;
 
-      await dienst.save(geruehrt.copyWith(archived: true));
+      await dienst.save(geimpft.copyWith(archived: true));
 
-      expect(HoneyStates.steps, isNot(contains(HoneyStates.stirred)));
+      expect(HoneyStates.steps, isNot(contains(HoneyStates.seeded)));
       // Der Eimer, der darauf steht, behält Beschriftung und Zustand.
-      expect(HoneyStates.normalize(HoneyStates.stirred), HoneyStates.stirred);
-      expect(HoneyStates.labelOf(HoneyStates.stirred), 'fertig gerührt');
+      expect(HoneyStates.normalize(HoneyStates.seeded), HoneyStates.seeded);
+      expect(
+          HoneyStates.labelOf(HoneyStates.seeded), 'geimpft – täglich rühren');
     });
 
     test('ein Werkseintrag lässt sich nicht löschen', () async {

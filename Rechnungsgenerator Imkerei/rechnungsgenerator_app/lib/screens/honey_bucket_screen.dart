@@ -67,6 +67,7 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
 
   HoneyBucketModel? _bucket;
   double _bottledKg = 0;
+  double _withdrawnKg = 0;
   List<HoneyBucketEventModel> _events = [];
   bool _loading = true;
 
@@ -101,11 +102,13 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
     try {
       final bucket = await _db.getHoneyBucket(widget.bucketId);
       final bottled = await _db.getBottledKgPerBucket();
+      final withdrawn = await _db.getWithdrawnKgPerBucket();
       final events = await _db.getHoneyEvents(widget.bucketId);
       if (!mounted) return;
       setState(() {
         _bucket = bucket;
         _bottledKg = bottled[widget.bucketId] ?? 0;
+        _withdrawnKg = withdrawn[widget.bucketId] ?? 0;
         _events = events;
         _loading = false;
       });
@@ -148,8 +151,11 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
     setState(() => _schrank = ergebnis.ok ? ergebnis.value : null);
   }
 
-  HoneyBucketStatus get _status =>
-      HoneyBucketStatus(bucket: _bucket!, bottledKg: _bottledKg);
+  HoneyBucketStatus get _status => HoneyBucketStatus(
+        bucket: _bucket!,
+        bottledKg: _bottledKg,
+        withdrawnKg: _withdrawnKg,
+      );
 
   // ── Zustand ────────────────────────────────────────────────────
 
@@ -194,11 +200,11 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
   }
 
   /// Den Zustand schreiben und sagen, was jetzt auf den Eimer gehört.
-  Future<void> _applyState(String neuer) async {
+  Future<void> _applyState(String neuer, {String? note}) async {
     final bucket = _bucket;
     if (bucket == null || neuer == bucket.state) return;
     try {
-      await _honey.setState(bucket, neuer);
+      await _honey.setState(bucket, neuer, note: note);
       _dirty = true;
       await _load();
       if (!mounted) return;
@@ -213,6 +219,160 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
     _snack(striche.isEmpty
         ? '✓ ${HoneyStates.labelOf(zustand)}'
         : '✓ ${HoneyStates.labelOf(zustand)} – jetzt $striche auf den Eimer');
+  }
+
+  // ── Neben die Kette und zurück ─────────────────────────────────
+
+  /// Den Eimer neben die Kette stellen: „nicht zum Abfüllen" oder
+  /// „Futter-/Backhonig".
+  ///
+  /// Der kurze Freitext wird die Notiz der Zustandszeile im Verlauf. Er darf
+  /// leer bleiben – „Futterhonig" sagt für sich genug, und eine Pflichtangabe
+  /// würde nur mit „x" gefüllt.
+  Future<void> _setAside(String zustand) async {
+    final bucket = _bucket;
+    if (bucket == null) return;
+    final grund = await _askText(
+      titel: HoneyStates.labelOf(zustand),
+      text: 'Wofür ist dieser Honig bestimmt? Steht nachher im Verlauf. '
+          'Leer lassen ist in Ordnung.',
+      feld: 'wofür?',
+      knopf: 'Übernehmen',
+    );
+    if (grund == null) return;
+    await _applyState(zustand, note: grund.isEmpty ? null : grund);
+  }
+
+  /// Zurück in die Kette – auf den Haken, der zuletzt gesetzt war.
+  ///
+  /// Gelesen wird der Verlauf, nicht geraten. Findet sich dort kein
+  /// Kettenzustand, wird es der erste Haken: lieber behaupten, es sei noch
+  /// nichts getan, als Arbeit als erledigt ausgeben.
+  Future<void> _backToChain() async {
+    final bucket = _bucket;
+    if (bucket == null) return;
+    final ziel = _lastChainState();
+    final ok = await _confirm(
+      titel: 'Zurück in die Kette',
+      text: 'Der Eimer steht danach wieder auf '
+          '„${HoneyStates.labelOf(ziel)}" und lässt sich abfüllen.',
+      knopf: 'Zurückstellen',
+    );
+    if (ok != true) return;
+    await _applyState(ziel, note: 'zurück in die Kette');
+  }
+
+  /// Der letzte Zustand aus dem Verlauf, der ein Haken war.
+  String _lastChainState() {
+    for (final e in _events) {
+      if (e.kind != HoneyEventKinds.state) continue;
+      final roh = (e.state ?? '').trim();
+      if (roh.isEmpty) continue;
+      final wert = HoneyStates.normalize(roh);
+      if (!HoneyStates.isAside(wert)) return wert;
+    }
+    return HoneyStates.stateForTicks(1);
+  }
+
+  /// Der Freitext, mit dem der Eimer neben die Kette gestellt wurde.
+  String? _asideReason(HoneyBucketModel bucket) {
+    for (final e in _events) {
+      if (e.kind != HoneyEventKinds.state) continue;
+      if (e.state != bucket.state) continue;
+      final notiz = (e.note ?? '').trim();
+      return notiz.isEmpty ? null : notiz;
+    }
+    return null;
+  }
+
+  // ── Entnahme ohne Gläser ───────────────────────────────────────
+
+  /// Honig aus dem Eimer buchen, der nicht in Gläser geht.
+  Future<void> _withdraw() async {
+    final bucket = _bucket;
+    if (bucket == null) return;
+    final rest = _status.currentKg;
+    if (rest <= 0) {
+      _snack('Der Eimer ist leer');
+      return;
+    }
+
+    final kgCtrl =
+        TextEditingController(text: AppUtils.formatNumber(rest));
+    final notizCtrl = TextEditingController();
+    final bestaetigt = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF18181c),
+        title: const Text('Entnahme buchen', style: TextStyle(fontSize: 16)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Ohne Gläser – es wird nichts im Lager gebucht. Im Eimer sind '
+              'noch ${AppUtils.formatNumber(rest)} kg.',
+              style: const TextStyle(fontSize: 11, color: _muted, height: 1.35),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: kgCtrl,
+              keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true),
+              decoration: const InputDecoration(
+                labelText: 'kg',
+                isDense: true,
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: notizCtrl,
+              decoration: const InputDecoration(
+                labelText: 'wofür? (kann leer bleiben)',
+                isDense: true,
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Abbrechen'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Buchen'),
+          ),
+        ],
+      ),
+    );
+
+    // Eine unlesbare Eingabe wird 0 und läuft damit in die Abweisung des
+    // Dienstes – mit demselben Satz, den auch eine zu große Menge bekommt.
+    final kg = AppUtils.parseNumber(kgCtrl.text) ?? 0;
+    final notiz = notizCtrl.text.trim();
+    kgCtrl.dispose();
+    notizCtrl.dispose();
+    if (bestaetigt != true) return;
+
+    try {
+      await _honey.withdraw(
+        bucket: bucket,
+        kg: kg,
+        note: notiz.isEmpty ? null : notiz,
+      );
+      _dirty = true;
+      await _load();
+      if (!mounted) return;
+      _snack('✓ ${AppUtils.formatNumber(kg)} kg entnommen');
+    } on HoneyWithdrawalException catch (e) {
+      // Die Meldung ist für den Imker geschrieben – unverändert zeigen.
+      if (mounted) _snack(e.message, err: true);
+    } catch (e) {
+      if (mounted) _snack('Fehler: $e', err: true);
+    }
   }
 
   // ── Markierung ─────────────────────────────────────────────────
@@ -407,6 +567,59 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
         ),
       );
 
+  /// Eine kurze Eingabe erfragen. Null heißt abgebrochen, ein leerer Text
+  /// heißt „keine Angabe" – das ist ein Unterschied, den der Aufrufer braucht.
+  Future<String?> _askText({
+    required String titel,
+    required String text,
+    required String feld,
+    required String knopf,
+  }) async {
+    final ctrl = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(titel, style: const TextStyle(fontSize: 16)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(text,
+                style: const TextStyle(
+                    fontSize: 11, color: _muted, height: 1.35)),
+            const SizedBox(height: 12),
+            TextField(
+              controller: ctrl,
+              autofocus: true,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                labelText: feld,
+                isDense: true,
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+              onSubmitted: (_) => Navigator.pop(ctx, true),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Abbrechen')),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+                backgroundColor: _peach, foregroundColor: Colors.white),
+            child: Text(knopf),
+          ),
+        ],
+      ),
+    );
+    final eingabe = ctrl.text.trim();
+    ctrl.dispose();
+    return ok == true ? eingabe : null;
+  }
+
   // ── Lagerplatz ─────────────────────────────────────────────────
 
   Future<void> _setLocation() async {
@@ -465,6 +678,14 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
     final rest = _status.currentKg;
     if (rest <= 0) {
       _snack('Der Eimer ist leer');
+      return;
+    }
+    // Die Kamera-Lesung kommt hier auch bei einem Eimer an, der neben der
+    // Kette steht. Dann wird nicht der Abfüll-Dialog geöffnet, sondern
+    // gesagt, warum nicht.
+    if (bucket.isAside) {
+      _snack('${bucket.stateLabel}: dieser Honig geht nicht in Gläser. '
+          'Buche eine Entnahme, oder stelle ihn zurück in die Kette.');
       return;
     }
 
@@ -1152,15 +1373,26 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
           ],
         ),
       ),
+      // Neben der Kette tritt die Entnahme an die Stelle des Abfüllens: ein
+      // Weg aus dem Eimer, nicht zwei. Wer doch abfüllen will, geht zurück
+      // in die Kette.
       floatingActionButton: stand.currentKg <= 0
           ? null
-          : FloatingActionButton.extended(
-              onPressed: _bottle,
-              backgroundColor: _peach,
-              foregroundColor: Colors.white,
-              icon: const Icon(Icons.local_drink_outlined),
-              label: const Text('Abfüllen'),
-            ),
+          : (bucket.isAside
+              ? FloatingActionButton.extended(
+                  onPressed: _withdraw,
+                  backgroundColor: Color(HoneyStates.colorOf(bucket.state)),
+                  foregroundColor: Colors.white,
+                  icon: const Icon(Icons.outbox_outlined),
+                  label: const Text('Entnahme buchen'),
+                )
+              : FloatingActionButton.extended(
+                  onPressed: _bottle,
+                  backgroundColor: _peach,
+                  foregroundColor: Colors.white,
+                  icon: const Icon(Icons.local_drink_outlined),
+                  label: const Text('Abfüllen'),
+                )),
     );
   }
 
@@ -1284,12 +1516,7 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 4),
                   child: Text(
-                    _bottledKg <= 0
-                        ? 'eingewogen '
-                            '${AppUtils.formatNumber(bucket.filledKg)} kg'
-                        : 'abgefüllt '
-                            '${AppUtils.formatNumber(_bottledKg)} kg '
-                            'von ${AppUtils.formatNumber(bucket.filledKg)}',
+                    _herausText(bucket),
                     style: const TextStyle(fontSize: 11, color: _muted),
                   ),
                 ),
@@ -1307,14 +1534,29 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
             ),
             const SizedBox(height: 6),
             const Text(
-              'Die Menge wird aus Einwaage minus Abfüllungen gerechnet – '
-              'sie steht nirgends als Zahl, die veralten könnte.',
+              'Die Menge wird aus Einwaage minus allem gerechnet, was heraus '
+              'ist – sie steht nirgends als Zahl, die veralten könnte.',
               style: TextStyle(fontSize: 10, color: _muted, height: 1.35),
             ),
           ],
         ),
       ),
     );
+  }
+
+  /// Was aus dem Eimer heraus ist, in einem kurzen Satz.
+  ///
+  /// Abfüllung und Entnahme stehen getrennt: „abgefüllt" soll nicht Honig
+  /// zählen, der nie in ein Glas kam.
+  String _herausText(HoneyBucketModel bucket) {
+    final voll = AppUtils.formatNumber(bucket.filledKg);
+    final teile = <String>[
+      if (_bottledKg > 0) 'abgefüllt ${AppUtils.formatNumber(_bottledKg)} kg',
+      if (_withdrawnKg > 0)
+        'entnommen ${AppUtils.formatNumber(_withdrawnKg)} kg',
+    ];
+    if (teile.isEmpty) return 'eingewogen $voll kg';
+    return '${teile.join(' · ')} von $voll';
   }
 
   // ── Hakenliste ─────────────────────────────────────────────────
@@ -1329,6 +1571,10 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
     final schritte = HoneyStates.steps;
     final gesetzt = HoneyStates.ticksOf(bucket.state);
     final leer = bucket.isEmpty;
+
+    // Neben der Kette, aber nicht leer: Dann sagt die Hakenliste nichts mehr –
+    // an diesem Eimer wartet kein Schritt. An ihre Stelle tritt die Karte.
+    if (bucket.isAside && !leer) return _asideCard(bucket);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1382,6 +1628,114 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
             style: TextStyle(fontSize: 10, color: _muted, height: 1.35),
           ),
         ],
+        if (!leer) ...[
+          const SizedBox(height: 10),
+          _asideButtons(),
+        ],
+        const SizedBox(height: 16),
+        _markerCard(bucket),
+      ],
+    );
+  }
+
+  /// Die zwei Wege aus der Kette heraus – für Honig, der nicht in Gläser geht.
+  Widget _asideButtons() => Row(
+        children: [
+          for (final zustand in const [
+            HoneyStates.otherUse,
+            HoneyStates.feedHoney,
+          ]) ...[
+            if (zustand != HoneyStates.otherUse) const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => _setAside(zustand),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Color(HoneyStates.colorOf(zustand)),
+                  side: BorderSide(
+                      color: Color(HoneyStates.colorOf(zustand))
+                          .withValues(alpha: 0.5)),
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                ),
+                child: Text(
+                  HoneyStates.labelOf(zustand),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 11.5),
+                ),
+              ),
+            ),
+          ],
+        ],
+      );
+
+  /// Der Eimer steht neben der Kette: was er ist, wofür, und wie viel noch
+  /// drin ist. Darunter der Weg zurück.
+  Widget _asideCard(HoneyBucketModel bucket) {
+    final farbe = Color(HoneyStates.colorOf(bucket.state));
+    final grund = _asideReason(bucket);
+    final stand = _status;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: farbe.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: farbe.withValues(alpha: 0.45)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    HoneyStates.strokeHint(bucket.state),
+                    style: TextStyle(
+                        fontSize: 15,
+                        height: 1.1,
+                        fontWeight: FontWeight.w700,
+                        color: farbe),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      bucket.stateLabel,
+                      style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: farbe),
+                    ),
+                  ),
+                ],
+              ),
+              if (grund != null) ...[
+                const SizedBox(height: 6),
+                Text(grund,
+                    style: const TextStyle(fontSize: 12, height: 1.35)),
+              ],
+              const SizedBox(height: 6),
+              Text(
+                stand.currentKg <= 0
+                    ? 'Nichts mehr drin.'
+                    : 'Noch ${stand.fillLabel} im Eimer. Dieser Honig zählt '
+                        'nicht mehr als abfüllbare Menge.',
+                style: const TextStyle(
+                    fontSize: 10, color: _muted, height: 1.35),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: _backToChain,
+          icon: const Icon(Icons.undo, size: 16),
+          label: Text('Zurück zu „${HoneyStates.labelOf(_lastChainState())}"'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: _peach,
+            minimumSize: const Size.fromHeight(42),
+          ),
+        ),
         const SizedBox(height: 16),
         _markerCard(bucket),
       ],

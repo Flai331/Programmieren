@@ -12,15 +12,23 @@ import 'stock_service.dart';
 class HoneyBucketStatus {
   final HoneyBucketModel bucket;
 
-  /// Summe aller Abfüllungen aus diesem Eimer, in kg.
+  /// Summe aller Abfüllungen aus diesem Eimer, in kg – nur was in Gläser
+  /// ging. Die Statistik „abgefüllt" rechnet damit.
   final double bottledKg;
 
-  const HoneyBucketStatus({required this.bucket, this.bottledKg = 0});
+  /// Summe aller Entnahmen ohne Gläser – Met, Fassware, Futterhonig.
+  final double withdrawnKg;
+
+  const HoneyBucketStatus({
+    required this.bucket,
+    this.bottledKg = 0,
+    this.withdrawnKg = 0,
+  });
 
   /// Was noch drin ist. Abgeleitet, nicht gespeichert: Einwaage minus allem,
-  /// was abgefüllt wurde.
+  /// was heraus ist – in Gläsern oder ohne.
   double get currentKg {
-    final rest = bucket.filledKg - bottledKg;
+    final rest = bucket.filledKg - bottledKg - withdrawnKg;
     // Rundungsreste aus Fließkomma nicht als Restmenge ausgeben.
     return rest.abs() < 0.001 ? 0 : rest;
   }
@@ -34,7 +42,12 @@ class HoneyBucketStatus {
   double get remainingShare =>
       bucket.filledKg <= 0 ? 0 : (currentKg / bucket.filledKg).clamp(0.0, 1.0);
 
-  bool get needsAttention => bucket.needsAttention;
+  /// Wartet an diesem Eimer eine Arbeit von mir?
+  ///
+  /// Was neben der Kette steht, wartet nicht: Am leeren Eimer ist nichts mehr
+  /// zu tun, und am Honig, der als Met oder Futter weggeht, wartet kein
+  /// Arbeitsschritt – auch nicht, wenn er kandiert ist.
+  bool get needsAttention => bucket.needsAttention && !bucket.isAside;
 
   String get code => bucket.code;
   String get state => bucket.state;
@@ -45,6 +58,16 @@ class HoneyBucketStatus {
       '${AppUtils.formatNumber(bucket.filledKg)} kg';
 
   String get currentLabel => '${AppUtils.formatNumber(currentKg)} kg';
+}
+
+/// Eine Entnahme, die so nicht geht – mit dem Satz, der dem Imker gezeigt
+/// wird. Geraten wird nicht: Lieber abweisen als eine Zahl zurechtbiegen,
+/// die der Imker so nicht gemeint haben kann.
+class HoneyWithdrawalException implements Exception {
+  final String message;
+  const HoneyWithdrawalException(this.message);
+  @override
+  String toString() => message;
 }
 
 /// Ein Eimer mit laufender Wärmeschrank-Uhr.
@@ -182,44 +205,72 @@ class HoneyService {
   Future<List<HoneyBucketStatus>> loadBuckets() async {
     final buckets = await _db.getAllHoneyBuckets();
     final bottled = await _db.getBottledKgPerBucket();
-    return buildStatuses(buckets: buckets, bottled: bottled);
+    final withdrawn = await _db.getWithdrawnKgPerBucket();
+    return buildStatuses(
+        buckets: buckets, bottled: bottled, withdrawn: withdrawn);
   }
 
   /// Reine Zuordnung ohne Datenbank – so ist die Logik testbar.
   static List<HoneyBucketStatus> buildStatuses({
     required List<HoneyBucketModel> buckets,
     required Map<String, double> bottled,
+    Map<String, double> withdrawn = const {},
   }) =>
       [
         for (final b in buckets)
-          HoneyBucketStatus(bucket: b, bottledKg: bottled[b.id] ?? 0),
+          HoneyBucketStatus(
+            bucket: b,
+            bottledKg: bottled[b.id] ?? 0,
+            withdrawnKg: withdrawn[b.id] ?? 0,
+          ),
       ];
 
-  /// Eimer, an denen etwas zu tun ist – leere bleiben außen vor.
+  /// Eimer, an denen etwas zu tun ist.
+  ///
+  /// Was neben der Kette steht, bleibt außen vor: am leeren Eimer ist nichts
+  /// mehr zu tun, und am Honig, der als Met oder Futter weggeht, wartet kein
+  /// Arbeitsschritt mehr.
   static List<HoneyBucketStatus> needingAttention(
           List<HoneyBucketStatus> alle) =>
       alle
-          .where((s) => s.needsAttention && !s.bucket.isEmpty)
+          .where((s) => s.needsAttention)
           .toList(growable: false);
 
-  /// Noch vorhandene kg je Sorte. Leere Eimer zählen nicht mit.
+  /// Noch vorhandene kg je Sorte – der Honig, der in Gläser gehen kann.
+  ///
+  /// Draußen bleibt, was leer ist, und was für etwas anderes bestimmt ist:
+  /// Es liegt noch im Keller, aber es ist keine abfüllbare Ware mehr.
+  /// [asideKg] nennt diese Menge getrennt, damit sie nicht stillschweigend
+  /// verschwindet.
   static Map<String, double> kgPerVariety(List<HoneyBucketStatus> alle) {
     final summe = <String, double>{};
     for (final s in alle) {
-      if (s.currentKg <= 0) continue;
+      if (!_zaehltAlsVorrat(s)) continue;
       summe[s.bucket.variety] = (summe[s.bucket.variety] ?? 0) + s.currentKg;
     }
     return summe;
   }
 
-  /// Gesamtmenge Honig in Eimern, in kg.
+  /// Gesamtmenge abfüllbaren Honigs in Eimern, in kg.
   static double totalKg(List<HoneyBucketStatus> alle) {
     var summe = 0.0;
     for (final s in alle) {
-      if (s.currentKg > 0) summe += s.currentKg;
+      if (_zaehltAlsVorrat(s)) summe += s.currentKg;
     }
     return summe;
   }
+
+  /// Was in Eimern liegt, aber nicht in Gläser geht – Met, Fassware, Futter.
+  static double asideKg(List<HoneyBucketStatus> alle) {
+    var summe = 0.0;
+    for (final s in alle) {
+      if (s.currentKg > 0 && s.bucket.isAside) summe += s.currentKg;
+    }
+    return summe;
+  }
+
+  static bool _zaehltAlsVorrat(HoneyBucketStatus s) =>
+      s.currentKg > 0 && !s.bucket.isAside;
 
   /// Eimer nach Zustand gruppieren – Grundlage für die Filterleiste.
   static Map<String, List<HoneyBucketStatus>> byState(
@@ -803,20 +854,89 @@ class HoneyService {
       );
     }
 
-    // Ist nichts mehr drin, den Zustand nachziehen.
-    final bottled = await _db.getBottledKgPerBucket();
-    final status =
-        HoneyBucketStatus(bucket: bucket, bottledKg: bottled[bucket.id] ?? 0);
-    if (status.isEmptied && bucket.state != HoneyStates.empty) {
-      await setState(bucket, HoneyStates.empty,
-          date: wann, note: 'vollständig abgefüllt');
-    }
+    await _zustandNachziehen(bucket, wann, 'vollständig abgefüllt');
 
     FeedbackService.logUserAction('Abgefüllt', context: {
       'eimer': bucket.code,
       'glaeser': plan.jars.toString(),
       'kg': plan.kg.toString(),
     });
+  }
+
+  /// Honig ohne Gläser aus dem Eimer nehmen – Met, Fassware, Futterhonig.
+  ///
+  /// Die Kilogramm verschwinden nicht stillschweigend: Sie stehen als eigene
+  /// Verlaufszeile am Eimer, der Rest sinkt, und ist nichts mehr drin, wird
+  /// der Zustand nachgezogen. Gebucht wird nichts im Lager – es gibt kein
+  /// Glas, also kein Ziel.
+  ///
+  /// Eine Menge, die nicht passt, wird **abgewiesen** und nicht gekürzt: Wer
+  /// 30 kg aus einem Eimer mit 25 kg nehmen will, hat sich verschrieben oder
+  /// den falschen Eimer offen – beides ist nichts, was die App stillschweigend
+  /// geradebiegen darf.
+  Future<void> withdraw({
+    required HoneyBucketModel bucket,
+    required double kg,
+    String? note,
+    DateTime? date,
+  }) async {
+    if (kg <= 0) {
+      throw const HoneyWithdrawalException(
+          'Eine Entnahme braucht eine Menge über null.');
+    }
+    final rest = (await status(bucket)).currentKg;
+    // Fließkomma-Reste nicht zum Fehler machen: 25.0 aus 24.9999 ist gemeint.
+    if (kg > rest + 0.001) {
+      throw HoneyWithdrawalException(
+          'Im Eimer ${bucket.code} sind nur noch '
+          '${AppUtils.formatNumber(rest)} kg.');
+    }
+
+    final wann = date ?? DateTime.now();
+    await _logEvent(
+      bucketId: bucket.id,
+      date: wann,
+      kind: HoneyEventKinds.withdrawal,
+      removedKg: kg,
+      note: note,
+    );
+    await _zustandNachziehen(
+        bucket, wann, 'vollständig entnommen${_alsGrund(note)}');
+
+    FeedbackService.logUserAction('Honig entnommen', context: {
+      'eimer': bucket.code,
+      'kg': kg.toString(),
+      'zustand': bucket.state,
+    });
+  }
+
+  /// Der Rest in einem einzelnen Eimer, mit beiden Summen gerechnet.
+  Future<HoneyBucketStatus> status(HoneyBucketModel bucket) async {
+    final bottled = await _db.getBottledKgPerBucket();
+    final withdrawn = await _db.getWithdrawnKgPerBucket();
+    return HoneyBucketStatus(
+      bucket: bucket,
+      bottledKg: bottled[bucket.id] ?? 0,
+      withdrawnKg: withdrawn[bucket.id] ?? 0,
+    );
+  }
+
+  /// Ist nichts mehr drin, auf „leer" nachziehen.
+  ///
+  /// Eine Stelle für beide Wege aus dem Eimer. Getrennt gerechnet hielte ein
+  /// Eimer, aus dem erst entnommen und dann abgefüllt wurde, seinen alten
+  /// Zustand – jede Seite sähe nur ihre Hälfte.
+  Future<void> _zustandNachziehen(
+      HoneyBucketModel bucket, DateTime wann, String grund) async {
+    final stand = await status(bucket);
+    if (!stand.isEmptied) return;
+    if (HoneyStates.normalize(bucket.state) == HoneyStates.empty) return;
+    await setState(bucket, HoneyStates.empty, date: wann, note: grund);
+  }
+
+  static String _alsGrund(String? note) {
+    final text = (note ?? '').trim();
+    return text.isEmpty ? '' : ' · $text';
   }
 
   // ── Code erkennen ──────────────────────────────────────────────

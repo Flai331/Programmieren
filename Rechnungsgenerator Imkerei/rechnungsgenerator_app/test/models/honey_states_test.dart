@@ -7,15 +7,49 @@ import 'package:beebrain/models/models.dart';
 /// Fassungen nicht als unbekannter Zustand durchfallen.
 void main() {
   group('Haken aus dem erreichten Schritt', () {
-    test('vier Haken in der Reihenfolge der Arbeit', () {
+    test('drei Haken in der Reihenfolge der Arbeit', () {
+      // „fertig gerührt" und „abfüllfertig" waren zwei Haken für denselben
+      // Zustand – seit v15 ist es einer.
       expect(HoneyStates.steps, [
         HoneyStates.extracted,
         HoneyStates.seeded,
-        HoneyStates.stirred,
         HoneyStates.readyToBottle,
       ]);
-      // 'leer' ist kein Haken, gehört aber zu den möglichen Werten.
-      expect(HoneyStates.all, [...HoneyStates.steps, HoneyStates.empty]);
+      // Die Abzweige sind keine Haken, gehören aber zu den möglichen Werten.
+      expect(HoneyStates.all,
+          [...HoneyStates.steps, ...HoneyStates.defaultAside]);
+    });
+
+    test('die Abzweige stehen neben der Kette', () {
+      for (final zustand in [
+        HoneyStates.empty,
+        HoneyStates.otherUse,
+        HoneyStates.feedHoney,
+      ]) {
+        expect(HoneyStates.isAside(zustand), isTrue, reason: zustand);
+        expect(HoneyStates.steps, isNot(contains(zustand)));
+        // In sie führt kein Haken und aus ihnen keiner heraus.
+        expect(HoneyStates.next(zustand), isNull, reason: zustand);
+        // Und sie zählen als voll abgehakt: an ihnen wartet keine Arbeit.
+        expect(HoneyStates.ticksOf(zustand), HoneyStates.steps.length,
+            reason: zustand);
+      }
+      for (final schritt in HoneyStates.steps) {
+        expect(HoneyStates.isAside(schritt), isFalse, reason: schritt);
+      }
+    });
+
+    test('die Striche am Eimer, ausgeschrieben', () {
+      // Das Entscheidende: abfüllfertig trägt drei Striche – genau das, was
+      // auf den fertigen Eimern im Keller steht. Und 'geruehrt' aus einer
+      // alten Zeile verlangt dieselben drei, nicht einen weniger.
+      expect(HoneyStates.strokeHint(HoneyStates.extracted), '|');
+      expect(HoneyStates.strokeHint(HoneyStates.seeded), '||');
+      expect(HoneyStates.strokeHint(HoneyStates.readyToBottle), '|||');
+      expect(HoneyStates.strokeHint(HoneyStates.stirred), '|||');
+      expect(HoneyStates.strokeHint(HoneyStates.empty), '✕');
+      expect(HoneyStates.strokeHint(HoneyStates.otherUse), 'N');
+      expect(HoneyStates.strokeHint(HoneyStates.feedHoney), 'F');
     });
 
     test('jeder Schritt zählt seine Haken', () {
@@ -25,12 +59,12 @@ void main() {
     });
 
     test('ein Haken nimmt die vorherigen mit', () {
-      // Der Kern der Umstellung: wer „fertig gerührt" hakt, hat geimpft.
+      // Der Kern der Umstellung: wer „geimpft" hakt, hat geschleudert.
       for (final schritt in HoneyStates.steps) {
         expect(
-          HoneyStates.isDone(HoneyStates.stirred, schritt),
+          HoneyStates.isDone(HoneyStates.seeded, schritt),
           schritt != HoneyStates.readyToBottle,
-          reason: 'bei „fertig gerührt" sitzen genau die ersten drei Haken',
+          reason: 'bei „geimpft" sitzen genau die ersten zwei Haken',
         );
       }
     });
@@ -92,6 +126,16 @@ void main() {
       expect(HoneyStates.normalize('fest'), HoneyStates.extracted);
     });
 
+    test('„fertig gerührt" ist heute „abfüllfertig"', () {
+      // Derselbe Zustand, zwei Haken – seit v15 einer. Der alte Schlüssel
+      // steht noch in Verlaufszeilen und in Sicherungen.
+      expect(HoneyStates.legacy[HoneyStates.stirred],
+          HoneyStates.readyToBottle);
+      expect(HoneyStates.normalize(HoneyStates.stirred),
+          HoneyStates.readyToBottle);
+      expect(HoneyStates.steps, isNot(contains(HoneyStates.stirred)));
+    });
+
     test('„noch zu rühren" ist heute „geimpft – täglich rühren"', () {
       expect(HoneyStates.normalize('zu_ruehren'), HoneyStates.seeded);
       expect(HoneyStates.labelOf('zu_ruehren'),
@@ -120,6 +164,8 @@ void main() {
         'zu_ruehren': 2,
         'grob': 1,
         'fest': 1,
+        // Nach dem Zusammenlegen der letzte Haken – nicht mehr.
+        'geruehrt': 3,
       };
       alteRaenge.forEach((alt, hoechstens) {
         expect(HoneyStates.ticksOf(alt), lessThanOrEqualTo(hoechstens),

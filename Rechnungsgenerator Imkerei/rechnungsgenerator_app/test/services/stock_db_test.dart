@@ -69,7 +69,11 @@ const _v5Zustaende = <String, (String, String?)>{
   'zu_impfen': (HoneyStates.extracted, null),
   'geimpft': (HoneyStates.seeded, null),
   'zu_ruehren': (HoneyStates.seeded, null),
-  'geruehrt': (HoneyStates.stirred, null),
+  // Seit v15 sind „fertig gerührt" und „abfüllfertig" ein Haken. Die
+  // Abbildung zieht das hier gleich mit durch: Ein Eimer aus v5 landet auf
+  // dem Haken, auf dem er heute stehen würde – v15 findet dann nichts mehr
+  // zu tun.
+  'geruehrt': (HoneyStates.readyToBottle, null),
   'abfuellfertig': (HoneyStates.readyToBottle, null),
   'leer': (HoneyStates.empty, null),
   'grob': (HoneyStates.extracted, HoneyCrystallization.coarse),

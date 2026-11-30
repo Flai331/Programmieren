@@ -173,24 +173,36 @@ void main() {
 
   group('Was auf den Eimer zu malen ist', () {
     test('nennt Code und Strichzahl', () {
-      expect(_bucket(state: HoneyStates.seeded).labelHint, 'SO-042  [|]');
-      expect(_bucket(state: HoneyStates.stirred).labelHint, 'SO-042  [||]');
+      // Ein Strich je gesetztem Haken. Dass der abfüllfertige Eimer damit
+      // drei trägt, ist der Punkt: Genau das steht auf den fertigen Eimern
+      // im Keller, seit es sie gibt.
+      expect(_bucket(state: HoneyStates.extracted).labelHint, 'SO-042  [|]');
+      expect(_bucket(state: HoneyStates.seeded).labelHint, 'SO-042  [||]');
       expect(
           _bucket(state: HoneyStates.readyToBottle).labelHint, 'SO-042  [|||]');
       expect(_bucket(state: HoneyStates.empty).labelHint, 'SO-042  [✕]');
     });
 
-    test('beim geschleuderten Eimer steht nur der Code', () {
-      // Vor dem Impfen ist noch kein Strich zu malen.
-      expect(_bucket(state: HoneyStates.extracted).labelHint, 'SO-042');
+    test('die beiden Abzweige tragen einen Buchstaben', () {
+      // Ein Strich wäre hier irreführend: Es ist kein weiterer Schritt,
+      // sondern ein anderer Weg.
+      expect(_bucket(state: HoneyStates.otherUse).labelHint, 'SO-042  [N]');
+      expect(_bucket(state: HoneyStates.feedHoney).labelHint, 'SO-042  [F]');
+    });
+
+    test('„fertig gerührt" verlangt dieselben drei Striche', () {
+      // Der alte Schlüssel steht noch in Verlaufszeilen und Sicherungen.
+      // Käme er mit einem Strich weniger zurück, müsste der Imker etwas
+      // wegwischen – mit Permanentmarker.
+      expect(_bucket(state: HoneyStates.stirred).labelHint, 'SO-042  [|||]');
     });
 
     test('ein Strich mehr heißt ein Schritt weiter', () {
       // Die Strichzahl darf auf dem Eimer nur wachsen – sonst müsste der
       // Imker etwas wegwischen.
       final folge = [
+        HoneyStates.extracted,
         HoneyStates.seeded,
-        HoneyStates.stirred,
         HoneyStates.readyToBottle,
       ];
       var zuletzt = 0;

@@ -66,22 +66,24 @@ class CatalogDefaults {
               HoneyStates.defaultNeedsAttention.contains(schritte[i]),
           builtIn: true,
         ),
-      // Außerhalb der Kette: „leer" setzt der Dienst selbst, sobald der Eimer
-      // leergeräumt ist. Es steht hier, damit es sich umbenennen lässt, und
-      // ganz hinten, damit kein Ziehen in der Liste es in die Kette schiebt.
-      // Die Striche stehen ausdrücklich dabei – anders als bei den Schritten,
-      // wo sie aus der Hakenzahl folgen.
-      CatalogEntry(
-        catalog: Catalogs.honeyState,
-        key: HoneyStates.empty,
-        label: HoneyStates.defaultLabels[HoneyStates.empty] ??
-            HoneyStates.empty,
-        sortOrder: schritte.length,
-        color: HoneyStates.defaultColors[HoneyStates.empty],
-        marks: '✕',
-        needsAttention: false,
-        builtIn: true,
-      ),
+      // Neben der Kette: „leer" setzt der Dienst selbst, sobald der Eimer
+      // leergeräumt ist; „nicht zum Abfüllen" und „Futter-/Backhonig" setzt
+      // der Imker von Hand. Sie stehen hier, damit sie sich umbenennen
+      // lassen, und ganz hinten, damit kein Ziehen in der Liste sie in die
+      // Kette schiebt. Ihre Striche stehen ausdrücklich dabei – anders als
+      // bei den Schritten, wo sie aus der Hakenzahl folgen.
+      for (var i = 0; i < HoneyStates.defaultAside.length; i++)
+        CatalogEntry(
+          catalog: Catalogs.honeyState,
+          key: HoneyStates.defaultAside[i],
+          label: HoneyStates.defaultLabels[HoneyStates.defaultAside[i]] ??
+              HoneyStates.defaultAside[i],
+          sortOrder: schritte.length + i,
+          color: HoneyStates.defaultColors[HoneyStates.defaultAside[i]],
+          marks: HoneyStates.defaultMarks[HoneyStates.defaultAside[i]],
+          needsAttention: false,
+          builtIn: true,
+        ),
     ];
   }
 

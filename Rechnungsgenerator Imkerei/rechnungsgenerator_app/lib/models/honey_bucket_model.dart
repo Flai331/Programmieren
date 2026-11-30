@@ -145,6 +145,10 @@ class HoneyBucketModel {
 
   bool get isEmpty => HoneyStates.normalize(state) == HoneyStates.empty;
 
+  /// Steht der Eimer neben der Kette? Leer, oder für etwas anderes als Gläser
+  /// bestimmt – in beiden Fällen wartet kein Haken mehr.
+  bool get isAside => HoneyStates.isAside(HoneyStates.normalize(state));
+
   /// Was auf den Eimer zu malen ist, z.B. 'SO-042  [||]'.
   String get labelHint {
     final striche = HoneyStates.strokeHint(state);
@@ -368,6 +372,13 @@ class HoneyEventKinds {
   static const String location = 'platz';
   static const String note = 'notiz';
 
+  /// Honig, der ohne Gläser aus dem Eimer geht – Met, Fassware, Futterhonig.
+  ///
+  /// Benutzt dieselbe Spalte `removed_kg` wie die Abfüllung, aber ohne
+  /// Glasgröße und ohne Lagerbuchung. Eine eigene Art, damit die Statistik
+  /// „abgefüllt" nicht plötzlich Honig zählt, der nie in ein Glas kam.
+  static const String withdrawal = 'entnahme';
+
   /// Markierung gesetzt oder entfernt – grob kristallin, kandiert.
   static const String crystallization = 'kristall';
 
@@ -381,6 +392,7 @@ class HoneyEventKinds {
   static const Map<String, String> _labels = {
     state: 'Zustand',
     bottling: 'Abfüllung',
+    withdrawal: 'Entnahme',
     location: 'Platz',
     note: 'Notiz',
     crystallization: 'Markierung',
@@ -519,7 +531,7 @@ class HoneyOrigins {
 
 /// Der Weg des Honigs im Eimer – eine Hakenliste, keine Auswahl.
 ///
-/// Die vier Schritte bauen aufeinander auf: gerührt kann nicht sein, was nicht
+/// Die drei Schritte bauen aufeinander auf: gerührt kann nicht sein, was nicht
 /// geimpft war. Darum trägt ein Eimer nur EINEN Wert – den weitesten
 /// erreichten Schritt – und welche Haken sitzen, ergibt sich daraus. Hakt man
 /// einen Schritt an, haken sich die vorherigen mit. Abgeleitet, nicht
@@ -527,6 +539,10 @@ class HoneyOrigins {
 ///
 /// Aus demselben Grund gibt es „noch zu impfen" und „noch zu rühren" nicht
 /// mehr als eigene Zustände: ein leeres Kästchen sagt das schon.
+///
+/// Neben der Kette stehen die Abzweige aus [defaultAside]: der leergeräumte
+/// Eimer und der Honig, der nicht in Gläser geht. In sie führt kein Haken,
+/// aus ihnen keiner heraus – sie werden gesetzt, nicht abgehakt.
 ///
 /// Grob kristalliner und kandierter Honig sind keine Schritte, sondern ein
 /// Zustand, der dazwischenkommt – sie stehen als [HoneyCrystallization] neben
@@ -551,7 +567,11 @@ class HoneyStates {
   /// Geimpft. Ab hier wird täglich gerührt, hier ruht nichts.
   static const String seeded = 'geimpft';
 
+  /// Fertig gerührt und abfüllfertig sind dasselbe – seit Schema v15 ein
+  /// einziger Haken, [readyToBottle]. Der Schlüssel bleibt stehen, weil er in
+  /// Verlaufszeilen und in Sicherungen steht; [legacy] bildet ihn ab.
   static const String stirred = 'geruehrt';
+
   static const String readyToBottle = 'abfuellfertig';
 
   /// Leergeräumt. Kein Haken zum Antippen: das setzt der HoneyService selbst,
@@ -559,28 +579,52 @@ class HoneyStates {
   /// der Kette und lässt sich nicht umsortieren – nur umbenennen.
   static const String empty = 'leer';
 
+  /// Bestimmt für etwas anderes als Gläser – Met, Fassware, Verkauf im Eimer.
+  /// Wofür genau, steht als Freitext in der Verlaufszeile.
+  static const String otherUse = 'andere_nutzung';
+
+  /// Kein Speisehonig mehr: Wassergehalt, HMF, Rückstände.
+  static const String feedHoney = 'futterhonig';
+
   /// Die Kette, mit der die App ausgeliefert wird.
   static const List<String> defaultSteps = [
     extracted,
     seeded,
-    stirred,
     readyToBottle,
   ];
+
+  /// Die Zustände neben der Kette, in der Reihenfolge, in der sie hinter den
+  /// Haken stehen. Kein Haken führt hinein und keiner heraus: [empty] setzt
+  /// der Dienst selbst, die beiden anderen setzt der Imker von Hand.
+  static const List<String> defaultAside = [empty, otherUse, feedHoney];
 
   static const Map<String, String> defaultLabels = {
     extracted: 'geschleudert / Melitherm',
     seeded: 'geimpft – täglich rühren',
     stirred: 'fertig gerührt',
-    readyToBottle: 'abfüllfertig',
+    readyToBottle: 'fertig gerührt – abfüllfertig',
     empty: 'abgefüllt, leer',
+    otherUse: 'nicht zum Abfüllen',
+    feedHoney: 'Futter-/Backhonig',
   };
 
   static const Map<String, int> defaultColors = {
     extracted: 0xFF60a5fa, // blau – frisch, noch zu impfen
     seeded: 0xFFf59e0b, // gelb – wartet täglich auf mich
-    stirred: 0xFF4ade80, // grün – auf gutem Weg
+    stirred: 0xFF4ade80, // grün – auf gutem Weg (Altwert)
     readyToBottle: 0xFF22c55e, // grün – fertig
     empty: 0xFF8a8a94, // grau – erledigt
+    otherUse: 0xFFa78bfa, // violett – geht einen anderen Weg
+    feedHoney: 0xFFb08968, // braun – kein Speisehonig mehr
+  };
+
+  /// Was für die Zustände neben der Kette auf den Eimer kommt. Bei den Haken
+  /// folgen die Striche aus der Hakenzahl, hier nicht: ein Buchstabe malt
+  /// sich so schnell wie ein Strich und ist auf dem Deckel sofort zu lesen.
+  static const Map<String, String> defaultMarks = {
+    empty: '✕',
+    otherUse: 'N',
+    feedHoney: 'F',
   };
 
   /// Welche Schritte von Haus aus auf eine Arbeit warten.
@@ -604,7 +648,7 @@ class HoneyStates {
       ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
     _eintraege = {for (final e in sortiert) e.key: e};
     final schritte = sortiert
-        .where((e) => !e.archived && e.key != empty)
+        .where((e) => !e.archived && !isAside(e.key))
         .map((e) => e.key)
         .toList(growable: false);
     _steps = schritte.isEmpty ? defaultSteps : schritte;
@@ -619,11 +663,18 @@ class HoneyStates {
   /// Die Haken, in der Reihenfolge der Arbeit.
   static List<String> get steps => _steps;
 
-  /// Jeder Wert, den ein Eimer tragen kann: die Haken und dazu [empty].
+  /// Jeder Wert, den ein Eimer tragen kann: die Haken und die Abzweige.
   ///
-  /// [empty] steht immer darin, auch wenn es im Verzeichnis fehlt – sonst
-  /// könnte der Dienst einen leergeräumten Eimer nicht mehr ablegen.
-  static List<String> get all => [..._steps, empty];
+  /// Die Abzweige stehen immer darin, auch wenn das Verzeichnis sie nicht
+  /// kennt – sonst könnte der Dienst einen leergeräumten Eimer nicht mehr
+  /// ablegen.
+  static List<String> get all => [..._steps, ...defaultAside];
+
+  /// Steht dieser Zustand neben der Kette?
+  ///
+  /// Dann wartet kein Haken mehr, und der Honig geht nicht in Gläser: er ist
+  /// abgefüllt ([empty]) oder für etwas anderes bestimmt.
+  static bool isAside(String state) => defaultAside.contains(state);
 
   static String labelOf(String state) {
     final schluessel = normalize(state);
@@ -649,6 +700,8 @@ class HoneyStates {
     'zu_ruehren': seeded,
     'grob': extracted,
     'fest': extracted,
+    // Seit v15 ein Haken mit 'abfuellfertig'.
+    stirred: readyToBottle,
   };
 
   /// Einen gespeicherten Wert auf einen heute gültigen bringen.
@@ -656,7 +709,7 @@ class HoneyStates {
   /// Unbekanntes wird zum ersten Haken: lieber behaupten, es sei noch nichts
   /// getan, als Arbeit als erledigt ausgeben, die niemand getan hat.
   static String normalize(String state) {
-    if (state == empty || _steps.contains(state)) return state;
+    if (isAside(state) || _steps.contains(state)) return state;
     // Ein ausgeblendeter Schritt steht nicht mehr in der Kette, bleibt an
     // alten Eimern aber gültig und behält seine Beschriftung.
     if (_eintraege.containsKey(state)) return state;
@@ -668,10 +721,12 @@ class HoneyStates {
   /// Wie viele Haken sitzen? 1 bis zur Länge der Kette.
   ///
   /// Der erste Haken sitzt immer – der Eimer existiert, weil geschleudert
-  /// wurde. Ein leerer Eimer ist durch und zählt als voll abgehakt.
+  /// wurde. Ein Eimer neben der Kette zählt als voll abgehakt: an ihm wartet
+  /// keine Arbeit mehr, und „1 von 3" wäre für einen fertig gerührten Eimer,
+  /// der als Fassware weggeht, einfach falsch.
   static int ticksOf(String state) {
     final wert = normalize(state);
-    if (wert == empty) return _steps.length;
+    if (isAside(wert)) return _steps.length;
     final i = _steps.indexOf(wert);
     return i < 0 ? 1 : i + 1;
   }
@@ -725,16 +780,16 @@ class HoneyStates {
 
   /// Striche für das handgemalte Kästchen auf dem Eimer.
   ///
-  /// Ohne eigene Angabe im Verzeichnis: ein Strich je erledigtem Haken außer
-  /// dem ersten. Damit wachsen die Striche von selbst mit der Kette, auch bei
-  /// einem Schritt, den du erst hinzugefügt hast, und es bleiben genau die
-  /// Striche, die heute schon auf den Eimern stehen.
+  /// Ohne eigene Angabe im Verzeichnis: ein Strich je erledigtem Haken. Damit
+  /// wachsen die Striche von selbst mit der Kette, auch bei einem Schritt, den
+  /// du erst hinzugefügt hast – und der abfüllfertige Eimer trägt die drei
+  /// Striche, die heute schon auf ihm stehen.
   static String strokeHint(String state) {
     final wert = normalize(state);
-    if (wert == empty) return _eintraege[empty]?.marks ?? '✕';
     final eigene = _eintraege[wert]?.marks;
     if (eigene != null) return eigene;
-    return '|' * (ticksOf(wert) - 1);
+    if (isAside(wert)) return defaultMarks[wert] ?? '';
+    return '|' * ticksOf(wert);
   }
 
   /// Farbe zur Anzeige, als ARGB-Wert. Bewusst eine Zahl statt `Color`.

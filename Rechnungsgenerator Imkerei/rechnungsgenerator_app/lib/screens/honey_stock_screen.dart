@@ -667,21 +667,36 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
   // ── Kennzahlen ─────────────────────────────────────────────────
   Widget _summary(int offeneAnzahl) {
     final kg = HoneyService.totalKg(_all);
+    final daneben = HoneyService.asideKg(_all);
     final voll = _all.where((s) => s.currentKg > 0).length;
 
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-                child: _metric(
-                    'Honig', '${AppUtils.formatNumber(kg)} kg', _peach)),
-            Expanded(child: _metric('Eimer', '$voll', _muted)),
-            Expanded(
-              child: _metric('wartet auf dich', '$offeneAnzahl',
-                  offeneAnzahl > 0 ? _red : const Color(0xFF22c55e)),
+            Row(
+              children: [
+                Expanded(
+                    child: _metric(
+                        'Honig', '${AppUtils.formatNumber(kg)} kg', _peach)),
+                Expanded(child: _metric('Eimer', '$voll', _muted)),
+                Expanded(
+                  child: _metric('wartet auf dich', '$offeneAnzahl',
+                      offeneAnzahl > 0 ? _red : const Color(0xFF22c55e)),
+                ),
+              ],
             ),
+            // Was nicht in Gläser geht, zählt nicht als Honigmenge – aber es
+            // liegt im Keller, also wird es genannt und nicht verschwiegen.
+            if (daneben > 0) ...[
+              const SizedBox(height: 8),
+              Text(
+                '+ ${AppUtils.formatNumber(daneben)} kg nicht zum Abfüllen',
+                style: const TextStyle(fontSize: 10, color: _muted),
+              ),
+            ],
           ],
         ),
       ),
@@ -823,7 +838,7 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
           color: const Color(0xFF18181c),
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: s.needsAttention && !bucket.isEmpty
+            color: s.needsAttention
                 ? hinweisFarbe.withAlpha(140)
                 : const Color(0x14ffffff),
           ),
@@ -890,7 +905,7 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
                     style: const TextStyle(fontSize: 9, color: _muted)),
               ],
             ),
-            if (s.needsAttention && !bucket.isEmpty) ...[
+            if (s.needsAttention) ...[
               const SizedBox(width: 6),
               Icon(Icons.priority_high, size: 15, color: hinweisFarbe),
             ],
