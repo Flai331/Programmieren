@@ -43,7 +43,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 13;
+  static const int _dbVersion = 14;
 
   /// Nur für Tests: das frische Schema anlegen, wie beim ersten Start.
   @visibleForTesting
@@ -95,6 +95,62 @@ class DatabaseService {
     }
     if (oldVersion < 13) {
       await createOrders(db);
+    }
+    if (oldVersion < 14) {
+      await fixFilledJarUnits(db);
+    }
+  }
+
+  /// Gibt es die Tabelle schon?
+  ///
+  /// Geprüft wird, statt den Fehler abzufangen: ein `catch` um eine Abfrage
+  /// verschluckt auch den Fehler, den man sehen will.
+  static Future<bool> _tableExists(Database db, String name) async {
+    final treffer = await db.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+      [name],
+    );
+    return treffer.isNotEmpty;
+  }
+
+  /// Schritt auf v14: abgefüllte Gläser werden in Stück gezählt.
+  ///
+  /// Die Vorbelegung richtete sich bisher nur nach der Warengruppe, und
+  /// Honig stand auf `kg`. Das stimmt für den Eimer und nicht für das Glas:
+  /// an Posten mit einer Glasgröße stand damit eine Gewichts- oder
+  /// Volumeneinheit, wo eine Stückzahl hingehört.
+  ///
+  /// Angefasst wird nur, was eindeutig ist: Warengruppe Honig **und** eine
+  /// Glasgröße **und** eine Einheit, die noch keine Stückzahl meint. Wer
+  /// „Gläser" geschrieben hat, behält es. Mengen, Preise und Bewegungen
+  /// bleiben unberührt – die Zahl 24 bedeutete auch vorher 24 Gläser, nur
+  /// stand die falsche Einheit daneben.
+  @visibleForTesting
+  static Future<void> fixFilledJarUnits(Database db) async {
+    // Ein Schritt, der liest statt anzulegen, muss eine fehlende Tabelle
+    // aushalten: Nicht jede Datenbank, die hier ankommt, hat ein Lager.
+    if (!await _tableExists(db, 'stock_items')) return;
+    final betroffen = await db.query(
+      'stock_items',
+      columns: ['id', 'unit'],
+      where: 'category = ? AND jar_size_g IS NOT NULL',
+      whereArgs: [StockCategories.honey],
+    );
+    var geaendert = 0;
+    for (final reihe in betroffen) {
+      final alt = (reihe['unit'] as String?) ?? '';
+      if (StockCategories.isPieceUnit(alt)) continue;
+      await db.update(
+        'stock_items',
+        {'unit': StockCategories.piece},
+        where: 'id = ?',
+        whereArgs: [reihe['id']],
+      );
+      geaendert++;
+    }
+    if (geaendert > 0) {
+      FeedbackService.log('🗄️ $geaendert abgefüllte Gläser auf '
+          '„${StockCategories.piece}" umgestellt');
     }
   }
 

@@ -96,9 +96,10 @@ class _StockItemScreenState extends State<StockItemScreen> {
         }
       } else {
         _category = widget.initialCategory ?? StockCategories.other;
-        _unit.text = StockCategories.defaultUnitOf(_category);
         _variety = widget.initialVariety;
         _jarSizeG = widget.initialJarSizeG;
+        _unit.text = StockCategories.defaultUnitOf(_category,
+            hasJarSize: _jarSizeG != null);
         _name.text = _vorschlagsName();
       }
     } catch (e) {
@@ -167,11 +168,29 @@ class _StockItemScreenState extends State<StockItemScreen> {
       _category == StockCategories.honey ||
       _category == StockCategories.labels;
 
+  /// Die Einheit der Vorgabe anpassen – aber nur, wenn noch eine Vorgabe
+  /// drinsteht.
+  ///
+  /// Nötig an zwei Stellen: bei der Warengruppe und bei der Glasgröße. Honig
+  /// im Eimer wiegt man in kg, Honig im Glas zählt man in Stück; wer eine
+  /// Glasgröße setzt, meint das zweite. Selbstgeschriebenes bleibt stehen –
+  /// wer „Eimer" eingetragen hat, soll es wiederfinden.
+  void _einheitNachziehen() {
+    final vorschlag = StockCategories.defaultUnitOf(_category,
+        hasJarSize: _hasJarFields && _jarSizeG != null);
+    if (_unit.text.isEmpty ||
+        StockCategories.defaultUnits.contains(_unit.text)) {
+      _unit.text = vorschlag;
+    }
+  }
+
   StockItemModel _buildModel() => StockItemModel(
         id: _current?.id ?? const Uuid().v4(),
         name: _name.text.trim(),
         category: _category,
-        unit: _nullable(_unit.text) ?? StockCategories.defaultUnitOf(_category),
+        unit: _nullable(_unit.text) ??
+            StockCategories.defaultUnitOf(_category,
+                hasJarSize: _hasJarFields && _jarSizeG != null),
         minQuantity: AppUtils.parseNumber(_min.text),
         pricePerUnit: AppUtils.parseNumber(_price.text),
         // Nach einem Wechsel der Warengruppe dürfen Sorte und Füllgewicht
@@ -537,14 +556,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
                   selected: _category == c,
                   onSelected: (_) => setState(() {
                     _category = c;
-                    // Einheit nachziehen, solange der Nutzer keine eigene
-                    // eingetragen hat.
-                    final vorschlag = StockCategories.defaultUnitOf(c);
-                    final istVorschlag = StockCategories.all.any((andere) =>
-                        StockCategories.defaultUnitOf(andere) == _unit.text);
-                    if (_unit.text.isEmpty || istVorschlag) {
-                      _unit.text = vorschlag;
-                    }
+                    _einheitNachziehen();
                   }),
                   selectedColor: _peach,
                   labelStyle: TextStyle(
@@ -594,7 +606,12 @@ class _StockItemScreenState extends State<StockItemScreen> {
                   ChoiceChip(
                     label: Text(g >= 1000 ? '1 kg' : '$g g'),
                     selected: _jarSizeG == g,
-                    onSelected: (v) => setState(() => _jarSizeG = v ? g : null),
+                    onSelected: (v) => setState(() {
+                      _jarSizeG = v ? g : null;
+                      // Mit einer Glasgröße wird aus Honig im Eimer Honig im
+                      // Glas – und der zählt in Stück, nicht in Kilo.
+                      _einheitNachziehen();
+                    }),
                     selectedColor: _peach.withAlpha(51),
                   ),
                 ChoiceChip(
@@ -602,7 +619,10 @@ class _StockItemScreenState extends State<StockItemScreen> {
                       ? 'kein Glas (Eimer, Hobbock)'
                       : 'ohne Füllgewicht'),
                   selected: _jarSizeG == null,
-                  onSelected: (_) => setState(() => _jarSizeG = null),
+                  onSelected: (_) => setState(() {
+                    _jarSizeG = null;
+                    _einheitNachziehen();
+                  }),
                   selectedColor: _peach.withAlpha(51),
                 ),
               ],
@@ -629,11 +649,33 @@ class _StockItemScreenState extends State<StockItemScreen> {
           ],
 
           _section('Mengen'),
+          // Die gebräuchlichen Einheiten zum Antippen. Das Feld bleibt
+          // frei beschreibbar – „Eimer", „Rolle", „Karton" soll man weiter
+          // schreiben können –, aber was man zählt, wiegt oder misst, steht
+          // hier und muss nicht getippt werden. Ohne das rutscht an ein Glas
+          // auch mal ein „l".
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final e in const ['Stk', 'kg', 'g', 'l', 'ml'])
+                  ChoiceChip(
+                    label: Text(e),
+                    selected: _unit.text == e,
+                    onSelected: (_) => setState(() => _unit.text = e),
+                    selectedColor: _peach.withAlpha(51),
+                  ),
+              ],
+            ),
+          ),
           Row(
             children: [
               Expanded(
                 child: TextField(
                   controller: _unit,
+                  onChanged: (_) => setState(() {}),
                   decoration: _deco('Einheit', hint: 'Stk, kg, ml'),
                 ),
               ),

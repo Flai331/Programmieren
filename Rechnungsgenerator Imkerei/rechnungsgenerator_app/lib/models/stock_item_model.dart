@@ -167,6 +167,14 @@ class StockCategories {
 
   static const String feed = 'futter';
   static const String treatment = 'behandlung';
+
+  /// Mittelwände. Eigene Warengruppe und nicht bei den Waben: Mittelwände
+  /// werden nach **Kilo** gehandelt – wieviele Platten ein Kilo ergibt,
+  /// hängt vom Rähmchenmaß ab (Zander 12–16, Deutsch-Normal 14–17, Dadant
+  /// 10–12). Rähmchen dagegen zählt man in Stück. Eine Gruppe könnte nur
+  /// eine der beiden Einheiten vorbelegen.
+  static const String foundation = 'mittelwaende';
+
   static const String combs = 'waben';
   static const String hiveParts = 'beuten';
   static const String tools = 'werkzeug';
@@ -180,6 +188,7 @@ class StockCategories {
     seals,
     feed,
     treatment,
+    foundation,
     combs,
     hiveParts,
     tools,
@@ -193,6 +202,7 @@ class StockCategories {
     seals: 'Gewährverschlüsse',
     feed: 'Futter',
     treatment: 'Behandlungsmittel',
+    foundation: 'Mittelwände',
     combs: 'Waben & Rähmchen',
     hiveParts: 'Beuten & Zubehör',
     tools: 'Werkzeug',
@@ -209,12 +219,65 @@ class StockCategories {
 
   static String labelOf(String category) => catalog.labelOf(category);
 
-  /// Vorbelegte Einheit einer Warengruppe.
-  static String defaultUnitOf(String category) => switch (category) {
+  /// Die Einheit für alles, was man zählt – ein Glas, ein Etikett, ein
+  /// Rähmchen.
+  static const String piece = 'Stk';
+
+  /// Einheiten, die schon eine Stückzahl meinen.
+  ///
+  /// Gegen diese Liste wird geprüft, bevor etwas richtiggestellt wird: wer
+  /// „Gläser" oder „St." geschrieben hat, meinte dasselbe und soll nicht
+  /// überschrieben werden.
+  static const List<String> pieceUnits = [
+    'stk',
+    'stk.',
+    'st',
+    'st.',
+    'stück',
+    'stueck',
+    'glas',
+    'gläser',
+    'glaeser',
+    'x',
+  ];
+
+  static bool isPieceUnit(String unit) =>
+      pieceUnits.contains(unit.trim().toLowerCase());
+
+  /// Vorbelegte Einheit eines Postens.
+  ///
+  /// Die Warengruppe allein reicht nicht: in der Gruppe Honig liegen zwei
+  /// verschiedene Dinge. Loser Honig im Eimer wird in **kg** gewogen,
+  /// abgefüllte Gläser werden in **Stück** gezählt – „24 kg Blütenhonig"
+  /// und „24 Gläser Blütenhonig" sind nicht dasselbe, und am Glas ist die
+  /// Stückzahl das, was zählt. Beides unterscheidet sich genau darin, ob
+  /// eine Glasgröße am Posten steht.
+  ///
+  /// Die übrigen Vorgaben folgen dem Handel: Futtersirup und Futterteig
+  /// werden in kg verkauft (Apiinvert 2,5/16/28 kg), nie in Litern;
+  /// Behandlungsmittel werden in ml dosiert (200 ml je Zarge beim
+  /// Liebig-Dispenser), auch wenn der Kanister einen Liter fasst;
+  /// Mittelwände werden nach Kilo gehandelt.
+  static String defaultUnitOf(String category, {bool hasJarSize = false}) =>
+      switch (category) {
+        honey when hasJarSize => piece,
         honey => 'kg',
         feed => 'kg',
+        foundation => 'kg',
         treatment => 'ml',
-        _ => 'Stk',
+        _ => piece,
+      };
+
+  /// Alle Einheiten, die [defaultUnitOf] je vorschlägt.
+  ///
+  /// Daran erkennt die Maske, ob in der Einheit noch ein Vorschlag steht
+  /// oder etwas Selbstgeschriebenes: Nur ein Vorschlag darf beim Wechsel
+  /// der Warengruppe stillschweigend ersetzt werden.
+  static Set<String> get defaultUnits => {
+        for (final c in defaultAll) ...[
+          defaultUnitOf(c),
+          defaultUnitOf(c, hasJarSize: true),
+        ],
       };
 
   /// Warengruppe, aus der eine Maßnahme ihr Material nimmt.
