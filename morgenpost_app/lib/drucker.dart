@@ -169,6 +169,8 @@ Future<IppAntwort> _senden(http.Client c, Uri url, Uint8List body, {Duration zei
     throw DruckFehler('Drucker nicht erreichbar: $e');
   }
   if (r.statusCode == 404) throw DruckFehler('Unter ${url.path} gibt es keinen Drucker. Pfad prüfen (meist /ipp/print).');
+  // Manche Drucker melden „beschäftigt“ schon per HTTP 503 – wie IPP-Status 0x0507 behandeln
+  if (r.statusCode == 503) return IppAntwort(0x0507, const {});
   if (r.statusCode != 200) throw DruckFehler('Der Drucker antwortet mit HTTP ${r.statusCode}.');
   return IppAntwort.lesen(r.bodyBytes);
 }
@@ -233,7 +235,20 @@ Future<DruckerInfo> druckerPruefen(String adresse, {http.Client? client}) async 
 }
 
 /// Schickt das PDF an den Drucker. Gibt eine kurze Meldung zurück.
-Future<String> drucken(Uint8List pdf, Einstellungen e, {String jobName = 'Morgenpost', http.Client? client}) async {
+/// Wartezeiten, wenn der Drucker „beschäftigt“ meldet (druckt gerade etwas
+/// anderes, wärmt auf): insgesamt gut drei Minuten.
+const druckerWarten = [Duration(seconds: 10), Duration(seconds: 20), Duration(seconds: 30), Duration(seconds: 60), Duration(seconds: 90)];
+
+/// IPP-Status „server-error-busy“ und „service-unavailable“: später noch mal versuchen
+bool _beschaeftigt(int status) => status == 0x0507 || status == 0x0502;
+
+Future<String> drucken(
+  Uint8List pdf,
+  Einstellungen e, {
+  String jobName = 'Morgenpost',
+  http.Client? client,
+  List<Duration> warten = druckerWarten,
+}) async {
   final a = druckerAdresse(e.drucker);
   final c = client ?? http.Client();
   try {
@@ -257,7 +272,17 @@ Future<String> drucken(Uint8List pdf, Einstellungen e, {String jobName = 'Morgen
       anfrage.wert(IppTag.job, IppTag.keyword, 'sides', [e.duplex ? 'two-sided-long-edge' : 'one-sided']);
     }
     anfrage.wert(IppTag.job, IppTag.keyword, 'media', ['iso_a4_210x297mm']);
-    final r = await _senden(c, a.http, anfrage.bytes(daten), zeit: const Duration(minutes: 2));
+    final body = anfrage.bytes(daten);
+    var r = await _senden(c, a.http, body, zeit: const Duration(minutes: 2));
+    for (var versuch = 0; _beschaeftigt(r.status) && versuch < warten.length; versuch++) {
+      await Protokoll.info('Zustellung', '${info.name} ist beschäftigt, neuer Versuch in ${warten[versuch].inSeconds} s');
+      await Future<void>.delayed(warten[versuch]);
+      r = await _senden(c, a.http, body, zeit: const Duration(minutes: 2));
+    }
+    if (_beschaeftigt(r.status)) {
+      throw DruckFehler('${info.name} war die ganze Zeit beschäftigt (druckt er gerade etwas anderes?). '
+          'Später über 🖨 → „An Netzwerkdrucker“ noch mal schicken.');
+    }
     if (!r.ok) {
       throw DruckFehler('${info.name} hat den Auftrag abgelehnt (IPP-Status 0x${r.status.toRadixString(16)}'
           '${r.texte('status-message').isEmpty ? '' : ': ${r.texte('status-message').first}'}).');

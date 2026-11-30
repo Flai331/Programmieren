@@ -187,4 +187,36 @@ void main() {
     expect(treffer.last.adresse, '192.168.178.40');
     expect(() => druckerSuchen(eigene: []).toList(), throwsA(isA<DruckFehler>()));
   });
+
+  test('Drucker beschäftigt: es wird wiederholt', () async {
+    SharedPreferences.setMockInitialValues({});
+    var auftraege = 0;
+    final c = MockClient((r) async {
+      final op = (r.bodyBytes[2] << 8) | r.bodyBytes[3];
+      if (op == 0x000B) {
+        return http.Response.bytes(
+            antwort(0, (a) => a.wert(IppTag.printer, IppTag.mime, 'document-format-supported', ['application/pdf'])), 200);
+      }
+      auftraege++;
+      if (auftraege == 1) return http.Response('busy', 503);
+      if (auftraege == 2) return http.Response.bytes(antwort(0x0507, (_) {}), 200);
+      return http.Response.bytes(antwort(0, (a) => a.wert(IppTag.job, IppTag.integer, 'job-id', [7])), 200);
+    });
+    final e = Einstellungen(drucker: '10.0.0.5');
+    final m = await drucken(Uint8List(4), e, client: c, warten: const [Duration.zero, Duration.zero, Duration.zero]);
+    expect(auftraege, 3);
+    expect(m, contains('Auftrag 7'));
+
+    auftraege = -100; // bleibt beschäftigt
+    final c2 = MockClient((r) async {
+      final op = (r.bodyBytes[2] << 8) | r.bodyBytes[3];
+      if (op == 0x000B) {
+        return http.Response.bytes(
+            antwort(0, (a) => a.wert(IppTag.printer, IppTag.mime, 'document-format-supported', ['application/pdf'])), 200);
+      }
+      return http.Response.bytes(antwort(0x0507, (_) {}), 200);
+    });
+    expect(() => drucken(Uint8List(4), e, client: c2, warten: const [Duration.zero]),
+        throwsA(isA<DruckFehler>().having((f) => f.meldung, 'meldung', contains('beschäftigt'))));
+  });
 }

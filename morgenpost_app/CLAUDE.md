@@ -47,6 +47,12 @@
   http://host:631/ipp/print), PDF oder PWG-Raster (`pwgRaster`, über `Printing.raster`). Nur einmal pro Tag
   (prefs `gedruckt_datum`), nicht nach dem Neusetzen. Workflow setzt `usesCleartextTraffic`.
   `druckerSuchen()`: /24 des WLAN (`eigeneAdressen`) per TCP auf Port 631, dann Get-Printer-Attributes (kein mDNS).
+  „Beschäftigt“ (IPP 0x0507/0x0502, HTTP 503) → Wiederholung nach `druckerWarten` (~3,5 min).
+  Echter Test: `test/drucker_echt_test.dart` gegen CUPS `ippeveprinter` (apt cups-ipp-utils + avahi-daemon; der
+  Container hat kein IPv6 → LD_PRELOAD-Shim, der AF_INET6 vortäuscht), z. B.
+  `ippeveprinter -2 -k -f application/pdf,image/pwg-raster -d <spool> -n 127.0.0.1 -p 8631 Test`, dann
+  `MORGENPOST_DRUCKER=127.0.0.1:8631 MORGENPOST_SPOOL=<spool> flutter test test/drucker_echt_test.dart`.
+  PWG-Raster prüfen: `/usr/lib/cups/filter/pwgtopdf 1 t t 1 "" < x.pwg > x.pdf` (cups-filters).
 - Börsenschule (`boerse.dart`): `lehrplan` (45 Lektionen, leicht → schwer), Zähler `stand.boerseLektion`
   (prefs `boerse_lektion`), Lektion steht in `inhalt['boerse_lektion']`, KI-Teil `boerseSchema`/`boerseAuftrag`
   (dynamisch im `auftragText(lektion:)`), Anzeige `seiten/boerse_ansicht.dart`.
