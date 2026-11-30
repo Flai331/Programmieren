@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { teamFieldCells, sawtoothOrder, simPath, simStep, simNote, SIM_NOTES, outlinePath } from '../web/simulate.js';
+import { teamFieldCells, sawtoothOrder, simPath, simStep, simNote, SIM_NOTES, outlinePath, jitterPath } from '../web/simulate.js';
 import { newProject } from '../web/store.js';
 
 function withFields() {
@@ -71,6 +71,20 @@ test('simPath: ohne Rasterfelder, aber mit zugeteiltem Umriss (Übung erstellen)
   assert.ok(path.cells.length >= 4);
   assert.equal(path.pts.length, path.cells.length);
   assert.deepEqual(simPath(p, 'anderes-team'), { cells: [], pts: [] });
+});
+
+test('jitterPath: verschiebt jeden Punkt nur leicht (paar Meter), gleiche Länge, nicht alle identisch', () => {
+  const pts = [[50.0, 8.0], [50.001, 8.001], [50.002, 8.0]];
+  const out = jitterPath(pts, 8, () => 0.9); // feste "Zufallszahl" -> deterministisch prüfbar
+  assert.equal(out.length, pts.length);
+  for (let i = 0; i < pts.length; i++) {
+    const dLat = Math.abs(out[i][0] - pts[i][0]) * 111320;
+    const dLon = Math.abs(out[i][1] - pts[i][1]) * 111320 * Math.cos((pts[i][0] * Math.PI) / 180);
+    assert.ok(dLat <= 8.01 && dLon <= 8.01, `Punkt ${i} verschoben um mehr als jitterM`);
+  }
+  assert.notDeepEqual(out[0], pts[0]);
+  const same = jitterPath(pts, 0, () => 0.5);
+  assert.deepEqual(same, pts); // jitterM 0 -> keine Verschiebung
 });
 
 test('simNote: liefert immer einen der festen Texte', () => {

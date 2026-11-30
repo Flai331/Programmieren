@@ -23,7 +23,7 @@ import { ELW_KINDS, elwTemplates, buildElwOrder, splitElwOrder, joinElwParts, el
 import { RTC_KIND, buildRtcMsg, rtcFor, shouldYield } from './rtc.js'; // v130.15
 import { nextTeamLabel, uaPrefix, sameTeamName, uaName, uaTitle, joinUaNames, renameUa } from './uateam.js';
 import { typeIcon, typeText, unitType, unitInfo, isDog, isSim, unitLine, cleanUnit, nextFunkrufname, UNIT_TYPES, ORGS, forcesFromTeams, forcesText, whoText, packReportTeam, teamFromReportItem } from './units.js'; // v128
-import { simPath, simStep, simNote } from './simulate.js'; // v130.56: Testmodus (simulierte Teams)
+import { simPath, simStep, simNote, jitterPath } from './simulate.js'; // v130.56: Testmodus (simulierte Teams)
 import { SCENARIOS, scenarioById, rosterFromScenario } from './scenarios.js'; // v130.57: Übung erstellen
 import { splitBoundsAmong, teamsFromRoster } from './uebung.js'; // v130.57: Übung erstellen
 import { FUNK_KINDS, funkKind, funkLabel, timeOfDay, funkTargets, buildFunkMsg, addFunkMsg, buildFindMsg, msgSource } from './funk.js'; // v128
@@ -84,7 +84,7 @@ import {
 } from './store.js';
 
 // Bei jeder Änderung erhöhen (gleich wie VERSION in sw.js) – steht im Export-Fenster
-const APP_VERSION = 'v130.58';
+const APP_VERSION = 'v130.59';
 // Status-Server (Google-Tabelle von Klaas); pro Gerät unter „⚙️ Mehr → Dieses Gerät“ überschreibbar
 const STATUS_URL = 'https://script.google.com/macros/s/AKfycbzDnsK7N-7uJigNMewDMQx8o2U7FhlOIHpPnzgXb3HKqjahrnQJXwgPKUf8U8G604CRxg/exec';
 const STORE_KEY = 'suchgebiet-karten-v2';
@@ -3570,6 +3570,7 @@ async function toElMode() {
   if (!pin) return false;
   if ((await pinHash(pin)) !== EL_PIN_HASH) { toast('Falsche PIN'); return false; }
   if (recWatch !== null) stopRec();
+  if (fakeWalk) stopFakeWalk();
   db.mode = 'el';
   saveNow();
   closePanels();
@@ -3935,12 +3936,12 @@ function stopRec() {
   redraw();
 }
 function updateRecBtn() {
-  const on = recWatch !== null;
+  const on = recWatch !== null || fakeWalk !== null;
   $('hf-rec').classList.toggle('on', on);
-  const wait = on && !recSeg;
+  const wait = recWatch !== null && !recSeg;
   $('hf-rec').querySelector('span').textContent = wait ? '⏳' : on ? '⏹' : '⏺';
   $('hf-rec').querySelector('b').textContent = wait ? 'wartet auf GPS …' : on
-    ? `${fmtKm(pathLen(recSeg.pts))} · ${Math.round((Date.now() - recSeg.t0) / 60000)} min` : 'Weg';
+    ? `${fakeWalk ? '🚶 ' : ''}${fmtKm(pathLen(recSeg.pts))} · ${Math.round((Date.now() - recSeg.t0) / 60000)} min` : 'Weg';
   renderHfInfo();
 }
 document.addEventListener('visibilitychange', async () => {
@@ -3948,7 +3949,86 @@ document.addEventListener('visibilitychange', async () => {
     try { recLock = await navigator.wakeLock.request('screen'); } catch { /* egal */ }
   }
 });
-$('hf-rec').addEventListener('click', () => (recWatch !== null ? stopRec() : startRec()));
+// v130.59: 🚶 Testlauf – der eigene (zugeteilte) Auftrag wird automatisch (fiktiv) mit leichter Zufallsbewegung
+// abgelaufen, als „echte“ Weg-Aufzeichnung (⏺ Weg), ohne wirklich zu laufen. Zum Testen allein mit nur einem
+// Gerät/Browser (Übung als EL anlegen, per Link in den HF-Modus wechseln, Auftrag testen). Bewusst kein
+// eigener Knopf (Rückmeldung „weniger Tasten“) – Start per langem Druck auf „⏺ Weg“, siehe unten.
+let fakeWalk = null; // { timer, start, dur }
+function startFakeWalk(minutes) {
+  ensureHf();
+  const path = simPath(P, 'team');
+  if (!path.pts.length) { toast('Diesem Auftrag ist kein Gebiet zugeteilt – kein Testlauf möglich'); return false; }
+  if (recWatch !== null) stopRec();
+  recKey = `${TRACK_KEY}${P.id}`;
+  recBackupAt = 0;
+  recFullAt = Date.now();
+  recSeg = { t0: Date.now(), pts: [] };
+  P.hf.track.push(recSeg);
+  P.hf.recOn = true;
+  saveNow();
+  const pts = jitterPath(path.pts);
+  fakeWalk = { start: Date.now(), dur: Math.max(0.2, minutes) * 60000 };
+  fakeWalk.timer = setInterval(() => {
+    const f = (Date.now() - fakeWalk.start) / fakeWalk.dur;
+    recSeg.pts = simStep({ cells: pts, pts }, f).pts;
+    recPersist();
+    updateRecBtn();
+    redraw();
+    if (f >= 1) stopFakeWalk();
+  }, 4000);
+  updateRecBtn();
+  toast(`🚶 Testlauf gestartet: eigener Auftrag wird automatisch (fiktiv) abgelaufen (~${minutes} Min.)`, 7000);
+  return true;
+}
+function stopFakeWalk() {
+  if (!fakeWalk) return;
+  clearInterval(fakeWalk.timer);
+  fakeWalk = null;
+  if (recSeg && recSeg.pts.length < 2) P.hf.track = P.hf.track.filter((sg) => sg !== recSeg);
+  recSeg = null;
+  if (P.hf) P.hf.recOn = false;
+  if (saveNow() && recKey) { try { localStorage.removeItem(recKey); } catch { /* egal */ } }
+  recKey = null;
+  updateRecBtn();
+  redraw();
+}
+async function askWalkMinutes() {
+  let minutes = 2;
+  const go = await openDlg((box, close) => {
+    dlgHead(box, '🚶 Testlauf starten', 'Der eigene zugeteilte Auftrag wird automatisch (fiktiv) abgelaufen und als Weg aufgezeichnet – mit leichter Zufallsbewegung, damit es wie ein echter GPS-Weg aussieht. Wie lange soll das (verkürzt) dauern?');
+    const big = document.createElement('div');
+    const rng = document.createElement('input');
+    rng.type = 'range'; rng.min = 1; rng.max = 15; rng.step = 1; rng.value = minutes;
+    const show = () => { minutes = Number(rng.value); big.textContent = `${minutes} Minute${minutes === 1 ? '' : 'n'}`; };
+    rng.addEventListener('input', show);
+    show();
+    box.append(big, rng);
+    dlgButton(box, '🚶 Starten', 'primary', () => close(true));
+    dlgButton(box, 'Abbrechen', '', () => close(false));
+  });
+  return go ? minutes : null;
+}
+// Langer Druck auf „⏺ Weg“ (nur im HF-Modus, wenn noch nicht aufgezeichnet wird): Testlauf starten. Ein
+// kurzer Tipp schaltet weiterhin die echte Aufzeichnung um.
+let recPressT = null;
+let recLongAt = 0;
+$('hf-rec').addEventListener('pointerdown', (e) => {
+  clearTimeout(recPressT);
+  recLongAt = 0;
+  if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || db.mode !== 'hf' || recWatch !== null || fakeWalk) return;
+  recPressT = setTimeout(() => {
+    recPressT = null;
+    recLongAt = Date.now();
+    if (navigator.vibrate) navigator.vibrate(30);
+    (async () => { const minutes = await askWalkMinutes(); if (minutes) startFakeWalk(minutes); })();
+  }, LONG_PRESS);
+});
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('hf-rec').addEventListener(ev, () => { clearTimeout(recPressT); recPressT = null; });
+$('hf-rec').addEventListener('contextmenu', (e) => e.preventDefault());
+$('hf-rec').addEventListener('click', (e) => {
+  if (Date.now() - recLongAt < 1000) { e.stopImmediatePropagation(); e.preventDefault(); }
+}, true);
+$('hf-rec').addEventListener('click', () => (recWatch !== null ? stopRec() : fakeWalk ? stopFakeWalk() : startRec()));
 
 // Markieren: Art wählen, Position = GPS-Standort oder auf der Karte angetippt
 const HF_MARKS = [['⚠️', 'Anzeige'], ['✅', 'Fund'], ['🐾', 'Spur'], ['🎒', 'Gegenstand'], ['❗', 'Gefahr'], ['📝', 'Hinweis']];
@@ -8546,6 +8626,7 @@ function gateYield() {
   if (recLock) recLock.release().catch(() => {});
   recLock = null;
   clearInterval(recTimer);
+  if (fakeWalk) { clearInterval(fakeWalk.timer); fakeWalk = null; }
   recSeg = null;
   if (gateRelease) { gateRelease(); gateRelease = null; }
   showTabLock();
@@ -8973,6 +9054,7 @@ function startGps(jump, quiet = false) {
 // ---------- Suchgebiete (Projekte) ----------
 function switchProject(id) {
   if (recWatch !== null) stopRec(); // Aufzeichnung gehört zum alten Einsatz
+  if (fakeWalk) stopFakeWalk();
   endGridFit();
   endVertex();
   rtcReset(); // v130.15: Live-Verbindung gehört zum alten Einsatz – für den neuen baut sich bei Bedarf eine eigene auf

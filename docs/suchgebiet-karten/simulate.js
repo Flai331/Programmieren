@@ -109,3 +109,14 @@ export const SIM_NOTES = [
 export function simNote(rnd = Math.random) {
   return SIM_NOTES[Math.floor(rnd() * SIM_NOTES.length)];
 }
+
+// v130.59: 🚶 Testlauf (echter HF, ohne zu laufen) – dieselben Wegpunkte wie beim Testmodus, aber mit
+// leichter Zufallsbewegung, damit der aufgezeichnete Weg wie ein echter GPS-Weg aussieht statt einer
+// unnatürlich perfekten Geraden/Sägezahn-Linie.
+export function jitterPath(pts, jitterM = 8, rnd = Math.random) {
+  const dLat = jitterM / 111320;
+  return pts.map(([lat, lon]) => {
+    const dLon = dLat / (Math.cos((lat * Math.PI) / 180) || 1);
+    return [lat + (rnd() - 0.5) * 2 * dLat, lon + (rnd() - 0.5) * 2 * dLon];
+  });
+}
