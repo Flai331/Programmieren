@@ -24,6 +24,8 @@ import { RTC_KIND, buildRtcMsg, rtcFor, shouldYield } from './rtc.js'; // v130.1
 import { nextTeamLabel, uaPrefix, sameTeamName, uaName, uaTitle, joinUaNames, renameUa } from './uateam.js';
 import { typeIcon, typeText, unitType, unitInfo, isDog, isSim, unitLine, cleanUnit, nextFunkrufname, UNIT_TYPES, ORGS, forcesFromTeams, forcesText, whoText, packReportTeam, teamFromReportItem } from './units.js'; // v128
 import { simPath, simStep, simNote } from './simulate.js'; // v130.56: Testmodus (simulierte Teams)
+import { SCENARIOS, scenarioById, rosterFromScenario } from './scenarios.js'; // v130.57: Übung erstellen
+import { splitGridAmong, teamsFromRoster } from './uebung.js'; // v130.57: Übung erstellen
 import { FUNK_KINDS, funkKind, funkLabel, timeOfDay, funkTargets, buildFunkMsg, addFunkMsg, buildFindMsg, msgSource } from './funk.js'; // v128
 import { FIND_KINDS, findKind, findLabel, FIND_A, forAllUa, checkText, isFind, findStatusText } from './finds.js'; // v128
 import { buildZusatz, applyZusatz, isZusatz, ZUSATZ_MAX } from './zusatz.js'; // v130
@@ -82,7 +84,7 @@ import {
 } from './store.js';
 
 // Bei jeder Änderung erhöhen (gleich wie VERSION in sw.js) – steht im Export-Fenster
-const APP_VERSION = 'v130.56';
+const APP_VERSION = 'v130.57';
 // Status-Server (Google-Tabelle von Klaas); pro Gerät unter „⚙️ Mehr → Dieses Gerät“ überschreibbar
 const STATUS_URL = 'https://script.google.com/macros/s/AKfycbzDnsK7N-7uJigNMewDMQx8o2U7FhlOIHpPnzgXb3HKqjahrnQJXwgPKUf8U8G604CRxg/exec';
 const STORE_KEY = 'suchgebiet-karten-v2';
@@ -4558,6 +4560,91 @@ async function prepareSend() {
   touch(); // auch den (neuen) Status-Schlüssel des Einsatzes sichern
   return c;
 }
+// v130.57: Übung erstellen – Auftrag für ein Team ohne Panel/Auswahl bauen (Felder sind schon über
+// splitGridAmong verteilt, daher reicht fields:'team'; ohne Felder/Umrisse gibt es nichts zu senden -> null).
+async function createUebungAuftrag(team, { person = false, hint = '' } = {}) {
+  const sel = {
+    teamId: team.id, gridIds: [P.gridId], fields: 'team', picked: {}, itemIdx: [], meet: false, rescue: [],
+    poiIds: [], hint, person, liveUrl: db.statusUrl || (P.live && P.live.url) || STATUS_URL, contacts: [],
+  };
+  const a = buildAssignment(P, sel);
+  if (!a.g.length && !a.i.length) return null;
+  const link = shareLink('a', await pack(a), PUBLIC_URL);
+  P.sent = P.sent || [];
+  if (!P.sent.some((x) => x.id === a.id)) {
+    if (link.length <= 30000) (P.sentLinks = P.sentLinks || {})[a.id] = link;
+    P.sent.push({
+      id: a.id, teamId: team.id, team: team.label, grids: a.g.map((g) => g.i), at: Date.now(),
+      what: assignmentSummary(a), n: 0, ctr: assignmentCenter(a), ...(a.ls ? { live: true } : {}),
+      acc: 0, items: [], cells: Object.fromEntries(a.g.map((g) => [g.i, [...g.f]])),
+    });
+  }
+  return P.sent.find((x) => x.id === a.id);
+}
+let uebRoster = [];
+function renderUebRoster() {
+  const box = $('ueb-roster');
+  box.innerHTML = '';
+  for (const r of uebRoster) {
+    const lbl = document.createElement('label');
+    lbl.className = 'check';
+    const inp = document.createElement('input');
+    inp.type = 'checkbox';
+    inp.checked = !!r.real;
+    inp.addEventListener('change', () => { r.real = inp.checked; });
+    const span = document.createElement('span');
+    span.textContent = `${r.label}${r.ty ? '' : ' (Einsatzleitung)'} – echtes Gerät${r.ty ? '' : ', sonst Gebiet automatisch verteilt'}`;
+    lbl.append(inp, span);
+    box.appendChild(lbl);
+  }
+}
+function renderUebScenario() {
+  const s = scenarioById($('ueb-scenario').value) || SCENARIOS[0];
+  uebRoster = rosterFromScenario(s);
+  $('ueb-desc').textContent = `${s.person} ${s.hint}`;
+  renderUebRoster();
+}
+$('more-uebung').addEventListener('click', () => {
+  const sel = $('ueb-scenario');
+  if (!sel.options.length) sel.innerHTML = SCENARIOS.map((s) => `<option value="${s.id}">${esc(s.title)}</option>`).join('');
+  renderUebScenario();
+  closePanels();
+  openPanel('panel-uebung');
+});
+$('ueb-scenario').addEventListener('change', renderUebScenario);
+$('ueb-create').addEventListener('click', async () => {
+  const scenario = scenarioById($('ueb-scenario').value);
+  if (!scenario || !uebRoster.length) return;
+  snapshot();
+  P.mission.person = scenario.person;
+  P.mission.summary = scenario.hint;
+  const teams = teamsFromRoster(uebRoster);
+  P.marks.push(...teams);
+  const elRole = uebRoster.find((r) => !r.ty);
+  if (!(elRole && elRole.real) && teams.length) {
+    const b = map.getBounds().pad(-0.08);
+    if (!setArea({ north: b.getNorth(), south: b.getSouth(), west: b.getWest(), east: b.getEast() })) {
+      toast('Gebiet konnte nicht angelegt werden (zu viele Felder im aktuellen Kartenausschnitt) – bitte weiter rauszoomen und erneut versuchen.');
+      changed();
+      renderMarks();
+      return;
+    }
+    P.fills = splitGridAmong(grid, teams.map((t) => t.id));
+  }
+  changed();
+  closePanels();
+  renderMarks();
+  renderSentList();
+  let realCount = 0;
+  for (const t of teams) {
+    const sent = await createUebungAuftrag(t, { person: !!scenario.person, hint: scenario.hint });
+    if (!sent) continue;
+    if (isSim(t)) startSim(sent, t, 2 + Math.random() * 3);
+    else realCount++;
+  }
+  renderSentList();
+  toast(`🏁 Übung angelegt: ${teams.length} Team(s)${realCount ? ` · ${realCount} Auftrag/Aufträge zum Teilen in „📋 Aufträge“` : ''}`, 8000);
+});
 $('send-qr').addEventListener('click', async () => {
   const c = await prepareSend();
   if (!c) return;

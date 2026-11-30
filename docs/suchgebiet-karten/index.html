@@ -373,6 +373,11 @@
     <p class="small">Route zu B-Ort, Lage-Orten, Gebieten, Rastern und Meldungen. Sie öffnet sich in Google Maps bzw. der Karten-App, wahlweise mit dem Auto oder zu Fuß.</p>
     <div class="row"><button id="more-nav">🧭 Navigation zu …</button></div>
     </div>
+    <div class="el-only">
+    <h2 class="sub">🏋️ Übung (Testmodus)</h2>
+    <p class="small">Eine Übung mit fertiger Alarmierung starten: Rollen auswählen, wer davon ein echtes Gerät nutzt – der Rest läuft automatisch simuliert mit.</p>
+    <div class="row"><button id="more-uebung">🏋️ Übung erstellen</button></div>
+    </div>
     <h2 class="sub">App-Modus</h2>
     <p class="small">Einsatzleitung: alles. Hundeführer: stark vereinfacht (große Knöpfe, nur der eigene Auftrag). Zurück zur Einsatzleitung nur mit der PIN der Einsatzleitung. Die PIN schützt vor versehentlichem Wechsel, nicht die Daten.</p>
     <div class="row">
@@ -393,6 +398,19 @@
       <div class="row"><button id="upd-check">⬇️ Nach Update suchen</button></div>
       <p class="small" id="upd-msg" hidden></p>
     </div>
+    <button class="close">Schließen</button>
+  </section>
+
+  <!-- Übung erstellen (Testmodus): Alarmierung wählen, Rollen echt/simuliert festlegen -->
+  <section id="panel-uebung" class="panel" hidden>
+    <h2>🏋️ Übung erstellen</h2>
+    <p class="small">Eine fertige Alarmierung mit Rollen-Vorschlag auswählen. Rollen ohne echtes Gerät suchen ihr Gebiet automatisch ab (Testmodus). Das Gebiet entsteht aus dem aktuellen Kartenausschnitt.</p>
+    <label>📣 Alarmierung <select id="ueb-scenario"></select></label>
+    <p class="small" id="ueb-desc"></p>
+    <h2 class="sub">👥 Rollen</h2>
+    <div id="ueb-roster"></div>
+    <p class="small">Bei echten Geräten danach in „📋 Aufträge“ den QR-Code/Link zum Beitreten zeigen. Simulierte Rollen starten sofort automatisch.</p>
+    <div class="row"><button id="ueb-create" class="primary">🏁 Übung anlegen</button></div>
     <button class="close">Schließen</button>
   </section>
 
