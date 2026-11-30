@@ -189,10 +189,18 @@ void main() {
 
     // Der neue Kunde steht auf dem Zettel, und der Zettel steht noch: man
     // musste die Maske nicht verlassen.
-    await wartenAuf(tester, find.text('Dorfladen Schmidt'),
-        warum: 'der neue Kunde auf der Maske');
+    //
+    // Geprüft wird am Knopf der Maske, nicht mit `find.text`: das trifft
+    // auch den getippten Text im Feld des Dialogs, und der Dialog steht
+    // während seiner Schließ-Animation noch da. Eine Mutation, die den
+    // neuen Kunden gar nicht zurückgibt, überlebte das.
+    await wartenAuf(
+        tester, find.widgetWithText(OutlinedButton, 'Dorfladen Schmidt'),
+        warum: 'der neue Kunde auf dem Knopf der Maske');
     expect(find.text('Zeile dazu'), findsOneWidget,
         reason: 'die halb gefüllte Bestellung ist nicht verloren gegangen');
+    expect(find.widgetWithText(TextField, 'Name'), findsNothing,
+        reason: 'der Dialog ist zu');
 
     final kunden = await tester.runAsync(() => db.query('customers'));
     expect(kunden!.length, 1);
