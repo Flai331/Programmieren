@@ -14,6 +14,8 @@ export 'purchase_service.dart';
 export 'order_service.dart';
 export 'honey_service.dart';
 export 'bucket_scan_service.dart';
+export 'code_scan_service.dart';
+export 'nfc_service.dart';
 export 'import_service.dart';
 export 'update_service.dart';
 export 'personalization_service.dart';

@@ -12,6 +12,7 @@ import 'company_screen.dart';
 import 'honey_stock_screen.dart';
 import 'report_list_screen.dart';
 import 'import_screen.dart';
+import 'scan_probe_screen.dart';
 import 'stock_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -882,6 +883,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 },
                 icon: const Icon(Icons.bug_report_outlined),
                 label: const Text('Abgelegte Berichte'),
+              ),
+            ),
+            const SizedBox(height: 32),
+
+            // ── Scannen ───────────────────────────────────────────
+            const Text(
+              'Scannen',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'QR-Code und NFC-Chip stehen auf zwei Paketen, die erst auf '
+              'dem Gerät beweisen, dass sie da sind. Diese Probe fragt '
+              'beide und zeigt die Antwort im Wortlaut – sie speichert '
+              'nichts und schreibt auf keinen Chip.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const ScanProbeScreen()),
+                  );
+                },
+                icon: const Icon(Icons.qr_code_scanner),
+                label: const Text('Scannen (Probe)'),
               ),
             ),
             const SizedBox(height: 32),

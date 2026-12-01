@@ -2,7 +2,7 @@ name: beebrain
 description: "BeeBrain – Second Brain für Imker. Völker-Verwaltung, Maßnahmen-Doku, Saisonkalender, Rechnungen/Angebote/Briefe."
 publish_to: 'none'
 
-version: 1.0.0+31
+version: 1.0.0+32
 
 environment:
   sdk: ^3.11.4
@@ -65,6 +65,21 @@ dependencies:
   # Das lateinische Modell liegt dem Paket bei – die Erkennung läuft ohne
   # Netz, und das ist hier der Punkt: Im Keller gibt es keins.
   google_mlkit_text_recognition: ^1.0.3
+
+  # QR-Codes lesen (Imkerei: der Code am Platz, am Eimer, am Volk).
+  # Dasselbe ML Kit wie oben, nur das andere Modell – und derselbe
+  # Punkt: Es läuft ohne Netz.
+  google_mlkit_barcode_scanning: ^1.0.3
+
+  # NFC-Chips lesen und beschreiben, als zweiter Weg neben dem QR-Code:
+  # Ein Aufkleber am Wärmeschrank wird klebrig und unleserlich, ein Chip
+  # unter dem Lack nicht.
+  #
+  # Nur Android. Für iOS gibt es in diesem Projekt keinen
+  # Plattform-Ordner, also keinen Weg, es zu prüfen – und was nicht
+  # geprüft ist, wird nicht behauptet. `NfcService.verfuegbar` sagt das
+  # auch der App.
+  nfc_manager: ^4.4.0
 
 dev_dependencies:
   flutter_test:

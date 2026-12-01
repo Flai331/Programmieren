@@ -16,6 +16,21 @@
          brauchen kein Recht, weil sie ungenau gesetzt werden. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 
+    <!-- Einen NFC-Chip lesen und beschreiben. Eine Berechtigung ohne
+         Rückfrage: Android vergibt sie beim Installieren, weil NFC nur
+         auf Zentimeter reicht — der Imker muss den Chip ans Gerät
+         halten, und das ist die Zustimmung.
+
+         Nicht erzwungen (`required="false"`): Ein Handy ohne NFC soll
+         die App weiter aus dem Play Store bekommen. Für es bleibt der
+         QR-Code, und der ist kein Notnagel, sondern der gleichwertige
+         Weg. Ohne diese Zeile schließt Google Play alle Geräte ohne
+         NFC aus. -->
+    <uses-permission android:name="android.permission.NFC"/>
+    <uses-feature
+        android:name="android.hardware.nfc"
+        android:required="false"/>
+
     <application
         android:label="@string/app_name"
         android:name="${applicationName}"
