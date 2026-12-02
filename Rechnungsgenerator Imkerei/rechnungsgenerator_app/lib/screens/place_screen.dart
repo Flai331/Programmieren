@@ -1,0 +1,179 @@
+import 'package:flutter/material.dart';
+
+import '../models/models.dart';
+import '../services/database_service.dart';
+import '../widgets/scan_codes_card.dart';
+import 'hive_edit_screen.dart';
+import 'honey_bucket_screen.dart';
+
+/// Was steht hier?
+///
+/// Der Bildschirm hinter einem Ort — Lagerplatz, Stand oder Wärmeschrank.
+/// Einen Ort gibt es in der Datenbank **nicht als Zeile**: Er ist ein Name,
+/// der an Eimern (`location`) und Völkern (`location`, `position`) steht.
+/// Darum trägt dieser Bildschirm nur den Namen und sucht sich den Inhalt
+/// jedes Mal zusammen — gelesen, nicht gespeichert. Zieht ein Eimer um,
+/// steht er beim nächsten Aufruf beim neuen Platz, ohne dass jemand eine
+/// zweite Liste nachführt.
+class PlaceScreen extends StatefulWidget {
+  /// Der Name des Ortes. Er ist die Kennung.
+  final String name;
+
+  const PlaceScreen({super.key, required this.name});
+
+  @override
+  State<PlaceScreen> createState() => _PlaceScreenState();
+}
+
+class _PlaceScreenState extends State<PlaceScreen> {
+  static const Color _peach = Color(0xFFfda085);
+  static const Color _muted = Color(0xFF8a8a94);
+
+  final DatabaseService _db = DatabaseService();
+
+  bool _laedt = true;
+  List<HoneyBucketModel> _eimer = const [];
+  List<HiveModel> _voelker = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _laden();
+  }
+
+  /// Groß und klein geschrieben ist derselbe Platz: Wer „keller" tippt und
+  /// wer „Keller" tippt, meint dasselbe Regal.
+  static bool _gleich(String? wert, String name) =>
+      (wert ?? '').trim().toLowerCase() == name.trim().toLowerCase();
+
+  Future<void> _laden() async {
+    final alleEimer = await _db.getAllHoneyBuckets();
+    final alleVoelker = await _db.getAllHives();
+    if (!mounted) return;
+    setState(() {
+      _eimer = alleEimer
+          .where((e) => _gleich(e.location, widget.name))
+          .toList(growable: false);
+      // Ein Volk kann über seinen Standort **oder** seinen Aufstellungsort
+      // hier stehen: „Hausstand" ist das eine, „Reihe 2" das andere, und
+      // beschriftet wird im Zweifel beides.
+      _voelker = alleVoelker
+          .where((v) =>
+              _gleich(v.location, widget.name) ||
+              _gleich(v.position, widget.name))
+          .toList(growable: false);
+      _laedt = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.name),
+        backgroundColor: _peach,
+        foregroundColor: Colors.white,
+      ),
+      body: _laedt
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: _laden,
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Text(
+                    'Was hier steht',
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Zusammengesucht aus den Plätzen an Eimern und Völkern — '
+                    'nicht als Liste gepflegt. Zieht etwas um, steht es beim '
+                    'nächsten Aufruf beim neuen Platz.',
+                    style: TextStyle(fontSize: 12, color: _muted),
+                  ),
+                  const SizedBox(height: 16),
+                  ScanCodesCard(
+                    kind: ScanKinds.place,
+                    target: widget.name,
+                    accent: _peach,
+                    muted: _muted,
+                  ),
+                  if (_eimer.isEmpty && _voelker.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 32),
+                      child: Text(
+                        'Hier steht gerade nichts. Trag den Platz an einem '
+                        'Eimer oder Volk ein, dann erscheint er hier.',
+                        style: TextStyle(fontSize: 13, color: _muted),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  if (_eimer.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    _ueberschrift('Eimer', _eimer.length),
+                    for (final e in _eimer)
+                      Card(
+                        child: ListTile(
+                          leading: const Icon(Icons.inventory_2_outlined,
+                              color: _peach),
+                          title: Text(e.code,
+                              style: const TextStyle(
+                                  fontSize: 15, fontWeight: FontWeight.w600)),
+                          subtitle: Text(
+                            '${e.varietyLabel} · ${e.stateLabel}',
+                            style: const TextStyle(
+                                fontSize: 12, color: _muted),
+                          ),
+                          trailing: const Icon(Icons.chevron_right,
+                              size: 20, color: _muted),
+                          onTap: () async {
+                            await Navigator.of(context).push(MaterialPageRoute(
+                              builder: (_) =>
+                                  HoneyBucketScreen(bucketId: e.id),
+                            ));
+                            await _laden();
+                          },
+                        ),
+                      ),
+                  ],
+                  if (_voelker.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    _ueberschrift('Völker', _voelker.length),
+                    for (final v in _voelker)
+                      Card(
+                        child: ListTile(
+                          leading: const Icon(Icons.hive_outlined,
+                              color: _peach),
+                          title: Text(v.displayLabel,
+                              style: const TextStyle(
+                                  fontSize: 15, fontWeight: FontWeight.w600)),
+                          subtitle: Text(
+                            v.status,
+                            style: const TextStyle(
+                                fontSize: 12, color: _muted),
+                          ),
+                          trailing: const Icon(Icons.chevron_right,
+                              size: 20, color: _muted),
+                          onTap: () async {
+                            await Navigator.of(context).push(MaterialPageRoute(
+                              builder: (_) => HiveEditScreen(hiveId: v.id),
+                            ));
+                            await _laden();
+                          },
+                        ),
+                      ),
+                  ],
+                ],
+              ),
+            ),
+    );
+  }
+
+  Widget _ueberschrift(String text, int anzahl) => Padding(
+        padding: const EdgeInsets.only(bottom: 8, top: 8),
+        child: Text('$text ($anzahl)',
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+      );
+}

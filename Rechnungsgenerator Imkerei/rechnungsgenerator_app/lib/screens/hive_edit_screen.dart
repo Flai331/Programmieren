@@ -9,6 +9,7 @@ import '../models/models.dart';
 import '../services/database_service.dart';
 import '../services/pdf_hive_service.dart';
 import '../utils/app_utils.dart';
+import '../widgets/scan_codes_card.dart';
 import 'hive_action_edit_screen.dart';
 
 class HiveEditScreen extends StatefulWidget {
@@ -318,6 +319,16 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
             ),
           ),
           const SizedBox(height: 16),
+
+          // Fremde Aufkleber und Chips, die auf dieses Volk zeigen. Der
+          // eigene QR-Code steht oben und braucht hier nichts: Er trägt die
+          // Kennung selbst.
+          ScanCodesCard(
+            kind: ScanKinds.hive,
+            target: h.id,
+            accent: _peach,
+            muted: const Color(0xFF8a8a94),
+          ),
 
           _section('Stammdaten'),
           TextField(

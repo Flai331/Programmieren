@@ -45,5 +45,9 @@ export 'stock_item_screen.dart';
 export 'booking_rules_screen.dart';
 export 'run_action_screen.dart';
 
+// Imkerei: Scannen (QR und NFC)
+export 'scan_screen.dart';
+export 'place_screen.dart';
+
 // Anpassbare Verzeichnisse
 export 'catalog_screen.dart';

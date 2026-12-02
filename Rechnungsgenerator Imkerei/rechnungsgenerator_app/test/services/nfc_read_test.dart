@@ -149,6 +149,48 @@ void main() {
     });
   });
 
+  group('Welchen Wert ein Chip zum Nachschlagen beiträgt', () {
+    test('den Inhalt, wenn einer draufsteht', () {
+      // Ein beschriebener Chip trägt denselben Wert wie der gedruckte
+      // Aufkleber – darum führen Chip und Etikett am selben Eimer zum
+      // selben Ergebnis.
+      expect(
+          const NfcChipReading(
+            id: '04:4B:42',
+            techniken: ['android.nfc.tech.Ndef'],
+            text: 'hive-ab12cd34',
+          ).scanValue,
+          'hive-ab12cd34');
+    });
+
+    test('sonst die Nummer', () {
+      // Sein Chip: IsoDep und NfcA, kein NDEF, kein Inhalt. Die Nummer
+      // steht fest drin und lässt sich nicht überschreiben – mit ihr geht
+      // es trotzdem.
+      expect(
+          const NfcChipReading(
+            id: '04:4B:42:FA:33:1F:90',
+            techniken: ['android.nfc.tech.IsoDep', 'android.nfc.tech.NfcA'],
+          ).scanValue,
+          '04:4B:42:FA:33:1F:90');
+    });
+
+    test('ein Inhalt aus Leerzeichen ist keiner', () {
+      expect(
+          const NfcChipReading(
+            id: '04:77',
+            techniken: ['android.nfc.tech.Ndef'],
+            text: '   ',
+          ).scanValue,
+          '04:77');
+    });
+
+    test('ohne Nummer und ohne Inhalt gibt es nichts nachzuschlagen', () {
+      // Eine leere Zeichenkette zu lernen wäre eine Zuordnung ins Nichts.
+      expect(const NfcChipReading(id: '', techniken: []).scanValue, isNull);
+    });
+  });
+
   group('Ohne Gerät', () {
     setUp(() => NfcService.sessionsStarted = 0);
 

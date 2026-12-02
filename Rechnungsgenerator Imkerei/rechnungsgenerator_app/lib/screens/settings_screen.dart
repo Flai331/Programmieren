@@ -12,7 +12,7 @@ import 'company_screen.dart';
 import 'honey_stock_screen.dart';
 import 'report_list_screen.dart';
 import 'import_screen.dart';
-import 'scan_probe_screen.dart';
+import 'scan_screen.dart';
 import 'stock_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -924,10 +924,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'QR-Code und NFC-Chip stehen auf zwei Paketen, die erst auf '
-              'dem Gerät beweisen, dass sie da sind. Diese Probe fragt '
-              'beide und zeigt die Antwort im Wortlaut – sie speichert '
-              'nichts und schreibt auf keinen Chip.',
+              'Einen QR-Code fotografieren oder einen Chip anlegen – die App '
+              'geht dann zu dem, was dahintersteckt: Volk, Eimer oder Ort. '
+              'Eine unbekannte Nummer wird beim ersten Scan einmal '
+              'zugeordnet. Derselbe Knopf steht auf dem Start-Bildschirm.',
               style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
             ),
             const SizedBox(height: 12),
@@ -936,12 +936,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: ElevatedButton.icon(
                 onPressed: () {
                   Navigator.of(context).push(
-                    MaterialPageRoute(
-                        builder: (_) => const ScanProbeScreen()),
+                    MaterialPageRoute(builder: (_) => const ScanScreen()),
                   );
                 },
                 icon: const Icon(Icons.qr_code_scanner),
-                label: const Text('Scannen (Probe)'),
+                label: const Text('Scannen'),
               ),
             ),
             const SizedBox(height: 32),

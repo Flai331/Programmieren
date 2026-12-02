@@ -16,6 +16,7 @@ import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
 import '../utils/photo_storage.dart';
 import '../widgets/origin_fields.dart';
+import '../widgets/scan_codes_card.dart';
 import 'booking_rules_screen.dart';
 import 'stock_item_screen.dart';
 
@@ -1428,6 +1429,16 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
             _section('Foto vom Etikett'),
             _labelPhoto(bucket),
             const SizedBox(height: 18),
+
+            // Welche Aufkleber und Chips auf diesen Eimer zeigen. Steht nur
+            // da, wenn es welche gibt – und hier, weil wer einen Aufkleber
+            // abzieht, den Eimer vor sich hat und nicht den Scanner.
+            ScanCodesCard(
+              kind: ScanKinds.bucket,
+              target: bucket.id,
+              accent: _peach,
+              muted: _muted,
+            ),
 
             _section('Verlauf'),
             if (_events.isEmpty)

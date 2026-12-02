@@ -12,6 +12,7 @@ import 'honey_bucket_screen.dart';
 import 'honey_stock_screen.dart';
 import 'invoice_edit_screen.dart';
 import 'orders_screen.dart';
+import 'scan_screen.dart';
 import 'season_task_detail_screen.dart';
 import 'stock_item_screen.dart';
 import 'stock_screen.dart';
@@ -436,6 +437,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  Future<void> _openScan() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const ScanScreen()),
+    );
+    // Ein Scan kann unterwegs etwas geändert haben – abgefüllt, umgestellt,
+    // zugeordnet. Der Start-Bildschirm zeigt danach den neuen Stand.
+    _reload();
+  }
+
   Future<void> _openHoneyStock() async {
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const HoneyStockScreen()),
@@ -777,6 +787,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // Scannen gehört an die erste Stelle, nicht in die Einstellungen: Der
+      // Imker hat den Eimer in der einen und das Handy in der anderen Hand.
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _openScan,
+        backgroundColor: const Color(0xFFfda085),
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.qr_code_scanner),
+        label: const Text('Scannen'),
+      ),
       body: RefreshIndicator(
         onRefresh: () async => _reload(),
         child: FutureBuilder<_DashboardStats>(

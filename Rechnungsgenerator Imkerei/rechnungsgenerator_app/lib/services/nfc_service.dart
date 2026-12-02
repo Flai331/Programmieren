@@ -51,6 +51,23 @@ class NfcChipReading {
     this.platzBytes,
     this.beschreibbar,
   });
+
+  /// Welchen Wert dieser Chip zum Nachschlagen beiträgt: den **Inhalt**,
+  /// wenn einer draufsteht, sonst die **Nummer**.
+  ///
+  /// Beides ist richtig, und zwar nacheinander: Ein beschriebener Chip
+  /// trägt denselben Wert wie der gedruckte Aufkleber, und dann führen Chip
+  /// und Etikett am selben Eimer zum selben Ergebnis. Ein fabrikneuer Chip
+  /// hat keinen Inhalt — dann bleibt [id], und die steht fest im Chip.
+  ///
+  /// `null`, wenn beides leer ist: Dann gibt es nichts nachzuschlagen, und
+  /// eine leere Zeichenkette zu lernen wäre eine Zuordnung ins Nichts.
+  String? get scanValue {
+    final inhalt = (text ?? '').trim();
+    if (inhalt.isNotEmpty) return inhalt;
+    final nummer = id.trim();
+    return nummer.isEmpty ? null : nummer;
+  }
 }
 
 /// NFC-Chips lesen.
