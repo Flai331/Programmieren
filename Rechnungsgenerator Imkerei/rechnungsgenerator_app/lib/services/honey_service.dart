@@ -69,12 +69,16 @@ class HoneyBucketStatus {
   String get currentLabel => '${AppUtils.formatNumber(currentKg)} kg';
 }
 
-/// Eine Entnahme, die so nicht geht – mit dem Satz, der dem Imker gezeigt
-/// wird. Geraten wird nicht: Lieber abweisen als eine Zahl zurechtbiegen,
-/// die der Imker so nicht gemeint haben kann.
-class HoneyWithdrawalException implements Exception {
+/// Eine Zahl am Eimer, die so nicht geht – mit dem Satz, der dem Imker
+/// gezeigt wird. Geraten wird nicht: Lieber abweisen als eine Zahl
+/// zurechtbiegen, die der Imker so nicht gemeint haben kann.
+///
+/// Gilt für die Entnahme ebenso wie für eine berichtigte Einwaage. Ein
+/// zweiter, gleich aussehender Ausnahmetyp daneben wäre zwei Wege für
+/// dieselbe Sache.
+class HoneyInputException implements Exception {
   final String message;
-  const HoneyWithdrawalException(this.message);
+  const HoneyInputException(this.message);
   @override
   String toString() => message;
 }
@@ -451,6 +455,115 @@ class HoneyService {
     return getrimmt.isEmpty ? null : getrimmt;
   }
 
+  /// Warum diese Einwaage nicht geht – oder `null`, wenn sie geht.
+  ///
+  /// Rein und darum ohne Datenbank prüfbar. Mehr als diese zwei Grenzen gibt
+  /// es nicht: Nach oben ist eine Berichtigung immer erlaubt, nach unten so
+  /// weit, wie noch nichts heraus ist. Eine Einwaage unter dem
+  /// Herausgenommenen setzte den Eimer ins Minus – und ein Eimer mit
+  /// „−1,6 kg drin" ist keine Zahl, sondern ein Rechenfehler mit
+  /// Vorzeichen.
+  ///
+  /// Öffentlich, weil das Blatt dieselbe Frage stellt, bevor es speichert –
+  /// und dieselbe Antwort anzeigt. Zwei Grenzen, die auseinanderlaufen
+  /// können, sind eine Grenze zu viel.
+  static String? warumKeineEinwaage(double kg, HoneyBucketStatus status) {
+    if (kg <= 0) return 'Ein Eimer ohne Einwaage lässt sich nicht rechnen.';
+    final heraus =
+        status.bottledKg + status.withdrawnKg + status.remainderKg;
+    // Der Rundungsrest aus Fließkomma darf nicht zur Grenze werden: Wer
+    // genau auf das Herausgenommene berichtigt, meint „der Eimer ist leer",
+    // und daran soll ein Tausendstel Gramm nicht scheitern.
+    if (kg < heraus - 0.001) {
+      return 'Aus dem Eimer sind schon ${AppUtils.formatNumber(heraus)} kg '
+          'heraus. Weniger kann die Einwaage nicht gewesen sein.';
+    }
+    return null;
+  }
+
+  /// Einwaage, Gebinde und Wassergehalt eines bestehenden Eimers
+  /// berichtigen.
+  ///
+  /// **Eine eigene Tür neben [updateBasics]**, weil es eine andere Sache
+  /// ist: Eine geänderte Herkunft korrigiert eine Angabe, eine geänderte
+  /// Einwaage verschiebt jede Rechnung über diesen Eimer – der Inhalt wird
+  /// aus ihr gerechnet ([HoneyBucketStatus.currentKg]). Darum steht die
+  /// Berichtigung im Verlauf und die Stammdaten stehen es nicht.
+  ///
+  /// Keine Buchung wird angefasst. Abfüllungen und Entnahmen tragen ihre
+  /// eigenen Kilo; was sich ändert, ist allein der Rest im Eimer.
+  ///
+  /// Gebinde und Wassergehalt sind frei – `null` löscht sie. Der Eimer, an
+  /// dem „25 kg Gebinde" aus Versehen stand, muss die Angabe wieder
+  /// loswerden können.
+  Future<HoneyBucketModel> correctAmounts(
+    HoneyBucketStatus status, {
+    required double filledKg,
+    double? bucketSizeKg,
+    double? waterContent,
+  }) async {
+    final grund = warumKeineEinwaage(filledKg, status);
+    if (grund != null) throw HoneyInputException(grund);
+
+    final bucket = status.bucket;
+    final zeilen = <String>[
+      if (!_gleich(bucket.filledKg, filledKg))
+        _berichtigt('Einwaage', bucket.filledKg, filledKg, 'kg'),
+      if (!_gleich(bucket.bucketSizeKg, bucketSizeKg))
+        _berichtigt('Gebinde', bucket.bucketSizeKg, bucketSizeKg, 'kg'),
+      if (!_gleich(bucket.waterContent, waterContent))
+        _berichtigt('Wassergehalt', bucket.waterContent, waterContent, '%'),
+    ];
+    // Nichts geändert heißt nichts zu tun: Eine Verlaufszeile „Berichtigung"
+    // ohne Berichtigung wäre eine Zeile, die lügt.
+    if (zeilen.isEmpty) return bucket;
+
+    final neu = bucket.copyWith(
+      filledKg: filledKg,
+      bucketSizeKg: bucketSizeKg,
+      clearBucketSizeKg: bucketSizeKg == null,
+      waterContent: waterContent,
+      clearWaterContent: waterContent == null,
+      updatedAt: DateTime.now(),
+    );
+    await _db.updateHoneyBucket(neu);
+    await _logEvent(
+      bucketId: bucket.id,
+      date: DateTime.now(),
+      kind: HoneyEventKinds.correction,
+      note: zeilen.join(' · '),
+    );
+
+    FeedbackService.logUserAction('Eimer berichtigt', context: {
+      'code': neu.code,
+      'was': zeilen.join(' · '),
+    });
+    return neu;
+  }
+
+  /// „Einwaage 25 kg → 23,4 kg", „Gebinde 25 kg → nicht angegeben".
+  ///
+  /// Alt **und** neu, denn das ist der Zweck der Zeile: Wer in einem Jahr
+  /// auf den Füllstand sieht, soll sehen können, mit welcher Zahl vorher
+  /// gerechnet wurde.
+  static String _berichtigt(
+      String was, double? alt, double? neu, String einheit) {
+    String zahl(double? wert) => wert == null
+        ? 'nicht angegeben'
+        : '${AppUtils.formatNumber(wert)} $einheit';
+    return '$was ${zahl(alt)} → ${zahl(neu)}';
+  }
+
+  /// Zwei Zahlen, die dieselbe sind – `null` eingeschlossen.
+  ///
+  /// Auf ein Tausendstel, nicht auf das Bit: `23.4` aus einem Textfeld ist
+  /// nicht dasselbe Fließkomma wie `23.4` aus der Datenbank, und eine
+  /// Berichtigung „23,4 kg → 23,4 kg" hilft niemandem.
+  static bool _gleich(double? a, double? b) {
+    if (a == null || b == null) return a == null && b == null;
+    return (a - b).abs() < 0.001;
+  }
+
   /// Zustand setzen und im Verlauf festhalten.
   Future<HoneyBucketModel> setState(
     HoneyBucketModel bucket,
@@ -822,13 +935,13 @@ class HoneyService {
     DateTime? date,
   }) async {
     if (kg <= 0) {
-      throw const HoneyWithdrawalException(
+      throw const HoneyInputException(
           'Eine Entnahme braucht eine Menge über null.');
     }
     final rest = (await status(bucket)).currentKg;
     // Fließkomma-Reste nicht zum Fehler machen: 25.0 aus 24.9999 ist gemeint.
     if (kg > rest + 0.001) {
-      throw HoneyWithdrawalException(
+      throw HoneyInputException(
           'Im Eimer ${bucket.code} sind nur noch '
           '${AppUtils.formatNumber(rest)} kg.');
     }
@@ -954,6 +1067,15 @@ class HoneyService {
             ? 'Die Markierung ist danach weg.'
             : 'Die Markierung geht zurück auf '
                 '„${HoneyCrystallization.labelOf(vorher)}".');
+
+      case HoneyEventKinds.correction:
+        // Ohne diesen Fall fiele die Berichtigung in den `default`-Zweig
+        // und das Rückgängig verspräche, was es nicht hält: Die Zeile ginge
+        // weg, die alte Einwaage käme nicht zurück. Dann stünde der
+        // Füllstand auf der neuen Zahl, und im Verlauf stünde nicht mehr,
+        // woher sie kommt.
+        return nein('Eine Berichtigung lässt sich nicht zurücknehmen. Trag '
+            'die Einwaage neu ein – dann steht beides im Verlauf.');
 
       case HoneyEventKinds.warmerIn:
       case HoneyEventKinds.warmerOut:

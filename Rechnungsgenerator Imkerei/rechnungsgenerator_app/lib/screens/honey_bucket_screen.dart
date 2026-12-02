@@ -384,7 +384,7 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
       await _load();
       if (!mounted) return;
       _snack('✓ ${AppUtils.formatNumber(kg)} kg entnommen');
-    } on HoneyWithdrawalException catch (e) {
+    } on HoneyInputException catch (e) {
       // Die Meldung ist für den Imker geschrieben – unverändert zeigen.
       if (mounted) _snack(e.message, err: true);
     } catch (e) {
@@ -1200,14 +1200,17 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
 
   // ── Stammdaten ändern ──────────────────────────────────────────
 
-  /// Herkunft, Imker, freier Name, Datum und Notiz nachträglich ändern.
+  /// Herkunft, Imker, freier Name, Datum, Notiz **und das Gewicht**
+  /// nachträglich ändern.
   ///
   /// Es gibt sonst keinen Weg dorthin: angelegt wird der Eimer einmal, und
-  /// wer sich beim Imker vertippt hat, soll ihn nicht löschen müssen.
+  /// wer sich beim Imker vertippt hat, soll ihn nicht löschen müssen. Das
+  /// gilt für die Einwaage genauso – der häufigste Fall ist der Eimer, der
+  /// mit Tara auf der Waage stand.
   ///
-  /// Nicht dabei sind Sorte und Einwaage: die Sorte steckt im Code, und aus
-  /// der Einwaage wird der Inhalt gerechnet – eine stille Änderung verschöbe
-  /// jede Abfüllung.
+  /// Nicht dabei ist die Sorte: Sie steckt im Code, der mit Stift auf dem
+  /// Deckel steht. Die Einwaage geht, aber nicht still – sie steht danach
+  /// im Verlauf ([HoneyService.correctAmounts]).
   Future<void> _editBasics() async {
     final bucket = _bucket;
     if (bucket == null) return;
@@ -1232,7 +1235,7 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
       context: context,
       isScrollControlled: true,
       builder: (ctx) => _BasicsSheet(
-        bucket: bucket,
+        status: _status,
         buckets: alleEimer,
         ownName: eigene,
         onSave: ({
@@ -1241,15 +1244,34 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
           required String beekeeper,
           required DateTime harvestDate,
           required String note,
-        }) =>
-            _honey.updateBasics(
-          bucket,
-          origin: origin,
-          originName: originName,
-          beekeeper: beekeeper,
-          harvestDate: harvestDate,
-          note: note,
-        ),
+          required double filledKg,
+          double? bucketSizeKg,
+          double? waterContent,
+        }) async {
+          // Zwei Schritte für ein Speichern, weil es zwei Sachen sind: Die
+          // Stammdaten stehen danach anders da, die berichtigten Zahlen
+          // stehen zusätzlich im Verlauf. Die Berichtigung zuerst – sie ist
+          // die, die scheitern kann, und dann soll gar nichts geschrieben
+          // sein.
+          final berichtigt = await _honey.correctAmounts(
+            _status,
+            filledKg: filledKg,
+            bucketSizeKg: bucketSizeKg,
+            waterContent: waterContent,
+          );
+          // **Auf dem berichtigten Eimer weiterarbeiten**, nicht auf dem,
+          // der beim Öffnen des Blattes dastand: `updateBasics` schreibt
+          // eine ganze Zeile, und die aus dem alten Modell trüge die alte
+          // Einwaage wieder zurück.
+          await _honey.updateBasics(
+            berichtigt,
+            origin: origin,
+            originName: originName,
+            beekeeper: beekeeper,
+            harvestDate: harvestDate,
+            note: note,
+          );
+        },
       ),
     );
 
@@ -2471,6 +2493,7 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
       HoneyEventKinds.remainder => Icons.inventory_outlined,
       HoneyEventKinds.location => Icons.place_outlined,
       HoneyEventKinds.state => Icons.change_circle_outlined,
+      HoneyEventKinds.correction => Icons.scale_outlined,
       _ => Icons.sticky_note_2_outlined,
     };
     final farbe = e.kind == HoneyEventKinds.state && e.state != null
@@ -2634,12 +2657,19 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
 
 /// Was beim Speichern der Stammdaten zu tun ist. Die Felder kommen so
 /// heraus, wie sie dastehen – was leer heißt, entscheidet der Dienst.
+///
+/// Die Einwaage ist Pflicht und die beiden anderen Zahlen sind es nicht:
+/// Ein Eimer ohne Einwaage lässt sich nicht rechnen, ein Eimer ohne
+/// Gebindeangabe sehr wohl.
 typedef BasicsSaver = Future<void> Function({
   required String origin,
   required String originName,
   required String beekeeper,
   required DateTime harvestDate,
   required String note,
+  required double filledKg,
+  double? bucketSizeKg,
+  double? waterContent,
 });
 
 /// Das Blatt „Stammdaten ändern".
@@ -2648,7 +2678,12 @@ typedef BasicsSaver = Future<void> Function({
 /// Bildschirm: so räumt das Blatt seine Eingabefelder selbst auf, wenn es
 /// zu ist – und zwar erst dann.
 class _BasicsSheet extends StatefulWidget {
-  final HoneyBucketModel bucket;
+  /// Der Eimer **mit seinem gerechneten Inhalt**: Was schon heraus ist, ist
+  /// die Grenze für eine berichtigte Einwaage, und das Blatt zeigt sie,
+  /// bevor gespeichert wird.
+  final HoneyBucketStatus status;
+
+  HoneyBucketModel get bucket => status.bucket;
 
   /// Alle Eimer, für die Imker-Vorschläge.
   final List<HoneyBucketModel> buckets;
@@ -2659,7 +2694,7 @@ class _BasicsSheet extends StatefulWidget {
   final BasicsSaver onSave;
 
   const _BasicsSheet({
-    required this.bucket,
+    required this.status,
     required this.buckets,
     required this.ownName,
     required this.onSave,
@@ -2676,10 +2711,22 @@ class _BasicsSheetState extends State<_BasicsSheet> {
   late final TextEditingController _originName;
   late final TextEditingController _beekeeper;
   late final TextEditingController _note;
+  late final TextEditingController _filled;
+  late final TextEditingController _size;
+  late final TextEditingController _water;
 
   late String _origin;
   late DateTime _date;
   bool _saving = false;
+
+  /// Warum die Einwaage im Feld nicht geht – `null`, wenn sie geht.
+  ///
+  /// Wird beim Speichern gesetzt und beim Tippen wieder gelöscht: Eine Zahl
+  /// mitten im Entstehen (`2`, auf dem Weg zu `23,4`) ist noch keine
+  /// falsche Eingabe, und rot blinkende Felder beim Tippen erziehen nur
+  /// dazu, nicht hinzusehen. Was währenddessen mitläuft, ist die Zeile
+  /// darunter: was der Inhalt mit dieser Einwaage wäre.
+  String? _einwaageFehler;
 
   @override
   void initState() {
@@ -2688,6 +2735,9 @@ class _BasicsSheetState extends State<_BasicsSheet> {
     _originName = TextEditingController(text: eimer.originName ?? '');
     _beekeeper = TextEditingController(text: eimer.beekeeper ?? '');
     _note = TextEditingController(text: eimer.note ?? '');
+    _filled = TextEditingController(text: _zahl(eimer.filledKg));
+    _size = TextEditingController(text: _zahl(eimer.bucketSizeKg));
+    _water = TextEditingController(text: _zahl(eimer.waterContent));
     // Nicht `origin`, sondern `originKey`: ein alter Eimer ohne Eintrag
     // steht als „geschleudert" da, nicht als nichts.
     _origin = eimer.originKey;
@@ -2699,8 +2749,21 @@ class _BasicsSheetState extends State<_BasicsSheet> {
     _originName.dispose();
     _beekeeper.dispose();
     _note.dispose();
+    _filled.dispose();
+    _size.dispose();
+    _water.dispose();
     super.dispose();
   }
+
+  /// Eine Zahl so ins Feld, wie der Imker sie geschrieben hätte – oder leer.
+  static String _zahl(double? wert) =>
+      wert == null ? '' : AppUtils.formatNumber(wert);
+
+  /// Was schon aus dem Eimer heraus ist, in kg.
+  double get _heraus =>
+      widget.status.bottledKg +
+      widget.status.withdrawnKg +
+      widget.status.remainderKg;
 
   Future<void> _pickDate() async {
     final gewaehlt = await showDatePicker(
@@ -2713,7 +2776,72 @@ class _BasicsSheetState extends State<_BasicsSheet> {
     if (gewaehlt != null) setState(() => _date = gewaehlt);
   }
 
+  /// Die Einwaage aus dem Feld prüfen. Gibt die Zahl zurück, oder `null`
+  /// und setzt den Satz, der im Feld stehen soll.
+  double? _pruefeEinwaage() {
+    final kg = AppUtils.parseNumber(_filled.text);
+    if (kg == null) {
+      setState(() => _einwaageFehler = 'Wie viel Honig ist im Eimer?');
+      return null;
+    }
+    // Dieselbe Prüfung wie im Dienst, und zwar aus derselben Quelle: Zwei
+    // Grenzen, die auseinanderlaufen können, sind eine Grenze zu viel.
+    final grund = HoneyService.warumKeineEinwaage(kg, widget.status);
+    setState(() => _einwaageFehler = grund);
+    return grund == null ? kg : null;
+  }
+
+  /// Ein Zahlenfeld, dreimal gleich aussehend.
+  Widget _zahlenfeld({
+    required TextEditingController controller,
+    required String label,
+    String? fehler,
+  }) =>
+      TextField(
+        controller: controller,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        // Jedes Zeichen zieht die Zeile darunter nach – sie ist der Grund,
+        // warum die drei Felder hier stehen dürfen.
+        onChanged: (_) => setState(() => _einwaageFehler = null),
+        decoration: InputDecoration(
+          labelText: label,
+          errorText: fehler,
+          errorMaxLines: 3,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          isDense: true,
+        ),
+      );
+
+  /// Was die eingetippte Einwaage für den Inhalt bedeutet.
+  ///
+  /// Das ist der Satz, der diesen Abschnitt verantwortbar macht: Die
+  /// Einwaage ist keine Angabe für sich, aus ihr wird gerechnet – und wer
+  /// sie ändert, soll vorher sehen, was sich mitändert.
+  String _inhaltszeile() {
+    final heraus = _heraus;
+    if (heraus <= 0) {
+      return 'Aus diesem Eimer ist noch nichts heraus – der Inhalt ist die '
+          'Einwaage.';
+    }
+    final schon = 'Schon heraus: ${AppUtils.formatNumber(heraus)} kg.';
+    final kg = AppUtils.parseNumber(_filled.text);
+    if (kg == null) return schon;
+    final rest = kg - heraus;
+    if (rest < -0.001) {
+      return '$schon So wenig kann die Einwaage nicht gewesen sein – der '
+          'Eimer stünde bei ${AppUtils.formatNumber(rest)} kg.';
+    }
+    return '$schon Der Inhalt wird dann mit '
+        '${AppUtils.formatNumber(rest.abs() < 0.001 ? 0 : rest)} kg '
+        'gerechnet.';
+  }
+
   Future<void> _save() async {
+    final kg = _pruefeEinwaage();
+    if (kg == null) return;
+
     setState(() => _saving = true);
     try {
       await widget.onSave(
@@ -2722,6 +2850,9 @@ class _BasicsSheetState extends State<_BasicsSheet> {
         beekeeper: _beekeeper.text,
         harvestDate: _date,
         note: _note.text,
+        filledKg: kg,
+        bucketSizeKg: AppUtils.parseNumber(_size.text),
+        waterContent: AppUtils.parseNumber(_water.text),
       );
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
@@ -2759,10 +2890,10 @@ class _BasicsSheetState extends State<_BasicsSheet> {
             ),
             const SizedBox(height: 4),
             const Text(
-              'Der Code bleibt, wie er ist – er steht mit Stift auf dem '
-              'Eimer im Keller und darf nicht davonlaufen. Sorte und '
-              'Einwaage stehen hier auch nicht: aus der Einwaage wird der '
-              'Inhalt gerechnet.',
+              'Der Code und die Sorte bleiben, wie sie sind – sie stehen '
+              'mit Stift auf dem Eimer im Keller und dürfen nicht '
+              'davonlaufen. Das Gewicht darfst du berichtigen: Was sich '
+              'dabei ändert, steht danach im Verlauf.',
               style: TextStyle(fontSize: 11, color: _muted, height: 1.35),
             ),
             const SizedBox(height: 16),
@@ -2805,6 +2936,36 @@ class _BasicsSheetState extends State<_BasicsSheet> {
                 isDense: true,
               ),
             ),
+            const SizedBox(height: 18),
+            const Text('Gewicht',
+                style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: .3)),
+            const SizedBox(height: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _zahlenfeld(
+                    controller: _filled,
+                    label: 'Einwaage (kg)',
+                    fehler: _einwaageFehler,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _zahlenfeld(
+                      controller: _size, label: 'Gebinde (kg)'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _zahlenfeld(controller: _water, label: 'Wassergehalt (%)'),
+            const SizedBox(height: 6),
+            Text(_inhaltszeile(),
+                style: const TextStyle(
+                    fontSize: 11, color: _muted, height: 1.35)),
             const SizedBox(height: 18),
             Row(
               children: [

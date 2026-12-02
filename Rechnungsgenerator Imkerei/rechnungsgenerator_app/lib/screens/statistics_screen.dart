@@ -1,227 +1,761 @@
 import 'package:flutter/material.dart';
-import 'package:fl_chart/fl_chart.dart';
+
+import '../models/models.dart';
+import '../services/cash_service.dart';
 import '../services/database_service.dart';
+import '../services/revenue_service.dart';
+import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
 
+/// Was in einem Jahr hereingekommen ist – Rechnungen **und** Kasse.
+///
+/// Diese Seite war die älteste der App und sagte drei Dinge, die nicht
+/// stimmten: „Top Kunden" waren drei fest eingebaute Zeilen („Kunde 1 –
+/// €1.234,56"), die grüne Zahl über „Bezahlt" war in Wahrheit die Summe der
+/// **überfälligen** Rechnungen (`'paidAmount': overdueAmount`), und der
+/// Monatsumsatz wurde gerechnet und nie angezeigt. Eine richtige Zahl neben
+/// zwei falschen ist keine Auswertung – darum steht hier alles neu.
+///
+/// Gerechnet wird in [RevenueService], ohne Datenbank und ohne Bildschirm.
+/// Hier steht nur, wie es aussieht.
 class StatisticsScreen extends StatefulWidget {
-  const StatisticsScreen({Key? key}) : super(key: key);
+  const StatisticsScreen({super.key});
 
   @override
   State<StatisticsScreen> createState() => _StatisticsScreenState();
 }
 
+const _peach = Color(0xFFfda085);
+const _gold = Color(0xFFf6d365);
+const _muted = Color(0xFF8a8a94);
+const _ok = Color(0xFF4ade80);
+const _warn = Color(0xFFff6b6b);
+
 class _StatisticsScreenState extends State<StatisticsScreen> {
-  final _dbService = DatabaseService();
-  late Future<Map<String, dynamic>> statisticsFuture;
+  final _db = DatabaseService();
+  final _cash = CashService();
+
+  bool _laedt = true;
+  String? _fehler;
+
+  List<InvoiceModel> _belege = const [];
+  List<CashEntryModel> _einnahmen = const [];
+  Map<String, String> _kunden = const {};
+  List<int> _jahre = const [];
+  late int _jahr = DateTime.now().year;
 
   @override
   void initState() {
     super.initState();
-    FeedbackService.logScreenLoad('Statistiken');
-    statisticsFuture =
-        FeedbackService.measure('Statistiken rechnen', _loadDetailedStatistics);
+    FeedbackService.logScreenLoad('Auswertung');
+    _laden();
   }
 
-  Future<Map<String, dynamic>> _loadDetailedStatistics() async {
+  /// Nicht `setState(() => _future = …)`: die Seite hält die Listen, weil
+  /// das Jahr und ein neuer Eintrag sie ohne zweite Abfrage neu rechnen.
+  Future<void> _laden() async {
+    if (mounted) setState(() => _laedt = true);
     try {
-      final all = await _dbService.getAllInvoices();
-      // Angebote nicht in Statistik einrechnen
-      final invoices =
-          all.where((i) => i.documentType == 'invoice').toList();
-
-      double totalRevenue = 0;
-      double overdueAmount = 0;
-      double pendingAmount = 0;
-      Map<String, double> monthlyRevenue = {};
-      final now = DateTime.now();
-
-      for (var invoice in invoices) {
-        totalRevenue += invoice.total;
-
-        if (invoice.dueDate.isBefore(now)) {
-          overdueAmount += invoice.total;
-        } else {
-          pendingAmount += invoice.total;
-        }
-
-        // Gruppiere nach Monat
-        final month = '${invoice.createdAt.year}-${invoice.createdAt.month.toString().padLeft(2, '0')}';
-        monthlyRevenue[month] = (monthlyRevenue[month] ?? 0) + invoice.total;
-      }
-
-      return {
-        'totalRevenue': totalRevenue,
-        'paidAmount': overdueAmount,
-        'pendingAmount': pendingAmount,
-        'monthlyRevenue': monthlyRevenue,
-        'invoices': invoices,
-      };
+      final belege = await FeedbackService.measure(
+          'Auswertung laden', () => _db.getAllInvoices());
+      final einnahmen = await _cash.loadAll();
+      final kunden = await _db.getAllCustomers();
+      if (!mounted) return;
+      setState(() {
+        _belege = belege;
+        _einnahmen = einnahmen;
+        _kunden = {for (final k in kunden) k.id: k.name};
+        _jahre = RevenueService.years(invoices: belege, entries: einnahmen);
+        // Ein Jahr, das es nicht mehr gibt, wäre eine leere Seite ohne
+        // Erklärung: dann das jüngste.
+        if (!_jahre.contains(_jahr)) _jahr = _jahre.first;
+        _fehler = null;
+        _laedt = false;
+      });
     } catch (e) {
-      rethrow;
+      if (!mounted) return;
+      setState(() {
+        _fehler = e.toString();
+        _laedt = false;
+      });
     }
+  }
+
+  YearRevenue get _jahresZahlen => RevenueService.of(
+        year: _jahr,
+        invoices: _belege,
+        entries: _einnahmen,
+        customers: _kunden,
+      );
+
+  // ── Einnahmen eintragen und ändern ──────────────────────────────
+
+  Future<void> _einnahmeBlatt([CashEntryModel? vorhanden]) async {
+    final eingabe = await showModalBottomSheet<_CashInput>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+        child: _CashSheet(entry: vorhanden, year: _jahr),
+      ),
+    );
+    if (eingabe == null || !mounted) return;
+
+    try {
+      if (eingabe.delete) {
+        await _cash.delete(vorhanden!);
+        _sage('Einnahme gelöscht.');
+      } else if (vorhanden == null) {
+        await _cash.add(
+          date: eingabe.date,
+          amount: eingabe.amount,
+          source: eingabe.source,
+          note: eingabe.note,
+        );
+        _sage('${AppUtils.formatCurrency(eingabe.amount ?? 0)} eingetragen.');
+      } else {
+        await _cash.update(
+          vorhanden,
+          date: eingabe.date,
+          amount: eingabe.amount,
+          source: eingabe.source,
+          note: eingabe.note,
+        );
+        _sage('Einnahme geändert.');
+      }
+    } on CashInputException catch (e) {
+      _sage(e.message);
+      return;
+    }
+    // Das Jahr mitnehmen, in das der Eintrag gehört – sonst trägt er ein
+    // Datum vom Markt im Oktober ein und die Liste bleibt leer.
+    _jahr = eingabe.delete ? _jahr : eingabe.date.year;
+    await _laden();
+  }
+
+  void _sage(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  // ── Die Seite ───────────────────────────────────────────────────
+
+  @override
+  Widget build(BuildContext context) {
+    if (_laedt) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (_fehler != null) {
+      return Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.error_outline, size: 40, color: _warn),
+                const SizedBox(height: 12),
+                Text(_fehler!, textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                TextButton(
+                    onPressed: _laden, child: const Text('Nochmal laden')),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final j = _jahresZahlen;
+    return Scaffold(
+      body: RefreshIndicator(
+        onRefresh: _laden,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          children: [
+            _jahrZeile(),
+            const SizedBox(height: 12),
+            _summen(j),
+            const SizedBox(height: 16),
+            _monate(j),
+            const SizedBox(height: 16),
+            _rechnungen(j),
+            const SizedBox(height: 16),
+            _topKunden(j),
+            const SizedBox(height: 16),
+            _einnahmenListe(j),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _jahrZeile() => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final jahr in _jahre)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: ChoiceChip(
+                  label: Text('$jahr', style: const TextStyle(fontSize: 11)),
+                  selected: jahr == _jahr,
+                  selectedColor: _peach,
+                  onSelected: (_) => setState(() => _jahr = jahr),
+                  labelStyle: TextStyle(
+                    color: jahr == _jahr ? Colors.white : null,
+                    fontWeight: jahr == _jahr ? FontWeight.w600 : null,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+
+  /// Drei Zahlen: Rechnungen, Kasse & PayPal, und beides zusammen.
+  ///
+  /// „Zusammen" steht oben und groß, weil es die Zahl ist, die „Umsatz"
+  /// heißt – dieselbe, die auf der Kachel am Start-Bildschirm steht.
+  Widget _summen(YearRevenue j) => Column(
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text('Zusammen',
+                        style: TextStyle(
+                            fontSize: 13, fontWeight: FontWeight.w600)),
+                  ),
+                  Text(j.totalLabel,
+                      style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          color: _peach)),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          // Ohne `IntrinsicHeight` wären die beiden Karten zwei verschieden
+          // hohe Kästen; `CrossAxisAlignment.stretch` geht hier nicht, weil
+          // die Zeile in einer Liste ohne feste Höhe steht.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                    child:
+                        _summenKarte('Rechnungen', j.invoicedLabel, _peach)),
+                const SizedBox(width: 8),
+                Expanded(
+                    child:
+                        _summenKarte('Kasse & PayPal', j.cashLabel, _gold)),
+              ],
+            ),
+          ),
+        ],
+      );
+
+  Widget _summenKarte(String titel, String wert, Color farbe) => Card(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  _punkt(farbe),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(titel,
+                        style: const TextStyle(fontSize: 11, color: _muted),
+                        overflow: TextOverflow.ellipsis),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(wert,
+                  style: const TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w700)),
+            ],
+          ),
+        ),
+      );
+
+  Widget _punkt(Color farbe) => Container(
+        width: 8,
+        height: 8,
+        decoration: BoxDecoration(color: farbe, shape: BoxShape.circle),
+      );
+
+  /// Je Monat ein Balken, zweigeteilt.
+  ///
+  /// Die Zahl, die bis Build 40 gerechnet und weggeworfen wurde. Getrennt
+  /// und nicht addiert: Ein Markttag sieht anders aus als eine Rechnung an
+  /// den Hofladen.
+  Widget _monate(YearRevenue j) {
+    final hoch = j.peak;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Je Monat',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 10),
+            if (j.isEmpty)
+              const Text('In diesem Jahr ist noch nichts hereingekommen.',
+                  style: TextStyle(fontSize: 11.5, color: _muted))
+            else
+              for (final m in j.months) _balken(m, hoch),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _balken(MonthRevenue m, double hoch) {
+    final anteil = hoch <= 0 ? 0.0 : (m.total / hoch).clamp(0.0, 1.0);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 5),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 34,
+            child: Text(m.label,
+                style: const TextStyle(fontSize: 10.5, color: _muted)),
+          ),
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(3),
+              child: Container(
+                height: 12,
+                color: _muted.withAlpha(30),
+                child: FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: anteil,
+                  child: Row(
+                    children: [
+                      if (m.invoiced > 0)
+                        Expanded(
+                            flex: _flex(m.invoiced),
+                            child: const ColoredBox(color: _peach)),
+                      if (m.cash > 0)
+                        Expanded(
+                            flex: _flex(m.cash),
+                            child: const ColoredBox(color: _gold)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 86,
+            child: Text(
+              m.isEmpty ? '–' : AppUtils.formatCurrency(m.total),
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                  fontSize: 10.5,
+                  color: m.isEmpty ? _muted : null,
+                  fontWeight: m.isEmpty ? null : FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Ein Gewicht für den Balkenteil, nie null: `Expanded` mit `flex: 0`
+  /// bricht ab, und ein Cent ist ein sichtbarer Teil.
+  static int _flex(double betrag) {
+    final gewicht = (betrag * 100).round();
+    return gewicht < 1 ? 1 : gewicht;
+  }
+
+  /// Bezahlt, offen – und wie viel von dem Offenen überfällig ist.
+  Widget _rechnungen(YearRevenue j) => Card(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Rechnungen',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 10),
+              if (j.invoiced <= 0)
+                const Text('In diesem Jahr steht keine Rechnung.',
+                    style: TextStyle(fontSize: 11.5, color: _muted))
+              else ...[
+                _zahlZeile('bezahlt', AppUtils.formatCurrency(j.paid), _ok),
+                const SizedBox(height: 6),
+                _zahlZeile('offen', AppUtils.formatCurrency(j.open), _gold),
+                // Überfällig steckt **in** offen und steht darum darunter,
+                // nicht daneben: zwei Zahlen, von denen eine in der anderen
+                // liegt, ergeben nebeneinander mehr als das Ganze.
+                Padding(
+                  padding: const EdgeInsets.only(left: 12, top: 4),
+                  child: Text(
+                    j.overdue <= 0
+                        ? 'davon überfällig: nichts'
+                        : 'davon überfällig: '
+                            '${AppUtils.formatCurrency(j.overdue)}',
+                    style: TextStyle(
+                        fontSize: 11,
+                        color: j.overdue <= 0 ? _muted : _warn,
+                        fontWeight:
+                            j.overdue <= 0 ? null : FontWeight.w600),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+
+  Widget _zahlZeile(String titel, String wert, Color farbe) => Row(
+        children: [
+          _punkt(farbe),
+          const SizedBox(width: 8),
+          Expanded(
+              child: Text(titel, style: const TextStyle(fontSize: 12))),
+          Text(wert,
+              style: const TextStyle(
+                  fontSize: 13, fontWeight: FontWeight.w700)),
+        ],
+      );
+
+  /// Die fünf größten Kunden des Jahres – aus den Rechnungen, nicht erfunden.
+  Widget _topKunden(YearRevenue j) => Card(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Top Kunden',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 4),
+              const Text(
+                'Direktverkäufe stehen hier nicht: zu einer Einnahme aus '
+                'der Kasse gehört kein Kunde.',
+                style: TextStyle(fontSize: 10.5, color: _muted, height: 1.3),
+              ),
+              const SizedBox(height: 10),
+              if (j.top.isEmpty)
+                const Text('In diesem Jahr steht keine Rechnung.',
+                    style: TextStyle(fontSize: 11.5, color: _muted))
+              else
+                for (final k in j.top)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 7),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(k.name,
+                                  style: const TextStyle(fontSize: 12),
+                                  overflow: TextOverflow.ellipsis),
+                              Text(k.invoicesLabel,
+                                  style: const TextStyle(
+                                      fontSize: 10, color: _muted)),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(AppUtils.formatCurrency(k.total),
+                            style: const TextStyle(
+                                fontSize: 12.5, fontWeight: FontWeight.w700)),
+                      ],
+                    ),
+                  ),
+            ],
+          ),
+        ),
+      );
+
+  /// Die Einnahmen des Jahres, der jüngste oben. Tippen ändert.
+  Widget _einnahmenListe(YearRevenue j) {
+    final desJahres = [
+      for (final e in _einnahmen)
+        if (e.date.year == j.year) e,
+    ];
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text('Kasse & PayPal',
+                      style:
+                          TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                ),
+                Text(AppUtils.formatCurrency(j.cash),
+                    style: const TextStyle(
+                        fontSize: 13, fontWeight: FontWeight.w700)),
+              ],
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Was ohne Rechnung hereingekommen ist – als Summe, nicht als '
+              'einzelner Verkauf.',
+              style: TextStyle(fontSize: 10.5, color: _muted, height: 1.3),
+            ),
+            const SizedBox(height: 8),
+            if (desJahres.isEmpty)
+              const Text('Noch nichts eingetragen.',
+                  style: TextStyle(fontSize: 11.5, color: _muted))
+            else
+              for (final e in desJahres) _einnahmeZeile(e),
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => _einnahmeBlatt(),
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Einnahme eintragen'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _einnahmeZeile(CashEntryModel e) => InkWell(
+        onTap: () => _einnahmeBlatt(e),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 76,
+                child: Text(AppUtils.formatDate(e.date),
+                    style: const TextStyle(fontSize: 11, color: _muted)),
+              ),
+              Expanded(
+                child: Text(e.label,
+                    style: const TextStyle(fontSize: 12),
+                    overflow: TextOverflow.ellipsis),
+              ),
+              const SizedBox(width: 8),
+              Text(AppUtils.formatCurrency(e.amount),
+                  style: const TextStyle(
+                      fontSize: 12.5, fontWeight: FontWeight.w700)),
+            ],
+          ),
+        ),
+      );
+}
+
+/// Was im Blatt eingetragen wurde.
+class _CashInput {
+  final DateTime date;
+  final double? amount;
+  final String source;
+  final String? note;
+
+  /// Der Eintrag soll weg – die Berichtigung einer Rückzahlung.
+  final bool delete;
+
+  const _CashInput({
+    required this.date,
+    required this.amount,
+    required this.source,
+    this.note,
+    this.delete = false,
+  });
+}
+
+/// Das Blatt „Einnahme eintragen" – und dasselbe zum Ändern.
+///
+/// Ein Blatt für beides, weil es dieselben vier Felder sind. Geprüft wird
+/// mit [CashService.warumKeinBetrag] – derselben Regel, die auch der Dienst
+/// anwendet, nicht einer zweiten, die auseinanderlaufen kann.
+class _CashSheet extends StatefulWidget {
+  final CashEntryModel? entry;
+
+  /// Das gewählte Jahr: ein neuer Eintrag landet darin, nicht im heutigen.
+  /// Wer im Januar den Dezember nachträgt, soll ihn danach sehen.
+  final int year;
+
+  const _CashSheet({this.entry, required this.year});
+
+  @override
+  State<_CashSheet> createState() => _CashSheetState();
+}
+
+class _CashSheetState extends State<_CashSheet> {
+  late final TextEditingController _betrag;
+  late final TextEditingController _notiz;
+  late DateTime _datum;
+  late String _quelle;
+  String? _betragFehler;
+
+  @override
+  void initState() {
+    super.initState();
+    final e = widget.entry;
+    _betrag = TextEditingController(
+        text: e == null ? '' : AppUtils.formatNumber(e.amount));
+    _notiz = TextEditingController(text: e?.note ?? '');
+    _quelle = e?.source ?? CashSources.cash;
+    final heute = DateTime.now();
+    _datum = e?.date ??
+        (heute.year == widget.year
+            ? heute
+            // Ein anderes Jahr: der 31.12., damit nicht der 1. Januar
+            // dasteht, an dem nichts war.
+            : DateTime(widget.year, 12, 31));
+  }
+
+  @override
+  void dispose() {
+    _betrag.dispose();
+    _notiz.dispose();
+    super.dispose();
+  }
+
+  Future<void> _datumWaehlen() async {
+    final gewaehlt = await showDatePicker(
+      context: context,
+      initialDate: _datum,
+      firstDate: DateTime(2015),
+      lastDate: DateTime(DateTime.now().year + 1, 12, 31),
+    );
+    if (gewaehlt != null && mounted) setState(() => _datum = gewaehlt);
+  }
+
+  void _speichern() {
+    final betrag = AppUtils.parseNumber(_betrag.text);
+    final grund = CashService.warumKeinBetrag(betrag);
+    if (grund != null) {
+      // Das Blatt bleibt offen: Wer eine Zahl ändern soll, braucht sie noch.
+      setState(() => _betragFehler = grund);
+      return;
+    }
+    Navigator.pop(
+      context,
+      _CashInput(
+        date: _datum,
+        amount: betrag,
+        source: _quelle,
+        note: _notiz.text,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: RefreshIndicator(
-        onRefresh: () async {
-          setState(() {
-            statisticsFuture =
-        FeedbackService.measure('Statistiken rechnen', _loadDetailedStatistics);
-          });
-        },
-        child: FutureBuilder<Map<String, dynamic>>(
-          future: statisticsFuture,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
-            }
-
-            if (snapshot.hasError) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.error_outline, size: 48, color: Colors.red),
-                    const SizedBox(height: 16),
-                    Text('Fehler: ${snapshot.error}'),
-                  ],
+    final aendern = widget.entry != null;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(aendern ? 'Einnahme ändern' : 'Einnahme eintragen',
+                  style: const TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 4),
+              const Text(
+                'Die Summe, die hereingekommen ist – brutto, wie sie in der '
+                'Kasse liegt. Kein Kunde, keine Zeilen.',
+                style: TextStyle(fontSize: 11, color: _muted, height: 1.35),
+              ),
+              const SizedBox(height: 14),
+              OutlinedButton.icon(
+                onPressed: _datumWaehlen,
+                icon: const Icon(Icons.event, size: 18),
+                label: Text(AppUtils.formatDate(_datum)),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _betrag,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: 'Betrag (€)',
+                  errorText: _betragFehler,
+                  border: const OutlineInputBorder(),
                 ),
-              );
-            }
-
-            final stats = snapshot.data!;
-            return SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Umsatz Übersicht
-                    Text(
-                      'Umsatzübersicht',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(16.0),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text('Bezahlt'),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    '€${(stats['paidAmount'] as double).toStringAsFixed(2)}',
-                                    style: const TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.green,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(16.0),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text('Ausstehend'),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    '€${(stats['pendingAmount'] as double).toStringAsFixed(2)}',
-                                    style: const TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.orange,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 32),
-                    // Kreisdiagramm
-                    Text(
-                      'Zahlungsstatus',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 16),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16.0),
-                        child: SizedBox(
-                          height: 200,
-                          child: PieChart(
-                            PieChartData(
-                              sections: [
-                                PieChartSectionData(
-                                  color: Colors.green,
-                                  value: stats['paidAmount'] as double,
-                                  title: 'Bezahlt',
-                                  radius: 80,
-                                ),
-                                PieChartSectionData(
-                                  color: Colors.orange,
-                                  value: stats['pendingAmount'] as double,
-                                  title: 'Ausstehend',
-                                  radius: 80,
-                                ),
-                              ],
-                              centerSpaceRadius: 40,
-                            ),
-                          ),
-                        ),
+                onChanged: (_) {
+                  if (_betragFehler != null) {
+                    setState(() => _betragFehler = null);
+                  }
+                },
+              ),
+              const SizedBox(height: 12),
+              const Text('Woher',
+                  style: TextStyle(fontSize: 11, color: _muted)),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final quelle in CashSources.all)
+                    ChoiceChip(
+                      label: Text(CashSources.labelOf(quelle),
+                          style: const TextStyle(fontSize: 11)),
+                      selected: quelle == _quelle,
+                      selectedColor: _peach,
+                      onSelected: (_) => setState(() => _quelle = quelle),
+                      labelStyle: TextStyle(
+                        color: quelle == _quelle ? Colors.white : null,
+                        fontWeight:
+                            quelle == _quelle ? FontWeight.w600 : null,
                       ),
                     ),
-                    const SizedBox(height: 32),
-                    // Leistungstabelle
-                    Text(
-                      'Top Kunden',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 16),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16.0),
-                        child: Column(
-                          children: [
-                            const ListTile(
-                              title: Text('Kunde 1'),
-                              trailing: Text('€1,234.56'),
-                            ),
-                            const Divider(),
-                            const ListTile(
-                              title: Text('Kunde 2'),
-                              trailing: Text('€987.65'),
-                            ),
-                            const Divider(),
-                            const ListTile(
-                              title: Text('Kunde 3'),
-                              trailing: Text('€654.32'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _notiz,
+                decoration: const InputDecoration(
+                  labelText: 'Notiz',
+                  hintText: 'Markt Samstag, Hoftor Oktober …',
+                  border: OutlineInputBorder(),
                 ),
               ),
-            );
-          },
+              const SizedBox(height: 18),
+              ElevatedButton(
+                onPressed: _speichern,
+                style: ElevatedButton.styleFrom(
+                    backgroundColor: _peach, foregroundColor: Colors.white),
+                child: Text(aendern ? 'Übernehmen' : 'Eintragen'),
+              ),
+              if (aendern)
+                TextButton(
+                  onPressed: () => Navigator.pop(
+                    context,
+                    _CashInput(
+                      date: _datum,
+                      amount: widget.entry!.amount,
+                      source: _quelle,
+                      delete: true,
+                    ),
+                  ),
+                  child: const Text('Löschen',
+                      style: TextStyle(color: _warn)),
+                ),
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Abbrechen',
+                    style: TextStyle(color: _muted)),
+              ),
+            ],
+          ),
         ),
       ),
     );

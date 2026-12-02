@@ -43,7 +43,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 19;
+  static const int _dbVersion = 20;
 
   /// Nur für Tests: das frische Schema anlegen, wie beim ersten Start.
   @visibleForTesting
@@ -115,6 +115,10 @@ class DatabaseService {
     }
     if (oldVersion < 19) {
       await createScanCodes(db);
+    }
+    if (oldVersion < 20) {
+      await createOrderSaleLink(db);
+      await createCashEntries(db);
     }
   }
 
@@ -279,6 +283,50 @@ class DatabaseService {
   static Future<void> createScanCodes(Database db) async {
     await db.execute(scanCodesTableSql);
   }
+
+  /// Schritt auf v20: der Merkzettel an der Lagerbuchung.
+  ///
+  /// Eine Bestellung, die ohne Rechnung abgehakt wird, bucht ihre Gläser aus
+  /// dem Lager – und muss sie zurückbringen können, wenn der Haken wieder
+  /// weggeht. Dafür braucht die Buchung den Schlüssel auf ihren Ursprung,
+  /// genau wie `invoice_id`, `purchase_id` und `honey_event_id` ihn haben.
+  /// Ohne ihn bliebe nur das Raten über die Notiz.
+  ///
+  /// Bestehende Buchungen bleiben leer: Sie kommen aus Rechnungen,
+  /// Einkäufen, Abfüllungen oder von Hand, und keine davon gehört zu einem
+  /// Merkzettel.
+  @visibleForTesting
+  static Future<void> createOrderSaleLink(Database db) async {
+    if (!await _tableExists(db, 'stock_movements')) return;
+    await addColumnIfMissing(db, 'stock_movements', 'order_id', 'TEXT');
+  }
+
+  /// Schritt auf v20: die Einnahmen, die ohne Rechnung hereinkommen.
+  ///
+  /// Die Tabelle kommt leer auf das Gerät. Was vorher da war, war nichts:
+  /// Umsatz war in dieser App bis hierher ausschließlich die Summe der
+  /// Rechnungen, und das Geld aus der Kasse stand nirgends.
+  @visibleForTesting
+  static Future<void> createCashEntries(Database db) async {
+    await db.execute(cashEntriesTableSql);
+  }
+
+  /// DDL der Einnahmen.
+  ///
+  /// Kein Kunde und keine Zeilen: Was in der Kasse liegt, ist eine Summe
+  /// aus einem Markttag oder einem Monat am Hoftor – wer da gekauft hat,
+  /// weiß niemand mehr, und eine Spalte dafür stünde für immer leer.
+  @visibleForTesting
+  static const String cashEntriesTableSql = '''
+      CREATE TABLE IF NOT EXISTS cash_entries (
+        id TEXT PRIMARY KEY,
+        date TEXT NOT NULL,
+        amount REAL NOT NULL,
+        source TEXT NOT NULL,
+        note TEXT,
+        created_at TEXT NOT NULL
+      )
+    ''';
 
   /// DDL der gelernten Codes.
   ///
@@ -717,6 +765,7 @@ class DatabaseService {
         invoice_id TEXT,
         purchase_id TEXT,
         honey_event_id TEXT,
+        order_id TEXT,
         unit_cost REAL,
         created_at TEXT,
         FOREIGN KEY (item_id) REFERENCES stock_items (id) ON DELETE CASCADE
@@ -1148,6 +1197,7 @@ class DatabaseService {
     await _seedTargetRule(db);
     await createOrders(db);
     await createScanCodes(db);
+    await createCashEntries(db);
 
     FeedbackService.log('🗄️ SQLite-Schema erstellt (v$_dbVersion)');
   }
@@ -1959,6 +2009,28 @@ class DatabaseService {
     }
   }
 
+  /// Die Lagerzeilen eines ohne Rechnung abgehakten Merkzettels.
+  ///
+  /// Zwilling von [getStockMovementsForInvoice]: Der Direktverkauf hat
+  /// keinen Beleg, auf den die Buchung zeigen könnte – sie zeigt auf die
+  /// Bestellung.
+  Future<List<StockMovementModel>> getStockMovementsForOrder(
+      String orderId) async {
+    try {
+      final db = await database;
+      final result = await db.query(
+        'stock_movements',
+        where: 'order_id = ?',
+        whereArgs: [orderId],
+      );
+      return result.map((m) => StockMovementModel.fromMap(m)).toList();
+    } catch (e) {
+      FeedbackService.logError('getStockMovementsForOrder: $e',
+          context: 'stock_movements');
+      return [];
+    }
+  }
+
   /// Die Lagerzeilen einer Abfüllung – nur die, die ihre Kennung tragen.
   ///
   /// Zeilen aus der Zeit vor Schema v18 haben keine; die sucht `HoneyService`
@@ -2013,6 +2085,14 @@ class DatabaseService {
     final db = await database;
     await db.delete('stock_movements',
         where: 'invoice_id = ?', whereArgs: [invoiceId]);
+  }
+
+  /// Die Buchungen eines Merkzettels löschen – wenn der Haken „ohne
+  /// Rechnung erledigt" wieder weggeht, kommen die Gläser zurück.
+  Future<void> deleteStockMovementsForOrder(String orderId) async {
+    final db = await database;
+    await db.delete('stock_movements',
+        where: 'order_id = ?', whereArgs: [orderId]);
   }
 
   /// Die Posten eines Einkaufs. Grundlage dafür, dass ein zweimal
@@ -2528,6 +2608,40 @@ class DatabaseService {
     FeedbackService.logDbOperation('DELETE', 'scan_codes', id: value);
   }
 
+  // ============ CASH ENTRY OPERATIONS ============
+
+  /// Alle Einnahmen ohne Rechnung, die jüngste zuerst.
+  Future<List<CashEntryModel>> getAllCashEntries() async {
+    try {
+      final db = await database;
+      final reihen = await db.query('cash_entries', orderBy: 'date DESC');
+      return reihen.map((m) => CashEntryModel.fromMap(m)).toList();
+    } catch (e) {
+      FeedbackService.logError('getAllCashEntries: $e',
+          context: 'cash_entries');
+      return [];
+    }
+  }
+
+  Future<void> insertCashEntry(CashEntryModel eintrag) async {
+    final db = await database;
+    await db.insert('cash_entries', eintrag.toMap());
+    FeedbackService.logDbOperation('INSERT', 'cash_entries', id: eintrag.id);
+  }
+
+  Future<void> updateCashEntry(CashEntryModel eintrag) async {
+    final db = await database;
+    await db.update('cash_entries', eintrag.toMap(),
+        where: 'id = ?', whereArgs: [eintrag.id]);
+    FeedbackService.logDbOperation('UPDATE', 'cash_entries', id: eintrag.id);
+  }
+
+  Future<void> deleteCashEntry(String id) async {
+    final db = await database;
+    await db.delete('cash_entries', where: 'id = ?', whereArgs: [id]);
+    FeedbackService.logDbOperation('DELETE', 'cash_entries', id: id);
+  }
+
   // ============ UTILITY OPERATIONS ============
 
   Future<void> clearAllData() async {
@@ -2549,6 +2663,7 @@ class DatabaseService {
     await db.delete('order_items');
     await db.delete('orders');
     await db.delete('purchases');
+    await db.delete('cash_entries');
     // Die gelernten Codes zeigen auf Eimer und Völker, die oben gerade
     // verschwunden sind. Bleiben sie liegen, führt ein Scan ins Leere.
     await db.delete('scan_codes');

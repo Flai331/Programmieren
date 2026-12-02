@@ -22,3 +22,4 @@ export 'purchase_model.dart';
 export 'order_model.dart';
 export 'order_item_model.dart';
 export 'scan_code_model.dart';
+export 'cash_entry_model.dart';

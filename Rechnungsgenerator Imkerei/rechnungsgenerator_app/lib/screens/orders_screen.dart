@@ -270,8 +270,58 @@ class _OrdersScreenState extends State<OrdersScreen> {
     }
   }
 
-  Future<void> _erledigtSetzen(_Karte karte, bool erledigt) async {
-    await _orders.setDone(karte.order, erledigt);
+  /// Ohne Rechnung vom Tisch – erst vorlegen, dann buchen.
+  ///
+  /// Seine Frage war: „Es gibt auch Bestellungen, für die ich keine Rechnung
+  /// erzeugen muss." Den Haken gab es schon; was fehlte, war die Buchung.
+  /// Der Direktverkauf an der Tür war der einzige Weg, bei dem die Gläser
+  /// weggehen und das Lager es nicht erfährt – und seit die Liste „frei zum
+  /// Verkauf" rechnet, ist das nicht nur eine Lücke, sondern eine falsche
+  /// Auskunft.
+  ///
+  /// Vorgelegt wird, weil es den Fall gibt, dass er die Gläser längst von
+  /// Hand ausgebucht hat. Ohne „nur abhaken" wäre die Doppelbuchung nicht
+  /// vermeidbar.
+  Future<void> _ohneRechnungErledigen(_Karte karte) async {
+    final zeilen = OrderService.saleLines(karte.coverage);
+    final wahl = await showModalBottomSheet<_Abhaken>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => _DoneSheet(karte: karte, lines: zeilen),
+    );
+    if (wahl == null || !mounted) return;
+
+    final buchen = wahl == _Abhaken.buchen;
+    try {
+      await _orders.settleWithoutInvoice(
+        karte.order,
+        lines: buchen ? zeilen : const [],
+      );
+      final glaeser = zeilen.fold<int>(0, (s, z) => s + z.jars);
+      _snack(buchen && glaeser > 0
+          ? '$glaeser ${glaeser == 1 ? 'Glas' : 'Gläser'} aus dem Lager '
+              'gebucht.'
+          : 'Vom Tisch – im Lager wurde nichts gebucht.');
+    } catch (e) {
+      FeedbackService.logError(e.toString(),
+          context: 'Orders._ohneRechnungErledigen');
+      _snack('Fehler: $e', err: true);
+    }
+    await _load();
+  }
+
+  /// Den Haken wegnehmen – und sagen, was dabei ins Lager zurückkommt.
+  Future<void> _wiederOeffnen(_Karte karte) async {
+    try {
+      final zurueck = await _orders.reopenWithoutInvoice(karte.order);
+      _snack(zurueck > 0
+          ? 'Wieder offen – $zurueck '
+              '${zurueck == 1 ? 'Glas' : 'Gläser'} kommen zurück ins Lager.'
+          : 'Wieder offen.');
+    } catch (e) {
+      FeedbackService.logError(e.toString(), context: 'Orders._wiederOeffnen');
+      _snack('Fehler: $e', err: true);
+    }
     await _load();
   }
 
@@ -704,14 +754,17 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             child: const Text('ausgeliefert',
                                 style: TextStyle(fontSize: 11)),
                           ),
+                        // Der Knopf sagt, wofür er da ist: Seine Frage war,
+                        // was mit Bestellungen ohne Rechnung passiert –
+                        // „erledigt" allein beantwortet sie nicht.
                         TextButton(
-                          onPressed: () => _erledigtSetzen(k, true),
-                          child: const Text('erledigt',
+                          onPressed: () => _ohneRechnungErledigen(k),
+                          child: const Text('ohne Rechnung erledigt',
                               style: TextStyle(fontSize: 11)),
                         ),
                       ] else if (k.order.isDone && !k.isInvoiced)
                         TextButton(
-                          onPressed: () => _erledigtSetzen(k, false),
+                          onPressed: () => _wiederOeffnen(k),
                           child: const Text('wieder offen',
                               style: TextStyle(fontSize: 11)),
                         ),
@@ -849,5 +902,121 @@ class _OrdersScreenState extends State<OrdersScreen> {
         child: Text(text,
             style: TextStyle(
                 fontSize: 10, color: farbe, fontWeight: FontWeight.w700)),
+      );
+}
+
+/// Was der Imker im Blatt entschieden hat.
+enum _Abhaken {
+  /// Abhaken und die Gläser ausbuchen.
+  buchen,
+
+  /// Nur abhaken – das Lager rührt die App nicht an.
+  nur,
+}
+
+/// Das Blatt „Ohne Rechnung vom Tisch".
+///
+/// Es legt vor, was gebucht würde, und zwar vollständig: auch die Zeilen,
+/// die **nicht** gebucht werden können, weil die App den Posten nicht führt.
+/// Eine Liste, die nur die Treffer zeigt, sieht aus wie eine vollständige.
+class _DoneSheet extends StatelessWidget {
+  final _Karte karte;
+  final List<OrderSaleLine> lines;
+
+  const _DoneSheet({required this.karte, required this.lines});
+
+  static const _peach = Color(0xFFfda085);
+  static const _muted = Color(0xFF8a8a94);
+  static const _warn = Color(0xFFff6b6b);
+
+  /// Zeilen, zu denen die App keinen Lagerposten kennt.
+  List<OrderItemModel> get _ungebucht => [
+        for (final d in karte.coverage)
+          if (d.balance == null && d.item.jars > 0) d.item,
+      ];
+
+  @override
+  Widget build(BuildContext context) {
+    final glaeser = lines.fold<int>(0, (s, z) => s + z.jars);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text('Ohne Rechnung vom Tisch',
+                      style: TextStyle(
+                          fontSize: 15, fontWeight: FontWeight.w700)),
+                ),
+                Text(karte.customer,
+                    style: const TextStyle(
+                        fontSize: 12,
+                        color: _muted,
+                        fontWeight: FontWeight.w600)),
+              ],
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Geld in die Hand, kein Beleg. Der Merkzettel verschwindet '
+              'aus „offen".',
+              style: TextStyle(fontSize: 11, color: _muted, height: 1.35),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              lines.isEmpty
+                  ? 'Aus dem Lager geht nichts:'
+                  : 'Aus dem Lager gehen $glaeser '
+                      '${glaeser == 1 ? 'Glas' : 'Gläser'}:',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 6),
+            for (final z in lines) _zeile(z.label, z.goesNegative ? z.warning : null),
+            for (final item in _ungebucht)
+              _zeile('${item.label} · ${item.jarsLabel}',
+                  'nicht im Lager geführt – wird nicht gebucht'),
+            const SizedBox(height: 18),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context, _Abhaken.buchen),
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: _peach, foregroundColor: Colors.white),
+              child: const Text('Abhaken und buchen'),
+            ),
+            const SizedBox(height: 6),
+            // Für den Fall, dass er die Gläser längst von Hand ausgebucht
+            // hat. Ohne diesen Knopf wäre die Doppelbuchung nicht
+            // vermeidbar.
+            TextButton(
+              onPressed: () => Navigator.pop(context, _Abhaken.nur),
+              child: const Text('nur abhaken, nichts buchen'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Abbrechen',
+                  style: TextStyle(color: _muted)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _zeile(String text, String? hinweis) => Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('· $text', style: const TextStyle(fontSize: 12)),
+            if (hinweis != null)
+              Padding(
+                padding: const EdgeInsets.only(left: 12, top: 1),
+                child: Text(hinweis,
+                    style: const TextStyle(fontSize: 10.5, color: _warn)),
+              ),
+          ],
+        ),
       );
 }

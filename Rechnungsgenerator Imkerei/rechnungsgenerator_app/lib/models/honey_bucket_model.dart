@@ -223,8 +223,10 @@ class HoneyBucketModel {
     bool clearBeekeeper = false,
     DateTime? harvestDate,
     double? bucketSizeKg,
+    bool clearBucketSizeKg = false,
     double? filledKg,
     double? waterContent,
+    bool clearWaterContent = false,
     String? state,
     String? crystallization,
     bool clearCrystallization = false,
@@ -247,9 +249,14 @@ class HoneyBucketModel {
         originName: clearOriginName ? null : (originName ?? this.originName),
         beekeeper: clearBeekeeper ? null : (beekeeper ?? this.beekeeper),
         harvestDate: harvestDate ?? this.harvestDate,
-        bucketSizeKg: bucketSizeKg ?? this.bucketSizeKg,
+        // Gebinde und Wassergehalt sind freiwillige Angaben, und was
+        // freiwillig war, muss wieder weggehen können – siehe
+        // [HoneyService.correctAmounts].
+        bucketSizeKg:
+            clearBucketSizeKg ? null : (bucketSizeKg ?? this.bucketSizeKg),
         filledKg: filledKg ?? this.filledKg,
-        waterContent: waterContent ?? this.waterContent,
+        waterContent:
+            clearWaterContent ? null : (waterContent ?? this.waterContent),
         state: state ?? this.state,
         crystallization: clearCrystallization
             ? null
@@ -408,6 +415,16 @@ class HoneyEventKinds {
   /// Markierung gesetzt oder entfernt – grob kristallin, kandiert.
   static const String crystallization = 'kristall';
 
+  /// Eine Zahl am Eimer ist berichtigt worden – Einwaage, Gebinde,
+  /// Wassergehalt.
+  ///
+  /// Eine eigene Art und keine Notiz, weil diese Zeile etwas **erklärt**:
+  /// Aus der Einwaage wird der Inhalt gerechnet, und wer sie ändert,
+  /// verschiebt damit den Füllstand jedes Tages davor. Ohne die Zeile
+  /// springt der Balken, und niemand weiß warum. Im `note` steht, was sich
+  /// geändert hat – „Einwaage 25 kg → 23,4 kg".
+  static const String correction = 'berichtigung';
+
   /// Eimer in den Wärmeschrank gestellt; `date` ist der Startpunkt der Uhr.
   static const String warmerIn = 'waermeschrank_ein';
 
@@ -422,6 +439,7 @@ class HoneyEventKinds {
     remainder: 'Rest',
     location: 'Platz',
     note: 'Notiz',
+    correction: 'Berichtigung',
     crystallization: 'Markierung',
     warmerIn: 'In den Wärmeschrank',
     warmerOut: 'Aus dem Wärmeschrank',

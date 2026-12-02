@@ -33,6 +33,7 @@ void main() {
     'address_template_model.dart': 'address_templates',
     'booking_rule_model.dart': 'booking_rules',
     'catalog_entry_model.dart': 'catalog_entries',
+    'cash_entry_model.dart': 'cash_entries',
     'company_model.dart': 'companies',
     'customer_model.dart': 'customers',
     'design_settings_model.dart': 'design_settings',

@@ -280,14 +280,19 @@ void main() {
         reason: 'zweimal abrechnen geht nicht');
   });
 
-  testWidgets('„erledigt" nimmt ihn ohne Rechnung aus der Liste',
+  testWidgets('„ohne Rechnung erledigt" nimmt ihn aus der Liste',
       (tester) async {
     final db = await tester.runAsync(seede) as Database;
     await oeffne(tester);
     await aufschreiben(tester);
-    await wartenAuf(tester, find.text('erledigt'), warum: 'der Haken');
+    await wartenAuf(tester, find.text('ohne Rechnung erledigt'),
+        warum: 'der Haken');
 
-    await tester.tap(find.text('erledigt'));
+    // Erst das Blatt, dann der Haken: Es legt vor, was aus dem Lager ginge.
+    await tester.tap(find.text('ohne Rechnung erledigt'));
+    await wartenAuf(tester, find.text('Abhaken und buchen'),
+        warum: 'das Blatt');
+    await tester.tap(find.text('Abhaken und buchen'));
     await wartenAuf(tester, find.text('offen (0)'),
         warum: 'die Liste ohne den abgehakten Merkzettel');
 

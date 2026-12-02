@@ -7,7 +7,9 @@ import '../utils/feedback_service.dart';
 import '../utils/utils.dart';
 import '../services/honey_service.dart';
 import '../services/stock_service.dart';
+import '../services/cash_service.dart';
 import '../services/order_service.dart';
+import '../services/revenue_service.dart';
 import '../services/jar_availability_service.dart';
 import 'honey_bucket_screen.dart';
 import 'honey_stock_screen.dart';
@@ -207,10 +209,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
     // Lager: Eimer, die auf den Imker warten, und knappe Posten.
     final eimer = await HoneyService().loadBuckets();
     final bestaende = await StockService().loadBalances();
-    double revenue = 0;
+    // Umsatz ist Rechnungen **und** Kasse: gerechnet in [RevenueService],
+    // damit die Kachel und die Auswertung dieselbe Zahl zeigen. Stünde die
+    // Summe hier von Hand, zeigte nach der nächsten Änderung eine der
+    // beiden Seiten etwas anderes.
+    final einnahmen = await CashService().loadAll();
+    final revenue =
+        RevenueService.allTime(invoices: invoices, entries: einnahmen);
     int paid = 0, sent = 0, draft = 0;
     for (final inv in invoices) {
-      revenue += inv.total;
       // normalizedStatus: identische Zählung wie in der Rechnungsliste
       switch (inv.normalizedStatus) {
         case 'paid': paid++;

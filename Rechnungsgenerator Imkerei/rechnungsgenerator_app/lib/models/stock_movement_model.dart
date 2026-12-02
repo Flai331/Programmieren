@@ -37,6 +37,17 @@ class StockMovementModel {
   /// Abfüllungen, die vor Schema v18 gebucht wurden.
   final String? honeyEventId;
 
+  /// Merkzettel, der ohne Rechnung abgehakt wurde und dabei seine Gläser
+  /// ausgebucht hat.
+  ///
+  /// Der Direktverkauf an der Tür: Geld in die Hand, kein Beleg. Damit der
+  /// Haken wieder weggehen kann und die Gläser zurückkommen, muss die
+  /// Buchung sagen, zu welchem Merkzettel sie gehört – über die Notiz zu
+  /// raten wäre an zwei gleichen Bestellungen desselben Tages nicht zu
+  /// unterscheiden. Null bei allem, was nicht aus einem abgehakten
+  /// Merkzettel kommt.
+  final String? orderId;
+
   /// Preis je Einheit, brutto, wie auf der Rechnung des Händlers. Nur bei
   /// einem Einkauf gesetzt: eine Ernte hat keinen Einkaufspreis.
   final double? unitCost;
@@ -54,6 +65,7 @@ class StockMovementModel {
     this.invoiceId,
     this.purchaseId,
     this.honeyEventId,
+    this.orderId,
     this.unitCost,
     required this.createdAt,
   });
@@ -62,14 +74,16 @@ class StockMovementModel {
 
   String get reasonLabel => StockReasons.labelOf(reason);
 
-  /// Stammt die Bewegung aus einer Maßnahme, einer Rechnung oder einem
-  /// Einkauf? Solche Buchungen gehören zu ihrem Ursprung und werden dort
-  /// geändert, nicht im Lager – sonst liefen Beleg und Bestand auseinander.
+  /// Stammt die Bewegung aus einer Maßnahme, einer Rechnung, einem Einkauf,
+  /// einer Abfüllung oder einem abgehakten Merkzettel? Solche Buchungen
+  /// gehören zu ihrem Ursprung und werden dort geändert, nicht im Lager –
+  /// sonst liefen Beleg und Bestand auseinander.
   bool get isLinked =>
       hiveActionId != null ||
       invoiceId != null ||
       purchaseId != null ||
-      honeyEventId != null;
+      honeyEventId != null ||
+      orderId != null;
 
   /// Die Zeilensumme im Einkauf: Menge mal Preis je Einheit, brutto. Null,
   /// wenn kein Preis dransteht.
@@ -91,6 +105,7 @@ class StockMovementModel {
         'invoice_id': invoiceId,
         'purchase_id': purchaseId,
         'honey_event_id': honeyEventId,
+        'order_id': orderId,
         'unit_cost': unitCost,
         'created_at': createdAt.toIso8601String(),
       };
@@ -107,6 +122,7 @@ class StockMovementModel {
         invoiceId: m['invoice_id'] as String?,
         purchaseId: m['purchase_id'] as String?,
         honeyEventId: m['honey_event_id'] as String?,
+        orderId: m['order_id'] as String?,
         unitCost: (m['unit_cost'] as num?)?.toDouble(),
         createdAt: DateTime.parse(m['created_at'] as String),
       );
@@ -122,6 +138,7 @@ class StockMovementModel {
     String? invoiceId,
     String? purchaseId,
     String? honeyEventId,
+    String? orderId,
     double? unitCost,
     DateTime? createdAt,
   }) =>
@@ -136,6 +153,7 @@ class StockMovementModel {
         invoiceId: invoiceId ?? this.invoiceId,
         purchaseId: purchaseId ?? this.purchaseId,
         honeyEventId: honeyEventId ?? this.honeyEventId,
+        orderId: orderId ?? this.orderId,
         unitCost: unitCost ?? this.unitCost,
         createdAt: createdAt ?? this.createdAt,
       );

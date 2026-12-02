@@ -175,7 +175,7 @@ void main() {
 
       await expectLater(
         service.withdraw(bucket: bucket, kg: 10),
-        throwsA(isA<HoneyWithdrawalException>().having(
+        throwsA(isA<HoneyInputException>().having(
             (e) => e.message, 'nennt den Rest', contains('5 kg'))),
       );
 
@@ -191,7 +191,7 @@ void main() {
       for (final kg in [0.0, -5.0]) {
         await expectLater(
           service.withdraw(bucket: bucket, kg: kg),
-          throwsA(isA<HoneyWithdrawalException>()),
+          throwsA(isA<HoneyInputException>()),
           reason: '$kg kg',
         );
       }

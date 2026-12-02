@@ -163,7 +163,8 @@ void main() {
     expect(eimer.beekeeper, 'Imkerei Degen');
     expect(eimer.code, 'SO-26-042',
         reason: 'der Code steht mit Stift auf dem Eimer im Keller');
-    expect(eimer.filledKg, 25, reason: 'die Einwaage rührt das Blatt nicht an');
+    expect(eimer.filledKg, 25,
+        reason: 'im Feld stand dieselbe Zahl – also ändert sich nichts');
     expect(eimer.variety, HoneyVarieties.summer);
   });
 
@@ -198,5 +199,110 @@ void main() {
     expect(eimer.originName, 'Reste vom Abfüllen');
     expect(eimer.originLabel, 'Reste vom Abfüllen',
         reason: '„Sonstiges" allein sagt nichts über den Eimer');
+  });
+
+  // ── Das Gewicht ─────────────────────────────────────────────────
+  //
+  // Sein Satz: „Ich will nachträglich noch was am Gewicht usw. eines Eimers
+  // ändern." Der Eimer stand mit Tara auf der Waage – und die Zahl stand
+  // danach für immer falsch da.
+
+  /// 20 kg aus dem Eimer in Gläser, damit die Grenze eine ist.
+  Future<void> abgefuellt(WidgetTester tester, Database db) async {
+    await tester.runAsync(() => db.insert('honey_bucket_events', {
+          'id': 'a1',
+          'bucket_id': 'b1',
+          'date': DateTime(2026, 8, 1).toIso8601String(),
+          'kind': HoneyEventKinds.bottling,
+          'removed_kg': 20.0,
+          'jar_count': 40,
+          'created_at': DateTime(2026, 8, 1).toIso8601String(),
+        }));
+  }
+
+  testWidgets('die drei Zahlen stehen im Blatt, mit den Werten des Eimers',
+      (tester) async {
+    await tester.runAsync(seede);
+    await oeffne(tester);
+
+    await tester.tap(find.text('Stammdaten ändern'));
+    await wartenAuf(tester, find.text('Gewicht'), warum: 'das Blatt');
+
+    expect(find.text('Einwaage (kg)'), findsOneWidget);
+    expect(find.text('Gebinde (kg)'), findsOneWidget);
+    expect(find.text('Wassergehalt (%)'), findsOneWidget);
+    // Einwaage und Gebinde stehen beide auf 25 – vorbelegt, nicht leer.
+    expect(find.widgetWithText(TextField, '25'), findsNWidgets(2));
+  });
+
+  testWidgets('die Einwaage berichtigen – der Inhalt zieht mit',
+      (tester) async {
+    final db = await tester.runAsync(seede) as Database;
+    await abgefuellt(tester, db);
+    await oeffne(tester);
+
+    await tester.tap(find.text('Stammdaten ändern'));
+    await wartenAuf(tester, find.text('Gewicht'), warum: 'das Blatt');
+
+    final feld = find.widgetWithText(TextField, 'Einwaage (kg)');
+    await tester.ensureVisible(feld);
+    await tester.enterText(feld, '23,4');
+    await tester.pump();
+
+    // Die Zeile, die diesen Abschnitt verantwortbar macht: was die neue
+    // Zahl für den Inhalt bedeutet, noch vor dem Speichern.
+    expect(find.textContaining('Schon heraus: 20 kg'), findsOneWidget);
+    expect(find.textContaining('mit 3,4 kg gerechnet'), findsOneWidget);
+
+    final speichern = find.widgetWithText(ElevatedButton, 'Speichern');
+    await tester.ensureVisible(speichern);
+    await tester.tap(speichern);
+    await wartenAuf(tester, find.text('23,4 kg'),
+        warum: 'die neue Einwaage in der Honig-Liste');
+
+    final reihe = await tester.runAsync(() =>
+        db.query('honey_buckets', where: 'id = ?', whereArgs: ['b1']));
+    expect(HoneyBucketModel.fromMap(reihe!.single).filledKg, 23.4);
+
+    // Und es steht im Verlauf, mit alter und neuer Zahl.
+    final zeilen = await tester.runAsync(() => db.query(
+        'honey_bucket_events',
+        where: 'kind = ?',
+        whereArgs: [HoneyEventKinds.correction]));
+    expect(zeilen!.single['note'], contains('25 kg'));
+    expect(zeilen.single['note'], contains('23,4 kg'));
+  });
+
+  testWidgets('eine zu kleine Einwaage wird abgewiesen, ohne zuzuklappen',
+      (tester) async {
+    final db = await tester.runAsync(seede) as Database;
+    await abgefuellt(tester, db);
+    await oeffne(tester);
+
+    await tester.tap(find.text('Stammdaten ändern'));
+    await wartenAuf(tester, find.text('Gewicht'), warum: 'das Blatt');
+
+    final feld = find.widgetWithText(TextField, 'Einwaage (kg)');
+    await tester.ensureVisible(feld);
+    await tester.enterText(feld, '10');
+    await tester.pump();
+
+    final speichern = find.widgetWithText(ElevatedButton, 'Speichern');
+    await tester.ensureVisible(speichern);
+    await tester.tap(speichern);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // Der Satz steht am Feld, und das Blatt bleibt offen: Wer sich
+    // vertippt hat, soll die Zahl ändern können und nicht von vorn
+    // anfangen müssen.
+    expect(find.textContaining('Weniger kann die Einwaage nicht'),
+        findsOneWidget);
+    expect(find.text('Gewicht'), findsOneWidget,
+        reason: 'das Blatt ist noch offen');
+
+    final reihe = await tester.runAsync(() =>
+        db.query('honey_buckets', where: 'id = ?', whereArgs: ['b1']));
+    expect(HoneyBucketModel.fromMap(reihe!.single).filledKg, 25,
+        reason: 'abgewiesen heißt: nichts geschrieben');
   });
 }

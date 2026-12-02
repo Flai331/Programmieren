@@ -92,6 +92,37 @@ class OrderCoverage {
       wert == wert.roundToDouble() ? wert.toStringAsFixed(0) : wert.toString();
 }
 
+/// Eine Bestellzeile mit dem Posten, aus dem ihre Gläser gehen.
+///
+/// Entsteht nur, wenn der Posten geführt wird: Was die App nicht kennt,
+/// kann sie nicht ausbuchen – und geraten wird nicht.
+class OrderSaleLine {
+  final OrderItemModel item;
+  final StockBalance balance;
+
+  const OrderSaleLine({required this.item, required this.balance});
+
+  int get jars => item.jars;
+
+  /// „Sommerblüte 500 g · 12 Gläser"
+  String get label => '${item.label} · ${item.jarsLabel}';
+
+  /// Der Bestand, nachdem gebucht ist. Darf negativ werden.
+  double get afterwards => balance.quantity - jars;
+
+  /// Geht der Bestand damit unter null?
+  ///
+  /// Kein Grund abzulehnen – die Gläser sind weg, und ein Minus ist die
+  /// Wahrheit über eine Buchung, die anderswo fehlt. Es muss nur vorher
+  /// dastehen.
+  bool get goesNegative => afterwards < 0;
+
+  /// „im Lager liegen 4 – der Bestand geht auf −2"
+  String get warning => 'im Lager liegen '
+      '${OrderCoverage._ganz(balance.quantity)} – der Bestand geht auf '
+      '${OrderCoverage._ganz(afterwards).replaceFirst('-', '−')}';
+}
+
 /// Die Rechnungsposten, die aus einem Merkzettel würden – und was dabei
 /// ohne Preis bleibt.
 class OrderDraft {
@@ -392,6 +423,66 @@ class OrderService {
     await _db.updateOrder(neu);
     await _db.replaceOrderItems(neu.id, items);
     return neu;
+  }
+
+  /// Welche Gläser beim Abhaken aus dem Lager gehen.
+  ///
+  /// Nichts wird dafür neu gerechnet: [coverage] paart jede Zeile schon mit
+  /// ihrem Posten – über Sorte **und** Größe, nicht über den Namen wie bei
+  /// der Rechnung. Zeilen ohne Posten und Zeilen über null Gläser fallen
+  /// heraus; sie buchen nichts, und das steht im Blatt daneben.
+  static List<OrderSaleLine> saleLines(List<OrderCoverage> coverage) => [
+        for (final c in coverage)
+          if (c.balance != null && c.item.jars > 0)
+            OrderSaleLine(item: c.item, balance: c.balance!),
+      ];
+
+  /// Ohne Rechnung vom Tisch: abhaken **und** die Gläser ausbuchen.
+  ///
+  /// Der Direktverkauf an der Tür war bis hierher der einzige Weg, bei dem
+  /// die Ware weggeht und das Lager es nicht erfährt. Seit es die Zahl
+  /// „frei zum Verkauf" gibt ([JarAvailability]), ist das nicht nur eine
+  /// Lücke im Bestand, sondern eine falsche Auskunft: Die Gläser stünden
+  /// hinterher wieder als verkäuflich da.
+  ///
+  /// [lines] ist, was der Imker im Blatt bestätigt hat – leer heißt „nur
+  /// abhaken", etwa weil er die Gläser längst von Hand ausgebucht hat.
+  /// Frühere Buchungen desselben Merkzettels weichen in jedem Fall den
+  /// neuen: Was an einer Bestellung hängt, ist genau das, was zuletzt
+  /// bestätigt wurde – ein zweites Abhaken zählt nicht doppelt.
+  Future<OrderModel> settleWithoutInvoice(
+    OrderModel order, {
+    List<OrderSaleLine> lines = const [],
+    DateTime? date,
+  }) async {
+    await _db.deleteStockMovementsForOrder(order.id);
+    final stock = StockService(_db);
+    for (final zeile in lines) {
+      await stock.book(
+        itemId: zeile.balance.item.id,
+        quantity: -zeile.jars.toDouble(),
+        reason: StockReasons.sale,
+        date: date ?? DateTime.now(),
+        note: 'Direktverkauf · ${zeile.item.label}',
+        orderId: order.id,
+      );
+    }
+    return setDone(order, true);
+  }
+
+  /// Den Haken wegnehmen – und die Gläser zurück ins Lager.
+  ///
+  /// Gibt zurück, wie viele Gläser zurückkommen, damit der Bildschirm es
+  /// sagen kann. Null heißt: Es war nichts gebucht.
+  Future<int> reopenWithoutInvoice(OrderModel order) async {
+    final gebucht = await _db.getStockMovementsForOrder(order.id);
+    await _db.deleteStockMovementsForOrder(order.id);
+    await setDone(order, false);
+    var glaeser = 0;
+    for (final b in gebucht) {
+      glaeser += b.quantity.abs().round();
+    }
+    return glaeser;
   }
 
   /// Von Hand abhaken – oder den Haken wieder wegnehmen.
