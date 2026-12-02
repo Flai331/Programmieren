@@ -8,6 +8,7 @@ import '../utils/utils.dart';
 import '../services/honey_service.dart';
 import '../services/stock_service.dart';
 import '../services/order_service.dart';
+import '../services/jar_availability_service.dart';
 import 'honey_bucket_screen.dart';
 import 'honey_stock_screen.dart';
 import 'invoice_edit_screen.dart';
@@ -96,6 +97,14 @@ class _DashboardStats {
   /// Posten unter ihrem Mindestbestand, größte Fehlmenge zuerst.
   final List<StockBalance> stockLow;
 
+  /// Sorten, bei denen mehr versprochen ist als im Lager liegt.
+  ///
+  /// Nicht dasselbe wie [stockLow]: Ein Mindestbestand ist eine Vorsorge,
+  /// die man sich selbst gesetzt hat. Überversprochen heißt, eine Zusage
+  /// an einen Kunden lässt sich nicht halten – und das muss ohne Suchen
+  /// dastehen.
+  final List<JarPool> oversold;
+
   const _DashboardStats({
     required this.revenue,
     required this.total,
@@ -112,6 +121,7 @@ class _DashboardStats {
     required this.honeyKg,
     required this.honeyOpen,
     required this.stockLow,
+    required this.oversold,
   });
 
   String valueFor(String tileId) => switch (tileId) {
@@ -264,6 +274,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
       honeyKg:      '${AppUtils.formatNumber(HoneyService.totalKg(eimer))} kg',
       honeyOpen:    HoneyService.needingAttention(eimer),
       stockLow:     StockService.belowMinimum(bestaende),
+      // Alle vier Listen liegen schon hier – keine zusätzliche Abfrage.
+      oversold:     JarAvailability.oversold(JarAvailability.pools(
+        orders: merkzettel,
+        items: bestellZeilen,
+        invoices: all,
+        stock: bestaende,
+      )),
     );
     return stats;
   }
@@ -603,6 +620,64 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  /// Eine Sorte, bei der mehr versprochen ist als da ist.
+  ///
+  /// Dieselbe Form wie [_stockRow] darunter, mit Absicht: Beide sagen „die
+  /// Menge stimmt nicht". Zwei Gestalten für dieselbe Art Meldung hieße,
+  /// die zweite erst lesen zu müssen.
+  Widget _oversoldRow(JarPool topf) {
+    const rot = Color(0xFFff6b7a);
+    return InkWell(
+      onTap: _openOrders,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: const Color(0xFF18181c),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: rot.withAlpha(90)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.warning_amber_rounded, size: 16, color: rot),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(topf.label,
+                      style: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w600),
+                      overflow: TextOverflow.ellipsis),
+                  Text(
+                      '${topf.promisedLabel} versprochen · '
+                      '${topf.stockLabel}',
+                      style: const TextStyle(
+                          fontSize: 10, color: Color(0xFF8a8a94)),
+                      overflow: TextOverflow.ellipsis),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+              decoration: BoxDecoration(
+                color: rot.withAlpha(38),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: rot, width: 1),
+              ),
+              child: Text(topf.freeLabel,
+                  style: const TextStyle(
+                      fontSize: 10, color: rot, fontWeight: FontWeight.w600)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _sectionHeader(String title, int count) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
@@ -876,6 +951,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         child: TextButton(
                           onPressed: _openHoneyStock,
                           child: const Text('Honiglager öffnen',
+                              style: TextStyle(fontSize: 11)),
+                        ),
+                      ),
+                    ],
+
+                    if (stats.oversold.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      _sectionHeader('Mehr versprochen als da',
+                          stats.oversold.length),
+                      ...stats.oversold.map(_oversoldRow),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                          onPressed: _openOrders,
+                          child: const Text('Bestellungen öffnen',
                               style: TextStyle(fontSize: 11)),
                         ),
                       ),

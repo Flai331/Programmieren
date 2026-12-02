@@ -38,6 +38,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _companyLoaded = false;
 
   late TextEditingController _patternCtrl;
+
+  /// Die Kartongrößen als Text: `250:20, 500:12, 1000:6`.
+  late TextEditingController _kartonCtrl;
   bool _patternSaving = false;
   String _patternPreview = '';
 
@@ -97,6 +100,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       text: PersonalizationService().text(
           AppTexts.invoiceNumberPattern, InvoiceNumberGenerator.defaultPattern),
     );
+    // Steht nichts gespeichert, zeigt das Feld die Vorgabe – und zwar in
+    // demselben Format, das es liest. Ein leeres Feld hieße „keine
+    // Kartonzahlen", und das stimmte nicht.
+    _kartonCtrl = TextEditingController(
+      text: PersonalizationService()
+          .text(AppTexts.cartonSizes, CartonSizes.asText),
+    );
     _recomputePreview();
     _patternCtrl.addListener(_updatePreview);
     FeedbackService.logScreenLoad('Settings');
@@ -107,6 +117,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void dispose() {
     _patternCtrl.removeListener(_updatePreview);
     _patternCtrl.dispose();
+    _kartonCtrl.dispose();
     _tapoHostCtrl.dispose();
     _tapoMailCtrl.dispose();
     _tapoPassCtrl.dispose();
@@ -247,6 +258,94 @@ class _SettingsScreenState extends State<SettingsScreen> {
           max: 365,
         ),
       );
+
+  /// Wieviele Gläser je Glasgröße in einen Karton gehen.
+  ///
+  /// Ein Textfeld und nicht drei Zahlenzeilen: Welche Glasgrößen es gibt,
+  /// steht nirgends fest ([JarSizes] lebt von dem, was benutzt wird), und
+  /// drei Zeilen für drei Größen wären vier, sobald eine vierte Größe
+  /// dazukommt.
+  Widget _buildCartonCard() => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: _kartonCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Gläser je Karton',
+                  hintText: '250:20, 500:12, 1000:6',
+                  helperText: 'Glasgröße in Gramm, Doppelpunkt, Anzahl',
+                  border: OutlineInputBorder(),
+                ),
+                style: const TextStyle(fontSize: 13),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _kartonHinweis(),
+                style: const TextStyle(
+                    fontSize: 11, color: Color(0xFF8a8a94)),
+              ),
+              const SizedBox(height: 10),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton(
+                  onPressed: _kartonSpeichern,
+                  child: const Text('Speichern'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  /// Was aus dem Feld gelesen würde – damit ein Tippfehler auffällt, bevor
+  /// gespeichert wird.
+  ///
+  /// Es nennt die Größen, die **gerade** durchkommen, und nicht die, die
+  /// im Feld stehen: Eine Zeile „500:abc" sieht im Feld richtig aus und
+  /// fällt beim Lesen heraus.
+  String _kartonHinweis() {
+    final gelesen = CartonSizes.parse(_kartonCtrl.text);
+    if (_kartonCtrl.text.trim().isEmpty) {
+      return 'Leer bedeutet die Vorgabe: '
+          '${CartonSizes.standard.entries.map((e) => '${JarSizes.labelOf(e.key)} → ${e.value}').join(', ')}.';
+    }
+    if (gelesen.isEmpty) {
+      return 'Daraus lässt sich keine Kartongröße lesen – '
+          'dann stehen die Mengen nur in Gläsern da.';
+    }
+    final teile = (gelesen.keys.toList()..sort())
+        .map((g) => '${JarSizes.labelOf(g)} → ${gelesen[g]}')
+        .join(', ');
+    return 'Gelesen wird: $teile. Größen ohne Zahl stehen nur in Gläsern.';
+  }
+
+  Future<void> _kartonSpeichern() async {
+    final text = _kartonCtrl.text.trim();
+    try {
+      await PersonalizationService().setText(AppTexts.cartonSizes, text);
+      if (!mounted) return;
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('✓ Gläser je Karton gespeichert'),
+          backgroundColor: Color(0xFF4ade80),
+        ),
+      );
+      FeedbackService.logUserAction('Kartongrößen gespeichert',
+          context: {'text': text});
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Fehler: $e'),
+          backgroundColor: const Color(0xFFff6b7a),
+        ),
+      );
+    }
+  }
 
   /// Eine einstellbare Zahl als Zeile.
   ///
@@ -887,6 +986,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const SizedBox(height: 12),
             _buildOrderCard(),
+            const SizedBox(height: 12),
+            const Text(
+              'Bestellt wird in Gläsern, geliefert in Kartons. Damit beide '
+              'Zahlen nebeneinander stehen können, braucht jede Glasgröße '
+              'ihre Kartongröße – ein 1-kg-Karton fasst weniger Stück als '
+              'ein 250-g-Karton. Für eine Größe ohne Zahl stehen die '
+              'Mengen nur in Gläsern da; geraten wird nichts.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+            ),
+            const SizedBox(height: 12),
+            _buildCartonCard(),
             const SizedBox(height: 32),
 
             // ── Fehlerberichte ────────────────────────────────────

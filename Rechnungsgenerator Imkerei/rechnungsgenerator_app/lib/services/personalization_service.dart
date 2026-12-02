@@ -120,6 +120,7 @@ class PersonalizationService {
     );
     OrderInvoiceDeadline.apply(_zahlen[AppNumbers.invoiceGraceDays]);
     BucketRemainder.apply(_zahlen[AppNumbers.remainderG]);
+    CartonSizes.apply(_texte[AppTexts.cartonSizes]);
     StockCategories.catalog.apply(entries(Catalogs.stockCategory));
     StockReasons.catalog.apply(entries(Catalogs.stockReason));
     HiveActionTypes.catalog.apply(entries(Catalogs.hiveActionType));
@@ -134,6 +135,7 @@ class PersonalizationService {
     HoneyWarmer.useDefaults();
     OrderInvoiceDeadline.useDefaults();
     BucketRemainder.useDefaults();
+    CartonSizes.useDefaults();
     StockCategories.catalog.useDefaults();
     StockReasons.catalog.useDefaults();
     HiveActionTypes.catalog.useDefaults();

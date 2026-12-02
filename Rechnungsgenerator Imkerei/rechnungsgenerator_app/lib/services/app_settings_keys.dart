@@ -50,6 +50,17 @@ class AppTexts {
   /// aufbaute. Eine App-Einstellung gehört in die App-Einstellungen.
   static const String invoiceNumberPattern = 'rechnungsnummer_format';
 
+  /// Wieviele Gläser je Glasgröße in einen Karton gehen.
+  ///
+  /// Als **ein** Text, zum Beispiel `250:20, 500:12, 1000:6` – nicht als
+  /// eine Zahl je Größe: Welche Glasgrößen es gibt, steht nirgends fest
+  /// (`JarSizes` lebt davon, was benutzt wird), und drei Einstellungen für
+  /// drei Größen wären vier, sobald eine vierte Größe dazukommt.
+  ///
+  /// Gelesen wird sie über `CartonSizes.per` (hier ohne Verweis, damit
+  /// diese Datei ohne Abhängigkeiten bleibt).
+  static const String cartonSizes = 'karton_groessen';
+
   /// Die Adresse des Tapo-Steckers am Wärmeschrank, z.B. `192.168.1.42`.
   ///
   /// Von Hand, weil es im Netz keine Suche gibt, die wir nicht auch

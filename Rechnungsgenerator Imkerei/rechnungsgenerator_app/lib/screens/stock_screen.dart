@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../models/models.dart';
+import '../services/database_service.dart';
+import '../services/jar_availability_service.dart';
 import '../services/stock_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
@@ -23,9 +25,19 @@ class _StockScreenState extends State<StockScreen> {
   static const _red = Color(0xFFff6b7a);
 
   final _stock = StockService();
+  final _db = DatabaseService();
   final _searchCtrl = TextEditingController();
 
   List<StockBalance> _all = [];
+
+  /// Was von den gefüllten Gläsern schon versprochen ist.
+  ///
+  /// Der Bestand allein beantwortet nicht die Frage, die am Lagerposten
+  /// gestellt wird: „Kann ich das noch verkaufen?" Dafür müssen die
+  /// offenen Bestellungen dagegengehalten werden – und zwar **alle
+  /// zusammen**, nicht eine nach der anderen.
+  List<JarPool> _toepfe = const [];
+
   bool _loading = true;
 
   /// Warengruppen-Filter, null = alle.
@@ -51,11 +63,36 @@ class _StockScreenState extends State<StockScreen> {
   Future<void> _load() async {
     setState(() => _loading = true);
     final list = await _stock.loadBalances();
+    // Drei Abfragen mehr, einmal beim Öffnen – dafür steht an jedem Glas,
+    // wieviel davon noch frei ist.
+    final bestellungen = await _db.getAllOrders();
+    final zeilen = await _db.getAllOrderItems();
+    final rechnungen = await _db.getAllInvoices();
     if (!mounted) return;
     setState(() {
       _all = list;
+      _toepfe = JarAvailability.pools(
+        orders: bestellungen,
+        items: zeilen,
+        invoices: rechnungen,
+        stock: list,
+      );
       _loading = false;
     });
+  }
+
+  /// Der Topf zu einem Lagerposten – `null`, wenn der Posten keine
+  /// gefüllten Gläser führt oder nichts davon versprochen ist.
+  ///
+  /// Ohne Versprechen steht nichts da: „0 versprochen · 60 frei" neben
+  /// einem Bestand von 60 wäre dieselbe Zahl zweimal.
+  JarPool? _topfZu(StockBalance b) {
+    final item = b.item;
+    if (!item.isFilledJar) return null;
+    final sorte = item.variety;
+    if (sorte == null) return null;
+    final topf = JarAvailability.poolFor(_toepfe, sorte, item.jarSizeG!);
+    return topf == null || topf.promised == 0 ? null : topf;
   }
 
   /// Sichtbare Posten nach Suche und Filtern.
@@ -254,6 +291,10 @@ class _StockScreenState extends State<StockScreen> {
   // ── Eine Zeile ─────────────────────────────────────────────────
   Widget _row(StockBalance b) {
     final knapp = b.isBelowMinimum;
+    final topf = _topfZu(b);
+    // Zwei Gründe für denselben Rahmen: zu wenig im Lager, oder zu viel
+    // versprochen. Beides heißt „hier stimmt die Menge nicht".
+    final auffaellig = knapp || (topf?.isOversold ?? false);
     final farbe = knapp ? _red : (b.isEmpty ? _muted : _green);
 
     return InkWell(
@@ -266,54 +307,95 @@ class _StockScreenState extends State<StockScreen> {
           color: const Color(0xFF18181c),
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-              color: knapp ? _red.withAlpha(120) : const Color(0x14ffffff)),
+              color: auffaellig
+                  ? _red.withAlpha(120)
+                  : const Color(0x14ffffff)),
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(b.item.displayName,
-                      style: const TextStyle(
-                          fontSize: 13, fontWeight: FontWeight.w600),
-                      overflow: TextOverflow.ellipsis),
-                  const SizedBox(height: 2),
-                  Text(
-                    knapp
-                        ? '${b.item.subtitleLabel} · es fehlen '
-                            '${StockBalance.formatQuantity(b.shortfall, b.unit)}'
-                        : b.item.subtitleLabel,
-                    style: TextStyle(
-                        fontSize: 10, color: knapp ? _red : _muted),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
+            Row(
               children: [
-                Text(b.quantityLabel,
-                    style: TextStyle(
-                        fontSize: 14,
-                        color: farbe,
-                        fontWeight: FontWeight.w700)),
-                if (b.item.hasMinimum)
-                  Text(
-                      'min. '
-                      '${StockBalance.formatQuantity(b.item.minQuantity!, b.unit)}',
-                      style: const TextStyle(fontSize: 9, color: _muted)),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(b.item.displayName,
+                          style: const TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w600),
+                          overflow: TextOverflow.ellipsis),
+                      const SizedBox(height: 2),
+                      Text(
+                        knapp
+                            ? '${b.item.subtitleLabel} · es fehlen '
+                                '${StockBalance.formatQuantity(b.shortfall, b.unit)}'
+                            : b.item.subtitleLabel,
+                        style: TextStyle(
+                            fontSize: 10, color: knapp ? _red : _muted),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(b.quantityLabel,
+                        style: TextStyle(
+                            fontSize: 14,
+                            color: farbe,
+                            fontWeight: FontWeight.w700)),
+                    if (b.item.hasMinimum)
+                      Text(
+                          'min. '
+                          '${StockBalance.formatQuantity(b.item.minQuantity!, b.unit)}',
+                          style: const TextStyle(fontSize: 9, color: _muted)),
+                  ],
+                ),
+                if (knapp) ...[
+                  const SizedBox(width: 6),
+                  const Icon(Icons.warning_amber_rounded,
+                      size: 16, color: _red),
+                ],
               ],
             ),
-            if (knapp) ...[
-              const SizedBox(width: 6),
-              const Icon(Icons.warning_amber_rounded, size: 16, color: _red),
+            if (topf != null) ...[
+              const SizedBox(height: 6),
+              _versprochenZeile(topf),
             ],
           ],
         ),
       ),
+    );
+  }
+
+  /// Was von diesem Glas versprochen ist und was frei bleibt.
+  ///
+  /// Steht **unter** dem Bestand und nicht daneben: Der Bestand ist eine
+  /// gezählte Zahl, das Freie eine gerechnete. Sie nebeneinander in einer
+  /// Spalte zu setzen hieße, sie für gleichwertig auszugeben.
+  Widget _versprochenZeile(JarPool topf) {
+    final farbe = topf.isOversold ? _red : _green;
+    return Row(
+      children: [
+        Icon(
+            topf.isOversold
+                ? Icons.warning_amber_rounded
+                : Icons.local_shipping_outlined,
+            size: 13,
+            color: farbe),
+        const SizedBox(width: 5),
+        Expanded(
+          child: Text('${topf.promisedLabel} versprochen',
+              style: const TextStyle(fontSize: 10, color: _muted),
+              overflow: TextOverflow.ellipsis),
+        ),
+        const SizedBox(width: 6),
+        Text(topf.freeLabel,
+            style: TextStyle(
+                fontSize: 11, color: farbe, fontWeight: FontWeight.w700)),
+      ],
     );
   }
 

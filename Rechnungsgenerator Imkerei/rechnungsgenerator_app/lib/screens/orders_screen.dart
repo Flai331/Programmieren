@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../services/database_service.dart';
 import '../services/document_service.dart';
+import '../services/jar_availability_service.dart';
 import '../services/order_service.dart';
 import '../services/stock_service.dart';
 import '../utils/app_utils.dart';
@@ -134,6 +135,18 @@ class _OrdersScreenState extends State<OrdersScreen> {
   List<_Beleg> _belegeOffen = const [];
   List<_Beleg> _belegeFertig = const [];
 
+  /// Was insgesamt versprochen ist und was frei bleibt – über **alle**
+  /// offenen Bestellungen zusammen.
+  ///
+  /// Die Karte darunter zeigt je Bestellung „12 von 24 da"; das beruhigt
+  /// zu Unrecht, weil jede Bestellung dabei denselben Bestand sieht. Erst
+  /// diese Zahlen sagen, ob der Bestand für **alle** reicht.
+  List<JarPool> _toepfe = const [];
+
+  /// Der Satz über die alten Bestell-Belege, die hier nicht mitgerechnet
+  /// werden können – `null`, wenn es keine gibt.
+  String? _nichtGezaehlt;
+
   bool _laedt = true;
 
   @override
@@ -171,6 +184,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
         );
       }
 
+      // Keine zusätzliche Abfrage: alle vier Listen liegen schon hier.
+      final toepfe = JarAvailability.pools(
+        orders: alle,
+        items: zeilen,
+        invoices: rechnungen,
+        stock: bestand,
+      );
+
       final offen = OrderService.open(alle, rechnungen).map(karte).toList();
       final fertig =
           OrderService.settled(alle, rechnungen).map(karte).toList();
@@ -195,6 +216,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
         _erledigt = fertig;
         _belegeOffen = belege.where((b) => !b.isSettled).toList();
         _belegeFertig = belege.where((b) => b.isSettled).toList();
+        _toepfe = toepfe;
+        _nichtGezaehlt = JarAvailability.uncountedLabel(rechnungen);
         _laedt = false;
       });
     } catch (e) {
@@ -310,6 +333,130 @@ class _OrdersScreenState extends State<OrdersScreen> {
     );
   }
 
+  // ── Versprochen und frei ───────────────────────────────────────
+  //
+  // Die Karte, die es vorher nicht gab. Die Zeilenauskunft an jeder
+  // Bestellung („12 von 24 da") hält **eine** Bestellung gegen den
+  // Bestand – und jede sieht dabei den ganzen Bestand. Drei Bestellungen
+  // über je 20 Gläser bei 24 im Lager: jede einzelne meldet „genug da",
+  // und in Summe fehlen 36. Hier stehen die Versprechen zusammengezogen.
+
+  /// Nur Töpfe, zu denen etwas versprochen ist.
+  ///
+  /// Ein Lagerposten ohne Bestellung wäre hier Lärm: Was im Lager liegt,
+  /// steht im Lager, und diese Karte handelt von Zusagen.
+  List<JarPool> get _versprochen =>
+      _toepfe.where((t) => t.promised > 0).toList();
+
+  Widget _toepfeKarte() {
+    final toepfe = _versprochen;
+    final satz = _nichtGezaehlt;
+    if (toepfe.isEmpty && satz == null) return const SizedBox.shrink();
+
+    final zuViel = JarAvailability.oversold(toepfe);
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(
+                    zuViel.isEmpty
+                        ? Icons.inventory_2_outlined
+                        : Icons.warning_amber_rounded,
+                    size: 16,
+                    color: zuViel.isEmpty ? _peach : _warn),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Versprochen und frei',
+                    style: const TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                if (toepfe.isNotEmpty)
+                  Text(JarAvailability.totalLabel(toepfe),
+                      style: const TextStyle(
+                          fontSize: 11,
+                          color: _muted,
+                          fontWeight: FontWeight.w600)),
+              ],
+            ),
+            if (zuViel.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                zuViel.length == 1
+                    ? 'Bei einer Sorte ist mehr versprochen als da ist.'
+                    : 'Bei ${zuViel.length} Sorten ist mehr versprochen '
+                        'als da ist.',
+                style: const TextStyle(
+                    fontSize: 11, color: _warn, fontWeight: FontWeight.w600),
+              ),
+            ],
+            for (final topf in toepfe) ...[
+              const SizedBox(height: 8),
+              _topfZeile(topf),
+            ],
+            if (satz != null) ...[
+              const SizedBox(height: 10),
+              Text(satz,
+                  style: const TextStyle(fontSize: 10, color: _muted)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Eine Sorte in einer Größe: oben der Name und was frei bleibt, darunter
+  /// klein, woraus sich das ergibt.
+  ///
+  /// Die Herkunft der Zahl steht mit da, weil „12 frei" ohne „48
+  /// versprochen, 60 da" eine Behauptung wäre, die man nicht nachrechnen
+  /// kann.
+  Widget _topfZeile(JarPool topf) {
+    final farbe = topf.isOversold
+        ? _warn
+        : (topf.isTracked ? _ok : _muted);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF18181c),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+            color: topf.isOversold ? _warn.withAlpha(120) : const Color(0x14ffffff)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(topf.label,
+                    style: const TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.w600),
+                    overflow: TextOverflow.ellipsis),
+              ),
+              const SizedBox(width: 8),
+              Text(topf.freeLabel,
+                  style: TextStyle(
+                      fontSize: 12,
+                      color: farbe,
+                      fontWeight: FontWeight.w700)),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text('${topf.promisedLabel} versprochen · ${topf.stockLabel}',
+              style: const TextStyle(fontSize: 10, color: _muted)),
+        ],
+      ),
+    );
+  }
+
   Color _dueColor(OrderDue due) => switch (due) {
         OrderDue.overdue => _warn,
         OrderDue.today => _amber,
@@ -388,6 +535,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             padding:
                                 const EdgeInsets.fromLTRB(16, 8, 16, 96),
                             children: [
+                              _toepfeKarte(),
                               for (final k in sichtbar) _karte(k),
                               if (belege.isNotEmpty) ...[
                                 _belegUeberschrift(),

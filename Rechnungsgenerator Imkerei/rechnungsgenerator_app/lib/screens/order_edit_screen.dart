@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../models/models.dart';
 import '../services/database_service.dart';
+import '../services/jar_availability_service.dart';
 import '../services/order_service.dart';
 import '../services/stock_service.dart';
 import '../utils/app_utils.dart';
@@ -92,6 +93,17 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
   /// Der Bestand, nur für die Auskunft unter den Zeilen.
   List<StockBalance> _bestand = const [];
 
+  /// Was die **anderen** offenen Bestellungen schon versprochen haben.
+  ///
+  /// Ohne das warnt der Bildschirm nie: Die Zeilenauskunft darunter hält
+  /// diese eine Zeile gegen den ganzen Bestand und meldet „genug da",
+  /// während drei andere Bestellungen denselben Bestand längst verplant
+  /// haben.
+  ///
+  /// Die Bestellung, die hier gerade geändert wird, ist **ausgeklammert** –
+  /// sonst warnte der Bildschirm vor sich selbst.
+  List<JarPool> _toepfe = const [];
+
   /// Die Größen, die die Chips anbieten: die üblichen, dazu jede, zu der es
   /// schon einen **Honigposten** gibt – sonst wäre ein 400-g-Glas aus dem
   /// eigenen Lager hier unerreichbar.
@@ -131,6 +143,14 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
           if (b.item.isFilledJar) b.item.jarSizeG,
       ]);
 
+      final toepfe = JarAvailability.pools(
+        orders: await _db.getAllOrders(),
+        items: await _db.getAllOrderItems(),
+        invoices: await _db.getAllInvoices(),
+        stock: bestand,
+        exceptOrderId: widget.order?.id,
+      );
+
       final alt = widget.order;
       CustomerModel? kunde;
       final zeilen = <_Zeile>[];
@@ -151,6 +171,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       if (!mounted) return;
       setState(() {
         _bestand = bestand;
+        _toepfe = toepfe;
         _groessen = groessen;
         _kunde = kunde;
         _wunsch = alt?.wantedBy;
@@ -381,6 +402,31 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     );
   }
 
+  /// Was nach **allen anderen** offenen Bestellungen noch frei ist –
+  /// `null`, wenn es dazu nichts zu sagen gibt.
+  ///
+  /// Nichts zu sagen gibt es in zwei Fällen, und in beiden wäre ein Satz
+  /// hier nur Lärm: Der Posten wird im Lager nicht geführt (dann steht das
+  /// schon in der Zeile darüber), oder keine andere Bestellung will diese
+  /// Sorte in dieser Größe (dann ist „frei" dieselbe Zahl wie „da", und
+  /// dieselbe Zahl zweimal ist kein Hinweis).
+  ({bool warnt, String text})? _freiHinweis(_Zeile zeile) {
+    final anzahl = zeile.anzahl;
+    if (anzahl <= 0) return null;
+    final topf =
+        JarAvailability.poolFor(_toepfe, zeile.variety, zeile.jarSizeG);
+    if (topf == null || !topf.isTracked || topf.promised == 0) return null;
+
+    final frei = topf.free!;
+    if (frei < anzahl) {
+      return (warnt: true, text: topf.warnungFuer(anzahl));
+    }
+    return (
+      warnt: false,
+      text: 'nach den anderen Bestellungen: ${topf.freeLabel}'
+    );
+  }
+
   Widget _zeilenKarte(int index) {
     final zeile = _zeilen[index];
     // Die Auskunft gilt der Zeile, wie sie gerade dasteht – beim Tippen zieht
@@ -498,6 +544,35 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                   fontWeight: deckung.isShort ? FontWeight.w600 : null,
                 ),
               ),
+              // Und die Zahl, die die Zeile darüber nicht kennt: was nach
+              // **allen** anderen offenen Bestellungen noch frei ist. Die
+              // Zeile darüber kann „60 von 12 da" sagen, während drei
+              // andere Bestellungen dieselben 60 längst verplant haben.
+              if (_freiHinweis(zeile) case final hinweis?) ...[
+                const SizedBox(height: 3),
+                Row(
+                  children: [
+                    Icon(
+                        hinweis.warnt
+                            ? Icons.warning_amber_rounded
+                            : Icons.local_shipping_outlined,
+                        size: 13,
+                        color: hinweis.warnt ? _warn : _muted),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Text(
+                        hinweis.text,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: hinweis.warnt ? _warn : _muted,
+                          fontWeight:
+                              hinweis.warnt ? FontWeight.w600 : null,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ],
         ),

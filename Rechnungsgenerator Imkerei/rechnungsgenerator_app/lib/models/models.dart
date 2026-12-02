@@ -17,6 +17,7 @@ export 'honey_bucket_model.dart';
 export 'warmer_match.dart';
 export 'booking_rule_model.dart';
 export 'jar_size.dart';
+export 'carton_size.dart';
 export 'purchase_model.dart';
 export 'order_model.dart';
 export 'order_item_model.dart';

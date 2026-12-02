@@ -13,6 +13,7 @@ export 'stock_service.dart';
 export 'booking_service.dart';
 export 'purchase_service.dart';
 export 'order_service.dart';
+export 'jar_availability_service.dart';
 export 'honey_service.dart';
 export 'bucket_scan_service.dart';
 export 'code_scan_service.dart';
