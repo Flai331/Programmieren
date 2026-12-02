@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 
 import '../utils/bucket_code.dart';
@@ -14,14 +16,42 @@ class BucketScanReading {
   /// zur dürftigsten. Siehe [BucketCode.fragments].
   final List<String> fragments;
 
+  /// Woran die Erkennung **selbst** gescheitert ist – nicht „kein Text im
+  /// Bild", sondern „die Erkennung lief nicht".
+  ///
+  /// Die Unterscheidung ist teuer bezahlt worden: Bis Build 39 fing [read]
+  /// jeden Fehler weg und gab eine leere Lesung zurück. Auf dem Bildschirm
+  /// stand dann „Auf dem Bild war kein Text zu finden" – für **beides**.
+  /// Ein Foto mit zu schwieriger Handschrift und eine Erkennung, die gar
+  /// nicht erst anlief, sahen gleich aus. Damit war von außen nicht zu
+  /// entscheiden, woran es liegt, und genau diese Frage stand im Raum.
+  ///
+  /// Zwei Krankheiten, zwei Sätze. `CodeScanReading.error` macht es beim
+  /// QR-Leser seit jeher so; hier zieht es nach.
+  final String? error;
+
   /// Hat die Erkennung überhaupt etwas gefunden?
   bool get isEmpty => fragments.isEmpty;
 
-  const BucketScanReading({required this.rawText, required this.fragments});
+  /// Lief die Erkennung gar nicht? Dann liegt es nicht am Bild.
+  bool get didNotRun => error != null;
+
+  const BucketScanReading({
+    required this.rawText,
+    required this.fragments,
+    this.error,
+  });
 
   const BucketScanReading.empty()
       : rawText = '',
-        fragments = const [];
+        fragments = const [],
+        error = null;
+
+  /// Die Erkennung lief nicht.
+  const BucketScanReading.failed(String grund)
+      : rawText = '',
+        fragments = const [],
+        error = grund;
 }
 
 /// Handschrift vom Eimer lesen.
@@ -50,27 +80,7 @@ class BucketScanService {
       final erkannt =
           await _recognizer.processImage(InputImage.fromFilePath(imagePath));
 
-      // Von der Baumstruktur der Erkennung bleibt nur, was der Abgleich
-      // braucht: je Zeile die einzelnen Stücke. Ein handgeschriebenes
-      // `SO-042` kommt je nach Schrift als ein Stück, als zwei oder als
-      // drei an – darum zählt die Gliederung, nicht der Fließtext.
-      final zeilen = <List<String>>[];
-      for (final block in erkannt.blocks) {
-        for (final zeile in block.lines) {
-          final stuecke = <String>[];
-          for (final element in zeile.elements) {
-            final text = element.text.trim();
-            if (text.isNotEmpty) stuecke.add(text);
-          }
-          // Rückfall auf die ganze Zeile: Kommt die Erkennung ohne
-          // Gliederung zurück, ist der Zeilentext alles, was es gibt.
-          if (stuecke.isEmpty && zeile.text.trim().isNotEmpty) {
-            stuecke.add(zeile.text.trim());
-          }
-          if (stuecke.isNotEmpty) zeilen.add(stuecke);
-        }
-      }
-
+      final zeilen = _zeilenAus(erkannt);
       final bruchstuecke = BucketCode.fragments(zeilen);
       FeedbackService.logEvent('Eimer-Code gelesen', details: {
         'Zeilen': zeilen.length.toString(),
@@ -83,8 +93,71 @@ class BucketScanService {
     } catch (e, s) {
       FeedbackService.logError('Texterkennung fehlgeschlagen: $e',
           context: 'BucketScanService.read', stackTrace: s);
-      return const BucketScanReading.empty();
+      return BucketScanReading.failed('$e');
     }
+  }
+
+  /// Ein einzelnes Bild aus dem **Kamerastrom** lesen.
+  ///
+  /// Zwilling zu [read], und aus demselben Grund wie bei
+  /// `CodeScanService.readFrame` ein zweiter Eingang statt eines zweiten
+  /// Dienstes: Beide landen bei demselben `TextRecognizer`, und die
+  /// nativen Regeln für R8 sind für diesen einen Weg geschrieben.
+  ///
+  /// [bytes] ist die NV21-Ebene, wie `camera` sie bei
+  /// `ImageFormatGroup.nv21` liefert – ein Puffer, nicht drei.
+  /// [metadata] kommt aus `CodeScanService.metadataFor`; dort steht auch,
+  /// warum das Format nicht aus dem Bild selbst gelesen wird.
+  ///
+  /// Wirft nicht: Ein Fehlschlag mitten im Strom darf den Sucher nicht
+  /// mitnehmen.
+  Future<BucketScanReading> readFrame({
+    required Uint8List bytes,
+    required InputImageMetadata metadata,
+  }) async {
+    try {
+      final erkannt = await _recognizer.processImage(
+        InputImage.fromBytes(bytes: bytes, metadata: metadata),
+      );
+      return BucketScanReading(
+        rawText: erkannt.text.trim(),
+        fragments: BucketCode.fragments(_zeilenAus(erkannt)),
+      );
+    } catch (e) {
+      // **Kein Protokolleintrag.** Im Strom käme er fünfmal je Sekunde
+      // und verstopfte das Protokoll, in dem der eine Fehlschlag vom Foto
+      // stehen soll. Der Sucher zeigt es stattdessen in seiner
+      // Hinweiszeile – dort, wo der Imker ohnehin hinsieht.
+      return BucketScanReading.failed('$e');
+    }
+  }
+
+  /// Von der Baumstruktur der Erkennung bleibt, was der Abgleich braucht:
+  /// je Zeile die einzelnen Stücke.
+  ///
+  /// Ein handgeschriebenes `FR-26-002` kommt je nach Schrift als ein Stück
+  /// an, als zwei oder als drei – darum zählt die Gliederung, nicht der
+  /// Fließtext. **Eine** Stelle für Foto und Strom: Hätte jeder seine
+  /// eigene Schleife, hieße „ein Stück" dort irgendwann etwas anderes als
+  /// hier, und der Abgleich bekäme je nach Weg anderes Futter.
+  static List<List<String>> _zeilenAus(RecognizedText erkannt) {
+    final zeilen = <List<String>>[];
+    for (final block in erkannt.blocks) {
+      for (final zeile in block.lines) {
+        final stuecke = <String>[];
+        for (final element in zeile.elements) {
+          final text = element.text.trim();
+          if (text.isNotEmpty) stuecke.add(text);
+        }
+        // Rückfall auf die ganze Zeile: Kommt die Erkennung ohne
+        // Gliederung zurück, ist der Zeilentext alles, was es gibt.
+        if (stuecke.isEmpty && zeile.text.trim().isNotEmpty) {
+          stuecke.add(zeile.text.trim());
+        }
+        if (stuecke.isNotEmpty) zeilen.add(stuecke);
+      }
+    }
+    return zeilen;
   }
 
   /// Die Erkennung freigeben. Sie hält natives Gerät – ein offener

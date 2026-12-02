@@ -2,23 +2,37 @@ import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 
 import '../services/code_scan_service.dart';
+import '../services/frame_reader.dart';
 import '../services/scan_stream_gate.dart';
 
-/// Der Sucher: QR-Codes aus dem laufenden Kamerabild.
+/// Der Sucher: aus dem laufenden Kamerabild lesen.
 ///
-/// Hinhalten, es rastet ein, der Bildschirm geht zu und gibt den Code
-/// zurück. Was aus dem Code wird, entscheidet dieser Bildschirm
-/// **nicht** — das macht weiter das Scan-Blatt (`ScanScreen`), damit es
-/// einen Weg vom Code zum Blatt gibt und nicht zwei.
+/// Hinhalten, es rastet ein, der Bildschirm geht zu und gibt das Gelesene
+/// zurück. Was daraus wird, entscheidet dieser Bildschirm **nicht** — das
+/// macht der Bildschirm, der ihn aufgemacht hat, damit es einen Weg vom
+/// Gelesenen zur Tat gibt und nicht zwei.
 ///
-/// Gelesen wird mit demselben ML Kit wie beim Foto, über
-/// [CodeScanService.readFrame]. `camera` liefert nur das Bild.
+/// **Was** gelesen wird, weiß der Sucher nicht: Das sagt ihm der
+/// [FrameReader], den er gereicht bekommt — QR-Codes ([QrFrameReader],
+/// die Vorgabe) oder der handgeschriebene Eimer-Code
+/// ([BucketCodeFrameReader]). Alles, was an beiden gleich ist, steht
+/// deshalb genau einmal hier: Kamera, Lebenszyklus, die drei Absagen,
+/// Licht und Pause. Kamerafehler sind die, die man nicht zweimal pflegen
+/// will.
 ///
-/// Zwei Regeln, die den Sucher brauchbar machen und beide in reinen
-/// Stücken stehen: der Takt ([ScanStreamGate]) und „bei mehreren Codes
-/// im Bild löst nichts aus" ([ScanStreamDecision]).
+/// Der Takt ([ScanStreamGate]) gilt für beide und steht in einem reinen
+/// Stück.
 class CameraScanScreen extends StatefulWidget {
-  const CameraScanScreen({super.key});
+  const CameraScanScreen({super.key, this.leser});
+
+  /// Wer die Bilder liest. `null` heißt QR — so sieht der Sucher aus, wo
+  /// er schon benutzt wird.
+  ///
+  /// Gereicht wird die **Werkstatt**, nicht der fertige Leser: Er hält
+  /// natives Gerät, und wer ihn baut, muss ihn auch wieder freigeben.
+  /// Diesen Bildschirm zweimal aufzumachen soll nicht zweimal denselben
+  /// Erkenner benutzen.
+  final FrameReader Function()? leser;
 
   /// Test-Naht: welche Kamera genommen wird. `null` heißt „keine da".
   @visibleForTesting
@@ -73,16 +87,16 @@ class CameraScanScreen extends StatefulWidget {
   static const String keineKamera = 'keineKamera';
 
   @override
-  State<CameraScanScreen> createState() => _CameraScanScreenState();
+  State<CameraScanScreen> createState() => CameraScanScreenState();
 }
 
 enum _Stand { startet, laeuft, absage }
 
-class _CameraScanScreenState extends State<CameraScanScreen>
+class CameraScanScreenState extends State<CameraScanScreen>
     with WidgetsBindingObserver {
   static const Color _peach = Color(0xFFfda085);
 
-  final CodeScanService _codes = CodeScanService();
+  late final FrameReader _leser;
   final ScanStreamGate _tor = ScanStreamGate();
 
   CameraController? _steuerung;
@@ -90,7 +104,7 @@ class _CameraScanScreenState extends State<CameraScanScreen>
 
   _Stand _stand = _Stand.startet;
   String? _absage;
-  String _hinweis = 'Code hinhalten';
+  late String _hinweis;
   bool _blitz = false;
   bool _blitzGeht = true;
   bool _pausiert = false;
@@ -98,6 +112,8 @@ class _CameraScanScreenState extends State<CameraScanScreen>
   @override
   void initState() {
     super.initState();
+    _leser = (widget.leser ?? QrFrameReader.new)();
+    _hinweis = _leser.aufforderung;
     WidgetsBinding.instance.addObserver(this);
     _starten();
   }
@@ -107,7 +123,7 @@ class _CameraScanScreenState extends State<CameraScanScreen>
     WidgetsBinding.instance.removeObserver(this);
     _tor.aus();
     _beenden();
-    _codes.dispose();
+    _leser.dispose();
     super.dispose();
   }
 
@@ -255,34 +271,40 @@ class _CameraScanScreenState extends State<CameraScanScreen>
       );
       if (kennzeichen == null) return;
 
-      final lesung = await _codes.readFrame(
+      final folge = await _leser.read(
         bytes: bild.planes.first.bytes,
         metadata: kennzeichen,
       );
       if (!mounted) return;
-      await _entscheide(lesung);
+      await _entscheide(folge);
     } finally {
       _tor.beendet();
     }
   }
 
-  Future<void> _entscheide(CodeScanReading lesung) async {
-    final schritt = ScanStreamDecision.from(lesung);
-    switch (schritt.step) {
-      case ScanStreamStep.weiterSuchen:
-        _sage('Code hinhalten');
-      case ScanStreamStep.mehrereImBild:
-        _sage('Mehrere Codes im Bild — näher ran');
-      case ScanStreamStep.nehmen:
-        // Erst das Tor zu, dann alles andere: Sonst kommt noch ein Bild
-        // durch, während der Strom anhält, und macht ein zweites Blatt
-        // auf.
-        _tor.aus();
-        _sage('Gelesen: ${schritt.value}');
-        await _beenden();
-        if (!mounted) return;
-        Navigator.of(context).pop(schritt.value);
+  /// Test-Naht: eine Lesung einspeisen, als wäre sie aus dem Strom
+  /// gekommen.
+  ///
+  /// Der Weg **danach** – Hinweis zeigen oder einrasten, Tor zu, Strom
+  /// anhalten, Bildschirm schließen – ist sonst nur mit laufender Kamera
+  /// erreichbar und bliebe damit ungeprüft. Genau dort sitzt aber die
+  /// Entscheidung, ob der Sucher zu früh zugeht: Ein Bildschirm, der auf
+  /// jede Lesung einrastet, gibt irgendwann `null` zurück.
+  @visibleForTesting
+  Future<void> lesungFuerTest(FrameOutcome folge) => _entscheide(folge);
+
+  Future<void> _entscheide(FrameOutcome folge) async {
+    if (!folge.nehmen) {
+      _sage(folge.hinweis ?? _leser.aufforderung);
+      return;
     }
+    // Erst das Tor zu, dann alles andere: Sonst kommt noch ein Bild
+    // durch, während der Strom anhält, und macht ein zweites Blatt auf.
+    _tor.aus();
+    _sage('Gelesen: ${folge.wert}');
+    await _beenden();
+    if (!mounted) return;
+    Navigator.of(context).pop(folge.wert);
   }
 
   /// Die Hinweiszeile setzen — nur, wenn sie sich ändert.
@@ -335,7 +357,7 @@ class _CameraScanScreenState extends State<CameraScanScreen>
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
-        title: const Text('Scannen'),
+        title: Text(_leser.titel),
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         actions: [

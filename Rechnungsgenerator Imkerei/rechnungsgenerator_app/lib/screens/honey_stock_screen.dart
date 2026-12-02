@@ -3,12 +3,15 @@ import 'package:image_picker/image_picker.dart';
 
 import '../models/models.dart';
 import '../services/bucket_scan_service.dart';
+import '../services/frame_reader.dart';
 import '../services/honey_service.dart';
 import '../services/pdf_label_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/bucket_code.dart';
+import '../utils/bucket_code_input.dart';
 import '../utils/feedback_service.dart';
 import '../utils/label_sharing.dart';
+import 'camera_scan_screen.dart';
 import 'honey_bucket_new_screen.dart';
 import 'honey_bucket_screen.dart';
 
@@ -18,6 +21,28 @@ import 'honey_bucket_screen.dart';
 /// „Zeig mir alles, was gerührt werden muss" ist ein Tipp auf einen Chip.
 class HoneyStockScreen extends StatefulWidget {
   const HoneyStockScreen({Key? key}) : super(key: key);
+
+  /// Der Satz zum Fehlschlag der Lesung. Rein, und darum prüfbar.
+  ///
+  /// **Drei Lagen, drei Sätze** – und der dritte ist der Grund, warum
+  /// das hier eigen dasteht: Bis Build 39 bekam ein Fehlschlag der
+  /// Erkennung denselben Satz wie ein Bild ohne Text. Wer „kein Text zu
+  /// finden" las, konnte nicht wissen, ob seine Handschrift zu schwierig
+  /// war oder ob die Erkennung gar nicht erst anlief. Das sind
+  /// verschiedene Krankheiten: Bei der einen hilft besseres Licht, bei
+  /// der anderen hilft nichts, was der Imker tun kann — und dann soll er
+  /// nicht in den Keller zurückgehen und es nochmal probieren.
+  @visibleForTesting
+  static String scanFailedText({required String gelesen, String? fehler}) {
+    if (fehler != null) {
+      return 'Die Texterkennung ließ sich nicht starten. Das liegt nicht '
+          'am Bild und nicht an deiner Schrift – bitte melde es. Bis '
+          'dahin: eintippen geht immer.';
+    }
+    if (gelesen.isEmpty) return 'Auf dem Bild war kein Text zu finden.';
+    return 'Gelesen wurde „$gelesen" – darin steckt kein vergebener '
+        'Eimer-Code.';
+  }
 
   @override
   State<HoneyStockScreen> createState() => _HoneyStockScreenState();
@@ -132,9 +157,10 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
               controller: ctrl,
               autofocus: true,
               textCapitalization: TextCapitalization.characters,
+              inputFormatters: const [BucketCodeInputFormatter()],
               decoration: InputDecoration(
                 labelText: 'Code',
-                hintText: 'z.B. 042 oder SO-042',
+                hintText: 'z.B. 002 oder FR-26-002',
                 border:
                     OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                 isDense: true,
@@ -324,6 +350,38 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
     return eine.length <= 48 ? eine : '${eine.substring(0, 48)}…';
   }
 
+  // ── Code im Sucher lesen ───────────────────────────────────────
+
+  /// Den handgeschriebenen Code aus dem laufenden Kamerabild lesen.
+  ///
+  /// Der Weg, der am ehesten trifft: Ein Foto ist **ein** Versuch, und
+  /// war der unscharf, war er es. Der Sucher gibt fünf Lesungen je
+  /// Sekunde, und es genügt, wenn eine davon scharf ist.
+  ///
+  /// Zurück kommt ein Code, den es **gibt** – der Sucher gleicht schon
+  /// gegen die vergebenen ab. Trotzdem geht er hier durch denselben
+  /// `lookupCode` wie eine getippte Eingabe: Es soll einen Weg vom Code
+  /// zum Eimer geben und nicht zwei.
+  Future<void> _sucher() async {
+    // Die Liste steht hier schon; sie noch einmal aus der Datenbank zu
+    // holen hieße, zwei Wahrheiten über dieselbe Frage zu haben.
+    final codes = [
+      for (final s in _all)
+        if (s.bucket.code.isNotEmpty) s.bucket.code,
+    ];
+    final code = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => CameraScanScreen(
+          leser: () => BucketCodeFrameReader(codes: codes),
+        ),
+      ),
+    );
+    if (code == null || !mounted) return;
+    final treffer = await _honey.lookupCode(code);
+    if (!mounted) return;
+    await _present(treffer, read: code, fromCamera: true);
+  }
+
   // ── Code abfotografieren ───────────────────────────────────────
 
   /// Den handgeschriebenen Code mit der Kamera lesen.
@@ -348,7 +406,7 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
       if (!mounted) return;
       setState(() => _scanning = false);
       if (lesung.isEmpty) {
-        await _scanFailed('');
+        await _scanFailed('', fehler: lesung.error);
         return;
       }
       await _resolveReading(lesung);
@@ -364,7 +422,7 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
   /// „Nicht erkannt" allein lässt den Imker ratlos vor dem Eimer stehen.
   /// Der gelesene Text sagt ihm, ob die Kamera daneben gehalten hat oder
   /// ob der Code selbst unleserlich geworden ist.
-  Future<void> _scanFailed(String rawText) async {
+  Future<void> _scanFailed(String rawText, {String? fehler}) async {
     final kurz = _readable(rawText);
     final weg = await showDialog<String>(
       context: context,
@@ -375,19 +433,19 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              kurz.isEmpty
-                  ? 'Auf dem Bild war kein Text zu finden.'
-                  : 'Gelesen wurde „$kurz" – darin steckt kein vergebener '
-                      'Eimer-Code.',
+              HoneyStockScreen.scanFailedText(gelesen: kurz, fehler: fehler),
               style: const TextStyle(fontSize: 12, height: 1.4),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'Hilft meistens: den Code groß und gerade ins Bild, Licht '
-              'von vorn, Schatten der Hand vermeiden. Und wenn nicht: die '
-              'drei Ziffern eintippen geht immer.',
-              style: TextStyle(fontSize: 11, color: _muted, height: 1.4),
-            ),
+            // Der Ratschlag taugt nur, solange es am Bild liegen kann.
+            // Einer Erkennung, die nicht anläuft, hilft kein Licht.
+            if (fehler == null)
+              const Text(
+                'Hilft meistens: den Code groß und gerade ins Bild, Licht '
+                'von vorn, Schatten der Hand vermeiden. Und wenn nicht: '
+                'die drei Ziffern eintippen geht immer.',
+                style: TextStyle(fontSize: 11, color: _muted, height: 1.4),
+              ),
           ],
         ),
         actions: [
@@ -659,6 +717,11 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
       appBar: AppBar(
         title: const Text('Honiglager'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.center_focus_strong_outlined),
+            tooltip: 'Code im Sucher lesen',
+            onPressed: _scanning ? null : _sucher,
+          ),
           IconButton(
             icon: const Icon(Icons.photo_camera_outlined),
             tooltip: 'Code abfotografieren',
