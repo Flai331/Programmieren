@@ -26,6 +26,23 @@
          QR-Code, und der ist kein Notnagel, sondern der gleichwertige
          Weg. Ohne diese Zeile schließt Google Play alle Geräte ohne
          NFC aus. -->
+    <!-- Das laufende Kamerabild für den Sucher. Ab Android 6 wird beim
+         ersten Mal gefragt; der Grund ist dann sichtbar, weil der Sucher
+         schon offen ist.
+
+         `image_picker` brauchte dieses Recht nie: Es schickt die
+         Kamera-App des Systems, und die hat es selbst. Ein eigener
+         Sucher muss fragen.
+
+         Nicht erzwungen (`required="false"`), wie bei NFC: Ein Gerät
+         ohne Kamera soll die App weiter bekommen — für es bleiben NFC
+         und das Etikett vom Rechner. Ohne diese Zeile schließt Google
+         Play alle Geräte ohne Kamera aus. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false"/>
+
     <uses-permission android:name="android.permission.NFC"/>
     <uses-feature
         android:name="android.hardware.nfc"

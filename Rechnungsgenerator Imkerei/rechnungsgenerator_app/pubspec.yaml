@@ -2,7 +2,7 @@ name: beebrain
 description: "BeeBrain – Second Brain für Imker. Völker-Verwaltung, Maßnahmen-Doku, Saisonkalender, Rechnungen/Angebote/Briefe."
 publish_to: 'none'
 
-version: 1.0.0+37
+version: 1.0.0+38
 
 environment:
   sdk: ^3.11.4
@@ -70,6 +70,17 @@ dependencies:
   # Dasselbe ML Kit wie oben, nur das andere Modell – und derselbe
   # Punkt: Es läuft ohne Netz.
   google_mlkit_barcode_scanning: ^1.0.3
+
+  # Das laufende Kamerabild für den Sucher. Erste Hand (Flutter-Team),
+  # unter Android CameraX.
+  #
+  # Es bringt **keine** eigene Code-Erkennung mit — die bleibt bei ML Kit
+  # oben, in CodeScanService. Das ist Absicht: Die R8-Regeln in
+  # android/app/proguard-rules.pro sind für diesen einen ML-Kit-Weg
+  # geschrieben und an einem veröffentlichten Paket bewiesen. Ein zweiter
+  # Barcode-Motor (mobile_scanner bringt einen mit) wäre dieselbe Falle
+  # noch einmal, und sie schnappt nur im Release zu.
+  camera: ^0.12.0
 
   # NFC-Chips lesen und beschreiben, als zweiter Weg neben dem QR-Code:
   # Ein Aufkleber am Wärmeschrank wird klebrig und unleserlich, ein Chip

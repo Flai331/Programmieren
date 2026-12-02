@@ -439,7 +439,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Future<void> _openScan() async {
     await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const ScanScreen()),
+      // Gleich in den Sucher: „Scannen" soll scannen. Wer von dort
+      // zurückgeht, landet auf dem Scan-Blatt — dort stehen Foto und
+      // NFC.
+      MaterialPageRoute(
+          builder: (_) => const ScanScreen(startInViewfinder: true)),
     );
     // Ein Scan kann unterwegs etwas geändert haben – abgefüllt, umgestellt,
     // zugeordnet. Der Start-Bildschirm zeigt danach den neuen Stand.

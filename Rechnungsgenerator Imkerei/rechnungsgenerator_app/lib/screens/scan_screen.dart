@@ -6,15 +6,16 @@ import '../services/code_scan_service.dart';
 import '../services/database_service.dart';
 import '../services/nfc_service.dart';
 import '../services/scan_service.dart';
+import 'camera_scan_screen.dart';
 import 'hive_edit_screen.dart';
 import 'honey_bucket_screen.dart';
 import 'place_screen.dart';
 
 /// Scannen: einen Code lesen und dorthin gehen, wo er hingehört.
 ///
-/// Zwei Wege hinein — ein Foto von einem QR-Code, oder ein Chip an der
-/// Rückseite des Handys. Was danach passiert, entscheidet
-/// [ScanService.resolve]:
+/// Drei Wege hinein — der **Sucher** (das laufende Kamerabild), ein
+/// **Foto** von einem QR-Code, oder ein **Chip** an der Rückseite des
+/// Handys. Was danach passiert, entscheidet [ScanService.resolve]:
 ///
 /// * **Volk** oder **Eimer** → der Bildschirm dieses Dings geht auf.
 /// * **Ort** → das Blatt „Was hier steht" (siehe [PlaceScreen]).
@@ -27,11 +28,24 @@ import 'place_screen.dart';
 /// nützlich: Wer einen Code scannt, der nicht ankommt, will wissen, was
 /// ankam. Eine freundliche Zusammenfassung verschweigt genau das.
 ///
-/// Gelesen wird vom **Standbild**, nicht aus einem laufenden Kamerabild.
-/// Der Sucherbetrieb ist ein eigener Bildschirm mit Taschenlampe und
-/// Pausieren; das Foto trägt bis dahin.
+/// **Alle drei Wege laufen hier zusammen.** Der Sucher
+/// ([CameraScanScreen]) liest nur und gibt den Code zurück; was daraus
+/// wird, entscheidet weiter [_verarbeite]. So gibt es einen Weg vom Code
+/// zum Blatt und nicht zwei — und die Rückfrage „Wozu gehört diese
+/// Nummer?" steht an einer Stelle.
+///
+/// Das Foto bleibt daneben stehen und ist kein Notnagel: Es ist der Weg
+/// für den Code, der nicht scharf werden will. Zweimal zielen geht beim
+/// Standbild, im Strom nicht.
 class ScanScreen extends StatefulWidget {
-  const ScanScreen({super.key});
+  /// Gleich in den Sucher springen, ohne dieses Blatt abzuwarten.
+  ///
+  /// Der „Scannen"-Knopf auf dem Startbildschirm tut das: Antippen,
+  /// Kamera an. Wer zurückgeht, landet hier — und hier stehen Foto und
+  /// NFC. Darum ist dieses Blatt der Einstieg und nicht der Umweg.
+  final bool startInViewfinder;
+
+  const ScanScreen({super.key, this.startInViewfinder = false});
 
   @override
   State<ScanScreen> createState() => _ScanScreenState();
@@ -56,10 +70,37 @@ class _ScanScreenState extends State<ScanScreen> {
   bool _nfcLaeuft = false;
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.startInViewfinder) {
+      // Nach dem ersten Bild, nicht während des Aufbaus: Vorher gibt es
+      // keinen Weg, auf den sich etwas schieben ließe.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _sucher());
+    }
+  }
+
+  @override
   void dispose() {
     _codes.dispose();
     NfcService.cancel();
     super.dispose();
+  }
+
+  // ── Der Sucher ─────────────────────────────────────────────────
+
+  /// Den Sucher aufmachen und mit dem Ergebnis dasselbe tun wie mit
+  /// einem Code vom Foto.
+  Future<void> _sucher() async {
+    final wert = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const CameraScanScreen()),
+    );
+    if (!mounted || wert == null) return;
+    setState(() {
+      _qrZeilen
+        ..clear()
+        ..add('Aus dem Sucher gelesen: $wert');
+    });
+    await _verarbeite(wert, ScanSources.qr);
   }
 
   // ── QR ─────────────────────────────────────────────────────────
@@ -522,6 +563,19 @@ class _ScanScreenState extends State<ScanScreen> {
             style: TextStyle(fontSize: 12, color: _grau),
           ),
           const SizedBox(height: 24),
+          _karte(
+            titel: 'Sucher',
+            hinweis: 'Das laufende Kamerabild. Code hinhalten, es rastet '
+                'ein. Steht mehr als ein Code im Bild, löst nichts aus — '
+                'dann näher ran, damit nie der falsche Eimer aufgeht.',
+            knopf: 'Kamera',
+            symbol: Icons.center_focus_strong,
+            laeuft: false,
+            laufText: '',
+            zeilen: const [],
+            druck: _sucher,
+          ),
+          const SizedBox(height: 20),
           _karte(
             titel: 'QR-Code vom Foto',
             hinweis: 'Fotografiere einen QR-Code – zum Beispiel den auf '
