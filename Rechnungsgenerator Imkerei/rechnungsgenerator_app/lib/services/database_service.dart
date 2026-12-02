@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 import '../models/models.dart';
 import '../utils/feedback_service.dart';
+import '../utils/file_storage.dart';
 import '../utils/invoice_number_generator.dart';
 import 'app_settings_keys.dart';
 
@@ -43,7 +44,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 20;
+  static const int _dbVersion = 21;
 
   /// Nur für Tests: das frische Schema anlegen, wie beim ersten Start.
   @visibleForTesting
@@ -119,6 +120,9 @@ class DatabaseService {
     if (oldVersion < 20) {
       await createOrderSaleLink(db);
       await createCashEntries(db);
+    }
+    if (oldVersion < 21) {
+      await createStoredFiles(db);
     }
   }
 
@@ -310,6 +314,38 @@ class DatabaseService {
   static Future<void> createCashEntries(Database db) async {
     await db.execute(cashEntriesTableSql);
   }
+
+  /// Schritt auf v21: die Ablage für hinterlegte Dateien.
+  ///
+  /// Nur eine Tabelle, nichts wird angefasst. Die Dateien selbst liegen
+  /// nicht in der Datenbank, sondern im App-Verzeichnis — hier steht, wie
+  /// sie heißen und wo sie hingehören.
+  @visibleForTesting
+  static Future<void> createStoredFiles(Database db) async {
+    await db.execute(storedFilesTableSql);
+  }
+
+  /// DDL der hinterlegten Dateien.
+  ///
+  /// `name` ist der Anzeigename und umbenennbar, `file_name` die UUID auf
+  /// der Platte. Nicht dasselbe, und mit Absicht: Zwei „Preisliste.pdf"
+  /// würden sich auf der Platte sonst überschreiben.
+  ///
+  /// `folder` trägt den Text der Mappe und keinen Schlüssel — Mappen sind
+  /// freier Text, damit „Preislisten" keine neue Fassung der App kostet.
+  @visibleForTesting
+  static const String storedFilesTableSql = '''
+      CREATE TABLE IF NOT EXISTS stored_files (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        folder TEXT NOT NULL,
+        file_name TEXT NOT NULL,
+        mime TEXT,
+        size_bytes INTEGER,
+        note TEXT,
+        created_at TEXT NOT NULL
+      )
+    ''';
 
   /// DDL der Einnahmen.
   ///
@@ -1198,6 +1234,7 @@ class DatabaseService {
     await createOrders(db);
     await createScanCodes(db);
     await createCashEntries(db);
+    await createStoredFiles(db);
 
     FeedbackService.log('🗄️ SQLite-Schema erstellt (v$_dbVersion)');
   }
@@ -2642,6 +2679,40 @@ class DatabaseService {
     FeedbackService.logDbOperation('DELETE', 'cash_entries', id: id);
   }
 
+  // ============ STORED FILE OPERATIONS ============
+
+  /// Alle hinterlegten Dateien, die jüngste zuerst.
+  Future<List<StoredFileModel>> getAllStoredFiles() async {
+    try {
+      final db = await database;
+      final reihen = await db.query('stored_files', orderBy: 'created_at DESC');
+      return reihen.map((m) => StoredFileModel.fromMap(m)).toList();
+    } catch (e) {
+      FeedbackService.logError('getAllStoredFiles: $e',
+          context: 'stored_files');
+      return [];
+    }
+  }
+
+  Future<void> insertStoredFile(StoredFileModel datei) async {
+    final db = await database;
+    await db.insert('stored_files', datei.toMap());
+    FeedbackService.logDbOperation('INSERT', 'stored_files', id: datei.id);
+  }
+
+  Future<void> updateStoredFile(StoredFileModel datei) async {
+    final db = await database;
+    await db.update('stored_files', datei.toMap(),
+        where: 'id = ?', whereArgs: [datei.id]);
+    FeedbackService.logDbOperation('UPDATE', 'stored_files', id: datei.id);
+  }
+
+  Future<void> deleteStoredFile(String id) async {
+    final db = await database;
+    await db.delete('stored_files', where: 'id = ?', whereArgs: [id]);
+    FeedbackService.logDbOperation('DELETE', 'stored_files', id: id);
+  }
+
   // ============ UTILITY OPERATIONS ============
 
   Future<void> clearAllData() async {
@@ -2664,6 +2735,11 @@ class DatabaseService {
     await db.delete('orders');
     await db.delete('purchases');
     await db.delete('cash_entries');
+    await db.delete('stored_files');
+    // Die Kopien auf der Platte gehen mit: Eine Zeile ohne Datei wäre
+    // nichts, eine Datei ohne Zeile wäre für immer unsichtbar und läge
+    // trotzdem im Speicher.
+    await FileStorage.deleteAll();
     // Die gelernten Codes zeigen auf Eimer und Völker, die oben gerade
     // verschwunden sind. Bleiben sie liegen, führt ein Scan ins Leere.
     await db.delete('scan_codes');

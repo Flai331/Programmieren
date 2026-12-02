@@ -8,6 +8,7 @@ import '../models/models.dart';
 import '../utils/utils.dart';
 import '../utils/feedback_service.dart';
 import 'catalog_screen.dart';
+import 'files_screen.dart';
 import 'company_screen.dart';
 import 'honey_stock_screen.dart';
 import 'report_list_screen.dart';
@@ -890,6 +891,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 },
                 icon: const Icon(Icons.inventory_2_outlined),
                 label: const Text('Gläser und Material'),
+              ),
+            ),
+            const SizedBox(height: 32),
+
+            // ── Ablage ────────────────────────────────────────────
+            // Kein zehnter Tab: Die Leiste unten ist voll, und was man
+            // einmal hinterlegt und dann im Winter wieder braucht, gehört
+            // nicht neben die Eimer.
+            const Text(
+              'Ablage',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Druckvorlagen, Bescheinigungen und was sonst aufbewahrt '
+              'werden soll – in Mappen, zum Ansehen und Drucken. Die '
+              'Datei wird kopiert; das Original bleibt, wo es ist. Die '
+              'Kopie liegt in der App: Kein anderes Programm kommt an '
+              'sie, und eine Neuinstallation nimmt sie mit.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const FilesScreen()),
+                  );
+                },
+                icon: const Icon(Icons.folder_open_outlined),
+                label: const Text('Dateien'),
               ),
             ),
             const SizedBox(height: 32),

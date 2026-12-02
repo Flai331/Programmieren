@@ -1614,14 +1614,38 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
                             fontSize: 11, color: _muted, height: 1.4),
                       ),
                       const SizedBox(height: 8),
-                      OutlinedButton.icon(
-                        onPressed: () => _printLabel(bucket),
-                        icon: const Icon(Icons.local_offer_outlined,
-                            size: 14, color: _peach),
-                        label: const Text('Etikett drucken',
-                            style: TextStyle(fontSize: 11, color: _peach)),
-                        style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: _peach)),
+                      // Bis Build 41 hieß der einzige Knopf hier „Etikett
+                      // drucken" und gab den Bogen in den Teilen-Dialog.
+                      // Jetzt steht beides da: Drucken geht an den
+                      // Druck-Dialog des Systems, Teilen an eine andere
+                      // App.
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: () =>
+                                _etikett(bucket, drucken: true),
+                            icon: const Icon(Icons.print_outlined,
+                                size: 14, color: _peach),
+                            label: const Text('Etikett drucken',
+                                style:
+                                    TextStyle(fontSize: 11, color: _peach)),
+                            style: OutlinedButton.styleFrom(
+                                side: const BorderSide(color: _peach)),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () =>
+                                _etikett(bucket, drucken: false),
+                            icon: const Icon(Icons.ios_share,
+                                size: 14, color: _peach),
+                            label: const Text('Teilen',
+                                style:
+                                    TextStyle(fontSize: 11, color: _peach)),
+                            style: OutlinedButton.styleFrom(
+                                side: const BorderSide(color: _peach)),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 6),
                       // Auf den Chip kommt derselbe Code wie auf das
@@ -1646,15 +1670,28 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
     );
   }
 
-  Future<void> _printLabel(HoneyBucketModel bucket) async {
+  /// Ein Etikett für diesen Eimer — auf Papier oder in eine andere App.
+  ///
+  /// Derselbe Bogen für beides: Was sich unterscheidet, ist nur der
+  /// Dialog, der danach aufgeht.
+  Future<void> _etikett(HoneyBucketModel bucket,
+      {required bool drucken}) async {
     try {
-      await shareLabels(
-        [LabelSpec.forBucket(bucket)],
-        dateiname: 'Etikett_${bucket.code}',
-        betreff: 'Etikett ${bucket.code}',
-      );
+      final etiketten = [LabelSpec.forBucket(bucket)];
+      if (drucken) {
+        await printLabels(etiketten, dateiname: 'Etikett_${bucket.code}');
+      } else {
+        await shareLabels(
+          etiketten,
+          dateiname: 'Etikett_${bucket.code}',
+          betreff: 'Etikett ${bucket.code}',
+        );
+      }
     } catch (e) {
-      _snack('Etikett konnte nicht erzeugt werden: $e', err: true);
+      _snack(
+          'Etikett konnte nicht ${drucken ? 'gedruckt' : 'erzeugt'} '
+          'werden: $e',
+          err: true);
     }
   }
 

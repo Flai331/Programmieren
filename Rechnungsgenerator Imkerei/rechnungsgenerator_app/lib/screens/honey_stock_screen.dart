@@ -673,10 +673,12 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
   ///
   /// Zehn gehen auf ein Blatt; wie viele Blätter es werden, sagt die
   /// Rückfrage vorher — ein Dutzend Bogen ungefragt loszuschicken wäre
-  /// unhöflich gegen das Papier.
+  /// unhöflich gegen das Papier. Die Rückfrage war da, bevor es den
+  /// Drucker gab, und darum stehen die beiden Wege jetzt in ihr: Bis
+  /// Build 41 hieß der Knopf „Drucken" und teilte.
   Future<void> _printLabels(List<HoneyBucketStatus> auswahl) async {
     final blaetter = PdfLabelService.sheetsFor(auswahl.length);
-    final ja = await showDialog<bool>(
+    final weg = await showDialog<_Etikettenweg>(
       context: context,
       builder: (dialog) => AlertDialog(
         title: const Text('Etiketten drucken'),
@@ -688,23 +690,37 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.of(dialog).pop(false),
+              onPressed: () => Navigator.of(dialog).pop(),
               child: const Text('Abbrechen')),
           TextButton(
-              onPressed: () => Navigator.of(dialog).pop(true),
+              onPressed: () =>
+                  Navigator.of(dialog).pop(_Etikettenweg.teilen),
+              child: const Text('Teilen')),
+          TextButton(
+              onPressed: () =>
+                  Navigator.of(dialog).pop(_Etikettenweg.drucken),
               child: const Text('Drucken')),
         ],
       ),
     );
-    if (ja != true) return;
+    if (weg == null) return;
+    final drucken = weg == _Etikettenweg.drucken;
     try {
-      await shareLabels(
-        [for (final s in auswahl) LabelSpec.forBucket(s.bucket)],
-        dateiname: 'Etiketten_Honiglager',
-        betreff: 'Etiketten für ${auswahl.length} Eimer',
-      );
+      final etiketten = [
+        for (final s in auswahl) LabelSpec.forBucket(s.bucket)
+      ];
+      if (drucken) {
+        await printLabels(etiketten, dateiname: 'Etiketten_Honiglager');
+      } else {
+        await shareLabels(
+          etiketten,
+          dateiname: 'Etiketten_Honiglager',
+          betreff: 'Etiketten für ${auswahl.length} Eimer',
+        );
+      }
     } catch (e) {
-      _snack('Etiketten konnten nicht erzeugt werden: $e');
+      _snack('Etiketten konnten nicht '
+          '${drucken ? 'gedruckt' : 'erzeugt'} werden: $e');
     }
   }
 
@@ -1086,4 +1102,13 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
           ],
         ),
       );
+}
+
+/// Wohin der Etikettenbogen geht. Abbrechen ist kein Weg, sondern `null`.
+enum _Etikettenweg {
+  /// In den Druck-Dialog des Systems.
+  drucken,
+
+  /// In den Teilen-Dialog, also in eine andere App.
+  teilen,
 }

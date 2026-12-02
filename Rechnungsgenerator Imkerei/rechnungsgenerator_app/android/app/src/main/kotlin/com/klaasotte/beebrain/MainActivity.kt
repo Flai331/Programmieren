@@ -1,6 +1,7 @@
 package com.klaasotte.beebrain
 
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -46,6 +47,33 @@ class MainActivity : FlutterActivity() {
                             )
                         } else {
                             antwort.success(installiere(pfad))
+                        }
+                    }
+                    else -> antwort.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, FileChooser.KANAL)
+            .setMethodCallHandler { aufruf, antwort ->
+                when (aufruf.method) {
+                    "pick" -> {
+                        if (offeneAuswahl != null) {
+                            // Zwei offene Wähler hätten eine wartende
+                            // Dart-Seite, die niemand mehr beantwortet.
+                            antwort.error(
+                                "schon_offen",
+                                "Der Dateiwähler ist schon auf.",
+                                null
+                            )
+                        } else if (!FileChooser.oeffne(this)) {
+                            antwort.error(
+                                "kein_waehler",
+                                "Auf diesem Gerät bietet keine App Dateien zum " +
+                                    "Auswählen an.",
+                                null
+                            )
+                        } else {
+                            offeneAuswahl = antwort
                         }
                     }
                     else -> antwort.notImplemented()
@@ -159,6 +187,28 @@ class MainActivity : FlutterActivity() {
 
     /** Die wartende Dart-Seite, solange der Imker gefragt wird. */
     private var offeneFrage: MethodChannel.Result? = null
+
+    /** Die wartende Dart-Seite, solange der Dateiwähler offen ist. */
+    private var offeneAuswahl: MethodChannel.Result? = null
+
+    /**
+     * Die Antwort des Dateiwählers.
+     *
+     * Abbrechen ist **kein** Fehler, sondern eine leere Liste: Wer den
+     * Wähler zumacht, hat nichts falsch gemacht, und eine Meldung „Fehler:
+     * abgebrochen" wäre eine Beschwerde über eine Entscheidung.
+     */
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != FileChooser.ANFRAGE) return
+        val antwort = offeneAuswahl ?: return
+        offeneAuswahl = null
+        if (resultCode != Activity.RESULT_OK) {
+            antwort.success(emptyList<Map<String, Any?>>())
+            return
+        }
+        antwort.success(FileChooser.sammle(this, data))
+    }
 
     private fun installiere(pfad: String): String {
         val paket = File(pfad)

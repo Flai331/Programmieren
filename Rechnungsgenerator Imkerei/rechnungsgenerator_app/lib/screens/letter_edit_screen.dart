@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../models/models.dart';
 import '../services/database_service.dart';
 import '../services/pdf_letter_service.dart';
+import '../services/print_service.dart';
 import '../utils/app_utils.dart';
 
 class LetterEditScreen extends StatefulWidget {
@@ -195,6 +196,25 @@ class _LetterEditScreenState extends State<LetterEditScreen> {
     }
   }
 
+  /// Den Brief auf Papier.
+  ///
+  /// Derselbe Brief wie beim Teilen, nur der Dialog danach ist ein
+  /// anderer. „Gesendet" wird er davon nicht: Ein Ausdruck ist oft ein
+  /// Korrekturblatt, und wer noch nicht abgeschickt hat, soll das im
+  /// Brief auch nicht lesen.
+  Future<void> _drucken() async {
+    try {
+      final letter = _buildModel();
+      final pdf = await PdfLetterService()
+          .generateLetterPdf(letter: letter, company: _company);
+      final datum = AppUtils.formatDate(letter.letterDate ?? DateTime.now())
+          .replaceAll('.', '-');
+      await PrintService().printDocument(pdf, name: 'Brief_$datum');
+    } catch (e) {
+      _snack('PDF-Fehler: $e', err: true);
+    }
+  }
+
   Future<void> _pickRecipient() async {
     final customers = await _db.getAllCustomers();
     if (!mounted) return;
@@ -249,6 +269,11 @@ class _LetterEditScreenState extends State<LetterEditScreen> {
       appBar: AppBar(
         title: Text(_current == null ? 'Neuer Brief' : 'Brief bearbeiten'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.print_outlined),
+            tooltip: 'Drucken',
+            onPressed: _drucken,
+          ),
           IconButton(
             icon: const Icon(Icons.picture_as_pdf_outlined),
             tooltip: 'PDF / Senden',
@@ -419,6 +444,16 @@ class _LetterEditScreenState extends State<LetterEditScreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor: _peach,
               foregroundColor: Colors.white,
+              minimumSize: const Size.fromHeight(48),
+            ),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _drucken,
+            icon: const Icon(Icons.print_outlined, color: _peach),
+            label: const Text('Drucken', style: TextStyle(color: _peach)),
+            style: OutlinedButton.styleFrom(
+              side: const BorderSide(color: _peach),
               minimumSize: const Size.fromHeight(48),
             ),
           ),

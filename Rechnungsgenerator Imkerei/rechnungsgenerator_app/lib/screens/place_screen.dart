@@ -116,10 +116,19 @@ class _PlaceScreenState extends State<PlaceScreen> {
                     runSpacing: 6,
                     children: [
                       OutlinedButton.icon(
-                        onPressed: _printLabel,
-                        icon: const Icon(Icons.local_offer_outlined,
+                        onPressed: () => _etikett(drucken: true),
+                        icon: const Icon(Icons.print_outlined,
                             size: 15, color: _peach),
-                        label: const Text('Etikett für diesen Ort',
+                        label: const Text('Etikett drucken',
+                            style: TextStyle(fontSize: 12, color: _peach)),
+                        style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: _peach)),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => _etikett(drucken: false),
+                        icon: const Icon(Icons.ios_share,
+                            size: 15, color: _peach),
+                        label: const Text('Teilen',
                             style: TextStyle(fontSize: 12, color: _peach)),
                         style: OutlinedButton.styleFrom(
                             side: const BorderSide(color: _peach)),
@@ -207,23 +216,29 @@ class _PlaceScreenState extends State<PlaceScreen> {
     );
   }
 
-  /// Ein Etikett für den Ort. Welchen Wert es trägt, entscheidet
-  /// [ScanService.placeValue] — dort steht auch, warum ein zweiter Druck
-  /// denselben Wert bekommt.
-  Future<void> _printLabel() async {
+  /// Ein Etikett für den Ort — auf Papier oder in eine andere App. Welchen
+  /// Wert es trägt, entscheidet [ScanService.placeValue] — dort steht auch,
+  /// warum ein zweites Etikett denselben Wert bekommt.
+  Future<void> _etikett({required bool drucken}) async {
     try {
       final wert = await _scan.placeValue(widget.name);
       if (!mounted) return;
       setState(() => _codeStand++);
-      await shareLabels(
-        [LabelSpec.forPlace(widget.name, wert)],
-        dateiname: 'Etikett_Ort',
-        betreff: 'Etikett ${widget.name}',
-      );
+      final etiketten = [LabelSpec.forPlace(widget.name, wert)];
+      if (drucken) {
+        await printLabels(etiketten, dateiname: 'Etikett_Ort');
+      } else {
+        await shareLabels(
+          etiketten,
+          dateiname: 'Etikett_Ort',
+          betreff: 'Etikett ${widget.name}',
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Etikett konnte nicht erzeugt werden: $e')));
+          content: Text('Etikett konnte nicht '
+              '${drucken ? 'gedruckt' : 'erzeugt'} werden: $e')));
     }
   }
 

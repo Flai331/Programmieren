@@ -194,16 +194,27 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
     }
   }
 
-  Future<void> _printEtikett() async {
+  /// Ein Etikett für dieses Volk — auf Papier oder in eine andere App.
+  Future<void> _etikett({required bool drucken}) async {
     try {
       final h = _buildModel();
-      await shareLabels(
-        [LabelSpec.forHive(h)],
-        dateiname: 'Etikett_Volk_${(h.number ?? 0).toString().padLeft(3, '0')}',
-        betreff: 'Etikett ${h.displayLabel}',
-      );
+      final name =
+          'Etikett_Volk_${(h.number ?? 0).toString().padLeft(3, '0')}';
+      final etiketten = [LabelSpec.forHive(h)];
+      if (drucken) {
+        await printLabels(etiketten, dateiname: name);
+      } else {
+        await shareLabels(
+          etiketten,
+          dateiname: name,
+          betreff: 'Etikett ${h.displayLabel}',
+        );
+      }
     } catch (e) {
-      _snack('Etikett konnte nicht erzeugt werden: $e', err: true);
+      _snack(
+          'Etikett konnte nicht ${drucken ? 'gedruckt' : 'erzeugt'} '
+          'werden: $e',
+          err: true);
     }
   }
 
@@ -341,10 +352,28 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
                             // dazu: Auf den Deckel passt die Karte, an
                             // einen Kasten oder eine Kiste der Aufkleber.
                             OutlinedButton.icon(
-                              onPressed: _printEtikett,
-                              icon: const Icon(Icons.local_offer_outlined,
+                              onPressed: () => _etikett(drucken: true),
+                              icon: const Icon(Icons.print_outlined,
                                   size: 16, color: _peach),
-                              label: const Text('Etikett',
+                              label: const Text('Etikett drucken',
+                                  style: TextStyle(color: _peach)),
+                              style: OutlinedButton.styleFrom(
+                                side: const BorderSide(color: _peach),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 4),
+                                minimumSize: Size.zero,
+                                tapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
+                              ),
+                            ),
+                            // „Etikett teilen" und nicht bloß „Teilen":
+                            // Daneben steht die Stockkarte, die auch
+                            // geteilt wird.
+                            OutlinedButton.icon(
+                              onPressed: () => _etikett(drucken: false),
+                              icon: const Icon(Icons.ios_share,
+                                  size: 16, color: _peach),
+                              label: const Text('Etikett teilen',
                                   style: TextStyle(color: _peach)),
                               style: OutlinedButton.styleFrom(
                                 side: const BorderSide(color: _peach),
