@@ -314,10 +314,15 @@ class HoneyBucketEventModel {
 
   bool get isBottling => kind == HoneyEventKinds.bottling;
 
+  /// Der Rest, der nie Ware war – siehe [HoneyEventKinds.remainder].
+  bool get isRemainder => kind == HoneyEventKinds.remainder;
+
   /// Einzeilige Zusammenfassung für den Verlauf.
   String get summary => switch (kind) {
         HoneyEventKinds.state => HoneyStates.labelOf(state ?? ''),
         HoneyEventKinds.bottling => _bottlingSummary,
+        HoneyEventKinds.withdrawal => _kgSummary('Entnahme'),
+        HoneyEventKinds.remainder => _kgSummary('Rest'),
         HoneyEventKinds.location => location ?? '–',
         _ => (note ?? '').trim(),
       };
@@ -327,6 +332,18 @@ class HoneyBucketEventModel {
     if (jarCount != null) teile.add('$jarCount Gläser');
     if (removedKg != null) teile.add('${_kg(removedKg!)} kg');
     return teile.isEmpty ? 'Abfüllung' : teile.join(' · ');
+  }
+
+  /// „5 kg" oder „5 kg · Met" – die Menge zuerst, denn sie ist der Grund,
+  /// warum die Zeile dasteht.
+  ///
+  /// Ohne sie stand im Verlauf einer Entnahme bisher nur der Freitext; eine
+  /// Entnahme ohne Notiz war eine leere Zeile.
+  String _kgSummary(String ohneAlles) {
+    final menge = removedKg == null ? null : '${_kg(removedKg!)} kg';
+    final text = (note ?? '').trim();
+    if (menge == null) return text.isEmpty ? ohneAlles : text;
+    return text.isEmpty ? menge : '$menge · $text';
   }
 
   static String _kg(double v) => v == v.roundToDouble()
@@ -379,6 +396,15 @@ class HoneyEventKinds {
   /// „abgefüllt" nicht plötzlich Honig zählt, der nie in ein Glas kam.
   static const String withdrawal = 'entnahme';
 
+  /// Der Rest, der im Eimer bleibt und doch keiner ist: Tara, weil der Eimer
+  /// mitgewogen wurde, und die Rückstellprobe.
+  ///
+  /// Eine eigene Art neben [bottling] und [withdrawal], weil dieser Honig
+  /// weder verkauft wird noch als Met oder Futter weggeht – er war nie Ware.
+  /// Die Statistik „abgefüllt" darf ihn nicht mitzählen, und unter
+  /// „entnommen" sähe er aus wie Met.
+  static const String remainder = 'rest';
+
   /// Markierung gesetzt oder entfernt – grob kristallin, kandiert.
   static const String crystallization = 'kristall';
 
@@ -393,6 +419,7 @@ class HoneyEventKinds {
     state: 'Zustand',
     bottling: 'Abfüllung',
     withdrawal: 'Entnahme',
+    remainder: 'Rest',
     location: 'Platz',
     note: 'Notiz',
     crystallization: 'Markierung',
@@ -837,6 +864,55 @@ class HoneyCrystallization {
   static bool isKnown(String value) => catalog.isKnown(value);
 
   static int colorOf(String value) => catalog.colorOf(value) ?? defaultColor;
+}
+
+/// Ab welchem Rest ein Eimer als leer durchgeht.
+///
+/// Der Anlass, in seinen Worten: „Wenn ich etwas weniger Gläser als Kilo im
+/// Eimer sind rausbekommen, weil der Eimer mit gewogen wurde und ich auch
+/// immer eine Rückstellprobe habe, ist der Eimer trotzdem leer." Die Einwaage
+/// enthält also Tara, und ein Löffel geht ins Glas im Regal – beides kommt
+/// nie in ein Verkaufsglas.
+///
+/// Gerechnet wird in Kilogramm und nicht in Prozent: Ein Hobbock wiegt leer
+/// ungefähr ein Kilo, ob 10 kg oder 25 kg hineingehen. Die Zahl ist
+/// einstellbar wie die Wärmeschrank-Stunden – sie entscheidet nur, ob der
+/// Haken im Abfüll-Dialog **vorbelegt** ist; gesetzt wird er vom Imker.
+/// Gerechnet wird in Gramm wie bei den Glasgrößen – so ist die Einstellung
+/// eine ganze Zahl und die Zeile in den Einstellungen dieselbe wie bei den
+/// Wärmeschrank-Stunden.
+class BucketRemainder {
+  /// Ein Kilo Tara plus eine halbe Rückstellprobe.
+  static const int defaultG = 1500;
+
+  static int _g = defaultG;
+
+  /// Die eingestellte Grenze in Gramm, siehe [AppNumbers]. Von Haus aus 1500.
+  static int get grams => _g;
+
+  /// Dieselbe Grenze in Kilogramm – damit rechnet der Eimer.
+  static double get kg => _g / 1000;
+
+  /// Die Einstellung übernehmen. Unbrauchbares fällt auf die Vorgabe zurück:
+  /// Eine Grenze von null wäre keine, und eine von 50 kg erklärte jeden
+  /// vollen Eimer für leer.
+  static void apply(double? value) {
+    if (value == null || value.isNaN) {
+      _g = defaultG;
+      return;
+    }
+    final gerundet = value.round();
+    _g = (gerundet < 1 || gerundet > 25000) ? defaultG : gerundet;
+  }
+
+  static void useDefaults() => _g = defaultG;
+
+  /// Sieht dieser Rest nach Tara und Rückstellprobe aus?
+  ///
+  /// Nur das – eine Vermutung für die Vorbelegung des Hakens. Ein Rest von
+  /// null ist keiner: da ist der Eimer von sich aus leer, und es gibt nichts
+  /// zu buchen.
+  static bool looksLikeTare(double restKg) => restKg > 0 && restKg <= kg;
 }
 
 /// Die Wärmeschrank-Uhr eines Eimers.

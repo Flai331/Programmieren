@@ -220,6 +220,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       );
 
+  /// Die Grenze, bis zu der ein Rest als Tara und Rückstellprobe durchgeht.
+  /// Entscheidet nur über die Vorbelegung des Hakens im Abfüll-Dialog.
+  Widget _buildRemainderCard() => Card(
+        child: _zahlZeile(
+          titel: 'Rest gilt als Tara bis',
+          wert: BucketRemainder.grams,
+          name: AppNumbers.remainderG,
+          vorgabe: BucketRemainder.defaultG,
+          einheit: 'g',
+          einheitLang: 'Gramm',
+          max: 25000,
+        ),
+      );
+
   /// Die Frist für eine fehlende Rechnung. Gerechnet wird an der
   /// Bestellliste und auf dem Start-Bildschirm.
   Widget _buildOrderCard() => Card(
@@ -841,6 +855,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const SizedBox(height: 12),
             _buildTapoCard(),
+            const SizedBox(height: 20),
+            const Text(
+              'Wann ein Eimer leer ist',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Wird der Eimer mitgewogen und bleibt eine Rückstellprobe '
+              'zurück, kommen weniger Kilo heraus, als eingewogen wurden – '
+              'leer ist er trotzdem. Bleibt beim Abfüllen höchstens diese '
+              'Menge übrig, ist der Haken „Eimer ist leer" schon gesetzt. '
+              'Gebucht wird der Rest nie als abgefüllt.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+            ),
+            const SizedBox(height: 12),
+            _buildRemainderCard(),
             const SizedBox(height: 32),
 
             // ── Bestellungen ──────────────────────────────────────

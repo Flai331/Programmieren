@@ -30,6 +30,13 @@ class StockMovementModel {
   /// Buchungen – siehe `PurchaseModel`.
   final String? purchaseId;
 
+  /// Abfüllung, aus der die Buchung entstand – die Verlaufszeile am Eimer.
+  ///
+  /// Damit lässt sich eine Abfüllung zurückdrehen, ohne im Lager zu raten.
+  /// Null bei allem, was nicht aus einer Abfüllung kommt – und bei
+  /// Abfüllungen, die vor Schema v18 gebucht wurden.
+  final String? honeyEventId;
+
   /// Preis je Einheit, brutto, wie auf der Rechnung des Händlers. Nur bei
   /// einem Einkauf gesetzt: eine Ernte hat keinen Einkaufspreis.
   final double? unitCost;
@@ -46,6 +53,7 @@ class StockMovementModel {
     this.hiveActionId,
     this.invoiceId,
     this.purchaseId,
+    this.honeyEventId,
     this.unitCost,
     required this.createdAt,
   });
@@ -58,7 +66,10 @@ class StockMovementModel {
   /// Einkauf? Solche Buchungen gehören zu ihrem Ursprung und werden dort
   /// geändert, nicht im Lager – sonst liefen Beleg und Bestand auseinander.
   bool get isLinked =>
-      hiveActionId != null || invoiceId != null || purchaseId != null;
+      hiveActionId != null ||
+      invoiceId != null ||
+      purchaseId != null ||
+      honeyEventId != null;
 
   /// Die Zeilensumme im Einkauf: Menge mal Preis je Einheit, brutto. Null,
   /// wenn kein Preis dransteht.
@@ -79,6 +90,7 @@ class StockMovementModel {
         'hive_action_id': hiveActionId,
         'invoice_id': invoiceId,
         'purchase_id': purchaseId,
+        'honey_event_id': honeyEventId,
         'unit_cost': unitCost,
         'created_at': createdAt.toIso8601String(),
       };
@@ -94,6 +106,7 @@ class StockMovementModel {
         hiveActionId: m['hive_action_id'] as String?,
         invoiceId: m['invoice_id'] as String?,
         purchaseId: m['purchase_id'] as String?,
+        honeyEventId: m['honey_event_id'] as String?,
         unitCost: (m['unit_cost'] as num?)?.toDouble(),
         createdAt: DateTime.parse(m['created_at'] as String),
       );
@@ -108,6 +121,7 @@ class StockMovementModel {
     String? hiveActionId,
     String? invoiceId,
     String? purchaseId,
+    String? honeyEventId,
     double? unitCost,
     DateTime? createdAt,
   }) =>
@@ -121,6 +135,7 @@ class StockMovementModel {
         hiveActionId: hiveActionId ?? this.hiveActionId,
         invoiceId: invoiceId ?? this.invoiceId,
         purchaseId: purchaseId ?? this.purchaseId,
+        honeyEventId: honeyEventId ?? this.honeyEventId,
         unitCost: unitCost ?? this.unitCost,
         createdAt: createdAt ?? this.createdAt,
       );

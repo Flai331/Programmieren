@@ -46,6 +46,9 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
   /// lange soll der Knopf nicht ein zweites Mal gedrückt werden.
   bool _scanning = false;
 
+  /// Was dieses Jahr wirklich in Gläsern gelandet ist.
+  BottledTotal _abgefuellt = const BottledTotal();
+
   @override
   void initState() {
     super.initState();
@@ -63,9 +66,12 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
   Future<void> _load() async {
     setState(() => _loading = true);
     final list = await _honey.loadBuckets();
+    final abfuellungen = await _honey.bottlingEvents();
     if (!mounted) return;
     setState(() {
       _all = list;
+      _abgefuellt =
+          HoneyService.bottledIn(abfuellungen, DateTime.now().year);
       _loading = false;
     });
   }
@@ -694,6 +700,16 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
               const SizedBox(height: 8),
               Text(
                 '+ ${AppUtils.formatNumber(daneben)} kg nicht zum Abfüllen',
+                style: const TextStyle(fontSize: 10, color: _muted),
+              ),
+            ],
+            // Die andere Richtung: was dieses Jahr schon heraus ist. Gezählt
+            // wird, was in Gläsern steht – Tara und Rückstellprobe sind
+            // keine Ware und stehen hier nicht mit drin.
+            if (!_abgefuellt.isEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                'abgefüllt ${DateTime.now().year}: ${_abgefuellt.label}',
                 style: const TextStyle(fontSize: 10, color: _muted),
               ),
             ],

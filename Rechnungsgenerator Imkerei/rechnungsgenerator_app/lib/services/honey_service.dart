@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
 import '../models/models.dart';
@@ -20,16 +21,23 @@ class HoneyBucketStatus {
   /// Summe aller Entnahmen ohne Gläser – Met, Fassware, Futterhonig.
   final double withdrawnKg;
 
+  /// Summe der als Rest gebuchten Mengen – Tara und Rückstellprobe.
+  ///
+  /// Zählt wie eine Entnahme gegen den Inhalt, steht aber getrennt: in keiner
+  /// Statistik über verkaufsfähigen Honig hat diese Menge etwas zu suchen.
+  final double remainderKg;
+
   const HoneyBucketStatus({
     required this.bucket,
     this.bottledKg = 0,
     this.withdrawnKg = 0,
+    this.remainderKg = 0,
   });
 
   /// Was noch drin ist. Abgeleitet, nicht gespeichert: Einwaage minus allem,
-  /// was heraus ist – in Gläsern oder ohne.
+  /// was heraus ist – in Gläsern, ohne Gläser oder als Rest.
   double get currentKg {
-    final rest = bucket.filledKg - bottledKg - withdrawnKg;
+    final rest = bucket.filledKg - bottledKg - withdrawnKg - remainderKg;
     // Rundungsreste aus Fließkomma nicht als Restmenge ausgeben.
     return rest.abs() < 0.001 ? 0 : rest;
   }
@@ -69,6 +77,82 @@ class HoneyWithdrawalException implements Exception {
   const HoneyWithdrawalException(this.message);
   @override
   String toString() => message;
+}
+
+/// Was in einem Jahr wirklich in Gläsern gelandet ist.
+///
+/// „Wirklich" ist hier das Wort, auf das es ankommt: Gezählt werden nur
+/// Abfüll-Zeilen. Tara und Rückstellprobe ([HoneyEventKinds.remainder]) sind
+/// keine Ware, und Met oder Futterhonig ([HoneyEventKinds.withdrawal]) kam
+/// nie in ein Glas.
+class BottledTotal {
+  final double kg;
+  final int jars;
+
+  const BottledTotal({this.kg = 0, this.jars = 0});
+
+  bool get isEmpty => kg <= 0 && jars <= 0;
+
+  /// „310 kg · 620 Gläser" – oder nur das, was dasteht.
+  String get label {
+    final teile = <String>[
+      if (kg > 0) '${AppUtils.formatNumber(kg)} kg',
+      if (jars > 0) '$jars Gläser',
+    ];
+    return teile.join(' · ');
+  }
+}
+
+/// Was ein Rückgängig an einer Verlaufszeile tun würde.
+///
+/// Erst vorlegen, dann tun. Der Verlauf ist kein Papierkorb: Was hier
+/// zurückgedreht wird, ist weg – darum steht vorher da, was passiert, und bei
+/// vermuteten Lagerzeilen entscheidet der Imker.
+class HoneyUndoPlan {
+  final HoneyBucketEventModel event;
+
+  /// Der Satz, den der Imker in der Rückfrage liest.
+  final String effect;
+
+  /// Null, wenn es geht – sonst der Grund, warum nicht.
+  final String? blocked;
+
+  /// Die Lagerzeilen, die mit zurückgehen.
+  final List<StockMovementModel> movements;
+
+  /// Tragen die Zeilen die Kennung dieser Abfüllung?
+  ///
+  /// Falsch heißt: über Notiz und Datum **gefunden**, nicht verknüpft – so
+  /// sind alle Abfüllungen aus der Zeit vor Schema v18. Dann sind sie ein
+  /// Vorschlag und kein Befund, und die Rückfrage sagt das.
+  final bool movementsCertain;
+
+  const HoneyUndoPlan({
+    required this.event,
+    required this.effect,
+    this.blocked,
+    this.movements = const [],
+    this.movementsCertain = true,
+  });
+
+  bool get isPossible => blocked == null;
+
+  bool get hasMovements => movements.isNotEmpty;
+}
+
+/// Ein Rückgängig, das so nicht geht – mit dem Satz für den Imker.
+class HoneyUndoException implements Exception {
+  final String message;
+  const HoneyUndoException(this.message);
+  @override
+  String toString() => message;
+}
+
+/// Lagerzeilen zu einer Abfüllung und wie sicher der Treffer ist.
+class _LagerTreffer {
+  final List<StockMovementModel> zeilen;
+  final bool sicher;
+  const _LagerTreffer(this.zeilen, this.sicher);
 }
 
 /// Ein Eimer mit laufender Wärmeschrank-Uhr.
@@ -130,8 +214,12 @@ class HoneyService {
     final buckets = await _db.getAllHoneyBuckets();
     final bottled = await _db.getBottledKgPerBucket();
     final withdrawn = await _db.getWithdrawnKgPerBucket();
+    final rest = await _db.getRemainderKgPerBucket();
     return buildStatuses(
-        buckets: buckets, bottled: bottled, withdrawn: withdrawn);
+        buckets: buckets,
+        bottled: bottled,
+        withdrawn: withdrawn,
+        remainder: rest);
   }
 
   /// Reine Zuordnung ohne Datenbank – so ist die Logik testbar.
@@ -139,6 +227,7 @@ class HoneyService {
     required List<HoneyBucketModel> buckets,
     required Map<String, double> bottled,
     Map<String, double> withdrawn = const {},
+    Map<String, double> remainder = const {},
   }) =>
       [
         for (final b in buckets)
@@ -146,8 +235,31 @@ class HoneyService {
             bucket: b,
             bottledKg: bottled[b.id] ?? 0,
             withdrawnKg: withdrawn[b.id] ?? 0,
+            remainderKg: remainder[b.id] ?? 0,
           ),
       ];
+
+  /// Die Abfüllungen eines Jahres, zusammengezählt.
+  ///
+  /// Reine Rechnung über die Verlaufszeilen, damit sie ohne Gerät prüfbar
+  /// ist. Gezählt wird, was in Gläsern steht – nicht, was aus den Eimern
+  /// heraus ist: Das sind zwei verschiedene Zahlen, seit ein Rest als Tara
+  /// weggebucht werden kann.
+  static BottledTotal bottledIn(
+      List<HoneyBucketEventModel> events, int year) {
+    var kg = 0.0;
+    var glaeser = 0;
+    for (final e in events) {
+      if (!e.isBottling || e.date.year != year) continue;
+      kg += e.removedKg ?? 0;
+      glaeser += e.jarCount ?? 0;
+    }
+    return BottledTotal(kg: kg, jars: glaeser);
+  }
+
+  /// Die Abfüll-Zeilen aller Eimer – Grundlage für [bottledIn].
+  Future<List<HoneyBucketEventModel>> bottlingEvents() =>
+      _db.getHoneyEventsOfKinds([HoneyEventKinds.bottling]);
 
   /// Eimer, an denen etwas zu tun ist.
   ///
@@ -583,18 +695,23 @@ class HoneyService {
   /// Hinweis in der Liste, und was nicht gefunden ist, lässt sich nicht
   /// buchen. Dazu kommt das Abfüll-Ereignis am Eimer, und ist der Eimer
   /// danach leer, wird sein Zustand nachgezogen.
+  ///
+  /// Mit [emptyBucket] wird der Eimer danach leer gebucht, auch wenn
+  /// rechnerisch noch etwas drin steht: Tara und Rückstellprobe – siehe
+  /// [bookRemainder].
   Future<void> bottle({
     required HoneyBucketModel bucket,
     required BottlingPlan plan,
     required List<PlannedBooking> bookings,
     DateTime? date,
     String? note,
+    bool emptyBucket = false,
   }) async {
     final wann = date ?? DateTime.now();
     final ziele = bookings.where((b) => b.isTarget).toList();
     final ziel = ziele.isEmpty ? null : ziele.first;
 
-    await _logEvent(
+    final abfuellung = await _logEvent(
       bucketId: bucket.id,
       date: wann,
       kind: HoneyEventKinds.bottling,
@@ -615,20 +732,77 @@ class HoneyService {
         quantity: buchung.signedQuantity,
         reason: buchung.reason,
         date: wann,
-        note: buchung.isInbound
-            ? 'aus ${bucket.code}'
-            : 'abgefüllt ${bucket.code}',
+        note: movementNote(bucket.code, inbound: buchung.isInbound),
+        // Die Zeile weiß, woraus sie kam – so lässt sich die Abfüllung
+        // zurückdrehen, ohne im Lager zu raten.
+        honeyEventId: abfuellung,
       );
     }
 
-    await _zustandNachziehen(bucket, wann, 'vollständig abgefüllt');
+    if (emptyBucket) {
+      // Bucht den Rest und zieht den Zustand selbst nach – mit der Begründung,
+      // die dann im Verlauf steht.
+      await bookRemainder(bucket, date: wann);
+    } else {
+      await _zustandNachziehen(bucket, wann, 'vollständig abgefüllt');
+    }
 
     FeedbackService.logUserAction('Abgefüllt', context: {
       'eimer': bucket.code,
       'glaeser': plan.jars.toString(),
       'kg': plan.kg.toString(),
+      'leer': emptyBucket.toString(),
     });
   }
+
+  /// Der Rest ist Tara und Rückstellprobe: Eimer leer.
+  ///
+  /// Weder Abfüllung noch Entnahme, sondern eine eigene Art – siehe
+  /// [HoneyEventKinds.remainder]. Darum bleibt die Statistik „abgefüllt" bei
+  /// der Menge, die wirklich in Gläsern steht, und „entnommen" bei dem, was
+  /// als Met oder Futter wegging.
+  ///
+  /// Gibt die gebuchte Menge zurück. Ist nichts mehr drin, wird nichts
+  /// gebucht – der Zustand wird trotzdem nachgezogen, denn gemeint war „der
+  /// ist leer".
+  Future<double> bookRemainder(
+    HoneyBucketModel bucket, {
+    DateTime? date,
+    String? note,
+  }) async {
+    final wann = date ?? DateTime.now();
+    final rest = (await status(bucket)).currentKg;
+    final grund = (note ?? '').trim().isEmpty ? remainderReason : note!.trim();
+
+    if (rest > 0) {
+      await _logEvent(
+        bucketId: bucket.id,
+        date: wann,
+        kind: HoneyEventKinds.remainder,
+        removedKg: rest,
+        note: grund,
+      );
+    }
+    await _zustandNachziehen(
+        bucket, wann, rest > 0 ? 'leer · $grund' : 'leer');
+
+    FeedbackService.logUserAction('Eimer leer', context: {
+      'eimer': bucket.code,
+      'rest': rest.toString(),
+    });
+    return rest > 0 ? rest : 0;
+  }
+
+  /// Die Notiz an einer Lagerzeile aus einer Abfüllung.
+  ///
+  /// Einmal geschrieben: Dieselbe Stelle buchte sie, und dieselbe sucht alte
+  /// Zeilen danach – Abfüllungen von vor Schema v18 tragen keine Kennung.
+  static String movementNote(String code, {required bool inbound}) =>
+      inbound ? 'aus $code' : 'abgefüllt $code';
+
+  /// Der Satz, der an einer Rest-Zeile steht, wenn der Imker keinen eigenen
+  /// angibt. Einmal geschrieben: der Haken im Abfüll-Dialog zeigt denselben.
+  static const String remainderReason = 'Tara und Rückstellprobe';
 
   /// Honig ohne Gläser aus dem Eimer nehmen – Met, Fassware, Futterhonig.
   ///
@@ -677,14 +851,273 @@ class HoneyService {
     });
   }
 
+  // ── Rückgängig ─────────────────────────────────────────────────
+
+  /// Was ein Rückgängig an dieser Verlaufszeile tun würde.
+  ///
+  /// Erst fragen, dann tun: Der Imker bekommt den Satz zu lesen, bevor etwas
+  /// passiert – und bei einer Abfüllung dazu die Lagerzeilen, die mitgehen.
+  /// Geraten wird nichts stillschweigend: Zeilen ohne Kennung sind als
+  /// vermutet gekennzeichnet (siehe [HoneyUndoPlan.movementsCertain]).
+  Future<HoneyUndoPlan> undoPlan(HoneyBucketEventModel event) async {
+    final bucket = await _db.getHoneyBucket(event.bucketId);
+    final zeilen = await _db.getHoneyEvents(event.bucketId);
+    final lager = await _lagerZeilen(event, bucket);
+    final stand = bucket == null ? null : await status(bucket);
+    return planUndo(
+      event: event,
+      bucket: bucket,
+      events: zeilen,
+      movements: lager.zeilen,
+      movementsCertain: lager.sicher,
+      isEmptied: stand?.isEmptied ?? false,
+    );
+  }
+
+  /// Die Rechnung dahinter, ohne Datenbank – damit jeder Fall ohne Gerät
+  /// prüfbar ist.
+  @visibleForTesting
+  static HoneyUndoPlan planUndo({
+    required HoneyBucketEventModel event,
+    required HoneyBucketModel? bucket,
+    required List<HoneyBucketEventModel> events,
+    List<StockMovementModel> movements = const [],
+    bool movementsCertain = true,
+    bool isEmptied = false,
+  }) {
+    HoneyUndoPlan nein(String grund) => HoneyUndoPlan(
+        event: event, effect: '', blocked: grund, movementsCertain: true);
+    HoneyUndoPlan ja(String satz) => HoneyUndoPlan(
+          event: event,
+          effect: satz,
+          movements: movements,
+          movementsCertain: movementsCertain || movements.isEmpty,
+        );
+
+    if (bucket == null) return nein('Diesen Eimer gibt es nicht mehr.');
+
+    final kg = event.removedKg ?? 0;
+    final menge = AppUtils.formatNumber(kg);
+
+    switch (event.kind) {
+      case HoneyEventKinds.bottling:
+        // Vom Lager redet dieser Satz nicht: Welche Zeilen mitgehen, steht
+        // in der Rückfrage daneben – und ob sie mitgehen, entscheidet der
+        // Imker.
+        return ja(kg > 0
+            ? '$menge kg kommen zurück in den Eimer ${bucket.code}.'
+            : 'Die Abfüllung verschwindet aus dem Verlauf.');
+
+      case HoneyEventKinds.remainder:
+        return ja('$menge kg Rest kommen zurück in den Eimer '
+            '${bucket.code} – er gilt dann nicht mehr als leer.');
+
+      case HoneyEventKinds.withdrawal:
+        return ja('$menge kg kommen zurück in den Eimer ${bucket.code}.');
+
+      case HoneyEventKinds.state:
+        // Nur die jüngste Zustandszeile: Eine ältere zurückzunehmen hieße,
+        // den Verlauf umzuschreiben – der Zustand danach stand ja auch mal da.
+        if (!_istJuengste(events, event)) {
+          return nein('Darüber liegen neuere Zustände. Nimm zuerst die '
+              'jüngste Zeile zurück.');
+        }
+        if (HoneyStates.normalize(event.state ?? '') == HoneyStates.empty &&
+            isEmptied) {
+          return nein('„Leer" setzt die App selbst, solange nichts im Eimer '
+              'ist. Nimm die Buchung zurück, die ihn geleert hat.');
+        }
+        final vorher = _vorherige(events, event);
+        if (vorher?.state == null) {
+          return nein('Das ist der erste Zustand dieses Eimers.');
+        }
+        return ja('Der Zustand geht zurück auf '
+            '„${HoneyStates.labelOf(vorher!.state!)}".');
+
+      case HoneyEventKinds.location:
+        if (!_istJuengste(events, event)) {
+          return nein('Darüber liegen neuere Plätze. Nimm zuerst die '
+              'jüngste Zeile zurück.');
+        }
+        final vorher = _vorherige(events, event)?.location;
+        return ja(vorher == null || vorher.trim().isEmpty
+            ? 'Der Eimer hat danach keinen Platz mehr eingetragen.'
+            : 'Der Platz geht zurück auf „$vorher".');
+
+      case HoneyEventKinds.crystallization:
+        if (!_istJuengste(events, event)) {
+          return nein('Darüber liegen neuere Markierungen. Nimm zuerst die '
+              'jüngste Zeile zurück.');
+        }
+        final vorher = _markierungAus(_vorherige(events, event));
+        return ja(vorher == null
+            ? 'Die Markierung ist danach weg.'
+            : 'Die Markierung geht zurück auf '
+                '„${HoneyCrystallization.labelOf(vorher)}".');
+
+      case HoneyEventKinds.warmerIn:
+      case HoneyEventKinds.warmerOut:
+        return ja('Die Zeile verschwindet, und die Wärmeschrank-Uhr rechnet '
+            'ohne sie weiter.');
+
+      default:
+        return ja('Die Zeile verschwindet aus dem Verlauf.');
+    }
+  }
+
+  /// Die jüngste Zeile derselben Art – [getHoneyEvents] liefert absteigend.
+  static bool _istJuengste(
+      List<HoneyBucketEventModel> events, HoneyBucketEventModel event) {
+    final gleiche = _gleicheArt(events, event);
+    return gleiche.isNotEmpty && gleiche.first.id == event.id;
+  }
+
+  /// Die Zeile derselben Art direkt davor.
+  static HoneyBucketEventModel? _vorherige(
+      List<HoneyBucketEventModel> events, HoneyBucketEventModel event) {
+    final gleiche = _gleicheArt(events, event);
+    final stelle = gleiche.indexWhere((e) => e.id == event.id);
+    if (stelle < 0 || stelle + 1 >= gleiche.length) return null;
+    return gleiche[stelle + 1];
+  }
+
+  static List<HoneyBucketEventModel> _gleicheArt(
+          List<HoneyBucketEventModel> events, HoneyBucketEventModel event) =>
+      events.where((e) => e.kind == event.kind).toList(growable: false);
+
+  /// Welche Markierung an einer Zeile stand.
+  ///
+  /// Gespeichert wurde nur ihre Beschriftung – gelesen wird sie darum über
+  /// das Verzeichnis zurück. Passt keine, war die Markierung abgenommen.
+  static String? _markierungAus(HoneyBucketEventModel? event) {
+    final text = (event?.note ?? '').trim();
+    if (text.isEmpty) return null;
+    for (final schluessel in HoneyCrystallization.all) {
+      if (HoneyCrystallization.labelOf(schluessel) == text) return schluessel;
+    }
+    return null;
+  }
+
+  Future<_LagerTreffer> _lagerZeilen(
+      HoneyBucketEventModel event, HoneyBucketModel? bucket) async {
+    if (!event.isBottling || bucket == null) {
+      return const _LagerTreffer([], true);
+    }
+    final verknuepft = await _db.getStockMovementsForHoneyEvent(event.id);
+    if (verknuepft.isNotEmpty) return _LagerTreffer(verknuepft, true);
+    // Abfüllungen von vor Schema v18 tragen keine Kennung. Dann bleibt die
+    // Notiz, und die ist nicht eindeutig: Zwei Abfüllungen desselben Eimers
+    // am selben Tag sehen gleich aus.
+    final geraten = await _db.findUnlinkedHoneyMovements(
+      notes: [
+        movementNote(bucket.code, inbound: true),
+        movementNote(bucket.code, inbound: false),
+      ],
+      date: event.date,
+    );
+    return _LagerTreffer(geraten, geraten.isEmpty);
+  }
+
+  /// Eine Verlaufszeile zurückdrehen.
+  ///
+  /// [withMovements] entscheidet über die Lagerzeilen – bei vermuteten
+  /// Treffern ist das die Antwort des Imkers auf die Rückfrage. Der Plan wird
+  /// dabei neu gerechnet: Was auf dem Bildschirm stand, kann älter sein als
+  /// die Daten.
+  Future<HoneyUndoPlan> undo(
+    HoneyBucketEventModel event, {
+    bool withMovements = true,
+  }) async {
+    final plan = await undoPlan(event);
+    if (!plan.isPossible) throw HoneyUndoException(plan.blocked!);
+
+    if (withMovements) {
+      for (final zeile in plan.movements) {
+        await _db.deleteStockMovement(zeile.id);
+      }
+    }
+
+    final bucket = await _db.getHoneyBucket(event.bucketId);
+    final zeilen = await _db.getHoneyEvents(event.bucketId);
+    if (bucket != null) {
+      final jetzt = DateTime.now();
+      switch (event.kind) {
+        case HoneyEventKinds.state:
+          final vorher = _vorherige(zeilen, event)!.state!;
+          await _db.updateHoneyBucket(
+              bucket.copyWith(state: vorher, updatedAt: jetzt));
+        case HoneyEventKinds.location:
+          final vorher = _vorherige(zeilen, event)?.location ?? '';
+          await _db.updateHoneyBucket(
+              bucket.copyWith(location: vorher, updatedAt: jetzt));
+        case HoneyEventKinds.crystallization:
+          final vorher = _markierungAus(_vorherige(zeilen, event));
+          await _db.updateHoneyBucket(bucket.copyWith(
+            crystallization: vorher,
+            clearCrystallization: vorher == null,
+            updatedAt: jetzt,
+          ));
+        default:
+          break;
+      }
+    }
+
+    await _db.deleteHoneyEvent(event.id);
+    if (bucket != null) await _zustandZurueckziehen(bucket);
+
+    FeedbackService.logUserAction('Rückgängig', context: {
+      'art': event.kind,
+      'eimer': bucket?.code ?? event.bucketId,
+      'lagerzeilen': withMovements ? plan.movements.length.toString() : '0',
+    });
+    return plan;
+  }
+
+  /// Nach einem Rückgängig: Ist wieder Honig im Eimer, kann er nicht „leer"
+  /// sein.
+  ///
+  /// Der Zustand geht auf den Haken davor zurück, und die automatische
+  /// „leer"-Zeile verschwindet mit – sie war die Folge einer Buchung, die es
+  /// nicht mehr gibt. Das Gegenstück zu [_zustandNachziehen].
+  Future<void> _zustandZurueckziehen(HoneyBucketModel bucket) async {
+    final frisch = await _db.getHoneyBucket(bucket.id);
+    if (frisch == null) return;
+    if (HoneyStates.normalize(frisch.state) != HoneyStates.empty) return;
+    if ((await status(frisch)).isEmptied) return;
+
+    final zeilen = await _db.getHoneyEvents(bucket.id);
+    final zustaende = zeilen
+        .where((e) => e.kind == HoneyEventKinds.state)
+        .toList(growable: false);
+    final leer = zustaende.where(
+        (e) => HoneyStates.normalize(e.state ?? '') == HoneyStates.empty);
+    final leerZeile = leer.isEmpty ? null : leer.first;
+    if (leerZeile != null) await _db.deleteHoneyEvent(leerZeile.id);
+
+    // Jeder angelegte Eimer trägt seinen Anfangszustand im Verlauf (siehe
+    // [createBucket]), darum gibt es dieses „davor" in echten Daten immer.
+    // Der erste Haken der Kette ist nur der Notnagel für Daten, in denen die
+    // Zeile fehlt – lieber ein Zustand am Anfang der Kette als einer, der
+    // „erledigt" behauptet, während 24 kg im Eimer stehen.
+    final davor = zustaende.where((e) =>
+        e.id != leerZeile?.id &&
+        HoneyStates.normalize(e.state ?? '') != HoneyStates.empty);
+    await _db.updateHoneyBucket(frisch.copyWith(
+      state: davor.isEmpty ? HoneyStates.stateForTicks(1) : davor.first.state,
+      updatedAt: DateTime.now(),
+    ));
+  }
+
   /// Der Rest in einem einzelnen Eimer, mit beiden Summen gerechnet.
   Future<HoneyBucketStatus> status(HoneyBucketModel bucket) async {
     final bottled = await _db.getBottledKgPerBucket();
     final withdrawn = await _db.getWithdrawnKgPerBucket();
+    final rest = await _db.getRemainderKgPerBucket();
     return HoneyBucketStatus(
       bucket: bucket,
       bottledKg: bottled[bucket.id] ?? 0,
       withdrawnKg: withdrawn[bucket.id] ?? 0,
+      remainderKg: rest[bucket.id] ?? 0,
     );
   }
 
@@ -697,8 +1130,13 @@ class HoneyService {
       HoneyBucketModel bucket, DateTime wann, String grund) async {
     final stand = await status(bucket);
     if (!stand.isEmptied) return;
-    if (HoneyStates.normalize(bucket.state) == HoneyStates.empty) return;
-    await setState(bucket, HoneyStates.empty, date: wann, note: grund);
+    // Den Zustand frisch lesen statt dem übergebenen Modell zu glauben: Das
+    // kann älter sein als die Buchung, die gerade davor lief – beim Abfüllen
+    // mit Haken „Eimer ist leer" genau so. Dann stünde „leer" zweimal im
+    // Verlauf.
+    final frisch = await _db.getHoneyBucket(bucket.id) ?? bucket;
+    if (HoneyStates.normalize(frisch.state) == HoneyStates.empty) return;
+    await setState(frisch, HoneyStates.empty, date: wann, note: grund);
   }
 
   static String _alsGrund(String? note) {
@@ -741,7 +1179,9 @@ class HoneyService {
 
   // ── intern ─────────────────────────────────────────────────────
 
-  Future<void> _logEvent({
+  /// Gibt die Kennung der geschriebenen Zeile zurück – die Lagerbuchungen
+  /// einer Abfüllung tragen sie, damit sie sich wiederfinden lassen.
+  Future<String> _logEvent({
     required String bucketId,
     required DateTime date,
     required String kind,
@@ -753,8 +1193,9 @@ class HoneyService {
     String? note,
     String? photo,
   }) async {
+    final id = const Uuid().v4();
     await _db.insertHoneyEvent(HoneyBucketEventModel(
-      id: const Uuid().v4(),
+      id: id,
       bucketId: bucketId,
       date: date,
       kind: kind,
@@ -767,6 +1208,7 @@ class HoneyService {
       photo: photo,
       createdAt: DateTime.now(),
     ));
+    return id;
   }
 }
 

@@ -450,6 +450,37 @@ void main() {
       expect(OrderInvoiceDeadline.days, 10);
     });
 
+    test('die Tara-Grenze am Eimer gilt genauso sofort', () async {
+      await frischeDb();
+      await dienst.load();
+      addTearDown(BucketRemainder.useDefaults);
+      expect(BucketRemainder.grams, BucketRemainder.defaultG);
+
+      await dienst.setNumber(AppNumbers.remainderG, 900);
+
+      // Die Mutation, die das fangen soll: `_apply` liest den Schlüssel
+      // nicht. Dann stünde die Zahl in den Einstellungen und wirkte nie.
+      expect(BucketRemainder.grams, 900);
+      expect(BucketRemainder.kg, 0.9);
+
+      dienst.resetForTests();
+      await dienst.load();
+      expect(BucketRemainder.grams, 900);
+    });
+
+    test('eine unbrauchbare Tara-Grenze fällt auf die Vorgabe zurück',
+        () async {
+      final db = await frischeDb();
+      await db.insert(
+          'app_settings', {'name': AppNumbers.remainderG, 'value': '0'});
+      addTearDown(BucketRemainder.useDefaults);
+
+      await dienst.load();
+
+      // Null Gramm wäre keine Grenze – dann wäre der Haken nie vorbelegt.
+      expect(BucketRemainder.grams, BucketRemainder.defaultG);
+    });
+
     test('eine unbrauchbare Frist fällt auf die Vorgabe zurück', () async {
       final db = await frischeDb();
       await db.insert('app_settings',

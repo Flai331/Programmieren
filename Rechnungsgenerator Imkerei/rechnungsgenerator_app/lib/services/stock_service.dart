@@ -309,6 +309,7 @@ class StockService {
     String? hiveActionId,
     String? invoiceId,
     String? purchaseId,
+    String? honeyEventId,
     double? unitCost,
   }) async {
     final movement = StockMovementModel(
@@ -321,6 +322,7 @@ class StockService {
       hiveActionId: hiveActionId,
       invoiceId: invoiceId,
       purchaseId: purchaseId,
+      honeyEventId: honeyEventId,
       unitCost: unitCost,
       createdAt: DateTime.now(),
     );

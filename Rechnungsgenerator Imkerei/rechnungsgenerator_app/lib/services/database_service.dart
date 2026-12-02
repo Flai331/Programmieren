@@ -43,7 +43,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 17;
+  static const int _dbVersion = 18;
 
   /// Nur für Tests: das frische Schema anlegen, wie beim ersten Start.
   @visibleForTesting
@@ -109,6 +109,9 @@ class DatabaseService {
     }
     if (oldVersion < 17) {
       await createBookingRulesFromBottling(db);
+    }
+    if (oldVersion < 18) {
+      await createStockMovementHoneyLink(db);
     }
   }
 
@@ -243,6 +246,23 @@ class DatabaseService {
   static Future<void> createOrderDelivery(Database db) async {
     if (!await _tableExists(db, 'orders')) return;
     await addColumnIfMissing(db, 'orders', 'delivered_at', 'TEXT');
+  }
+
+  /// Schritt auf v18: Eine Lagerbuchung weiß, aus welcher Abfüllung sie kam.
+  ///
+  /// Gebraucht fürs Rückgängigmachen: Ohne diese Spalte trugen die Zeilen
+  /// einer Abfüllung nur die Notiz „abgefüllt SO-26-042" – daraus lässt sich
+  /// nur raten, und bei zwei Abfüllungen desselben Eimers am selben Tag gar
+  /// nichts mehr.
+  ///
+  /// Bestehende Zeilen bleiben **leer**. Welche Abfüllung sie geschrieben
+  /// hat, weiß die App nicht, und geraten wird nicht – dafür sucht
+  /// `HoneyService` sie bei Bedarf über Notiz und Datum und legt dem Imker
+  /// vor, was sie gefunden hat.
+  @visibleForTesting
+  static Future<void> createStockMovementHoneyLink(Database db) async {
+    if (!await _tableExists(db, 'stock_movements')) return;
+    await addColumnIfMissing(db, 'stock_movements', 'honey_event_id', 'TEXT');
   }
 
   /// Schritt auf v12: die Herkunft am Eimer.
@@ -663,6 +683,7 @@ class DatabaseService {
         hive_action_id TEXT,
         invoice_id TEXT,
         purchase_id TEXT,
+        honey_event_id TEXT,
         unit_cost REAL,
         created_at TEXT,
         FOREIGN KEY (item_id) REFERENCES stock_items (id) ON DELETE CASCADE
@@ -1904,6 +1925,56 @@ class DatabaseService {
     }
   }
 
+  /// Die Lagerzeilen einer Abfüllung – nur die, die ihre Kennung tragen.
+  ///
+  /// Zeilen aus der Zeit vor Schema v18 haben keine; die sucht `HoneyService`
+  /// über Notiz und Datum und legt sie dem Imker zur Bestätigung vor.
+  Future<List<StockMovementModel>> getStockMovementsForHoneyEvent(
+      String honeyEventId) async {
+    try {
+      final db = await database;
+      final result = await db.query('stock_movements',
+          where: 'honey_event_id = ?',
+          whereArgs: [honeyEventId],
+          orderBy: 'created_at');
+      return result.map((m) => StockMovementModel.fromMap(m)).toList();
+    } catch (e) {
+      FeedbackService.logError('getStockMovementsForHoneyEvent: $e',
+          context: 'stock_movements');
+      return [];
+    }
+  }
+
+  /// Lagerzeilen ohne Verknüpfung, die nach Notiz und Datum zu einer
+  /// Abfüllung passen könnten.
+  ///
+  /// Für die Zeit vor Schema v18, in der nur die Notiz „abgefüllt SO-26-042"
+  /// an der Zeile stand. Gefunden heißt hier **vermutet**: Der Aufrufer legt
+  /// sie dem Imker vor, bevor etwas zurückgedreht wird.
+  Future<List<StockMovementModel>> findUnlinkedHoneyMovements({
+    required List<String> notes,
+    required DateTime date,
+  }) async {
+    if (notes.isEmpty) return [];
+    try {
+      final db = await database;
+      final tag = date.toIso8601String().substring(0, 10);
+      final platzhalter = List.filled(notes.length, '?').join(', ');
+      final result = await db.query(
+        'stock_movements',
+        where: 'honey_event_id IS NULL AND note IN ($platzhalter) '
+            'AND date LIKE ?',
+        whereArgs: [...notes, '$tag%'],
+        orderBy: 'created_at',
+      );
+      return result.map((m) => StockMovementModel.fromMap(m)).toList();
+    } catch (e) {
+      FeedbackService.logError('findUnlinkedHoneyMovements: $e',
+          context: 'stock_movements');
+      return [];
+    }
+  }
+
   Future<void> deleteStockMovementsForInvoice(String invoiceId) async {
     final db = await database;
     await db.delete('stock_movements',
@@ -2341,6 +2412,14 @@ class DatabaseService {
   /// zählt, der nie in ein Glas kam.
   Future<Map<String, double>> getWithdrawnKgPerBucket() =>
       _removedKgPerBucket(HoneyEventKinds.withdrawal);
+
+  /// Rest je Eimer: Tara und Rückstellprobe – Honig, der nie Ware war.
+  ///
+  /// Dritte eigene Art aus demselben Grund wie die zweite: „abgefüllt" soll
+  /// zählen, was in Gläsern steht, und „entnommen", was als Met oder Futter
+  /// wegging. Der Rest ist keines von beiden.
+  Future<Map<String, double>> getRemainderKgPerBucket() =>
+      _removedKgPerBucket(HoneyEventKinds.remainder);
 
   Future<Map<String, double>> _removedKgPerBucket(String kind) async {
     try {

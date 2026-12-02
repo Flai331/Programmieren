@@ -69,6 +69,9 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
   HoneyBucketModel? _bucket;
   double _bottledKg = 0;
   double _withdrawnKg = 0;
+
+  /// Als Tara und Rückstellprobe weggebuchter Rest.
+  double _remainderKg = 0;
   List<HoneyBucketEventModel> _events = [];
   bool _loading = true;
 
@@ -104,12 +107,14 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
       final bucket = await _db.getHoneyBucket(widget.bucketId);
       final bottled = await _db.getBottledKgPerBucket();
       final withdrawn = await _db.getWithdrawnKgPerBucket();
+      final rest = await _db.getRemainderKgPerBucket();
       final events = await _db.getHoneyEvents(widget.bucketId);
       if (!mounted) return;
       setState(() {
         _bucket = bucket;
         _bottledKg = bottled[widget.bucketId] ?? 0;
         _withdrawnKg = withdrawn[widget.bucketId] ?? 0;
+        _remainderKg = rest[widget.bucketId] ?? 0;
         _events = events;
         _loading = false;
       });
@@ -156,6 +161,7 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
         bucket: _bucket!,
         bottledKg: _bottledKg,
         withdrawnKg: _withdrawnKg,
+        remainderKg: _remainderKg,
       );
 
   // ── Zustand ────────────────────────────────────────────────────
@@ -709,6 +715,12 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
     var letzteEingabe = 'kg';
     // Antworten auf Rückfragen des Dialogs: Zeilenkennung → Posten-Id.
     final gewaehlt = <String, String>{};
+    // Der Haken „Eimer ist leer". `null` heißt „noch nicht angefasst" – dann
+    // entscheidet die Restmenge, ob er vorbelegt ist. Sobald der Imker ihn
+    // setzt oder wegnimmt, bleibt seine Wahl stehen, auch wenn sich die
+    // Zahlen danach noch ändern: ein Haken, der unter den Händen wegspringt,
+    // ist schlimmer als einer, der einmal zu oft nachgesehen werden muss.
+    bool? leerHandisch;
 
     BottlingPlan planen() {
       final kg = AppUtils.parseNumber(kgCtrl.text);
@@ -717,6 +729,18 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
         return HoneyService.planBottling(jarSizeG: groesse, jars: anzahl);
       }
       return HoneyService.planBottling(jarSizeG: groesse, kg: kg);
+    }
+
+    /// Wird der Eimer mit dieser Abfüllung leer gebucht?
+    ///
+    /// Eine Quelle für den Haken im Dialog und für die Buchung danach –
+    /// sonst könnte der Haken etwas anderes zeigen als das, was gebucht
+    /// wird. Bleibt nichts übrig, ist der Eimer von sich aus leer: dann
+    /// steht der Haken nicht da und es gibt nichts wegzubuchen.
+    bool istLeer(BottlingPlan plan) {
+      final uebrig = rest - plan.kg;
+      if (uebrig <= 0.0001) return false;
+      return leerHandisch ?? BucketRemainder.looksLikeTare(uebrig);
     }
 
     // Dieselbe Rechnung für Anzeige und Buchung – siehe
@@ -746,6 +770,9 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
           }
           final zuViel = plan.kg > rest + 0.0001;
           final liste = buchungen(plan);
+          // Was nach dieser Abfüllung rechnerisch im Eimer bliebe.
+          final restNachher = rest - plan.kg;
+          final leer = istLeer(plan);
 
           // Einen fehlenden Posten gleich anlegen – mit Warengruppe, Sorte
           // und Füllgewicht schon gesetzt – und danach neu rechnen.
@@ -855,6 +882,33 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
                           fontSize: 10, color: _red, height: 1.4),
                     ),
                   ],
+
+                  // Der Haken steht nur da, wo er etwas zu sagen hat: wenn
+                  // nach dieser Abfüllung rechnerisch noch etwas übrig
+                  // bliebe. Kommt alles heraus, ist der Eimer von sich aus
+                  // leer und es gibt nichts zu entscheiden.
+                  if (restNachher > 0.0001) ...[
+                    const SizedBox(height: 6),
+                    CheckboxListTile(
+                      value: leer,
+                      onChanged: (v) =>
+                          setLocal(() => leerHandisch = v ?? false),
+                      title: const Text('Eimer ist leer',
+                          style: TextStyle(fontSize: 12)),
+                      subtitle: Text(
+                        '${AppUtils.formatNumber(restNachher)} kg bleiben '
+                        'rechnerisch übrig. Mit Haken werden sie als '
+                        '${HoneyService.remainderReason} gebucht – sie '
+                        'zählen dann nicht als abgefüllt.',
+                        style: const TextStyle(
+                            fontSize: 10, color: _muted, height: 1.35),
+                      ),
+                      controlAffinity: ListTileControlAffinity.leading,
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      activeColor: _peach,
+                    ),
+                  ],
                   const SizedBox(height: 14),
 
                   // Was gebucht wird – vor dem Bestätigen, Zeile für Zeile,
@@ -947,8 +1001,13 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
     try {
       // Dieselbe Liste, die im Dialog stand.
       final liste = buchungen(plan);
+      final leer = istLeer(plan);
       await _honey.bottle(
-          bucket: bucket, plan: plan, bookings: liste, date: datum);
+          bucket: bucket,
+          plan: plan,
+          bookings: liste,
+          date: datum,
+          emptyBucket: leer);
       _dirty = true;
       await _load();
       if (!mounted) return;
@@ -957,7 +1016,8 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
       final offen = liste.where((b) => !b.isBookable).length;
       _snack('✓ ${plan.jars} Gläser im Lager'
           '${abgaenge > 0 ? ' · $abgaenge Abgänge gebucht' : ''}'
-          '${offen > 0 ? ' · $offen ohne Posten' : ''}');
+          '${offen > 0 ? ' · $offen ohne Posten' : ''}'
+          '${leer ? ' · Eimer leer' : ''}');
     } catch (e) {
       _snack('Fehler: $e', err: true);
     }
@@ -1546,22 +1606,90 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
               'ist – sie steht nirgends als Zahl, die veralten könnte.',
               style: TextStyle(fontSize: 10, color: _muted, height: 1.35),
             ),
+            // Für den Eimer, der schon abgefüllt ist und rechnerisch noch
+            // einen Rest trägt. Im Abfüll-Dialog steht derselbe Griff als
+            // Haken; hier kommt er nachträglich.
+            if (stand.currentKg > 0) ...[
+              const SizedBox(height: 4),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: _bookRemainder,
+                  icon: const Icon(Icons.inventory_outlined,
+                      size: 15, color: _peach),
+                  label: const Text('Eimer ist leer',
+                      style: TextStyle(fontSize: 12, color: _peach)),
+                  style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(0, 32),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                ),
+              ),
+            ],
           ],
         ),
       ),
     );
   }
 
+  /// Den Rest als Tara und Rückstellprobe wegbuchen.
+  ///
+  /// Mit Rückfrage, weil danach kein Honig mehr in diesem Eimer ist: Wer sich
+  /// vertippt hat, soll es vorher sehen – und die Zahl steht in der Frage.
+  Future<void> _bookRemainder() async {
+    final bucket = _bucket;
+    if (bucket == null) return;
+    final rest = _status.currentKg;
+    if (rest <= 0) return;
+
+    final ja = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Eimer ist leer', style: TextStyle(fontSize: 16)),
+        content: Text(
+          'Die restlichen ${AppUtils.formatNumber(rest)} kg werden als '
+          '${HoneyService.remainderReason} gebucht. Sie zählen nicht als '
+          'abgefüllt, und der Eimer gilt danach als leer.',
+          style: const TextStyle(fontSize: 12, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Abbrechen')),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+                backgroundColor: _peach, foregroundColor: Colors.white),
+            child: const Text('Leer buchen'),
+          ),
+        ],
+      ),
+    );
+    if (ja != true) return;
+
+    try {
+      final gebucht = await _honey.bookRemainder(bucket);
+      _dirty = true;
+      await _load();
+      if (!mounted) return;
+      _snack('✓ Eimer leer · ${AppUtils.formatNumber(gebucht)} kg Rest');
+    } catch (e) {
+      _snack('Fehler: $e', err: true);
+    }
+  }
+
   /// Was aus dem Eimer heraus ist, in einem kurzen Satz.
   ///
-  /// Abfüllung und Entnahme stehen getrennt: „abgefüllt" soll nicht Honig
-  /// zählen, der nie in ein Glas kam.
+  /// Abfüllung, Entnahme und Rest stehen getrennt: „abgefüllt" soll nicht
+  /// Honig zählen, der nie in ein Glas kam.
   String _herausText(HoneyBucketModel bucket) {
     final voll = AppUtils.formatNumber(bucket.filledKg);
     final teile = <String>[
       if (_bottledKg > 0) 'abgefüllt ${AppUtils.formatNumber(_bottledKg)} kg',
       if (_withdrawnKg > 0)
         'entnommen ${AppUtils.formatNumber(_withdrawnKg)} kg',
+      if (_remainderKg > 0)
+        'Rest ${AppUtils.formatNumber(_remainderKg)} kg',
     ];
     if (teile.isEmpty) return 'eingewogen $voll kg';
     return '${teile.join(' · ')} von $voll';
@@ -2250,6 +2378,8 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
   Widget _eventRow(HoneyBucketEventModel e) {
     final icon = switch (e.kind) {
       HoneyEventKinds.bottling => Icons.local_drink_outlined,
+      HoneyEventKinds.withdrawal => Icons.outbox_outlined,
+      HoneyEventKinds.remainder => Icons.inventory_outlined,
       HoneyEventKinds.location => Icons.place_outlined,
       HoneyEventKinds.state => Icons.change_circle_outlined,
       _ => Icons.sticky_note_2_outlined,
@@ -2291,9 +2421,125 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
               ],
             ),
           ),
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert, size: 16, color: _muted),
+            tooltip: 'Diese Zeile',
+            padding: EdgeInsets.zero,
+            onSelected: (_) => _undo(e),
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'zurueck',
+                child: Text('Rückgängig', style: TextStyle(fontSize: 13)),
+              ),
+            ],
+          ),
         ],
       ),
     );
+  }
+
+  /// Eine Verlaufszeile zurückdrehen.
+  ///
+  /// Mit Rückfrage, und die Rückfrage sagt vorher, was passiert: Der Verlauf
+  /// ist kein Papierkorb. Bei einer Abfüllung stehen die Lagerzeilen
+  /// daneben – und waren sie nur über Notiz und Datum zu finden (so sind
+  /// alle Abfüllungen aus der Zeit vor diesem Knopf), sind sie ein Vorschlag
+  /// und kein Befund. Dann ist der Haken nicht vorbelegt.
+  Future<void> _undo(HoneyBucketEventModel event) async {
+    final plan = await _honey.undoPlan(event);
+    if (!mounted) return;
+    if (!plan.isPossible) {
+      _snack(plan.blocked!, err: true);
+      return;
+    }
+
+    final posten = plan.hasMovements ? await _db.getAllStockItems() : const [];
+    if (!mounted) return;
+    String name(String id) {
+      for (final p in posten) {
+        if (p.id == id) return p.displayName;
+      }
+      return 'Gelöschter Posten';
+    }
+
+    var mitLager = plan.movementsCertain;
+    final ja = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text('${HoneyEventKinds.labelOf(event.kind)} zurücknehmen',
+              style: const TextStyle(fontSize: 16)),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${AppUtils.formatDate(event.date)} · ${event.summary}',
+                    style: const TextStyle(fontSize: 11, color: _muted)),
+                const SizedBox(height: 10),
+                Text(plan.effect,
+                    style: const TextStyle(fontSize: 12, height: 1.4)),
+                if (plan.hasMovements) ...[
+                  const SizedBox(height: 12),
+                  CheckboxListTile(
+                    value: mitLager,
+                    onChanged: (v) => setLocal(() => mitLager = v ?? false),
+                    title: const Text('Diese Lagerbuchungen mit zurücknehmen',
+                        style: TextStyle(fontSize: 12)),
+                    subtitle: Text(
+                      plan.movementsCertain
+                          ? 'Sie gehören zu dieser Abfüllung.'
+                          : 'Gefunden über Notiz und Datum – diese Abfüllung '
+                              'ist älter als dieser Knopf. Sieh die Liste '
+                              'durch: Bei zwei Abfüllungen desselben Eimers '
+                              'am selben Tag stehen hier zu viele.',
+                      style: const TextStyle(
+                          fontSize: 10, color: _muted, height: 1.35),
+                    ),
+                    controlAffinity: ListTileControlAffinity.leading,
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    activeColor: _peach,
+                  ),
+                  for (final zeile in plan.movements)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4, bottom: 2),
+                      child: Text(
+                        '${zeile.quantity > 0 ? '+' : '−'} '
+                        '${AppUtils.formatNumber(zeile.quantity.abs())} · '
+                        '${name(zeile.itemId)}',
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Abbrechen')),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: _peach, foregroundColor: Colors.white),
+              child: const Text('Zurücknehmen'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ja != true) return;
+
+    try {
+      await _honey.undo(event, withMovements: mitLager);
+      _dirty = true;
+      await _load();
+      if (!mounted) return;
+      _snack('✓ Zurückgenommen');
+    } catch (e) {
+      _snack('Fehler: $e', err: true);
+    }
   }
 }
 

@@ -29,6 +29,13 @@ class AppNumbers {
   /// `OrderInvoiceDeadline.days` (hier ohne Verweis, damit diese Datei ohne
   /// Abhängigkeiten bleibt).
   static const String invoiceGraceDays = 'rechnung_frist_tage';
+
+  /// Bis zu welchem Rest in Gramm ein Eimer als leer durchgeht.
+  ///
+  /// Tara und Rückstellprobe – der Honig, der nie in ein Verkaufsglas kommt.
+  /// Gelesen wird sie über `BucketRemainder.grams` (hier ohne Verweis, damit
+  /// diese Datei ohne Abhängigkeiten bleibt).
+  static const String remainderG = 'eimer_rest_g';
 }
 
 /// Die Namen der einstellbaren Texte. Siehe [AppNumbers].
