@@ -226,7 +226,7 @@ class BookingService {
     return PlannedBooking(
       key: regel.id,
       item: treffer,
-      label: treffer?.name ?? name,
+      label: treffer?.displayName ?? name,
       quantity: menge,
       isInbound: regel.isInbound,
       isTarget: regel.isTarget,
@@ -253,16 +253,21 @@ class BookingService {
   /// derselben Angabe, nach der gesucht wird. Eine eigene Namensliste je
   /// Rolle gab es vorher; sie konnte von der Suche abweichen und tat es
   /// auch, sobald jemand eine Warengruppe umbenannte.
+  ///
+  /// Dieselbe Schreibweise wie an einem Posten ohne eigenen Namen
+  /// ([StockItemModel.describe]): Der hier gesuchte Posten heißt nach dem
+  /// Anlegen genau so, wie er hier gesucht wurde.
   static String _name(
     BookingRuleModel regel, {
     required int? sizeG,
     required String? sorte,
   }) {
     if (regel.isItem) return 'Gelöschter Posten';
-    final teile = [StockCategories.labelOf(regel.category ?? '')];
-    if (regel.matchVariety && sorte != null) teile.add(sorte);
-    if (regel.matchSize && sizeG != null) teile.add(JarSizes.labelOf(sizeG));
-    return teile.join(' ');
+    return StockItemModel.describe(
+      regel.category ?? '',
+      varietyLabel: regel.matchVariety ? sorte : null,
+      sizeG: regel.matchSize ? sizeG : null,
+    );
   }
 
   /// Warum eine Zeile nicht taugt – in einem Satz, der sagt, was zu tun ist.

@@ -1061,7 +1061,7 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
                 children: [
                   for (final p in b.candidates)
                     ActionChip(
-                      label: Text(p.name,
+                      label: Text(p.displayName,
                           style: const TextStyle(fontSize: 10)),
                       onPressed: () => waehlen(p.id),
                       visualDensity: VisualDensity.compact,

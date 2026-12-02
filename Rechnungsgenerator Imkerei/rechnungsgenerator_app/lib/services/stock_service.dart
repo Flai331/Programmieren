@@ -17,7 +17,7 @@ class StockBalance {
 
   const StockBalance({required this.item, required this.quantity});
 
-  String get name => item.name;
+  String get name => item.displayName;
   String get unit => item.unit;
 
   bool get isEmpty => quantity <= 0;

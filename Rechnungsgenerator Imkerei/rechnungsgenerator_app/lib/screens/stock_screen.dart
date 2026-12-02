@@ -274,16 +274,16 @@ class _StockScreenState extends State<StockScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(b.item.name,
+                  Text(b.item.displayName,
                       style: const TextStyle(
                           fontSize: 13, fontWeight: FontWeight.w600),
                       overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 2),
                   Text(
                     knapp
-                        ? '${b.item.categoryLabel} · es fehlen '
+                        ? '${b.item.subtitleLabel} · es fehlen '
                             '${StockBalance.formatQuantity(b.shortfall, b.unit)}'
-                        : b.item.categoryLabel,
+                        : b.item.subtitleLabel,
                     style: TextStyle(
                         fontSize: 10, color: knapp ? _red : _muted),
                     overflow: TextOverflow.ellipsis,

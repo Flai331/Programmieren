@@ -131,7 +131,10 @@ class _StockItemScreenState extends State<StockItemScreen> {
         _jarSizeG = widget.initialJarSizeG;
         _unit.text = StockCategories.defaultUnitOf(_category,
             hasJarSize: _jarSizeG != null);
-        _name.text = _vorschlagsName();
+        // Kein vorgeschriebener Name mehr: Warengruppe, Größe und Sorte
+        // kommen aus der Lücke, und daraus rechnet sich der Name selbst.
+        // Stünde er als Text im Feld, wäre er ab dem ersten Nachjustieren
+        // der Größe falsch.
       }
     } catch (e) {
       _snack('Fehler beim Laden: $e', err: true);
@@ -171,18 +174,6 @@ class _StockItemScreenState extends State<StockItemScreen> {
   /// Ein Name, der schon dasteht, wenn aus dem Abfüll-Dialog heraus
   /// angelegt wird: „Etikett Sommerblüte 500 g". Ändern kann man ihn
   /// trotzdem – vorgeschlagen ist nicht gesetzt.
-  String _vorschlagsName() {
-    if (widget.initialCategory == null) return '';
-    final teile = <String>[StockCategories.labelOf(widget.initialCategory!)];
-    if (widget.initialVariety != null) {
-      teile.add(HoneyVarieties.labelOf(widget.initialVariety!));
-    }
-    if (widget.initialJarSizeG != null) {
-      teile.add(JarSizes.labelOf(widget.initialJarSizeG!));
-    }
-    return teile.length == 1 ? '' : teile.join(' ');
-  }
-
   /// Die Größen und die Warengruppen laden, bei denen Größe und Sorte
   /// etwas bedeuten.
   Future<void> _umfeldLaden() async {
@@ -289,6 +280,19 @@ class _StockItemScreenState extends State<StockItemScreen> {
     }
   }
 
+  /// Wie der Posten heißen wird, wenn das Namensfeld leer bleibt.
+  ///
+  /// Aus denselben Teilen wie am gespeicherten Posten
+  /// ([StockItemModel.describe]) – die Vorschau kann also nicht etwas
+  /// anderes versprechen, als danach dasteht.
+  String get _gerechneterName => StockItemModel.describe(
+        _category,
+        varietyLabel: _hasVarietyField && _variety != null
+            ? HoneyVarieties.labelOf(_variety!)
+            : null,
+        sizeG: _hasJarFields ? _jarSizeG : null,
+      );
+
   StockItemModel _buildModel() => StockItemModel(
         id: _current?.id ?? const Uuid().v4(),
         name: _name.text.trim(),
@@ -307,14 +311,53 @@ class _StockItemScreenState extends State<StockItemScreen> {
         updatedAt: DateTime.now(),
       );
 
+  /// Heißt schon ein anderer Posten so? Dann fragen – nicht verbieten.
+  ///
+  /// Zwei Posten dürfen gleich heißen: Es kann zwei Lieferanten für
+  /// dasselbe geben. Unbemerkt soll es nur nicht passieren, denn in der
+  /// Liste und in den Buchungsregeln stehen sie dann nicht mehr
+  /// auseinanderzuhalten da.
+  Future<bool> _doppelterNameOk(StockItemModel neu) async {
+    final alle = await _db.getAllStockItems();
+    final schluessel = neu.matchKey;
+    final andere = alle.where(
+      (p) => p.id != neu.id && p.matchKey == schluessel,
+    );
+    if (andere.isEmpty || !mounted) return true;
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Name schon vergeben'),
+        content: Text(
+          '„${neu.displayName}" heißt schon ein anderer Posten '
+          '(${andere.first.categoryLabel}). Das ist erlaubt – in der Liste '
+          'und beim Buchen sind die beiden dann aber nicht mehr '
+          'auseinanderzuhalten.',
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Zurück')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Trotzdem speichern'),
+          ),
+        ],
+      ),
+    );
+    return ok ?? false;
+  }
+
   Future<void> _save() async {
-    if (_name.text.trim().isEmpty) {
-      _snack('Der Posten braucht einen Namen', err: true);
-      return;
-    }
+    final entwurf = _buildModel();
+    // Erst fragen, dann den Knopf verriegeln: Steht die Rückfrage offen,
+    // soll der Schwebeknopf sichtbar bleiben – sonst findet der Imker
+    // nach „Zurück" nichts mehr zum Speichern.
+    if (!await _doppelterNameOk(entwurf)) return;
     setState(() => _isSaving = true);
     try {
-      final item = _buildModel();
+      final item = entwurf;
       if (_current == null) {
         await _db.insertStockItem(item);
       } else {
@@ -326,12 +369,18 @@ class _StockItemScreenState extends State<StockItemScreen> {
         _snack('✓ Posten gespeichert');
         Navigator.of(context).pop(true);
       }
+      // Hier wird der Riegel **nicht** gelöst: Der Bildschirm blendet
+      // zurück, und ein Schwebeknopf, der mitten im Übergang wieder
+      // auftaucht, flackert auf dem Gerät – und bringt Flutters
+      // Hero-Übergang durcheinander.
+      return;
     } catch (e) {
       FeedbackService.logError(e.toString(), context: 'StockItem._save');
       _snack('Fehler: $e', err: true);
-    } finally {
-      if (mounted) setState(() => _isSaving = false);
     }
+    // Nur nach einem Fehler: Der Imker bleibt hier und braucht den Knopf
+    // wieder.
+    if (mounted) setState(() => _isSaving = false);
   }
 
   Future<void> _delete() async {
@@ -342,8 +391,8 @@ class _StockItemScreenState extends State<StockItemScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Posten löschen'),
         content: Text(_movements.isEmpty
-            ? '„${item.name}" wirklich löschen?'
-            : '„${item.name}" wirklich löschen? '
+            ? '„${item.displayName}" wirklich löschen?'
+            : '„${item.displayName}" wirklich löschen? '
                 'Die ${_movements.length} Buchungen dazu verschwinden mit.'),
         actions: [
           TextButton(
@@ -646,7 +695,20 @@ class _StockItemScreenState extends State<StockItemScreen> {
           TextField(
             controller: _name,
             textCapitalization: TextCapitalization.sentences,
-            decoration: _deco('Name', hint: 'z.B. Mittelwände Deutsch Normal'),
+            // Die Vorschau steht als blasser Hinweis im Feld und nicht als
+            // Text darin: So sieht der Imker, wie der Posten heißen wird,
+            // ohne dass daraus ein getippter Name wird, den er später von
+            // Hand nachziehen müsste.
+            decoration: _deco('Name', hint: _gerechneterName),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Lässt du das Feld leer, heißt der Posten „$_gerechneterName" – '
+            'aus Warengruppe, Größe und Sorte gerechnet. Ändert sich die '
+            'Größe, ändert sich der Name mit. Einen eigenen Namen tippst du '
+            'einfach darüber.',
+            style: const TextStyle(fontSize: 11, color: _muted, height: 1.4),
           ),
           const SizedBox(height: 14),
 
@@ -689,9 +751,10 @@ class _StockItemScreenState extends State<StockItemScreen> {
                       'Glas Honig. Nur so kann die App beim Abfüllen eines '
                       'Eimers die richtigen Gläser hochbuchen.',
                 StockCategories.labels =>
-                  'Füllgewicht und Sorte sagen, auf welches Glas dieses '
-                      'Etikett gehört. Beim Abfüllen zieht die App genau das '
-                      'ab – ohne Angabe bleibt der Posten unberührt.',
+                  'Das Füllgewicht sagt, auf welche Größe dieses Etikett '
+                      'passt. Eine Sorte ist freiwillig: ohne sie gilt es '
+                      'für jeden Honig dieser Größe – so sucht die '
+                      'Abfüll-Vorgabe von Haus aus.',
                 StockCategories.seals =>
                   'Das Füllgewicht sagt, auf welche Größe dieser '
                       'Gewährverschluss passt. Eine Sorte braucht er nicht: '
@@ -754,8 +817,30 @@ class _StockItemScreenState extends State<StockItemScreen> {
                           setState(() => _variety = v ? sorte : null),
                       selectedColor: _peach.withAlpha(51),
                     ),
+                  // Die Sorte ist freiwillig, und das muss dastehen. Vorher
+                  // ging sie nur weg, indem man den markierten Chip noch
+                  // einmal antippte – das verrät kein Bildschirm.
+                  ChoiceChip(
+                    label: const Text('ohne Sorte',
+                        style: TextStyle(fontSize: 11)),
+                    selected: _variety == null,
+                    onSelected: (_) => setState(() => _variety = null),
+                    selectedColor: _peach.withAlpha(51),
+                  ),
                 ],
               ),
+              if (_variety == null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  _category == StockCategories.labels
+                      ? 'Ohne Sorte gilt dieses Etikett für jeden Honig '
+                          'dieser Größe – so bleibt es beim nächsten Honig '
+                          'gültig.'
+                      : 'Ohne Sorte zählt nur die Größe.',
+                  style: const TextStyle(
+                      fontSize: 10, color: _muted, height: 1.4),
+                ),
+              ],
             ],
             const SizedBox(height: 14),
           ],
@@ -845,6 +930,11 @@ class _StockItemScreenState extends State<StockItemScreen> {
       floatingActionButton: _isSaving
           ? null
           : FloatingActionButton.extended(
+              // Eigene Kennung: Ohne sie teilt dieser Knopf die
+              // Standard-Hero-Kennung mit dem Schwebeknopf des Lagers, und
+              // beim Hin- und Herblenden zwischen den beiden stolpert
+              // Flutters Hero-Übergang darüber.
+              heroTag: 'posten-speichern',
               onPressed: _save,
               backgroundColor: _peach,
               foregroundColor: Colors.white,

@@ -132,7 +132,9 @@ class _BookingRulesScreenState extends State<BookingRulesScreen> {
   /// Wie die Zeile heißt – der Name des festen Postens oder die
   /// Warengruppe samt dem, was der Vorgang beisteuert.
   String _zeilenName(BookingRuleModel z) {
-    if (z.isItem) return _postenMit(z.itemId)?.name ?? 'gelöschter Posten';
+    if (z.isItem) {
+      return _postenMit(z.itemId)?.displayName ?? 'gelöschter Posten';
+    }
     final teile = [StockCategories.labelOf(z.category ?? '')];
     if (z.matchSize) teile.add('der Größe');
     if (z.matchVariety) teile.add('der Sorte');
@@ -155,7 +157,7 @@ class _BookingRulesScreenState extends State<BookingRulesScreen> {
   }
 
   String _kurz(BookingRuleModel z) => z.isItem
-      ? (_postenMit(z.itemId)?.name ?? 'gelöschter Posten')
+      ? (_postenMit(z.itemId)?.displayName ?? 'gelöschter Posten')
       : StockCategories.labelOf(z.category ?? '');
 
   Future<void> _speichern(int? groesse, List<BookingRuleModel> zeilen) async {
@@ -594,7 +596,8 @@ class _ZeilenDialogState extends State<_ZeilenDialog> {
   /// Posten, die als feste Zeile taugen – nach Name sortiert.
   List<StockItemModel> get _auswahl =>
       [...widget.posten]
-        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+        ..sort((a, b) =>
+            a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase()));
 
   bool get _istPosten => _art == BookingTargets.item;
 
@@ -700,7 +703,7 @@ class _ZeilenDialogState extends State<_ZeilenDialog> {
                     for (final p in _auswahl)
                       DropdownMenuItem(
                         value: p.id,
-                        child: Text('${p.name} · ${p.categoryLabel}',
+                        child: Text('${p.displayName} · ${p.categoryLabel}',
                             overflow: TextOverflow.ellipsis),
                       ),
                   ],

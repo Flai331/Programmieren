@@ -475,7 +475,7 @@ class _RunActionScreenState extends State<RunActionScreen> {
                 children: [
                   for (final posten in b.candidates)
                     ActionChip(
-                      label: Text(posten.name,
+                      label: Text(posten.displayName,
                           style: const TextStyle(fontSize: 10)),
                       onPressed: () =>
                           setState(() => _gewaehlt[b.key] = posten.id),

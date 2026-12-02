@@ -1,5 +1,7 @@
 import 'catalog_entry_model.dart';
 import 'hive_action_model.dart';
+import 'honey_bucket_model.dart';
+import 'jar_size.dart';
 
 /// Imkerei: Ein Posten im Lager – Honig, Gläser, Futter, Material.
 ///
@@ -53,6 +55,71 @@ class StockItemModel {
 
   String get categoryLabel => StockCategories.labelOf(category);
 
+  /// Hat der Imker selbst einen Namen gegeben?
+  ///
+  /// Nur Leerzeichen zählen nicht als Name: Ein Feld, in dem versehentlich
+  /// ein Leerzeichen steht, soll sich nicht anders verhalten als ein leeres.
+  bool get hasCustomName => name.trim().isNotEmpty;
+
+  /// Wie der Posten angezeigt wird.
+  ///
+  /// Der getippte Name, wenn einer dasteht – sonst der aus Warengruppe,
+  /// Sorte und Größe **gerechnete**. Gerechnet und nicht gespeichert: Wer
+  /// die Größe eines namenlosen Postens auf 250 g ändert, ändert damit
+  /// seinen Namen. Ein gespeicherter Name bliebe stehen und wäre ab dann
+  /// falsch – genau die zweite Wahrheit, die niemand pflegt.
+  ///
+  /// Darum ist der Name auch kein Pflichtfeld mehr: „Glas 500 g" und
+  /// „Honigglas 500 g" von Hand auseinanderzuhalten war eine Arbeit, die
+  /// die App selbst erledigen kann – sie kennt Warengruppe, Größe und
+  /// Sorte ohnehin.
+  String get displayName => hasCustomName ? name.trim() : derivedName;
+
+  /// Der gerechnete Name dieses Postens, ohne Rücksicht auf [name].
+  String get derivedName => describe(
+        category,
+        varietyLabel:
+            variety == null ? null : HoneyVarieties.labelOf(variety!),
+        sizeG: jarSizeG,
+      );
+
+  /// Wie ein Posten mit diesen Angaben heißt.
+  ///
+  /// **Eine Quelle für zwei Dinge:** So heißt ein Posten ohne eigenen
+  /// Namen, und so benennt der Abfüll-Dialog einen Posten, den es noch
+  /// nicht gibt (siehe `BookingService`). Liefen die beiden auseinander,
+  /// suchte die App einen Posten, der anders heißt, als er beim Anlegen
+  /// genannt wird – und der Imker fände den Zusammenhang nicht.
+  ///
+  /// [varietyLabel] ist die Sorte, wie sie geschrieben wird – beim freien
+  /// „Sonstiges" also „Methonig" und nicht der Schlüssel dahinter.
+  static String describe(
+    String category, {
+    String? varietyLabel,
+    int? sizeG,
+  }) {
+    final teile = <String>[StockCategories.labelOf(category)];
+    if (varietyLabel != null && varietyLabel.trim().isNotEmpty) {
+      teile.add(varietyLabel.trim());
+    }
+    if (sizeG != null) teile.add(JarSizes.labelOf(sizeG));
+    return teile.join(' ');
+  }
+
+  /// Die Zeile unter dem Namen: woran man den Posten erkennt.
+  ///
+  /// Bei einem gerechneten Namen nur die Warengruppe – Größe und Sorte
+  /// stehen schon im Namen, und zweimal dasselbe ist kein Hinweis, sondern
+  /// Lärm. Bei einem selbst getippten Namen („Deutsches Einheitsglas
+  /// TO82") kommen sie dazu, denn dort steckt sie niemand hinein.
+  String get subtitleLabel {
+    if (!hasCustomName) return categoryLabel;
+    final teile = <String>[categoryLabel];
+    if (jarSizeG != null) teile.add(JarSizes.labelOf(jarSizeG!));
+    if (variety != null) teile.add(HoneyVarieties.labelOf(variety!));
+    return teile.join(' · ');
+  }
+
   bool get hasMinimum => minQuantity != null && minQuantity! > 0;
 
   /// Hat der Posten ein Füllgewicht? Gilt für gefüllte wie für leere
@@ -78,7 +145,11 @@ class StockItemModel {
   double? get jarSizeKg => jarSizeG == null ? null : jarSizeG! / 1000;
 
   /// Vergleichsname für den Abgleich mit Packlisten und Rechnungsposten.
-  String get matchKey => normalizeName(name);
+  ///
+  /// Über [displayName] und nicht über [name]: Ein Posten ohne eigenen
+  /// Namen soll unter dem gefunden werden, der an ihm steht. Für einen
+  /// Posten mit getipptem Namen ändert sich dadurch nichts.
+  String get matchKey => normalizeName(displayName);
 
   /// Namen vergleichbar machen: Groß-/Kleinschreibung, Umlaute und
   /// Mehrfach-Leerzeichen sollen keinen Unterschied machen. „Mittelwände"

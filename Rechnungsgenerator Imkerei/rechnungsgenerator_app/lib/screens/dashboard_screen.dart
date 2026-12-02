@@ -557,7 +557,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(b.item.name,
+                  Text(b.item.displayName,
                       style: const TextStyle(
                           fontSize: 12, fontWeight: FontWeight.w600),
                       overflow: TextOverflow.ellipsis),
