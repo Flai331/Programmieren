@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'absturz.dart';
 import 'modelle.dart';
 import 'pdf_export.dart';
 import 'protokoll.dart';
@@ -315,6 +316,79 @@ Future<String> drucken(
   http.Client? client,
   List<Duration> warten = druckerWarten,
   Future<GefundenerDrucker?> Function(String name, http.Client c)? wiederfinden,
+  Duration verfolgen = const Duration(seconds: 5),
+}) =>
+    mitSchritt(
+        'Senden an den Netzwerkdrucker',
+        () => _drucken(pdf, e,
+            jobName: jobName, client: client, warten: warten, verfolgen: verfolgen, wiederfinden: wiederfinden));
+
+/// Gründe aus job-state-reasons verständlich machen
+const _auftragsGruende = {
+  'document-format-error': 'Datei nicht lesbar',
+  'document-unprintable-error': 'Dokument nicht druckbar',
+  'unsupported-document-format': 'Format nicht unterstützt',
+  'job-canceled-by-user': 'am Drucker oder per App abgebrochen',
+  'job-canceled-at-device': 'am Drucker abgebrochen',
+  'aborted-by-system': 'vom Drucker abgebrochen',
+  'media-empty': 'Papier leer',
+  'media-empty-error': 'Papier leer',
+  'media-jam': 'Papierstau',
+  'media-jam-error': 'Papierstau',
+  'toner-empty': 'Toner leer',
+  'marker-supply-empty': 'Tinte/Toner leer',
+  'door-open': 'Klappe offen',
+  'printer-stopped': 'Drucker angehalten',
+  'document-access-error': 'Dokument nicht abrufbar',
+  'compression-error': 'Daten beschädigt',
+  'resources-are-not-ready': 'Drucker noch nicht bereit',
+  'job-incoming': 'Daten kommen an',
+  'job-printing': 'druckt',
+  'job-queued': 'in der Warteschlange',
+};
+
+/// Fragt den Auftrag ab (Get-Job-Attributes), bis er fertig oder abgebrochen
+/// ist, höchstens etwa eine Minute. Liefert job-state (3–9) und die Gründe;
+/// (null, []) wenn der Drucker das nicht beantwortet.
+Future<(int?, List<String>)> _auftragVerfolgen(_Ziel ziel, http.Client c, int job, {required Duration pause}) async {
+  int? zustand;
+  var gruende = <String>[];
+  for (var i = 0; i < 12; i++) {
+    if (i > 0) await Future<void>.delayed(pause);
+    IppAntwort r;
+    try {
+      r = await ziel.senden(
+          c,
+          (ipp) => (IppAnfrage.neu(0x0009, ipp) // Get-Job-Attributes
+                ..wert(IppTag.operation, IppTag.integer, 'job-id', [job])
+                ..wert(IppTag.operation, IppTag.keyword, 'requested-attributes',
+                    ['job-state', 'job-state-reasons', 'job-state-message']))
+              .bytes());
+    } on DruckFehler {
+      return (zustand, gruende);
+    }
+    final z = r.attribute['job-state']?.firstOrNull;
+    if (!r.ok || z is! int) return (zustand, gruende);
+    zustand = z;
+    gruende = [
+      for (final g in r.texte('job-state-reasons'))
+        if (g != 'none' && g != 'job-completed-successfully') _auftragsGruende[g] ?? g,
+      for (final m in r.texte('job-state-message'))
+        if (m.trim().isNotEmpty) m.trim(),
+    ];
+    if (z >= 6) return (zustand, gruende); // angehalten, abgebrochen, fertig
+  }
+  return (zustand, gruende);
+}
+
+Future<String> _drucken(
+  Uint8List pdf,
+  Einstellungen e, {
+  required String jobName,
+  http.Client? client,
+  required List<Duration> warten,
+  required Duration verfolgen,
+  Future<GefundenerDrucker?> Function(String name, http.Client c)? wiederfinden,
 }) async {
   final c = client ?? druckerClient();
   try {
@@ -373,7 +447,25 @@ Future<String> drucken(
           '${r.texte('status-message').isEmpty ? '' : ': ${r.texte('status-message').first}'}).');
     }
     final job = r.attribute['job-id']?.firstOrNull;
-    return 'An ${info.name} geschickt${job == null ? '' : ' (Auftrag $job)'}, als ${format == 'application/pdf' ? 'PDF' : 'Raster'}.';
+    final als = format == 'application/pdf' ? 'PDF' : 'Raster';
+    final geschickt = 'An ${info.name} geschickt${job == null ? '' : ' (Auftrag $job)'}, als $als';
+    if (job is! int) return '$geschickt.';
+    // Angenommen heißt noch nicht gedruckt: nachsehen, was aus dem Auftrag wird
+    final (zustand, gruende) = await _auftragVerfolgen(ziel, c, job, pause: verfolgen);
+    final warum = gruende.isEmpty ? '' : ' (${gruende.join(', ')})';
+    switch (zustand) {
+      case 9:
+        return '$geschickt – fertig gedruckt.';
+      case 7 || 8:
+        throw DruckFehler('${info.name} hat Auftrag $job ${zustand == 7 ? 'abgebrochen' : 'nicht drucken können'}$warum. '
+            'Gesendet wurde $als${als == 'PDF' ? ' – kann er kein PDF, „Drucker prüfen“ antippen' : ''}.');
+      case 6:
+        throw DruckFehler('${info.name} hat Auftrag $job angehalten$warum.', spaeter: true);
+      case null:
+        return '$geschickt.';
+      default:
+        return '$geschickt – druckt noch$warum.';
+    }
   } finally {
     if (client == null) c.close();
   }
@@ -382,25 +474,48 @@ Future<String> drucken(
 // ------------------------------------------------------------ PWG-Raster
 
 /// PDF in PWG-Raster umwandeln (8-Bit-Graustufen), für Drucker ohne PDF.
-Future<Uint8List> pdfAlsPwgRaster(Uint8List pdf, {int dpi = 300, bool duplex = false}) async {
-  final seiten = <({int breite, int hoehe, Uint8List grau})>[];
-  await for (final r in Printing.raster(pdf, dpi: dpi.toDouble())) {
-    final px = r.pixels;
-    final grau = Uint8List(r.width * r.height);
-    for (var i = 0, j = 0; i < grau.length; i++, j += 4) {
-      // RGBA → Helligkeit, auf weißem Grund
-      final a = px[j + 3];
-      final l = (px[j] * 77 + px[j + 1] * 150 + px[j + 2] * 29) >> 8;
-      grau[i] = 255 - (((255 - l) * a) ~/ 255);
-    }
-    seiten.add((breite: r.width, hoehe: r.height, grau: grau));
-  }
-  return pwgRaster(seiten, dpi: dpi, duplex: duplex);
-}
+/// Jede Seite wird sofort gepackt und verworfen – eine A4-Seite bei 300 dpi
+/// sind roh 35 MB (RGBA), alle Seiten auf einmal sprengen den Handyspeicher.
+Future<Uint8List> pdfAlsPwgRaster(Uint8List pdf, {int dpi = 300, bool duplex = false}) =>
+    mitSchritt('Umwandeln für den Drucker (Raster, $dpi dpi)', () async {
+      final b = BytesBuilder(copy: false)..add(ascii.encode('RaS2'));
+      final teile = <Uint8List>[];
+      var anzahl = 0;
+      await for (final r in Printing.raster(pdf, dpi: dpi.toDouble())) {
+        final px = r.pixels;
+        final grau = Uint8List(r.width * r.height);
+        for (var i = 0, j = 0; i < grau.length; i++, j += 4) {
+          // RGBA → Helligkeit, auf weißem Grund
+          final a = px[j + 3];
+          final l = (px[j] * 77 + px[j + 1] * 150 + px[j + 2] * 29) >> 8;
+          grau[i] = 255 - (((255 - l) * a) ~/ 255);
+        }
+        teile.add(_pwgSeite(r.width, r.height, grau, dpi: dpi, duplex: duplex));
+        anzahl++;
+      }
+      // TotalPageCount steht im Kopf jeder Seite, erst jetzt bekannt
+      for (final t in teile) {
+        ByteData.sublistView(t).setUint32(452, anzahl);
+        b.add(t);
+      }
+      return b.toBytes();
+    });
 
 Uint8List pwgRaster(List<({int breite, int hoehe, Uint8List grau})> seiten, {int dpi = 300, bool duplex = false}) {
   final b = BytesBuilder()..add(ascii.encode('RaS2'));
   for (final s in seiten) {
+    final t = _pwgSeite(s.breite, s.hoehe, s.grau, dpi: dpi, duplex: duplex);
+    ByteData.sublistView(t).setUint32(452, seiten.length);
+    b.add(t);
+  }
+  return b.toBytes();
+}
+
+/// Eine Seite: 1796 Byte Kopf + gepackte Zeilen
+Uint8List _pwgSeite(int breite, int hoehe, Uint8List grau, {required int dpi, required bool duplex}) {
+  final b = BytesBuilder(copy: false);
+  final s = (breite: breite, hoehe: hoehe, grau: grau);
+  {
     final k = ByteData(1796);
     void text(int ab, String t) {
       final z = ascii.encode(t);
@@ -424,7 +539,7 @@ Uint8List pwgRaster(List<({int breite, int hoehe, Uint8List grau})> seiten, {int
     zahl(392, s.breite); // BytesPerLine
     zahl(400, 18); // ColorSpace sgray
     zahl(420, 1); // NumColors
-    zahl(452, seiten.length); // TotalPageCount
+    zahl(452, 1); // TotalPageCount (wird vom Aufrufer gesetzt)
     zahl(456, 1); // CrossFeedTransform
     zahl(460, 1); // FeedTransform
     zahl(480, 0xFFFFFF); // AlternatePrimary

@@ -62,6 +62,13 @@
   prefs `nachbessern` = 'datum:n' (max. `kiNachholen`). Aufgabe `morgenpost_nachholen` → `nachholen(stand)`:
   `erstelleAusgabe(nachbessern: true)` (gleiche Nummer, druckt danach) oder nur den Druck. Gemini: `geminiGesamt`
   (5 min) begrenzt die Modellkette wegen des 10-min-Limits von WorkManager. Test `nachholen_test.dart`.
+- Abstürze (`absturz.dart`): `mitSchritt(was, …)` setzt prefs `schritt_app`/`schritt_hg` (Hintergrund:
+  `imHintergrund`) um erstelleAusgabe, ausgabeAlsPdf, drucken, pdfAlsPwgRaster; `abstuerzePruefen()` in `main`
+  meldet liegengebliebene Marken (Hintergrund erst nach 15 min) und Androids ApplicationExitInfo + Java-Stack aus
+  `android/app/src/main/kotlin/de/klaas/morgenpost/MainActivity.kt` (Kanal `morgenpost/absturz`, eingecheckt,
+  `flutter create` überschreibt sie nicht). Bereich 'Absturz' im Protokoll.
+- Druck verfolgen: nach Print-Job fragt `_auftragVerfolgen` per Get-Job-Attributes (0x09) bis ~1 min nach
+  job-state (9 fertig, 7/8 → DruckFehler mit `job-state-reasons`, 6 angehalten → spaeter). Raster seitenweise packen.
 - Update: ota_update hat fest 10 s OkHttp-Timeout → `_UpdateDialog` setzt bei DOWNLOAD_ERROR bis zu 3-mal neu an.
 - Börsenschule (`boerse.dart`): `lehrplan` (45 Lektionen, leicht → schwer), Zähler `stand.boerseLektion`
   (prefs `boerse_lektion`), Lektion steht in `inhalt['boerse_lektion']`, KI-Teil `boerseSchema`/`boerseAuftrag`
@@ -70,7 +77,7 @@
   `{gestrichen:[{titel, thema}]}` → `stand.streichungenMerken` (Themen zu wenigerDavon, Titel in `gestrichen`, gehen
   per `auftragText(gestrichen:)` an die KI) → optional `erstelleAusgabe(neuSetzen: true)` (gleiche Nummer).
 - Texte Deutsch, Anrede „du“. Neue Funktionen auch in der Hilfe (Einstellungen → Hilfe) und im README.
-- Kein Android-SDK im Container: nur `android/app/build.gradle.kts` ist eingecheckt, den Rest erzeugt
+- Kein Android-SDK im Container: nur `android/app/build.gradle.kts`, `res/xml/filepaths.xml` und `MainActivity.kt` sind eingecheckt, den Rest erzeugt
   der Workflow (`flutter create` + Manifest-Rechte INTERNET/POST_NOTIFICATIONS).
 - Paketversionen: `pdf` 3.12 begrenzt `archive` < 4.1 → `image` per Override auf 4.5.4;
   `flutter_local_notifications` 19.x (23.x verlangt compileSdk 37).

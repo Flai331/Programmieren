@@ -95,6 +95,9 @@ Einstellungen → **Drucken & Speichern**:
 * Ist der Drucker morgens nicht erreichbar (Handy noch in mobilen Daten, Drucker aus), versucht die App
   es alle 20 Minuten noch einmal, sobald das Handy im WLAN ist (höchstens 4-mal, nur am selben Tag).
   Hat der Router dem Drucker eine neue IP-Adresse gegeben, findet die App ihn über seinen Namen wieder.
+* Nach dem Senden fragt die App etwa eine Minute lang nach, was aus dem Auftrag wird. Bricht der
+  Drucker ab (z. B. „Datei nicht lesbar“, Papier leer, Papierstau), steht das mit Grund im Fehlerprotokoll.
+  Jeder Druck, auch der per Hand, wird protokolliert.
 * Drucker, die nur verschlüsselt arbeiten (HTTP 426 „Upgrade Required“), werden automatisch über
   **ipps** angesprochen. Ihr selbst ausgestelltes Zertifikat wird nur im Heimnetz akzeptiert.
 
@@ -144,7 +147,9 @@ Die App schreibt mit, was bei jeder Ausgabe geklappt hat und was nicht:
 - welche Quellen geliefert haben und welche nicht
 - ob die KI die Zeitung geschrieben hat
 - Wetter, Hintergrundstarts, Druck- und Update-Fehler
-- unerwartete Abstürze
+- unerwartete Abstürze: auch harte Abstürze (zu wenig Speicher, Fehler in Android), die die App selbst
+  nicht mehr aufschreiben kann. Beim nächsten Start trägt sie nach, was gerade lief (z. B. „Senden an
+  den Netzwerkdrucker“) und, ab Android 11, warum Android sie beendet hat.
 
 Nicht erreichbare Quellen stehen außerdem direkt in der Zeitung („Anmerkung der Redaktion“).
 

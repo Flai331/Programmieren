@@ -139,7 +139,10 @@ class _ZeitungSeiteState extends State<ZeitungSeite> {
                           await pdf.teilen(a, e);
                         case 'netz':
                           _hinweis('Schicke an den Drucker …');
-                          _hinweis(await netz.drucken(await pdf.ausgabeAlsPdf(a, e), e, jobName: 'Morgenpost ${a.datum}'));
+                          final m = await netz.drucken(await pdf.ausgabeAlsPdf(a, e), e, jobName: 'Morgenpost ${a.datum}');
+                          _hinweis(m);
+                          Protokoll.info('Druck', m);
+                          await s.speichern(); // ggf. neue Adresse / Name
                         case 'datei':
                           final f = await netz.alsDateiSpeichern(a, await pdf.ausgabeAlsPdf(a, e));
                           _hinweis('Gespeichert: ${f.path}');
@@ -147,9 +150,9 @@ class _ZeitungSeiteState extends State<ZeitungSeite> {
                     } on netz.DruckFehler catch (f) {
                       _hinweis(f.meldung);
                       Protokoll.fehler('Druck', f.meldung);
-                    } catch (err) {
+                    } catch (err, st) {
                       _hinweis('PDF fehlgeschlagen: $err');
-                      Protokoll.fehler('Druck', err);
+                      Protokoll.fehler('Druck', '$w: $err – ${st.toString().split('\n').take(3).join(' | ')}');
                     }
                   },
                   itemBuilder: (_) => [

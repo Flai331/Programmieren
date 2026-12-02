@@ -3,7 +3,7 @@ build/
 .flutter-plugins
 .flutter-plugins-dependencies
 # android/ wird im Workflow per `flutter create` erzeugt – eingecheckt sind nur
-# build.gradle.kts und res/xml/filepaths.xml (Selbst-Update)
+# build.gradle.kts, res/xml/filepaths.xml (Selbst-Update) und MainActivity.kt (Absturzbericht)
 android/*
 !android/app/
 android/app/*
@@ -13,5 +13,6 @@ android/app/src/*
 !android/app/src/main/
 android/app/src/main/*
 !android/app/src/main/res/
+!android/app/src/main/kotlin/
 android/app/src/main/res/*
 !android/app/src/main/res/xml/

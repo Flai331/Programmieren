@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../drucker.dart';
 import '../modelle.dart';
 import '../pdf_export.dart' show ausgabeAlsPdf;
+import '../protokoll.dart';
 import '../stand.dart';
 
 /// Einstellungen: Was passiert morgens mit der fertigen Zeitung?
@@ -53,13 +54,19 @@ class _ZustellungSeiteState extends State<ZustellungSeite> {
     });
     try {
       final m = await was();
+      await Protokoll.info('Druck', m);
+      if (!mounted) return;
       setState(() {
         _meldung = m;
         _fehler = false;
       });
-    } catch (err) {
+    } catch (err, st) {
+      final text = err is DruckFehler ? err.meldung : 'Fehler: $err';
+      await Protokoll.fehler(
+          'Druck', err is DruckFehler ? text : '$text – ${st.toString().split('\n').take(3).join(' | ')}');
+      if (!mounted) return;
       setState(() {
-        _meldung = err is DruckFehler ? err.meldung : 'Fehler: $err';
+        _meldung = text;
         _fehler = true;
       });
     } finally {

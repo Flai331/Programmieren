@@ -1,6 +1,7 @@
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'absturz.dart';
 import 'bilder.dart';
 import 'boerse.dart';
 import 'claude.dart';
@@ -100,6 +101,19 @@ Future<Ausgabe> erstelleAusgabe(
   DateTime? jetzt,
   bool neuSetzen = false,
   bool nachbessern = false,
+  http.Client? client,
+}) =>
+    mitSchritt(
+        nachbessern ? 'Neusetzen mit KI' : neuSetzen ? 'Neusetzen der Ausgabe' : 'Erstellen der Ausgabe',
+        () => _erstelle(stand,
+            fortschritt: fortschritt, jetzt: jetzt, neuSetzen: neuSetzen, nachbessern: nachbessern, client: client));
+
+Future<Ausgabe> _erstelle(
+  AppStand stand, {
+  void Function(String schritt)? fortschritt,
+  DateTime? jetzt,
+  required bool neuSetzen,
+  required bool nachbessern,
   http.Client? client,
 }) async {
   final now = jetzt ?? DateTime.now();

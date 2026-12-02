@@ -264,7 +264,8 @@ class EinstellungenSeite extends StatelessWidget {
                 'Neue App-Version: Die App schaut bei jedem Start nach und fragt dich. Von Hand: '
                 'Einstellungen → „Nach Update suchen“. Android fragt dann einmal „Installieren?“, '
                 'deine Daten bleiben erhalten. Bricht der Download ab, setzt die App bis zu 3-mal neu an.\n\n'
-                'Klappt etwas nicht? Einstellungen → Fehlerprotokoll → „Bericht teilen“ und Claude schicken.',
+                'Klappt etwas nicht? Einstellungen → Fehlerprotokoll → „Bericht teilen“ und Claude schicken. '
+                'Auch Abstürze stehen dort – beim nächsten Start trägt die App nach, was gerade lief.',
               ),
             ),
             const SizedBox(height: 24),

@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'absturz.dart';
 import 'hintergrund.dart';
 import 'protokoll.dart';
 import 'seiten/einstellungen_seite.dart';
@@ -24,6 +25,8 @@ Future<void> main() async {
     Protokoll.fehler('App', '$e – ${st.toString().split('\n').take(3).join(' | ')}');
     return false;
   };
+  // Ist die App zuletzt abgestürzt? Dann steht es jetzt im Fehlerprotokoll.
+  await abstuerzePruefen();
   final stand = await AppStand.laden();
   await stand.vorschauEinlesen();
   try {

@@ -1,3 +1,4 @@
+import 'absturz.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show rootBundle;
@@ -49,7 +50,7 @@ const _ersatz = {
 
 /// Erstellt die Ausgabe als DIN-A4-PDF im eingestellten Stil.
 Future<Uint8List> ausgabeAlsPdf(Ausgabe a, Einstellungen e) =>
-    e.stil == 'alt' ? alteZeitungAlsPdf(a, e) : modernesPdf(a, e);
+    mitSchritt('Bauen des PDFs (Nr. ${a.nummer})', () => e.stil == 'alt' ? alteZeitungAlsPdf(a, e) : modernesPdf(a, e));
 
 /// Schlichtes, einspaltiges PDF (Stil "modern").
 Future<Uint8List> modernesPdf(Ausgabe a, Einstellungen e) async {

@@ -75,6 +75,14 @@ void main() {
               ..wert(IppTag.printer, IppTag.keyword, 'sides-supported', ['one-sided', 'two-sided-long-edge'])),
             200);
       }
+      if (op == 0x0009) {
+        expect(body, contains('job-id'));
+        return http.Response.bytes(
+            antwort(0, (a) => a
+              ..wert(IppTag.job, IppTag.enumWert, 'job-state', [9])
+              ..wert(IppTag.job, IppTag.keyword, 'job-state-reasons', ['job-completed-successfully'])),
+            200);
+      }
       expect(op, 0x0002);
       expect(body, contains('application/pdf'));
       expect(body, contains('two-sided-long-edge'));
@@ -89,7 +97,8 @@ void main() {
     final pdf = Uint8List.fromList('%PDF-1.4 test'.codeUnits);
     final m = await drucken(pdf, e, client: c);
     expect(m, contains('Auftrag 42'));
-    expect(ops, [0x000B, 0x000B, 0x0002]);
+    expect(m, contains('fertig gedruckt'));
+    expect(ops, [0x000B, 0x000B, 0x0002, 0x0009]);
     // Das PDF steht am Ende der Anfrage
     expect(String.fromCharCodes(gedruckt!.sublist(gedruckt!.length - pdf.length)), '%PDF-1.4 test');
   });
@@ -197,6 +206,7 @@ void main() {
         return http.Response.bytes(
             antwort(0, (a) => a.wert(IppTag.printer, IppTag.mime, 'document-format-supported', ['application/pdf'])), 200);
       }
+      if (op == 0x0009) return http.Response.bytes(antwort(0, (_) {}), 200);
       auftraege++;
       if (auftraege == 1) return http.Response('busy', 503);
       if (auftraege == 2) return http.Response.bytes(antwort(0x0507, (_) {}), 200);
@@ -315,5 +325,32 @@ void main() {
     await zustellen(a, e, pdf: Uint8List(4), ordner: ordner, client: c2);
     expect(geplant, isEmpty);
     await ordner.delete(recursive: true);
+  });
+
+  test('Auftrag wird verfolgt: Abbruch am Drucker landet als Fehler im Protokoll', () async {
+    SharedPreferences.setMockInitialValues({});
+    var abfragen = 0;
+    final c = MockClient((r) async {
+      final op = (r.bodyBytes[2] << 8) | r.bodyBytes[3];
+      if (op == 0x000B) {
+        return http.Response.bytes(
+            antwort(0, (a) => a
+              ..wert(IppTag.printer, IppTag.text, 'printer-make-and-model', ['Canon TS5300'])
+              ..wert(IppTag.printer, IppTag.mime, 'document-format-supported', ['application/pdf'])),
+            200);
+      }
+      if (op == 0x0002) return http.Response.bytes(antwort(0, (a) => a.wert(IppTag.job, IppTag.integer, 'job-id', [5])), 200);
+      abfragen++;
+      return http.Response.bytes(
+          antwort(0, (a) => a
+            ..wert(IppTag.job, IppTag.enumWert, 'job-state', [abfragen < 3 ? 5 : 8])
+            ..wert(IppTag.job, IppTag.keyword, 'job-state-reasons', [abfragen < 3 ? 'job-printing' : 'document-format-error'])),
+          200);
+    });
+    final e = Einstellungen(zustellung: 'drucker', drucker: '10.0.0.5');
+    await expectLater(
+        drucken(Uint8List(4), e, client: c, verfolgen: Duration.zero),
+        throwsA(isA<DruckFehler>().having((f) => f.meldung, 'meldung', allOf(contains('Auftrag 5'), contains('Datei nicht lesbar')))));
+    expect(abfragen, 3);
   });
 }

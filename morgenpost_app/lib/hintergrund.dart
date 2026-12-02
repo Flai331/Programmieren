@@ -3,6 +3,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 
+import 'absturz.dart';
 import 'drucker.dart';
 import 'modelle.dart';
 import 'protokoll.dart';
@@ -25,6 +26,7 @@ final _benachrichtigungen = FlutterLocalNotificationsPlugin();
 void callbackDispatcher() {
   Workmanager().executeTask((task, input) async {
     WidgetsFlutterBinding.ensureInitialized();
+    imHintergrund = true;
     nachholenPlanen = nachholenEinplanen;
     if (task == _nachholen) {
       try {
