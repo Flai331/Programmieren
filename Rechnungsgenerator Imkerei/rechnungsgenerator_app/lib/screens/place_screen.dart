@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../models/models.dart';
 import '../services/database_service.dart';
+import '../services/pdf_label_service.dart';
+import '../services/scan_service.dart';
+import '../utils/label_sharing.dart';
 import '../widgets/scan_codes_card.dart';
 import 'hive_edit_screen.dart';
 import 'honey_bucket_screen.dart';
@@ -30,6 +33,11 @@ class _PlaceScreenState extends State<PlaceScreen> {
   static const Color _muted = Color(0xFF8a8a94);
 
   final DatabaseService _db = DatabaseService();
+  final ScanService _scan = ScanService();
+
+  /// Zählt hoch, wenn sich die Codes geändert haben. Damit lädt
+  /// [ScanCodesCard] neu, ohne dass dieser Bildschirm ihre Liste führt.
+  int _codeStand = 0;
 
   bool _laedt = true;
   List<HoneyBucketModel> _eimer = const [];
@@ -95,10 +103,24 @@ class _PlaceScreenState extends State<PlaceScreen> {
                   ),
                   const SizedBox(height: 16),
                   ScanCodesCard(
+                    key: ValueKey('codes-$_codeStand'),
                     kind: ScanKinds.place,
                     target: widget.name,
                     accent: _peach,
                     muted: _muted,
+                    onChanged: () => setState(() => _codeStand++),
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      onPressed: _printLabel,
+                      icon: const Icon(Icons.local_offer_outlined,
+                          size: 15, color: _peach),
+                      label: const Text('Etikett für diesen Ort',
+                          style: TextStyle(fontSize: 12, color: _peach)),
+                      style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: _peach)),
+                    ),
                   ),
                   if (_eimer.isEmpty && _voelker.isEmpty)
                     const Padding(
@@ -169,6 +191,26 @@ class _PlaceScreenState extends State<PlaceScreen> {
               ),
             ),
     );
+  }
+
+  /// Ein Etikett für den Ort. Welchen Wert es trägt, entscheidet
+  /// [ScanService.placeValue] — dort steht auch, warum ein zweiter Druck
+  /// denselben Wert bekommt.
+  Future<void> _printLabel() async {
+    try {
+      final wert = await _scan.placeValue(widget.name);
+      if (!mounted) return;
+      setState(() => _codeStand++);
+      await shareLabels(
+        [LabelSpec.forPlace(widget.name, wert)],
+        dateiname: 'Etikett_Ort',
+        betreff: 'Etikett ${widget.name}',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Etikett konnte nicht erzeugt werden: $e')));
+    }
   }
 
   Widget _ueberschrift(String text, int anzahl) => Padding(

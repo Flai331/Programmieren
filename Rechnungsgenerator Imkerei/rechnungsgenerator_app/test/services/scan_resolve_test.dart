@@ -257,6 +257,39 @@ void main() {
     });
   });
 
+  group('Der Wert für ein Orts-Etikett', () {
+    test('wird einmal erzeugt und beim zweiten Mal wiederverwendet',
+        () async {
+      // Sonst wären der Zettel von letzter Woche und der von heute am
+      // selben Regal zwei verschiedene Dinge.
+      final scan = await dienst();
+
+      final erst = await scan.placeValue('Keller Regal B3');
+      final zweit = await scan.placeValue('Keller Regal B3');
+
+      expect(erst, startsWith('ort-'));
+      expect(zweit, erst);
+      expect(await scan.codesFor(ScanKinds.place, 'Keller Regal B3'),
+          hasLength(1));
+    });
+
+    test('führt gescannt zum Ort', () async {
+      final scan = await dienst();
+      final wert = await scan.placeValue('Wärmeschrank 1');
+
+      final treffer = await scan.resolve(wert, source: ScanSources.qr);
+      expect(treffer.kind, ScanKinds.place);
+      expect(treffer.place, 'Wärmeschrank 1');
+    });
+
+    test('zwei Orte bekommen zwei Werte', () async {
+      final scan = await dienst();
+      final a = await scan.placeValue('Keller Regal B3');
+      final b = await scan.placeValue('Stand Waldrand');
+      expect(a, isNot(b));
+    });
+  });
+
   group('Wenn das Ziel weg ist', () {
     test('ein gelöschter Eimer meldet unbekannt, statt abzustürzen', () async {
       final scan = await dienst();

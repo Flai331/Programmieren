@@ -4,9 +4,11 @@ import 'package:image_picker/image_picker.dart';
 import '../models/models.dart';
 import '../services/bucket_scan_service.dart';
 import '../services/honey_service.dart';
+import '../services/pdf_label_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/bucket_code.dart';
 import '../utils/feedback_service.dart';
+import '../utils/label_sharing.dart';
 import 'honey_bucket_new_screen.dart';
 import 'honey_bucket_screen.dart';
 
@@ -609,6 +611,45 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
         .showSnackBar(SnackBar(content: Text(msg)));
   }
 
+  /// Etiketten für die sichtbare Auswahl.
+  ///
+  /// Zehn gehen auf ein Blatt; wie viele Blätter es werden, sagt die
+  /// Rückfrage vorher — ein Dutzend Bogen ungefragt loszuschicken wäre
+  /// unhöflich gegen das Papier.
+  Future<void> _printLabels(List<HoneyBucketStatus> auswahl) async {
+    final blaetter = PdfLabelService.sheetsFor(auswahl.length);
+    final ja = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Etiketten drucken'),
+        content: Text(
+          '${auswahl.length} ${auswahl.length == 1 ? 'Etikett' : 'Etiketten'} '
+          'auf $blaetter ${blaetter == 1 ? 'Blatt' : 'Blättern'} A4, '
+          'zehn je Bogen. Der Code steht groß im Klartext dabei.',
+          style: const TextStyle(fontSize: 13),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(dialog).pop(false),
+              child: const Text('Abbrechen')),
+          TextButton(
+              onPressed: () => Navigator.of(dialog).pop(true),
+              child: const Text('Drucken')),
+        ],
+      ),
+    );
+    if (ja != true) return;
+    try {
+      await shareLabels(
+        [for (final s in auswahl) LabelSpec.forBucket(s.bucket)],
+        dateiname: 'Etiketten_Honiglager',
+        betreff: 'Etiketten für ${auswahl.length} Eimer',
+      );
+    } catch (e) {
+      _snack('Etiketten konnten nicht erzeugt werden: $e');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final sichtbar = _visible;
@@ -627,6 +668,14 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
             icon: const Icon(Icons.keyboard_alt_outlined),
             tooltip: 'Code eingeben',
             onPressed: _enterCode,
+          ),
+          // Für die Auswahl, die gerade dasteht – nicht für alle Eimer im
+          // Keller. Welche gedruckt werden, entscheiden die Filter darunter,
+          // und das ist auf dem Bildschirm zu sehen.
+          IconButton(
+            icon: const Icon(Icons.local_offer_outlined),
+            tooltip: 'Etiketten drucken',
+            onPressed: sichtbar.isEmpty ? null : () => _printLabels(sichtbar),
           ),
         ],
         bottom: _scanning

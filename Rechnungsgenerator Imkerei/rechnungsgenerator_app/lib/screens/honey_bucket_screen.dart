@@ -4,16 +4,19 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../models/models.dart';
 import '../services/booking_service.dart';
 import '../services/database_service.dart';
 import '../services/honey_service.dart';
+import '../services/pdf_label_service.dart';
 import '../services/tapo_klap.dart' show TapoResult;
 import '../services/tapo_service.dart';
 import '../services/warmer_alarms.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
+import '../utils/label_sharing.dart';
 import '../utils/photo_storage.dart';
 import '../widgets/origin_fields.dart';
 import '../widgets/scan_codes_card.dart';
@@ -1552,10 +1555,65 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
               style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: Color(0x22ffffff))),
             ),
+            const Divider(height: 26, color: Color(0x14ffffff)),
+            // Derselbe Code als QR – aufgeschrieben oder aufgeklebt, beides
+            // führt zum selben Eimer. Gespeichert wird dafür nichts: Der
+            // Code steht schon am Eimer.
+            Row(
+              children: [
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  padding: const EdgeInsets.all(6),
+                  child: QrImageView(
+                    data: bucket.code,
+                    version: QrVersions.auto,
+                    size: 72,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Oder aufkleben: Der QR-Code trägt denselben Code.',
+                        style: TextStyle(
+                            fontSize: 11, color: _muted, height: 1.4),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: () => _printLabel(bucket),
+                        icon: const Icon(Icons.local_offer_outlined,
+                            size: 14, color: _peach),
+                        label: const Text('Etikett drucken',
+                            style: TextStyle(fontSize: 11, color: _peach)),
+                        style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: _peach)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _printLabel(HoneyBucketModel bucket) async {
+    try {
+      await shareLabels(
+        [LabelSpec.forBucket(bucket)],
+        dateiname: 'Etikett_${bucket.code}',
+        betreff: 'Etikett ${bucket.code}',
+      );
+    } catch (e) {
+      _snack('Etikett konnte nicht erzeugt werden: $e', err: true);
+    }
   }
 
   // ── Inhalt ─────────────────────────────────────────────────────

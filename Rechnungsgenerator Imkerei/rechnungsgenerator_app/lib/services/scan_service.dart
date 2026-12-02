@@ -122,6 +122,28 @@ class ScanService {
   Future<List<ScanCodeModel>> codesFor(String kind, String target) =>
       _db.getScanCodesForTarget(kind, target.trim());
 
+  /// Der Wert, den ein Etikett für diesen Ort trägt — vorhanden oder neu.
+  ///
+  /// Volk und Eimer tragen ihre Kennung selbst; ein Ort hat keine, weil es
+  /// ihn in der Datenbank nicht gibt. Also wird einmal einer erzeugt und
+  /// über [learn] auf den Namen gelegt.
+  ///
+  /// Zeigt schon ein Code hierher, kommt **der** zurück. Bei jedem Druck
+  /// einen neuen zu erzeugen hieße, dass der Zettel von letzter Woche und
+  /// der von heute am selben Regal zwei verschiedene Dinge wären.
+  Future<String> placeValue(String name) async {
+    final vorhanden = await codesFor(ScanKinds.place, name);
+    if (vorhanden.isNotEmpty) return vorhanden.first.value;
+    final wert = 'ort-${const Uuid().v4().substring(0, 8)}';
+    await learn(
+      value: wert,
+      source: ScanSources.qr,
+      kind: ScanKinds.place,
+      target: name,
+    );
+    return wert;
+  }
+
   /// Die Orte, die in den Daten schon vorkommen.
   ///
   /// Gelesen, **nicht gespeichert**: Lagerplatz, Stand und Wärmeschrank sind

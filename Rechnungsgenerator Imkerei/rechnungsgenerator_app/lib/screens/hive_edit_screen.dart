@@ -8,7 +8,9 @@ import 'package:uuid/uuid.dart';
 import '../models/models.dart';
 import '../services/database_service.dart';
 import '../services/pdf_hive_service.dart';
+import '../services/pdf_label_service.dart';
 import '../utils/app_utils.dart';
+import '../utils/label_sharing.dart';
 import '../widgets/scan_codes_card.dart';
 import 'hive_action_edit_screen.dart';
 
@@ -186,6 +188,19 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
     }
   }
 
+  Future<void> _printEtikett() async {
+    try {
+      final h = _buildModel();
+      await shareLabels(
+        [LabelSpec.forHive(h)],
+        dateiname: 'Etikett_Volk_${(h.number ?? 0).toString().padLeft(3, '0')}',
+        betreff: 'Etikett ${h.displayLabel}',
+      );
+    } catch (e) {
+      _snack('Etikett konnte nicht erzeugt werden: $e', err: true);
+    }
+  }
+
   Future<void> _delete() async {
     if (_current == null) return;
     final ok = await showDialog<bool>(
@@ -297,19 +312,44 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
                             style: const TextStyle(
                                 fontSize: 10, color: Color(0xFF8a8a94))),
                         const SizedBox(height: 8),
-                        OutlinedButton.icon(
-                          onPressed: _printStockkarte,
-                          icon: const Icon(Icons.picture_as_pdf_outlined,
-                              size: 16, color: _peach),
-                          label: const Text('Stockkarte',
-                              style: TextStyle(color: _peach)),
-                          style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: _peach),
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 4),
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            OutlinedButton.icon(
+                              onPressed: _printStockkarte,
+                              icon: const Icon(Icons.picture_as_pdf_outlined,
+                                  size: 16, color: _peach),
+                              label: const Text('Stockkarte',
+                                  style: TextStyle(color: _peach)),
+                              style: OutlinedButton.styleFrom(
+                                side: const BorderSide(color: _peach),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 4),
+                                minimumSize: Size.zero,
+                                tapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
+                              ),
+                            ),
+                            // Die Stockkarte bleibt, das Etikett kommt
+                            // dazu: Auf den Deckel passt die Karte, an
+                            // einen Kasten oder eine Kiste der Aufkleber.
+                            OutlinedButton.icon(
+                              onPressed: _printEtikett,
+                              icon: const Icon(Icons.local_offer_outlined,
+                                  size: 16, color: _peach),
+                              label: const Text('Etikett',
+                                  style: TextStyle(color: _peach)),
+                              style: OutlinedButton.styleFrom(
+                                side: const BorderSide(color: _peach),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 4),
+                                minimumSize: Size.zero,
+                                tapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
