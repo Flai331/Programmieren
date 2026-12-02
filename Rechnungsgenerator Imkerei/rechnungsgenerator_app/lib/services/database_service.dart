@@ -43,7 +43,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 18;
+  static const int _dbVersion = 19;
 
   /// Nur für Tests: das frische Schema anlegen, wie beim ersten Start.
   @visibleForTesting
@@ -112,6 +112,9 @@ class DatabaseService {
     }
     if (oldVersion < 18) {
       await createStockMovementHoneyLink(db);
+    }
+    if (oldVersion < 19) {
+      await createScanCodes(db);
     }
   }
 
@@ -264,6 +267,36 @@ class DatabaseService {
     if (!await _tableExists(db, 'stock_movements')) return;
     await addColumnIfMissing(db, 'stock_movements', 'honey_event_id', 'TEXT');
   }
+
+  /// Schritt auf v19: die gelernten Codes.
+  ///
+  /// Die Tabelle kommt leer auf das Gerät, und bestehende Daten bleiben
+  /// unberührt: Volk und Eimer tragen ihre Kennung schon selbst, hier steht
+  /// nur, was sich nicht ableiten lässt (siehe [ScanCodeModel]). Darum ist
+  /// dieser Schritt auch gefahrlos wiederholbar — `IF NOT EXISTS` und sonst
+  /// nichts.
+  @visibleForTesting
+  static Future<void> createScanCodes(Database db) async {
+    await db.execute(scanCodesTableSql);
+  }
+
+  /// DDL der gelernten Codes.
+  ///
+  /// `value` ist eindeutig: Ein Code zeigt auf genau ein Ding. Ein zweites
+  /// Lernen desselben Codes ersetzt die Zeile — das erledigt
+  /// [upsertScanCode] über `ConflictAlgorithm.replace`, nicht ein Zählen
+  /// von Hand.
+  @visibleForTesting
+  static const String scanCodesTableSql = '''
+      CREATE TABLE IF NOT EXISTS scan_codes (
+        id TEXT PRIMARY KEY,
+        value TEXT NOT NULL UNIQUE,
+        source TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        target TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      )
+    ''';
 
   /// Schritt auf v12: die Herkunft am Eimer.
   ///
@@ -1114,6 +1147,7 @@ class DatabaseService {
     // und löschen darf sie der Imker, fehlen soll sie am ersten Tag nicht.
     await _seedTargetRule(db);
     await createOrders(db);
+    await createScanCodes(db);
 
     FeedbackService.log('🗄️ SQLite-Schema erstellt (v$_dbVersion)');
   }
@@ -2454,6 +2488,46 @@ class DatabaseService {
     FeedbackService.logDbOperation('DELETE', 'honey_bucket_events', id: id);
   }
 
+  // ============ SCAN CODE OPERATIONS (gelernte Codes) ============
+
+  /// Den gelernten Code zu einem Wert — oder null.
+  Future<ScanCodeModel?> getScanCode(String value) async {
+    final db = await database;
+    final reihen =
+        await db.query('scan_codes', where: 'value = ?', whereArgs: [value]);
+    return reihen.isEmpty ? null : ScanCodeModel.fromMap(reihen.first);
+  }
+
+  /// Alle Codes, die auf ein Ziel zeigen.
+  ///
+  /// Dafür steht am Eimer, am Volk und am Ort, **welche** Aufkleber und
+  /// Chips dorthin führen — und was ein „Verknüpfung lösen" betrifft.
+  Future<List<ScanCodeModel>> getScanCodesForTarget(
+      String kind, String target) async {
+    final db = await database;
+    final reihen = await db.query('scan_codes',
+        where: 'kind = ? AND target = ?',
+        whereArgs: [kind, target],
+        orderBy: 'created_at');
+    return reihen.map(ScanCodeModel.fromMap).toList();
+  }
+
+  /// Einen Code lernen. Ein zweites Lernen desselben Werts **ersetzt** die
+  /// alte Zuordnung — `value` ist eindeutig, und `replace` heißt genau das.
+  Future<void> upsertScanCode(ScanCodeModel code) async {
+    final db = await database;
+    await db.insert('scan_codes', code.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace);
+    FeedbackService.logDbOperation('UPSERT', 'scan_codes', id: code.id);
+  }
+
+  /// Die Verknüpfung eines Codes lösen.
+  Future<void> deleteScanCode(String value) async {
+    final db = await database;
+    await db.delete('scan_codes', where: 'value = ?', whereArgs: [value]);
+    FeedbackService.logDbOperation('DELETE', 'scan_codes', id: value);
+  }
+
   // ============ UTILITY OPERATIONS ============
 
   Future<void> clearAllData() async {
@@ -2475,6 +2549,9 @@ class DatabaseService {
     await db.delete('order_items');
     await db.delete('orders');
     await db.delete('purchases');
+    // Die gelernten Codes zeigen auf Eimer und Völker, die oben gerade
+    // verschwunden sind. Bleiben sie liegen, führt ein Scan ins Leere.
+    await db.delete('scan_codes');
     // Die Buchungsregeln sind Einstellungen und keine Daten – aber sie
     // zeigen über `item_id` auf Lagerposten, die oben gerade verschwunden
     // sind. Zurückgelassen wären sie eine Vorgabe voller toter Verweise.

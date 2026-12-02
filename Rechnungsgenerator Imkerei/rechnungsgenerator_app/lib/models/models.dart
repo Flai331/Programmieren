@@ -20,3 +20,4 @@ export 'jar_size.dart';
 export 'purchase_model.dart';
 export 'order_model.dart';
 export 'order_item_model.dart';
+export 'scan_code_model.dart';
