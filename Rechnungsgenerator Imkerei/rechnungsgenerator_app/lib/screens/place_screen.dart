@@ -5,6 +5,7 @@ import '../services/database_service.dart';
 import '../services/pdf_label_service.dart';
 import '../services/scan_service.dart';
 import '../utils/label_sharing.dart';
+import '../widgets/chip_write_button.dart';
 import '../widgets/scan_codes_card.dart';
 import 'hive_edit_screen.dart';
 import 'honey_bucket_screen.dart';
@@ -110,17 +111,30 @@ class _PlaceScreenState extends State<PlaceScreen> {
                     muted: _muted,
                     onChanged: () => setState(() => _codeStand++),
                   ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: OutlinedButton.icon(
-                      onPressed: _printLabel,
-                      icon: const Icon(Icons.local_offer_outlined,
-                          size: 15, color: _peach),
-                      label: const Text('Etikett für diesen Ort',
-                          style: TextStyle(fontSize: 12, color: _peach)),
-                      style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: _peach)),
-                    ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: _printLabel,
+                        icon: const Icon(Icons.local_offer_outlined,
+                            size: 15, color: _peach),
+                        label: const Text('Etikett für diesen Ort',
+                            style: TextStyle(fontSize: 12, color: _peach)),
+                        style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: _peach)),
+                      ),
+                      // Derselbe Wert wie auf dem Etikett: Aufkleber und
+                      // Chip an demselben Regal führen zum selben Blatt.
+                      ChipWriteButton(
+                        resolveValue: () => _scan.placeValue(widget.name),
+                        kind: ScanKinds.place,
+                        target: widget.name,
+                        label: widget.name,
+                        accent: _peach,
+                        onChanged: () => setState(() => _codeStand++),
+                      ),
+                    ],
                   ),
                   if (_eimer.isEmpty && _voelker.isEmpty)
                     const Padding(

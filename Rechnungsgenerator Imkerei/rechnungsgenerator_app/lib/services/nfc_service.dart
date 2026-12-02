@@ -21,6 +21,28 @@ enum NfcState {
   fehlt,
 }
 
+/// Was beim Beschreiben herauskam.
+///
+/// Vier Antworten, und sie sind wirklich verschieden — darum keine
+/// „ging / ging nicht"-Entscheidung: Der Imker muss wissen, ob er einen
+/// anderen Chip holen, einen kürzeren Text nehmen oder nur noch einmal
+/// anlegen soll.
+enum NfcWriteResult {
+  /// Steht drauf.
+  geschrieben,
+
+  /// Der Text passt nicht in den Platz, den der Chip hat.
+  zuKlein,
+
+  /// Der Chip kann kein NDEF, ist schreibgeschützt, oder das Schreiben
+  /// scheiterte. Dann bleibt der Weg „Nummer merken": Die Seriennummer
+  /// steht fest im Chip und ist auch ohne ein geschriebenes Byte lesbar.
+  nichtMoeglich,
+
+  /// Es wurde kein Chip angelegt. Kein Fehlschlag, nur kein Chip.
+  keinChip,
+}
+
 /// Was ein angelegter Chip gesagt hat.
 class NfcChipReading {
   /// Die Seriennummer des Chips, als Hex-Paare. Sie steht fest im Chip
@@ -96,6 +118,10 @@ class NfcService {
   @visibleForTesting
   static NfcChipReading? readingOverride;
 
+  /// Test-Naht: eine Antwort auf [writeOnce], ohne Chip und ohne Gerät.
+  @visibleForTesting
+  static NfcWriteResult? writeOverride;
+
   /// Wie oft eine Sitzung aufgemacht wurde.
   ///
   /// Nur zum Prüfen da, und dafür nötig: Auf dem Rechner wirft jeder
@@ -167,6 +193,148 @@ class NfcService {
       }
     }
   }
+
+  /// Einen Chip beschreiben – einen, dann ist Schluss.
+  ///
+  /// Geschrieben wird **ein Text-Datensatz** mit demselben Wert, den auch
+  /// der gedruckte QR-Code trägt. Ein Chip und ein Aufkleber am selben
+  /// Eimer führen dann zum selben Ergebnis, und [NfcChipReading.scanValue]
+  /// liest ihn wieder heraus.
+  ///
+  /// Was [NfcWriteResult] zurückkommt, steht dort beschrieben. Die Sitzung
+  /// wird in **jedem** Fall geschlossen: Eine offene NFC-Sitzung hält das
+  /// Funkteil wach.
+  ///
+  /// Ein leerer [text] wirft: Ein beschriebener Chip ohne Inhalt ist
+  /// schlimmer als ein unbeschriebener, weil er beschrieben *aussieht*.
+  ///
+  /// Ein Chip ohne NDEF-Formatierung wird formatiert, wenn Android das
+  /// anbietet (`NdefFormatableAndroid`). Greift auch das nicht, ist der
+  /// Chip nicht beschreibbar – dann bleibt „Nummer merken".
+  static Future<NfcWriteResult> writeOnce(
+    String text, {
+    Duration timeout = const Duration(seconds: 25),
+  }) async {
+    if (text.trim().isEmpty) {
+      // Kein Chip-Fall, sondern ein Denkfehler im Aufruf: Ein Chip mit
+      // leerem Text liest sich wie ein leerer Chip ([ndefText] gibt dort
+      // `null`), und dann wäre er beschrieben und trotzdem nutzlos.
+      throw ArgumentError.value(
+          text, 'text', 'Ein Chip ohne Inhalt ist ein leerer Chip');
+    }
+    if (writeOverride != null) return writeOverride!;
+    if (await state() != NfcState.bereit) return NfcWriteResult.nichtMoeglich;
+
+    final nachricht = NdefMessage(records: [textRecord(text)]);
+
+    final fertig = Completer<NfcWriteResult>();
+    try {
+      sessionsStarted++;
+      await NfcManager.instance.startSession(
+        pollingOptions: NfcPollingOption.values.toSet(),
+        onDiscovered: (tag) async {
+          if (fertig.isCompleted) return;
+          fertig.complete(await _schreiben(tag, text, nachricht));
+        },
+      );
+    } catch (_) {
+      return NfcWriteResult.nichtMoeglich;
+    }
+
+    try {
+      return await fertig.future
+          .timeout(timeout, onTimeout: () => NfcWriteResult.keinChip);
+    } finally {
+      try {
+        await NfcManager.instance.stopSession();
+      } catch (_) {
+        // Eine Sitzung, die sich nicht schließen lässt, ist schon zu.
+      }
+    }
+  }
+
+  /// Den angelegten Chip beschreiben.
+  ///
+  /// Die Reihenfolge der Prüfungen ist die Antwort: schreibgeschützt vor
+  /// zu klein vor gescheitert. Ein nur lesbarer Chip ist nicht „zu klein",
+  /// auch wenn er zufällig auch zu klein wäre.
+  static Future<NfcWriteResult> _schreiben(
+      NfcTag tag, String text, NdefMessage nachricht) async {
+    final ndef = NdefAndroid.from(tag);
+    if (ndef != null) {
+      if (!ndef.isWritable) return NfcWriteResult.nichtMoeglich;
+      // Dieselbe Rechnung, die [fitsIn] prüfbar macht – und nicht eine
+      // zweite daneben: Sonst wird die geprüfte Regel nie benutzt.
+      if (!fitsIn(text, ndef.maxSize)) return NfcWriteResult.zuKlein;
+      try {
+        await ndef.writeNdefMessage(nachricht);
+        return NfcWriteResult.geschrieben;
+      } catch (_) {
+        return NfcWriteResult.nichtMoeglich;
+      }
+    }
+
+    // Ein fabrikneuer Chip hat noch kein NDEF. Android kann ihn beim
+    // ersten Schreiben formatieren – danach ist er ein ganz normaler
+    // NDEF-Chip.
+    final roh = NdefFormatableAndroid.from(tag);
+    if (roh != null) {
+      try {
+        await roh.format(nachricht);
+        return NfcWriteResult.geschrieben;
+      } catch (_) {
+        return NfcWriteResult.nichtMoeglich;
+      }
+    }
+
+    return NfcWriteResult.nichtMoeglich;
+  }
+
+  /// Ein NDEF-Text-Datensatz mit [text], Sprachkennung „de", UTF-8.
+  ///
+  /// Das Gegenstück zu [ndefText]: Was hier hineingeht, kommt dort wieder
+  /// heraus. Reines Dart, und darum ohne Chip prüfbar.
+  @visibleForTesting
+  static NdefRecord textRecord(String text) => NdefRecord(
+        typeNameFormat: TypeNameFormat.wellKnown,
+        type: Uint8List.fromList(const [0x54]), // 'T'
+        identifier: Uint8List(0),
+        payload: Uint8List.fromList(_textNutzlast(text)),
+      );
+
+  /// Die Nutzlast eines Text-Datensatzes: Kopfbyte mit der Länge der
+  /// Sprachkennung, dann die Kennung, dann der Text als UTF-8.
+  static List<int> _textNutzlast(String text) {
+    const sprache = 'de';
+    return [
+      sprache.length, // höchstes Bit aus: UTF-8
+      ...utf8.encode(sprache),
+      ...utf8.encode(text),
+    ];
+  }
+
+  /// Wie viele Bytes der Text auf dem Chip braucht, Rahmen inbegriffen.
+  ///
+  /// Zur Nutzlast kommt der Rahmen des Datensatzes: ein Byte Kennzeichen,
+  /// ein Byte Typlänge, die Länge der Nutzlast (ein Byte unter 256, sonst
+  /// vier) und das Typbyte `T`. Darum 4 oder 7 Bytes.
+  ///
+  /// Das ist eine Rechnung, keine Auskunft des Chips: Weicht sie um ein
+  /// Byte ab, scheitert das Schreiben selbst – und das kommt dann als
+  /// [NfcWriteResult.nichtMoeglich] zurück, nicht als stille Lüge.
+  @visibleForTesting
+  static int byteLength(String text) {
+    final nutz = _textNutzlast(text).length;
+    return (nutz < 256 ? 4 : 7) + nutz;
+  }
+
+  /// Passt der Text in einen Chip mit [platzBytes] Platz?
+  ///
+  /// `null` heißt „der Chip hat es nicht gesagt" – dann wird nicht
+  /// geraten, sondern beim Schreiben versucht.
+  @visibleForTesting
+  static bool fitsIn(String text, int? platzBytes) =>
+      platzBytes == null || byteLength(text) <= platzBytes;
 
   /// Das Lesen abbrechen, weil der Bildschirm verlassen wird.
   static Future<void> cancel() async {

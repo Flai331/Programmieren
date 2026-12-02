@@ -11,6 +11,7 @@ import '../services/pdf_hive_service.dart';
 import '../services/pdf_label_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/label_sharing.dart';
+import '../widgets/chip_write_button.dart';
 import '../widgets/scan_codes_card.dart';
 import 'hive_action_edit_screen.dart';
 
@@ -25,6 +26,11 @@ class HiveEditScreen extends StatefulWidget {
 class _HiveEditScreenState extends State<HiveEditScreen> {
   final _db = DatabaseService();
   static const _peach = Color(0xFFfda085);
+
+  /// Zählt hoch, wenn sich die gelernten Codes geändert haben. Damit
+  /// lädt [ScanCodesCard] neu, ohne dass dieser Bildschirm ihre Liste
+  /// führt.
+  int _codeStand = 0;
 
   final _number = TextEditingController();
   final _name = TextEditingController();
@@ -349,6 +355,14 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
                                     MaterialTapTargetSize.shrinkWrap,
                               ),
                             ),
+                            ChipWriteButton(
+                              resolveValue: () async => h.qrId,
+                              kind: ScanKinds.hive,
+                              target: h.id,
+                              label: 'Volk ${h.displayLabel}',
+                              accent: _peach,
+                              onChanged: () => setState(() => _codeStand++),
+                            ),
                           ],
                         ),
                       ],
@@ -364,10 +378,12 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
           // eigene QR-Code steht oben und braucht hier nichts: Er trägt die
           // Kennung selbst.
           ScanCodesCard(
+            key: ValueKey('codes-$_codeStand'),
             kind: ScanKinds.hive,
             target: h.id,
             accent: _peach,
             muted: const Color(0xFF8a8a94),
+            onChanged: () => setState(() => _codeStand++),
           ),
 
           _section('Stammdaten'),

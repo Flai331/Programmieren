@@ -19,6 +19,7 @@ import '../utils/feedback_service.dart';
 import '../utils/label_sharing.dart';
 import '../utils/photo_storage.dart';
 import '../widgets/origin_fields.dart';
+import '../widgets/chip_write_button.dart';
 import '../widgets/scan_codes_card.dart';
 import 'booking_rules_screen.dart';
 import 'stock_item_screen.dart';
@@ -51,6 +52,11 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
   static const _muted = Color(0xFF8a8a94);
   static const _green = Color(0xFF22c55e);
   static const _red = Color(0xFFff6b7a);
+
+  /// Zählt hoch, wenn sich die gelernten Codes geändert haben. Damit
+  /// lädt [ScanCodesCard] neu, ohne dass dieser Bildschirm ihre Liste
+  /// führt.
+  int _codeStand = 0;
 
   final _db = DatabaseService();
   final _honey = HoneyService();
@@ -1437,10 +1443,12 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
             // da, wenn es welche gibt – und hier, weil wer einen Aufkleber
             // abzieht, den Eimer vor sich hat und nicht den Scanner.
             ScanCodesCard(
+              key: ValueKey('codes-$_codeStand'),
               kind: ScanKinds.bucket,
               target: bucket.id,
               accent: _peach,
               muted: _muted,
+              onChanged: () => setState(() => _codeStand++),
             ),
 
             _section('Verlauf'),
@@ -1592,6 +1600,18 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
                             style: TextStyle(fontSize: 11, color: _peach)),
                         style: OutlinedButton.styleFrom(
                             side: const BorderSide(color: _peach)),
+                      ),
+                      const SizedBox(height: 6),
+                      // Auf den Chip kommt derselbe Code wie auf das
+                      // Etikett. Wer den Eimer umklebt, muss den Chip
+                      // nicht neu beschreiben.
+                      ChipWriteButton(
+                        resolveValue: () async => bucket.code,
+                        kind: ScanKinds.bucket,
+                        target: bucket.id,
+                        label: 'Eimer ${bucket.code}',
+                        accent: _peach,
+                        onChanged: () => setState(() => _codeStand++),
                       ),
                     ],
                   ),
