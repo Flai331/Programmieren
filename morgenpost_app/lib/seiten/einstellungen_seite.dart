@@ -254,11 +254,16 @@ class EinstellungenSeite extends StatelessWidget {
                 'Jeden Morgen automatisch: Einstellungen → „Drucken & Speichern“. Entweder legt die App die '
                 'Zeitung als PDF in Download/Morgenpost ab, oder sie schickt sie direkt an deinen '
                 'Netzwerkdrucker („Drucker im WLAN suchen“ findet ihn, oder IP-Adresse eintragen). Das Handy muss dafür im selben WLAN '
-                'sein. Klappt der Druck nicht, liegt die Datei trotzdem im Ordner.\n\n'
+                'sein. Klappt der Druck nicht (Handy noch nicht im WLAN, Drucker aus), versucht die App es '
+                'alle 20 Minuten noch einmal, sobald das Handy im WLAN ist (bis zu 4-mal). Hat der Drucker eine neue '
+                'IP-Adresse bekommen, sucht sie ihn über seinen Namen. Die Datei liegt trotzdem im Ordner.\n\n'
+                'KI überlastet: Ist Gemini/Claude gerade überlastet oder die Verbindung weg, erscheint die '
+                'Zeitung erst ohne KI. Nach etwa 12 Minuten versucht die App es noch einmal (bis zu 2-mal) und '
+                'ersetzt die Ausgabe. Beim automatischen Drucken wird so lange gewartet.\n\n'
                 'Neue Nachrichten sofort: Symbol ⟳ oben in der Zeitung.\n'
                 'Neue App-Version: Die App schaut bei jedem Start nach und fragt dich. Von Hand: '
                 'Einstellungen → „Nach Update suchen“. Android fragt dann einmal „Installieren?“, '
-                'deine Daten bleiben erhalten.\n\n'
+                'deine Daten bleiben erhalten. Bricht der Download ab, setzt die App bis zu 3-mal neu an.\n\n'
                 'Klappt etwas nicht? Einstellungen → Fehlerprotokoll → „Bericht teilen“ und Claude schicken.',
               ),
             ),

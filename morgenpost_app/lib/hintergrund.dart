@@ -3,6 +3,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 
+import 'drucker.dart';
 import 'modelle.dart';
 import 'protokoll.dart';
 import 'redaktion.dart';
@@ -15,12 +16,24 @@ import 'stand.dart';
 
 const _aufgabe = 'morgenpost_ausgabe';
 const _tag = 'morgenpost';
+
+/// Nachholen: Ausgabe nach KI-Störung mit KI neu setzen oder Druck wiederholen
+const _nachholen = 'morgenpost_nachholen';
 final _benachrichtigungen = FlutterLocalNotificationsPlugin();
 
 @pragma('vm:entry-point')
 void callbackDispatcher() {
   Workmanager().executeTask((task, input) async {
     WidgetsFlutterBinding.ensureInitialized();
+    nachholenPlanen = nachholenEinplanen;
+    if (task == _nachholen) {
+      try {
+        await nachholen(await AppStand.laden());
+      } catch (e) {
+        await Protokoll.fehler('Hintergrund', 'Nachholen: $e');
+      }
+      return true;
+    }
     try {
       final stand = await AppStand.laden();
       final jetzt = DateTime.now();
@@ -45,6 +58,7 @@ void callbackDispatcher() {
 
 Future<void> hintergrundStarten() async {
   await Workmanager().initialize(callbackDispatcher);
+  nachholenPlanen = nachholenEinplanen;
   await _benachrichtigungen.initialize(
     const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
   );
@@ -98,4 +112,40 @@ Future<void> zeigeBenachrichtigung(Ausgabe a, String titel) async {
       ),
     ),
   );
+}
+
+/// Plant einen Nachholversuch (eigener Tag, damit `plane` ihn nicht streicht).
+Future<void> nachholenEinplanen(Duration nach, {bool nurWlan = false}) => Workmanager().registerOneOffTask(
+      '$_nachholen-${DateTime.now().millisecondsSinceEpoch}',
+      _nachholen,
+      tag: _nachholen,
+      initialDelay: nach,
+      constraints: Constraints(networkType: nurWlan ? NetworkType.unmetered : NetworkType.connected),
+      existingWorkPolicy: ExistingWorkPolicy.keep,
+    );
+
+/// Nur für die heutige Ausgabe und höchstens 6 Stunden danach (wer später
+/// erst ins WLAN kommt, hat die Zeitung längst gelesen).
+Future<void> nachholen(AppStand stand) async {
+  final jetzt = DateTime.now();
+  final a = stand.neuesteEchte;
+  if (a == null || a.datum != isoDatum(jetzt) || jetzt.difference(a.erstellt) > const Duration(hours: 6)) return;
+  if (!await stand.sperren()) return;
+  try {
+    final e = stand.einstellungen;
+    if (a.ohneKi && e.mitKi && await kiVersuche(a.datum) > 0) {
+      await Protokoll.info('Hintergrund', 'Neuer Versuch mit KI');
+      final neu = await erstelleAusgabe(stand, nachbessern: true);
+      if (!neu.ohneKi && e.benachrichtigung) await zeigeBenachrichtigung(neu, e.titel);
+      return;
+    }
+    final p = await SharedPreferences.getInstance();
+    await p.reload();
+    if (e.zustellung == 'drucker' && p.getString('gedruckt_datum') != a.datum) {
+      await Protokoll.info('Hintergrund', 'Druck wird nachgeholt');
+      await zustellen(a, e, mitDatei: false, speichern: stand.speichern);
+    }
+  } finally {
+    await stand.entsperren();
+  }
 }

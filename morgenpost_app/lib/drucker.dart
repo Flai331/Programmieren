@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -40,8 +41,11 @@ import 'protokoll.dart';
 }
 
 class DruckFehler implements Exception {
-  const DruckFehler(this.meldung);
+  const DruckFehler(this.meldung, {this.spaeter = false});
   final String meldung;
+
+  /// true = Drucker nicht erreichbar oder beschäftigt – später noch mal versuchen kann helfen
+  final bool spaeter;
   @override
   String toString() => meldung;
 }
@@ -152,6 +156,48 @@ class IppAntwort {
   }
 }
 
+/// Liegt [host] im Heimnetz (private IPv4, *.local, Name ohne Punkt)? Nur dort
+/// werden selbst ausgestellte Zertifikate akzeptiert – Drucker haben keine anderen.
+bool imHeimnetz(String host) {
+  if (RegExp(r'^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)\d+\.\d+(\.\d+)?$').hasMatch(host)) return true;
+  return host.endsWith('.local') || !host.contains('.');
+}
+
+/// HTTP-Client für Drucker: akzeptiert bei ipps das selbst ausgestellte
+/// Zertifikat des Druckers, aber nur für Adressen im Heimnetz.
+http.Client druckerClient() => IOClient(HttpClient()
+  ..connectionTimeout = const Duration(seconds: 10)
+  ..badCertificateCallback = (_, host, __) => imHeimnetz(host));
+
+/// HTTP 426: Der Drucker will nur verschlüsselt (ipps) angesprochen werden.
+class _TlsNoetig implements Exception {}
+
+/// Ein Drucker unter einer Adresse. Verlangt er Verschlüsselung (HTTP 426),
+/// wird auf demselben Port auf https/ipps gewechselt und das gemerkt.
+class _Ziel {
+  _Ziel(String adresse) : a = druckerAdresse(adresse);
+  ({Uri http, String ipp}) a;
+
+  /// Die tatsächlich benutzte Adresse (nach dem Wechsel mit ipps://)
+  String get adresse => a.ipp;
+
+  Future<IppAntwort> senden(http.Client c, Uint8List Function(String ipp) body,
+      {Duration zeit = const Duration(seconds: 20)}) async {
+    try {
+      return await _senden(c, a.http, body(a.ipp), zeit: zeit);
+    } on _TlsNoetig {
+      if (a.http.scheme == 'https') throw const DruckFehler('Der Drucker verlangt eine Verschlüsselung, die nicht klappt (HTTP 426).');
+      a = (http: a.http.replace(scheme: 'https'), ipp: Uri.parse(a.ipp).replace(scheme: 'ipps').toString());
+      await Protokoll.info('Zustellung', '${a.http.host} will verschlüsselt angesprochen werden – nehme ipps');
+      try {
+        return await _senden(c, a.http, body(a.ipp), zeit: zeit);
+      } on _TlsNoetig {
+        throw const DruckFehler('Der Drucker verlangt eine Verschlüsselung, die nicht klappt (HTTP 426).');
+      }
+    }
+  }
+}
+
 Future<IppAntwort> _senden(http.Client c, Uri url, Uint8List body, {Duration zeit = const Duration(seconds: 20)}) async {
   http.Response r;
   try {
@@ -159,15 +205,24 @@ Future<IppAntwort> _senden(http.Client c, Uri url, Uint8List body, {Duration zei
         .post(url, headers: {'content-type': 'application/ipp', 'accept': 'application/ipp'}, body: body)
         .timeout(zeit);
   } on TimeoutException {
-    throw DruckFehler('Der Drucker ${url.host} antwortet nicht. Ist er eingeschaltet und im selben WLAN?');
+    throw DruckFehler('Der Drucker ${url.host} antwortet nicht. Ist er eingeschaltet und im selben WLAN?', spaeter: true);
   } on SocketException catch (e) {
-    throw DruckFehler('Drucker ${url.host} nicht erreichbar (${e.osError?.message ?? e.message}). '
-        'Ist das Handy im WLAN, nicht nur in mobilen Daten?');
-  } on HandshakeException {
-    throw const DruckFehler('Verschlüsselte Verbindung (ipps) abgelehnt – trag die Adresse ohne „ipps://“ ein.');
+    throw DruckFehler(
+        'Drucker ${url.host} nicht erreichbar (${e.osError?.message ?? e.message}). '
+        'Ist das Handy im WLAN, nicht nur in mobilen Daten?',
+        spaeter: true);
+  } on HandshakeException catch (e) {
+    throw DruckFehler('Verschlüsselte Verbindung zum Drucker klappt nicht (${e.message}).');
+  } on DruckFehler {
+    rethrow;
   } catch (e) {
+    final t = '$e';
+    if (t.contains('Connection') || t.contains('connection') || t.contains('No route')) {
+      throw DruckFehler('Drucker ${url.host} nicht erreichbar ($t).', spaeter: true);
+    }
     throw DruckFehler('Drucker nicht erreichbar: $e');
   }
+  if (r.statusCode == 426) throw _TlsNoetig();
   if (r.statusCode == 404) throw DruckFehler('Unter ${url.path} gibt es keinen Drucker. Pfad prüfen (meist /ipp/print).');
   // Manche Drucker melden „beschäftigt“ schon per HTTP 503 – wie IPP-Status 0x0507 behandeln
   if (r.statusCode == 503) return IppAntwort(0x0507, const {});
@@ -178,8 +233,11 @@ Future<IppAntwort> _senden(http.Client c, Uri url, Uint8List body, {Duration zei
 // --------------------------------------------------------------- Drucker
 
 class DruckerInfo {
-  DruckerInfo(this.antwort);
+  DruckerInfo(this.antwort, {this.adresse = ''});
   final IppAntwort antwort;
+
+  /// Adresse, unter der der Drucker geantwortet hat (ggf. mit ipps://)
+  final String adresse;
   String get name {
     final n = [...antwort.texte('printer-make-and-model'), ...antwort.texte('printer-info'), ...antwort.texte('printer-name')];
     return n.firstWhere((t) => t.trim().isNotEmpty, orElse: () => 'Drucker');
@@ -211,10 +269,17 @@ class DruckerInfo {
 }
 
 Future<DruckerInfo> druckerPruefen(String adresse, {http.Client? client}) async {
-  final a = druckerAdresse(adresse);
-  final c = client ?? http.Client();
+  final ziel = _Ziel(adresse);
+  final c = client ?? druckerClient();
   try {
-    final anfrage = IppAnfrage.neu(0x000B, a.ipp) // Get-Printer-Attributes
+    return await _pruefen(ziel, c);
+  } finally {
+    if (client == null) c.close();
+  }
+}
+
+Future<DruckerInfo> _pruefen(_Ziel ziel, http.Client c) async {
+  Uint8List anfrage(String ipp) => (IppAnfrage.neu(0x000B, ipp) // Get-Printer-Attributes
       ..wert(IppTag.operation, IppTag.keyword, 'requested-attributes', [
         'printer-make-and-model',
         'printer-info',
@@ -225,13 +290,14 @@ Future<DruckerInfo> druckerPruefen(String adresse, {http.Client? client}) async 
         'sides-supported',
         'pwg-raster-document-resolution-supported',
         'pwg-raster-document-type-supported',
-      ]);
-    final r = await _senden(c, a.http, anfrage.bytes());
-    if (!r.ok) throw DruckFehler('Der Drucker lehnt die Abfrage ab (IPP-Status 0x${r.status.toRadixString(16)}).');
-    return DruckerInfo(r);
-  } finally {
-    if (client == null) c.close();
+      ]))
+      .bytes();
+  final r = await ziel.senden(c, anfrage);
+  if (_beschaeftigt(r.status) && r.attribute.isEmpty) {
+    throw const DruckFehler('Der Drucker ist gerade beschäftigt.', spaeter: true);
   }
+  if (!r.ok) throw DruckFehler('Der Drucker lehnt die Abfrage ab (IPP-Status 0x${r.status.toRadixString(16)}).');
+  return DruckerInfo(r, adresse: ziel.adresse);
 }
 
 /// Schickt das PDF an den Drucker. Gibt eine kurze Meldung zurück.
@@ -248,11 +314,25 @@ Future<String> drucken(
   String jobName = 'Morgenpost',
   http.Client? client,
   List<Duration> warten = druckerWarten,
+  Future<GefundenerDrucker?> Function(String name, http.Client c)? wiederfinden,
 }) async {
-  final a = druckerAdresse(e.drucker);
-  final c = client ?? http.Client();
+  final c = client ?? druckerClient();
   try {
-    final info = await druckerPruefen(e.drucker, client: c);
+    var ziel = _Ziel(e.drucker);
+    DruckerInfo info;
+    try {
+      info = await _pruefen(ziel, c);
+    } on DruckFehler catch (f) {
+      // Neue IP-Adresse (Router hat umverteilt)? Den gemerkten Drucker im WLAN suchen.
+      if (!f.spaeter || e.druckerName.isEmpty || f.meldung.contains('beschäftigt')) rethrow;
+      final neu = await (wiederfinden ?? (n, c) => druckerWiederfinden(n, client: c))(e.druckerName, c);
+      if (neu == null) rethrow;
+      await Protokoll.info('Zustellung', '${e.druckerName} hat jetzt die Adresse ${neu.adresse} (vorher ${e.drucker})');
+      e.drucker = neu.adresse;
+      ziel = _Ziel(neu.adresse);
+      info = neu.info!;
+    }
+    if (e.druckerName != info.name) e.druckerName = info.name; // für ein späteres Wiederfinden
     if (info.zustand == 5 || !info.bereit) throw DruckFehler('${info.name} ist angehalten oder nimmt gerade keine Aufträge an.');
     final String format;
     final Uint8List daten;
@@ -265,23 +345,28 @@ Future<String> drucken(
     } else {
       throw DruckFehler('${info.name} versteht weder PDF noch PWG-Raster (kann: ${info.formate.join(', ')}).');
     }
-    final anfrage = IppAnfrage.neu(0x0002, a.ipp) // Print-Job
-      ..wert(IppTag.operation, IppTag.name, 'job-name', [jobName])
-      ..wert(IppTag.operation, IppTag.mime, 'document-format', [format]);
-    if (info.kannDuplex) {
-      anfrage.wert(IppTag.job, IppTag.keyword, 'sides', [e.duplex ? 'two-sided-long-edge' : 'one-sided']);
+    Uint8List body(String ipp) {
+      final anfrage = IppAnfrage.neu(0x0002, ipp) // Print-Job
+        ..wert(IppTag.operation, IppTag.name, 'job-name', [jobName])
+        ..wert(IppTag.operation, IppTag.mime, 'document-format', [format]);
+      if (info.kannDuplex) {
+        anfrage.wert(IppTag.job, IppTag.keyword, 'sides', [e.duplex ? 'two-sided-long-edge' : 'one-sided']);
+      }
+      anfrage.wert(IppTag.job, IppTag.keyword, 'media', ['iso_a4_210x297mm']);
+      return anfrage.bytes(daten);
     }
-    anfrage.wert(IppTag.job, IppTag.keyword, 'media', ['iso_a4_210x297mm']);
-    final body = anfrage.bytes(daten);
-    var r = await _senden(c, a.http, body, zeit: const Duration(minutes: 2));
+
+    var r = await ziel.senden(c, body, zeit: const Duration(minutes: 2));
     for (var versuch = 0; _beschaeftigt(r.status) && versuch < warten.length; versuch++) {
       await Protokoll.info('Zustellung', '${info.name} ist beschäftigt, neuer Versuch in ${warten[versuch].inSeconds} s');
       await Future<void>.delayed(warten[versuch]);
-      r = await _senden(c, a.http, body, zeit: const Duration(minutes: 2));
+      r = await ziel.senden(c, body, zeit: const Duration(minutes: 2));
     }
     if (_beschaeftigt(r.status)) {
-      throw DruckFehler('${info.name} war die ganze Zeit beschäftigt (druckt er gerade etwas anderes?). '
-          'Später über 🖨 → „An Netzwerkdrucker“ noch mal schicken.');
+      throw DruckFehler(
+          '${info.name} war die ganze Zeit beschäftigt (druckt er gerade etwas anderes?). '
+          'Später über 🖨 → „An Netzwerkdrucker“ noch mal schicken.',
+          spaeter: true);
     }
     if (!r.ok) {
       throw DruckFehler('${info.name} hat den Auftrag abgelehnt (IPP-Status 0x${r.status.toRadixString(16)}'
@@ -451,18 +536,38 @@ Future<File> alsDateiSpeichern(Ausgabe a, Uint8List pdf, {Directory? ordner, int
 
 // ------------------------------------------------------------- Zustellung
 
+/// Plant einen neuen Versuch im Hintergrund (setzt `hintergrund.dart`; in
+/// Tests null). [nurWlan]: erst starten, wenn das Handy im WLAN ist.
+Future<void> Function(Duration nach, {bool nurWlan})? nachholenPlanen;
+
+/// Wie oft ein fehlgeschlagener automatischer Druck nachgeholt wird (alle 20 min)
+const druckNachholen = 4;
+
 /// Nach dem Erstellen der Morgenausgabe: Datei ablegen und ggf. drucken.
 /// Gedruckt wird höchstens einmal pro Tag automatisch (nicht nach dem Neusetzen).
 /// Fehler landen im Protokoll, die Ausgabe selbst ist davon nie betroffen.
-Future<String?> zustellen(Ausgabe a, Einstellungen e, {bool mitDruck = true, Uint8List? pdf, Directory? ordner, http.Client? client}) async {
+/// Ist der Drucker nicht erreichbar, wird es später noch einmal versucht,
+/// sobald das Handy im WLAN ist. [speichern] sichert eine geänderte Adresse.
+Future<String?> zustellen(
+  Ausgabe a,
+  Einstellungen e, {
+  bool mitDruck = true,
+  bool mitDatei = true,
+  Uint8List? pdf,
+  Directory? ordner,
+  http.Client? client,
+  Future<void> Function()? speichern,
+}) async {
   if (e.zustellung == 'app' || a.vorschau) return null;
   final meldungen = <String>[];
   Uint8List? daten = pdf;
   try {
     daten ??= await ausgabeAlsPdf(a, e);
-    final f = await alsDateiSpeichern(a, daten, ordner: ordner);
-    meldungen.add('Gespeichert: ${f.path}');
-    await Protokoll.info('Zustellung', 'PDF gespeichert: ${f.path}');
+    if (mitDatei) {
+      final f = await alsDateiSpeichern(a, daten, ordner: ordner);
+      meldungen.add('Gespeichert: ${f.path}');
+      await Protokoll.info('Zustellung', 'PDF gespeichert: ${f.path}');
+    }
   } catch (err) {
     meldungen.add('Datei nicht gespeichert: $err');
     await Protokoll.fehler('Zustellung', 'PDF-Datei: $err');
@@ -470,17 +575,40 @@ Future<String?> zustellen(Ausgabe a, Einstellungen e, {bool mitDruck = true, Uin
   if (e.zustellung == 'drucker' && mitDruck && daten != null) {
     final p = await SharedPreferences.getInstance();
     if (p.getString('gedruckt_datum') == a.datum) return meldungen.join('\n');
+    final vorher = (e.drucker, e.druckerName);
     try {
       final m = await drucken(daten, e, jobName: 'Morgenpost ${a.datum}', client: client);
       await p.setString('gedruckt_datum', a.datum);
+      await p.remove('nachdruck');
       meldungen.add(m);
       await Protokoll.info('Zustellung', m);
     } on DruckFehler catch (f) {
       meldungen.add('Nicht gedruckt: ${f.meldung}');
       await Protokoll.fehler('Zustellung', 'Drucker: ${f.meldung}');
+      final plan = nachholenPlanen;
+      if (f.spaeter && plan != null) {
+        // Zähler pro Ausgabe: 'datum:anzahl'
+        final t = (p.getString('nachdruck') ?? '').split(':');
+        final n = t.length == 2 && t[0] == a.datum ? int.tryParse(t[1]) ?? 0 : 0;
+        if (n < druckNachholen) {
+          await p.setString('nachdruck', '${a.datum}:${n + 1}');
+          try {
+            await plan(const Duration(minutes: 20), nurWlan: true);
+            meldungen.add('Neuer Versuch in etwa 20 Minuten, sobald das Handy im WLAN ist.');
+            await Protokoll.info('Zustellung', 'Druck wird nachgeholt (Versuch ${n + 2}), sobald das Handy im WLAN ist');
+          } catch (err) {
+            await Protokoll.fehler('Zustellung', 'Nachholen nicht planbar: $err');
+          }
+        }
+      }
     } catch (err) {
       meldungen.add('Nicht gedruckt: $err');
       await Protokoll.fehler('Zustellung', 'Drucker: $err');
+    }
+    if ((e.drucker, e.druckerName) != vorher && speichern != null) {
+      try {
+        await speichern();
+      } catch (_) {}
     }
   }
   return meldungen.join('\n');
@@ -514,10 +642,13 @@ Future<List<String>> eigeneAdressen() async {
     final liste = await NetworkInterface.list(type: InternetAddressType.IPv4);
     // WLAN zuerst (Android: wlan0), Mobilfunk (rmnet…) fällt mangels privater Adresse meist raus
     liste.sort((a, b) => (b.name.startsWith('wlan') ? 1 : 0) - (a.name.startsWith('wlan') ? 1 : 0));
+    // Mobilfunk-Schnittstellen haben oft auch 10.x-Adressen (Netz des Anbieters) – nicht absuchen
+    final mobil = RegExp(r'^(rmnet|ccmni|pdp|v4-|clat|tun|dummy|ppp|seth|radio)');
     return [
       for (final n in liste)
-        for (final a in n.addresses)
-          if (privat.hasMatch(a.address)) a.address,
+        if (!mobil.hasMatch(n.name))
+          for (final a in n.addresses)
+            if (privat.hasMatch(a.address)) a.address,
     ];
   } catch (_) {
     return [];
@@ -555,7 +686,8 @@ Stream<GefundenerDrucker> druckerSuchen({
           for (final versuch in [host, 'ipp://$host/ipp']) {
             try {
               info = await druckerPruefen(versuch, client: c);
-              adresse = versuch;
+              // nach HTTP 426 steht hier ipps://…, sonst reicht die kurze Form
+              adresse = info.adresse.startsWith('ipps:') ? info.adresse : versuch;
               break;
             } catch (_) {}
           }
@@ -566,4 +698,19 @@ Stream<GefundenerDrucker> druckerSuchen({
   } finally {
     if (client == null) c.close();
   }
+}
+
+/// Sucht den Drucker mit dem gemerkten Namen im WLAN (nach einem IP-Wechsel).
+Future<GefundenerDrucker?> druckerWiederfinden(
+  String name, {
+  List<String>? eigene,
+  Verbinder verbinden = _portOffen,
+  http.Client? client,
+}) async {
+  try {
+    await for (final d in druckerSuchen(eigene: eigene, verbinden: verbinden, client: client)) {
+      if (d.info != null && d.info!.name == name) return d;
+    }
+  } catch (_) {}
+  return null;
 }

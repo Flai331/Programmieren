@@ -1,4 +1,5 @@
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'bilder.dart';
 import 'boerse.dart';
@@ -71,21 +72,42 @@ Map<String, dynamic> ohneKi(List<Meldung> meldungen, int seiten, String gruss) {
   };
 }
 
+/// Wie oft eine Ausgabe, die wegen einer KI-Störung (Überlastung, Funkloch)
+/// ohne KI erschien, später noch einmal mit KI gesetzt wird.
+const kiNachholen = 2;
+
+/// Abstand zwischen den Versuchen (die Ausgabe startet 25 min vor der Lesezeit)
+const kiNachholenNach = Duration(minutes: 12);
+
+/// Steht für heute noch ein KI-Nachholversuch aus? (prefs 'nachbessern' = 'datum:n')
+Future<int> kiVersuche(String datum) async {
+  try {
+    final t = ((await SharedPreferences.getInstance()).getString('nachbessern') ?? '').split(':');
+    return t.length == 2 && t[0] == datum ? int.tryParse(t[1]) ?? 0 : 0;
+  } catch (_) {
+    return 0;
+  }
+}
+
 /// Erstellt eine Ausgabe für heute und speichert sie.
 /// [neuSetzen]: die heutige Ausgabe noch einmal setzen (z. B. nachdem Artikel
 /// durchgestrichen wurden) – gleiche Nummer, gleicher Zeitraum.
+/// [nachbessern]: wie neuSetzen, aber als Nachholversuch nach einer KI-Störung –
+/// danach wird wie bei einer neuen Ausgabe gedruckt.
 Future<Ausgabe> erstelleAusgabe(
   AppStand stand, {
   void Function(String schritt)? fortschritt,
   DateTime? jetzt,
   bool neuSetzen = false,
+  bool nachbessern = false,
   http.Client? client,
 }) async {
   final now = jetzt ?? DateTime.now();
   final plan = stand.planFuer(now);
   final e = stand.einstellungen;
   final seiten = plan.regel.seiten.clamp(mindestSeiten, hoechstSeiten);
-  final ersetzt = neuSetzen && stand.neuesteEchte?.datum == isoDatum(now) ? stand.neuesteEchte : null;
+  final ersetzt = (neuSetzen || nachbessern) && stand.neuesteEchte?.datum == isoDatum(now) ? stand.neuesteEchte : null;
+  var kiStoerung = false;
 
   // Nachrichten seit der letzten Ausgabe – mindestens 12 h, höchstens 36 h zurück
   final vorige = ersetzt == null
@@ -105,7 +127,8 @@ Future<Ausgabe> erstelleAusgabe(
       beiFehler: (feed, fehler) {
         kaputt.add(feed.name);
         Protokoll.fehler('Quelle', '${feed.name}: $fehler (${feed.adresse})');
-      });
+      },
+      client: client);
   await Protokoll.info('Quellen', '${quellen - kaputt.length} von $quellen Quellen geliefert, ${meldungen.length} neue Meldungen');
   if (meldungen.length > maxMeldungen) meldungen = meldungen.sublist(0, maxMeldungen);
   meldungen = kuerzeMaterial(meldungen);
@@ -168,6 +191,8 @@ Future<Ausgabe> erstelleAusgabe(
       await Protokoll.info('KI', '${e.istGemini ? 'Gemini ${e.geminiModell}' : e.modell}: Zeitung geschrieben');
     } on KiFehler catch (f) {
       inhalt = ohneKi(meldungen, seiten, grussOhne);
+      // Überlastung/Funkloch geht meist vorbei – Schlüssel- oder Formatfehler nicht
+      kiStoerung = f.verbindung || (f.status ?? 0) >= 500;
       hinweis = 'KI-Zusammenfassung fehlgeschlagen: ${f.meldung}';
       await Protokoll.fehler('KI', '${e.istGemini ? 'Gemini ${e.geminiModell}' : e.modell}: ${f.meldung}');
     }
@@ -201,10 +226,32 @@ Future<Ausgabe> erstelleAusgabe(
     hinweis = hinweis == null ? nicht : '$hinweis $nicht';
   }
 
+  // Ohne KI wegen einer Störung: gleich noch einmal versuchen, Druck so lange zurückhalten
+  var druckZurueck = false;
+  final datum = isoDatum(now);
+  final versuche = nachbessern ? await kiVersuche(datum) : 0;
+  if (kiStoerung && nachholenPlanen != null && versuche < kiNachholen) {
+    try {
+      await nachholenPlanen!(kiNachholenNach);
+      await (await SharedPreferences.getInstance()).setString('nachbessern', '$datum:${versuche + 1}');
+      druckZurueck = true;
+      final um = uhrzeit(now.add(kiNachholenNach));
+      hinweis = '${hinweis == null ? '' : '$hinweis '}Neuer Versuch mit KI gegen $um Uhr – die Ausgabe wird dann ersetzt.';
+      await Protokoll.info('KI', 'Neuer Versuch mit KI gegen $um Uhr${e.zustellung == 'drucker' ? ', gedruckt wird danach' : ''}');
+    } catch (err) {
+      await Protokoll.fehler('KI', 'Neuer Versuch nicht planbar: $err');
+    }
+  } else if (nachbessern) {
+    try {
+      await (await SharedPreferences.getInstance()).remove('nachbessern');
+    } catch (_) {}
+    if (nachbessern && !ohne) await Protokoll.info('KI', 'Ausgabe mit KI nachgeliefert');
+  }
+
   final ausgabe = Ausgabe(
     erstellt: now,
-    datum: isoDatum(now),
-    info: ersetzt == null ? info : '$info · neu gesetzt',
+    datum: datum,
+    info: ersetzt == null || nachbessern ? info : '$info · neu gesetzt',
     inhalt: inhalt,
     seiten: seiten,
     meldungen: roh,
@@ -219,9 +266,10 @@ Future<Ausgabe> erstelleAusgabe(
     await stand.speichern();
   }
   if (e.zustellung != 'app') {
-    fortschritt?.call(e.zustellung == 'drucker' && ersetzt == null ? 'Speichere und drucke …' : 'Speichere die PDF-Datei …');
+    final mitDruck = (ersetzt == null || nachbessern) && !druckZurueck;
+    fortschritt?.call(e.zustellung == 'drucker' && mitDruck ? 'Speichere und drucke …' : 'Speichere die PDF-Datei …');
     // Neu gesetzte Ausgaben werden nur abgelegt, gedruckt wird dann per Hand.
-    await zustellen(ausgabe, e, mitDruck: ersetzt == null, client: client);
+    await zustellen(ausgabe, e, mitDruck: mitDruck, client: client, speichern: stand.speichern);
   }
   fortschritt?.call('Fertig');
   return ausgabe;

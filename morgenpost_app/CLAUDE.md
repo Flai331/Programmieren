@@ -53,6 +53,16 @@
   `ippeveprinter -2 -k -f application/pdf,image/pwg-raster -d <spool> -n 127.0.0.1 -p 8631 Test`, dann
   `MORGENPOST_DRUCKER=127.0.0.1:8631 MORGENPOST_SPOOL=<spool> flutter test test/drucker_echt_test.dart`.
   PWG-Raster prüfen: `/usr/lib/cups/filter/pwgtopdf 1 t t 1 "" < x.pwg > x.pdf` (cups-filters).
+- Robustheit Druck: HTTP 426 → `_Ziel` wechselt auf https/ipps (gleicher Port), `druckerClient()` akzeptiert
+  selbst ausgestellte Zertifikate nur bei `imHeimnetz(host)` (Test `drucker_tls_test.dart`, echter TLS-Server).
+  `DruckFehler.spaeter` (nicht erreichbar/beschäftigt) → `drucken` sucht `Einstellungen.druckerName` per
+  `druckerWiederfinden` (neue IP), `zustellen` plant über den Haken `nachholenPlanen` (gesetzt in
+  `hintergrund.dart`) einen Versuch in 20 min mit `NetworkType.unmetered`, max. `druckNachholen` (prefs `nachdruck`).
+- KI-Störung (`verbindung` oder 5xx): `erstelleAusgabe` plant `kiNachholenNach` (12 min), hält den Druck zurück,
+  prefs `nachbessern` = 'datum:n' (max. `kiNachholen`). Aufgabe `morgenpost_nachholen` → `nachholen(stand)`:
+  `erstelleAusgabe(nachbessern: true)` (gleiche Nummer, druckt danach) oder nur den Druck. Gemini: `geminiGesamt`
+  (5 min) begrenzt die Modellkette wegen des 10-min-Limits von WorkManager. Test `nachholen_test.dart`.
+- Update: ota_update hat fest 10 s OkHttp-Timeout → `_UpdateDialog` setzt bei DOWNLOAD_ERROR bis zu 3-mal neu an.
 - Börsenschule (`boerse.dart`): `lehrplan` (45 Lektionen, leicht → schwer), Zähler `stand.boerseLektion`
   (prefs `boerse_lektion`), Lektion steht in `inhalt['boerse_lektion']`, KI-Teil `boerseSchema`/`boerseAuftrag`
   (dynamisch im `auftragText(lektion:)`), Anzeige `seiten/boerse_ansicht.dart`.

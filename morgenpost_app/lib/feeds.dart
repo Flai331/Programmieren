@@ -276,10 +276,12 @@ Future<List<Meldung>> holeMeldungen(
   DateTime seit, {
   void Function(int fertig, int gesamt)? fortschritt,
   void Function(Feed feed, Object fehler)? beiFehler,
+  http.Client? client,
 }) async {
   final aufgaben = <(Rubrik, Feed)>[for (final r in rubriken) for (final f in r.feeds) (r, f)];
   var fertig = 0;
-  final client = http.Client();
+  final eigener = client == null;
+  client ??= http.Client();
   try {
     final ergebnisse = await Future.wait(aufgaben.map((a) async {
       try {
@@ -306,6 +308,6 @@ Future<List<Meldung>> holeMeldungen(
     }
     return alle;
   } finally {
-    client.close();
+    if (eigener) client.close();
   }
 }

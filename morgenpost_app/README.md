@@ -92,6 +92,11 @@ Einstellungen → **Drucken & Speichern**:
   einmal am Tag gedruckt. Eine neu gesetzte Ausgabe druckst du über das Menü 🖨 → „An
   Netzwerkdrucker“. Das Handy muss im selben WLAN sein. Klappt der Druck nicht, steht der Grund im
   Fehlerprotokoll und die PDF-Datei liegt trotzdem im Ordner.
+* Ist der Drucker morgens nicht erreichbar (Handy noch in mobilen Daten, Drucker aus), versucht die App
+  es alle 20 Minuten noch einmal, sobald das Handy im WLAN ist (höchstens 4-mal, nur am selben Tag).
+  Hat der Router dem Drucker eine neue IP-Adresse gegeben, findet die App ihn über seinen Namen wieder.
+* Drucker, die nur verschlüsselt arbeiten (HTTP 426 „Upgrade Required“), werden automatisch über
+  **ipps** angesprochen. Ihr selbst ausgestelltes Zertifikat wird nur im Heimnetz akzeptiert.
 
 ## Die kleine Börsenschule
 
@@ -169,6 +174,9 @@ Der Schlüssel wird nur auf deinem Handy gespeichert.
 
 Voreingestellt ist das Modell `gemini-3.8-flash`. Meldet die App „gibt es nicht“ oder
 „Kontingent erschöpft“, trag unter „Gemini-Modell“ ein anderes kostenloses Modell aus AI Studio ein.
+Ist Gemini überlastet (503) oder die Verbindung still, probiert die App höchstens 5 Minuten lang die
+Ersatzmodelle. Danach erscheint die Zeitung zunächst ohne KI. Nach 12 Minuten (bis zu 2-mal) setzt
+die App sie mit KI neu, und automatisch gedruckt wird erst danach.
 Hinweis: Bei der kostenlosen Stufe darf Google die Eingaben (hier: Nachrichtentexte und deine
 Interessen) laut seinen Bedingungen zur Verbesserung seiner Produkte verwenden.
 

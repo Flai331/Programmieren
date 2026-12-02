@@ -105,9 +105,19 @@ class _UpdateDialogState extends State<_UpdateDialog> {
   bool _fertig = false;
   bool _fehler = false;
 
+  /// Der Download bricht nach 10 s ohne Daten ab (fest im Plugin). Im
+  /// Mobilfunk passiert das öfter – dann automatisch neu ansetzen.
+  int _versuch = 0;
+  static const _versuche = 3;
+
   @override
   void initState() {
     super.initState();
+    _starten();
+  }
+
+  void _starten() {
+    _abo?.cancel();
     try {
       _abo = OtaUpdate().execute(apkUrl, destinationFilename: 'Morgenpost.apk').listen(_ereignis, onError: (Object e) {
         _zeigeFehler('Download fehlgeschlagen ($e).');
@@ -139,10 +149,23 @@ class _UpdateDialogState extends State<_UpdateDialog> {
               'und dann noch einmal „Nach Update suchen“.';
         case OtaStatus.ALREADY_RUNNING_ERROR:
           _text = 'Der Download läuft bereits …';
+        case OtaStatus.DOWNLOAD_ERROR when _versuch + 1 < _versuche:
+          _versuch++;
+          Protokoll.fehler('Update', 'Download abgebrochen (${e.value ?? ''}) – Versuch ${_versuch + 1} von $_versuche');
+          _anteil = null;
+          _text = 'Verbindung abgebrochen – neuer Versuch (${_versuch + 1} von $_versuche) …';
+          Future<void>.delayed(Duration(seconds: 3 * _versuch), () {
+            if (mounted && !_fehler) _starten();
+          });
         default:
           _fehler = true;
-          _text = 'Das Update hat nicht geklappt (${e.value ?? e.status.name}).';
-          Protokoll.fehler('Update', _text);
+          final grund = '${e.value ?? e.status.name}';
+          _text = 'Das Update hat nicht geklappt ($grund).';
+          if (grund.contains('timeout') || grund.contains('failed to connect')) {
+            _text += '\n\nGitHub war in diesem Netz nicht erreichbar. Am besten im WLAN (oder umgekehrt über '
+                'mobile Daten) noch einmal probieren – oder unten „Im Browser herunterladen“.';
+          }
+          Protokoll.fehler('Update', 'Das Update hat nicht geklappt ($grund).');
       }
     });
   }

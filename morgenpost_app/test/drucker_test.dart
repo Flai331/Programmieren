@@ -219,4 +219,101 @@ void main() {
     expect(() => drucken(Uint8List(4), e, client: c2, warten: const [Duration.zero]),
         throwsA(isA<DruckFehler>().having((f) => f.meldung, 'meldung', contains('beschäftigt'))));
   });
+
+  test('HTTP 426: Drucker will Verschlüsselung → automatisch ipps', () async {
+    final urls = <String>[];
+    final c = MockClient((r) async {
+      urls.add(r.url.toString());
+      if (r.url.scheme == 'http') return http.Response('Upgrade Required', 426);
+      final body = String.fromCharCodes(r.bodyBytes);
+      expect(body, contains('ipps://192.168.178.22:631/ipp/print'));
+      final op = (r.bodyBytes[2] << 8) | r.bodyBytes[3];
+      if (op == 0x000B) {
+        return http.Response.bytes(
+            antwort(0, (a) => a
+              ..wert(IppTag.printer, IppTag.text, 'printer-make-and-model', ['Canon TS5300'])
+              ..wert(IppTag.printer, IppTag.mime, 'document-format-supported', ['application/pdf'])),
+            200);
+      }
+      return http.Response.bytes(antwort(0, (a) => a.wert(IppTag.job, IppTag.integer, 'job-id', [3])), 200);
+    });
+    final info = await druckerPruefen('192.168.178.22', client: c);
+    expect(info.adresse, 'ipps://192.168.178.22:631/ipp/print');
+    expect(urls, ['http://192.168.178.22:631/ipp/print', 'https://192.168.178.22:631/ipp/print']);
+    final e = Einstellungen(drucker: '192.168.178.22');
+    expect(await drucken(Uint8List(4), e, client: c), contains('Auftrag 3'));
+    expect(e.druckerName, 'Canon TS5300');
+    // gemerkte ipps-Adresse geht gleich verschlüsselt
+    urls.clear();
+    await druckerPruefen(info.adresse, client: c);
+    expect(urls, ['https://192.168.178.22:631/ipp/print']);
+  });
+
+  test('Selbst ausgestellte Zertifikate nur im Heimnetz', () {
+    expect(imHeimnetz('192.168.178.22'), isTrue);
+    expect(imHeimnetz('10.0.0.5'), isTrue);
+    expect(imHeimnetz('172.20.1.2'), isTrue);
+    expect(imHeimnetz('drucker.local'), isTrue);
+    expect(imHeimnetz('BRN3C2AF4'), isTrue);
+    expect(imHeimnetz('172.40.1.2'), isFalse);
+    expect(imHeimnetz('8.8.8.8'), isFalse);
+    expect(imHeimnetz('example.com'), isFalse);
+    expect(imHeimnetz('192.168.1.5.evil.com'), isFalse);
+  });
+
+  test('Neue IP-Adresse: Drucker wird über den Namen wiedergefunden', () async {
+    final c = MockClient((r) async {
+      if (r.url.host == '192.168.178.22') throw const SocketException('No route to host');
+      final op = (r.bodyBytes[2] << 8) | r.bodyBytes[3];
+      if (op == 0x000B) {
+        return http.Response.bytes(
+            antwort(0, (a) => a
+              ..wert(IppTag.printer, IppTag.text, 'printer-make-and-model', ['Canon TS5300'])
+              ..wert(IppTag.printer, IppTag.mime, 'document-format-supported', ['application/pdf'])),
+            200);
+      }
+      return http.Response.bytes(antwort(0, (_) {}), 200);
+    });
+    final e = Einstellungen(drucker: '192.168.178.22', druckerName: 'Canon TS5300');
+    final m = await drucken(Uint8List(4), e,
+        client: c,
+        wiederfinden: (name, c) => druckerWiederfinden(name,
+            eigene: ['192.168.178.23'], client: c, verbinden: (h, _, __) async => h == '192.168.178.31'));
+    expect(m, contains('Canon TS5300'));
+    expect(e.drucker, '192.168.178.31');
+
+    // anderer Name gefunden → kein falscher Drucker, ursprünglicher Fehler bleibt
+    final e2 = Einstellungen(drucker: '192.168.178.22', druckerName: 'Epson ET-2850');
+    expect(
+        () => drucken(Uint8List(4), e2,
+            client: c,
+            wiederfinden: (name, c) => druckerWiederfinden(name,
+                eigene: ['192.168.178.23'], client: c, verbinden: (h, _, __) async => h == '192.168.178.31')),
+        throwsA(isA<DruckFehler>().having((f) => f.spaeter, 'spaeter', isTrue)));
+  });
+
+  test('Drucker nicht erreichbar: Druck wird nachgeholt, höchstens 4-mal', () async {
+    SharedPreferences.setMockInitialValues({});
+    final geplant = <(Duration, bool)>[];
+    nachholenPlanen = (nach, {nurWlan = false}) async => geplant.add((nach, nurWlan));
+    addTearDown(() => nachholenPlanen = null);
+    final ordner = await Directory.systemTemp.createTemp('morgenpost');
+    final c = MockClient((_) async => throw const SocketException('No route to host'));
+    final a = Ausgabe(erstellt: DateTime(2026, 12, 2, 7), datum: '2026-12-02', info: 'x', inhalt: {}, meldungen: []);
+    final e = Einstellungen(zustellung: 'drucker', drucker: '192.168.178.22');
+    final m = await zustellen(a, e, pdf: Uint8List(4), ordner: ordner, client: c);
+    expect(m, contains('Neuer Versuch'));
+    expect(geplant.single, (const Duration(minutes: 20), true));
+    for (var i = 0; i < 5; i++) {
+      await zustellen(a, e, pdf: Uint8List(4), ordner: ordner, client: c, mitDatei: false);
+    }
+    expect(geplant.length, druckNachholen);
+    // Ein abgelehnter Auftrag (kein Netzproblem) wird nicht wiederholt
+    geplant.clear();
+    SharedPreferences.setMockInitialValues({});
+    final c2 = MockClient((_) async => http.Response('kaputt', 500));
+    await zustellen(a, e, pdf: Uint8List(4), ordner: ordner, client: c2);
+    expect(geplant, isEmpty);
+    await ordner.delete(recursive: true);
+  });
 }

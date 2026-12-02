@@ -75,6 +75,7 @@ class _ZustellungSeiteState extends State<ZustellungSeite> {
     );
     if (gewaehlt == null) return;
     _adresse.text = gewaehlt.adresse;
+    e.druckerName = gewaehlt.info?.name ?? '';
     await _speichern();
     setState(() {
       _meldung = 'Gewählt: ${gewaehlt.info?.beschreibung ?? gewaehlt.name} (${gewaehlt.adresse})';
@@ -82,12 +83,27 @@ class _ZustellungSeiteState extends State<ZustellungSeite> {
     });
   }
 
-  Future<String> _pruefen() async => 'Gefunden: ${(await druckerPruefen(e.drucker)).beschreibung}';
+  Future<String> _pruefen() async {
+    final info = await druckerPruefen(e.drucker);
+    e.druckerName = info.name;
+    // Verlangt der Drucker Verschlüsselung, gleich die ipps-Adresse merken
+    if (info.adresse.startsWith('ipps:') && !e.drucker.startsWith('ipps:')) {
+      e.drucker = info.adresse;
+      _adresse.text = info.adresse;
+    }
+    await widget.stand.speichern();
+    return 'Gefunden: ${info.beschreibung}';
+  }
 
   Future<String> _testseite() async {
     final a = widget.stand.neueste;
     if (a == null) throw const DruckFehler('Es gibt noch keine Ausgabe zum Drucken.');
-    return drucken(await ausgabeAlsPdf(a, e), e, jobName: 'Morgenpost ${a.datum}');
+    final m = await drucken(await ausgabeAlsPdf(a, e), e, jobName: 'Morgenpost ${a.datum}');
+    if (_adresse.text != e.drucker) {
+      _adresse.text = e.drucker; // wurde unter neuer Adresse wiedergefunden
+      await widget.stand.speichern();
+    }
+    return m;
   }
 
   @override

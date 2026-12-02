@@ -60,7 +60,14 @@ Future<Map<String, dynamic>> zusammenfassenGemini({
       gestrichen: gestrichen,
       lektion: lektion);
   KiFehler? letzter;
+  final uhr = Stopwatch()..start();
   for (final name in kandidaten) {
+    // Android beendet Hintergrundaufgaben nach etwa 10 Minuten – lieber
+    // aufhören und später neu ansetzen (siehe erstelleAusgabe) als abgewürgt werden.
+    if (letzter != null && uhr.elapsed > geminiGesamt) {
+      await Protokoll.fehler('KI', 'Gemini nach ${uhr.elapsed.inMinutes} min ohne Erfolg – keine weiteren Modelle');
+      break;
+    }
     for (final mitSchema in [true, false]) {
       try {
         final ergebnis = await _mitWiederholung(
@@ -105,6 +112,9 @@ Future<Map<String, dynamic>> _mitWiederholung(Future<Map<String, dynamic>> Funct
 
 /// Pausen vor den neuen Versuchen bei Verbindungsproblemen (in Tests 0)
 List<Duration> wiederholPausen = const [Duration(seconds: 5), Duration(seconds: 20)];
+
+/// Höchstens so lange werden nacheinander Modelle probiert
+Duration geminiGesamt = const Duration(minutes: 5);
 
 /// Längste Funkstille im Datenstrom, bevor abgebrochen wird
 const geminiStille = Duration(seconds: 90);
