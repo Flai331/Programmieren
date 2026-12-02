@@ -5,6 +5,7 @@ import '../utils/app_utils.dart';
 import '../utils/bucket_code.dart';
 import '../utils/feedback_service.dart';
 import '../utils/name_suggestions.dart';
+import 'booking_service.dart';
 import 'database_service.dart';
 import 'stock_service.dart';
 
@@ -106,85 +107,6 @@ class BottlingPlan {
   bool get isPlausible => difference.abs() <= nominalKg * 0.1 + 0.05;
 }
 
-/// Was beim Abfüllen mit einem Lagerposten geschieht – eine Zeile der Liste,
-/// die der Abfüll-Dialog zeigt und die danach gebucht wird.
-///
-/// Dieselbe Liste für beides, mit Absicht: was dastand, ist gebucht worden.
-/// Zwei getrennte Rechnungen – eine fürs Anzeigen, eine fürs Buchen – wären
-/// genau die Art Fehler, die niemand bemerkt.
-class BottlingBooking {
-  /// Die Kennung der Vorgabe-Zeile; beim gefüllten Glas [targetKey].
-  final String key;
-
-  /// Der Posten, auf den gebucht wird. Null heißt: steht nicht fest, siehe
-  /// [gap] und [candidates].
-  final StockItemModel? item;
-
-  /// Was in der Liste steht – auch dann, wenn der Posten fehlt.
-  final String label;
-
-  /// Menge, immer positiv. Die Richtung sagt [isInbound].
-  final double quantity;
-
-  /// Zugang (das gefüllte Glas) oder Abgang (alles andere).
-  final bool isInbound;
-
-  /// Mehrere Posten passen. Dann steht keiner fest – geraten wird nicht,
-  /// gefragt schon.
-  final List<StockItemModel> candidates;
-
-  /// Woran es fehlt – null, wenn die Zeile gebucht wird.
-  final BottlingGap? gap;
-
-  const BottlingBooking({
-    required this.key,
-    this.item,
-    required this.label,
-    required this.quantity,
-    this.isInbound = false,
-    this.candidates = const [],
-    this.gap,
-  });
-
-  /// Die Zeile des gefüllten Glases. Keine Zeile der Vorgabe: das Glas ist
-  /// der Zweck des Abfüllens und nicht einstellbar.
-  static const String targetKey = 'glas';
-
-  bool get isTarget => key == targetKey;
-
-  bool get isBookable => item != null && quantity > 0;
-
-  /// Steht nur deshalb nicht fest, weil mehrere Posten passen?
-  bool get isAmbiguous => item == null && candidates.length > 1;
-
-  /// Vorzeichenbehaftete Menge, so wie sie ins Lager geht.
-  double get signedQuantity => isInbound ? quantity : -quantity;
-}
-
-/// Woran eine Zeile hängt, die nicht gebucht werden kann.
-///
-/// Trägt gleich mit, was anzulegen wäre: so kann der Abfüll-Dialog den
-/// fehlenden Posten vorbereitet öffnen, statt den Imker suchen zu lassen.
-class BottlingGap {
-  /// Was dem Imker gesagt wird.
-  final String message;
-
-  /// Warengruppe, Sorte und Größe des fehlenden Postens. Null, wenn nichts
-  /// anzulegen ist – etwa bei einer Zeile, deren Posten gelöscht wurde.
-  final String? category;
-  final String? variety;
-  final int? jarSizeG;
-
-  const BottlingGap({
-    required this.message,
-    this.category,
-    this.variety,
-    this.jarSizeG,
-  });
-
-  bool get canCreate => category != null;
-}
-
 /// Honig im Lager: Eimer, ihre Zustände und das Abfüllen in Gläser.
 ///
 /// Der Inhalt eines Eimers wird abgeleitet, nicht gespeichert – wie beim
@@ -195,10 +117,12 @@ class BottlingGap {
 class HoneyService {
   final DatabaseService _db;
   final StockService _stock;
+  final BookingService _bookings;
 
   HoneyService([DatabaseService? db, StockService? stock])
       : _db = db ?? DatabaseService(),
-        _stock = stock ?? StockService();
+        _stock = stock ?? StockService(),
+        _bookings = BookingService(db, stock);
 
   // ── Lesen ──────────────────────────────────────────────────────
 
@@ -598,219 +522,58 @@ class HoneyService {
     return BottlingPlan(kg: 0, jars: 0, jarSizeG: jarSizeG);
   }
 
-  /// Was beim Abfüllen gebucht wird: das gefüllte Glas und die Vorgabe.
+  /// Was beim Abfüllen gebucht wird.
   ///
-  /// Eine reine Rechnung ohne Datenbank. Der Abfüll-Dialog zeigt diese Liste,
-  /// und [bottle] bucht genau sie – deshalb kann nicht etwas anderes
-  /// passieren als angezeigt.
-  ///
-  /// Das gefüllte Glas steht immer zuerst und kommt aus keiner Zeile: es ist
-  /// der Zweck des Abfüllens. Gefunden wird es über die **Sorte des Eimers**
-  /// und die Größe, nicht über eine Auswahl – so kann ein Eimer Sommerblüte
-  /// nicht mehr in den Raps-Posten laufen.
-  ///
-  /// [chosen] beantwortet die Rückfragen: Kennung der Zeile auf Posten-Id.
-  /// Passen mehrere Posten und ist keiner gewählt, bleibt die Zeile offen,
-  /// statt den ersten zu nehmen.
-  static List<BottlingBooking> planBookings({
+  /// Nur noch die Übersetzung „Abfüllung" → „Handlung mit Größe und Sorte";
+  /// gerechnet wird in [BookingService.plan]. Das gefüllte Glas ist dort
+  /// eine Zeile wie jede andere – die mit dem Haken „das entsteht hier".
+  /// Vorher stand es fest im Programm, und wer sein Honigglas anders
+  /// führte, hatte keine Handhabe.
+  static List<PlannedBooking> planBookings({
     required BottlingPlan plan,
     required String variety,
     required int jarSizeG,
-    required List<BottlingRuleModel> rules,
+    required List<BookingRuleModel> rules,
     required List<StockItemModel> items,
     String? varietyLabel,
     Map<String, String> chosen = const {},
-  }) {
-    final sorte = varietyLabel ?? HoneyVarieties.labelOf(variety);
-    final groesse = '$jarSizeG g';
+  }) => BookingService.plan(
+    action: BookingActions.bottling,
+    units: plan.jars,
+    rules: rules,
+    items: items,
+    sizeG: jarSizeG,
+    variety: variety,
+    varietyLabel: varietyLabel,
+    chosen: chosen,
+  );
 
-    final liste = <BottlingBooking>[
-      _booking(
-        key: BottlingBooking.targetKey,
-        passend: items.where((i) =>
-            i.isFilledJar && i.variety == variety && i.jarSizeG == jarSizeG),
-        ersatzName: 'Honig $sorte $groesse',
-        quantity: plan.jars.toDouble(),
-        isInbound: true,
-        category: StockCategories.honey,
-        variety: variety,
-        jarSizeG: jarSizeG,
-        chosen: chosen,
-      ),
-    ];
-
-    final sortiert = [...rules]
-      ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
-    for (final regel in sortiert) {
-      final menge = regel.quantityFor(plan.jars);
-
-      if (regel.isItem) {
-        // Fester Posten: aufzulösen ist nichts, er steht in der Zeile.
-        final treffer = items.where((i) => i.id == regel.itemId).toList();
-        liste.add(BottlingBooking(
-          key: regel.id,
-          item: treffer.isEmpty ? null : treffer.first,
-          label: treffer.isEmpty ? 'Gelöschter Posten' : treffer.first.name,
-          quantity: menge,
-          gap: treffer.isEmpty
-              ? const BottlingGap(
-                  message: 'Dieser Posten ist gelöscht – ändere die Vorgabe')
-              : null,
-        ));
-        continue;
-      }
-
-      final (
-        Iterable<StockItemModel> passend,
-        String ersatzName,
-        String gruppe,
-        String? sortenSchluessel,
-      ) = switch (regel.slot) {
-        BottlingSlots.emptyJar => (
-            items.where((i) => i.isEmptyJar && i.jarSizeG == jarSizeG),
-            'Leergut $groesse',
-            StockCategories.jars,
-            null,
-          ),
-        BottlingSlots.label => (
-            items.where((i) =>
-                i.isLabel && i.variety == variety && i.jarSizeG == jarSizeG),
-            'Etikett $sorte $groesse',
-            StockCategories.labels,
-            variety,
-          ),
-        BottlingSlots.seal => (
-            items.where((i) => i.isSeal && i.jarSizeG == jarSizeG),
-            'Gewährverschluss $groesse',
-            StockCategories.seals,
-            null,
-          ),
-        // Eine Zeile aus einer späteren Fassung der App: nicht buchen und
-        // nicht verschweigen.
-        _ => (
-            const <StockItemModel>[],
-            regel.slot,
-            StockCategories.other,
-            null,
-          ),
-      };
-
-      if (!BottlingSlots.all.contains(regel.slot)) {
-        liste.add(BottlingBooking(
-          key: regel.id,
-          label: ersatzName,
-          quantity: menge,
-          gap: const BottlingGap(message: 'Diese Zeile kennt die App nicht'),
-        ));
-        continue;
-      }
-
-      liste.add(_booking(
-        key: regel.id,
-        passend: passend,
-        ersatzName: ersatzName,
-        quantity: menge,
-        category: gruppe,
-        variety: sortenSchluessel,
-        jarSizeG: jarSizeG,
-        chosen: chosen,
-      ));
-    }
-    return liste;
-  }
-
-  /// Eine Zeile aus ihren möglichen Posten bauen.
-  static BottlingBooking _booking({
-    required String key,
-    required Iterable<StockItemModel> passend,
-    required String ersatzName,
-    required double quantity,
-    required String category,
-    required String? variety,
-    required int jarSizeG,
-    required Map<String, String> chosen,
-    bool isInbound = false,
-  }) {
-    final kandidaten = passend.toList(growable: false);
-    final gewaehlt = chosen[key];
-
-    // Genau einer passt: der ist es. Mehrere: nur der ausdrücklich gewählte –
-    // geraten wird nicht.
-    StockItemModel? treffer;
-    if (kandidaten.length == 1) {
-      treffer = kandidaten.first;
-    } else if (gewaehlt != null) {
-      for (final posten in kandidaten) {
-        if (posten.id == gewaehlt) treffer = posten;
-      }
-    }
-
-    return BottlingBooking(
-      key: key,
-      item: treffer,
-      label: treffer?.name ?? ersatzName,
-      quantity: quantity,
-      isInbound: isInbound,
-      candidates: treffer == null ? kandidaten : const [],
-      gap: treffer != null
-          ? null
-          : kandidaten.length > 1
-              ? BottlingGap(message: '${kandidaten.length} Posten passen – '
-                  'welcher ist es?')
-              : BottlingGap(
-                  message: '$ersatzName fehlt im Lager',
-                  category: category,
-                  variety: variety,
-                  jarSizeG: jarSizeG,
-                ),
-    );
-  }
-
-  /// Der Vorschlag für eine noch leere Vorgabe: Leergut, Etikett und
-  /// Gewährverschluss, je eines pro Glas.
+  /// Der Vorschlag für einen noch leeren Größen-Abschnitt: Leergut, Etikett
+  /// und Gewährverschluss, je eines pro Glas.
   ///
   /// Vorgeschlagen, nicht angewandt – gespeichert wird, was der Imker
-  /// bestätigt. Vorgeschlagen werden Rollen und keine festen Posten: so
-  /// steht die Zeile auch da, wenn der Posten noch fehlt, und der
+  /// bestätigt. Vorgeschlagen werden Warengruppen und keine festen Posten:
+  /// so steht die Zeile auch da, wenn der Posten noch fehlt, und der
   /// Abfüll-Dialog kann ihn anlegen lassen.
-  static List<BottlingRuleModel> suggestedRules(int jarSizeG) => [
-        for (var i = 0; i < _vorschlag.length; i++)
-          BottlingRuleModel(
-            id: const Uuid().v4(),
-            jarSizeG: jarSizeG,
-            slot: _vorschlag[i],
-            sortOrder: i,
-            createdAt: DateTime.now(),
-          ),
-      ];
+  static List<BookingRuleModel> suggestedRules(int jarSizeG) =>
+      BookingDefaults.forSize(jarSizeG);
 
-  static const List<String> _vorschlag = [
-    BottlingSlots.emptyJar,
-    BottlingSlots.label,
-    BottlingSlots.seal,
-  ];
-
-  /// [planBookings] mit den Posten und der Vorgabe aus der Datenbank.
+  /// [planBookings] mit den Posten und den Regeln aus der Datenbank.
   ///
   /// Der Abfüll-Dialog ruft das bei jeder Änderung auf und zeigt das
   /// Ergebnis; [bottle] bekommt dieselbe Liste zurück.
-  Future<List<BottlingBooking>> bookingsFor({
+  Future<List<PlannedBooking>> bookingsFor({
     required HoneyBucketModel bucket,
     required BottlingPlan plan,
     Map<String, String> chosen = const {},
-  }) async {
-    final posten = await _db.getAllStockItems();
-    final vorgabe = await _db.getBottlingRules(plan.jarSizeG);
-    return planBookings(
-      plan: plan,
-      variety: bucket.variety,
-      jarSizeG: plan.jarSizeG,
-      rules: vorgabe,
-      items: posten,
-      varietyLabel: bucket.varietyLabel,
-      chosen: chosen,
-    );
-  }
+  }) => _bookings.bookingsFor(
+    action: BookingActions.bottling,
+    units: plan.jars,
+    sizeG: plan.jarSizeG,
+    variety: bucket.variety,
+    varietyLabel: bucket.varietyLabel,
+    chosen: chosen,
+  );
 
   /// Honig aus dem Eimer in Gläser füllen.
   ///
@@ -823,7 +586,7 @@ class HoneyService {
   Future<void> bottle({
     required HoneyBucketModel bucket,
     required BottlingPlan plan,
-    required List<BottlingBooking> bookings,
+    required List<PlannedBooking> bookings,
     DateTime? date,
     String? note,
   }) async {
@@ -841,12 +604,16 @@ class HoneyService {
       note: note,
     );
 
+    // Gebucht wird mit dem Grund, der an der Zeile steht – nicht mehr
+    // pauschal mit „Abfüllung". Wer den Schwund beim Abfüllen getrennt
+    // sehen will, stellt das an der Zeile ein und findet es im Lager
+    // wieder.
     for (final buchung in bookings) {
       if (!buchung.isBookable) continue;
       await _stock.book(
         itemId: buchung.item!.id,
         quantity: buchung.signedQuantity,
-        reason: StockReasons.bottling,
+        reason: buchung.reason,
         date: wann,
         note: buchung.isInbound
             ? 'aus ${bucket.code}'

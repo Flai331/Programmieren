@@ -10,6 +10,7 @@ export 'pdf_letter_service.dart';
 export 'pdf_hive_service.dart';
 export 'season_service.dart';
 export 'stock_service.dart';
+export 'booking_service.dart';
 export 'purchase_service.dart';
 export 'order_service.dart';
 export 'honey_service.dart';

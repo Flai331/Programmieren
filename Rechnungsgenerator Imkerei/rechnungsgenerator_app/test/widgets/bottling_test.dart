@@ -97,11 +97,13 @@ void main() {
         gruppe: StockCategories.seals,
         groesse: 500));
 
-    await datenbank.replaceBottlingRules(500, HoneyService.suggestedRules(500));
+    await datenbank.replaceBookingRules(
+        BookingActions.bottling, 500, HoneyService.suggestedRules(500));
     // Eine zweite Vorgabe, die hier nichts zu suchen hat: abgefüllt werden
     // 500er. Stünden ihre Zeilen im Dialog, gälte die Vorgabe der falschen
     // Größe – und für 250 g gibt es nicht einen passenden Posten.
-    await datenbank.replaceBottlingRules(250, HoneyService.suggestedRules(250));
+    await datenbank.replaceBookingRules(
+        BookingActions.bottling, 250, HoneyService.suggestedRules(250));
     return db;
   }
 
@@ -183,8 +185,9 @@ void main() {
     expect(find.textContaining('fehlt im Lager'), findsOneWidget);
     expect(find.text('anlegen'), findsOneWidget,
         reason: 'der Weg aus der Lücke heraus muss im Dialog stehen');
-    expect(find.text('Etikett Sommerblüte 500 g'), findsOneWidget,
-        reason: 'der Dialog muss sagen, *welches* Etikett fehlt');
+    expect(find.text('Etiketten 500 g'), findsOneWidget,
+        reason: 'der Dialog muss sagen, *welches* Etikett fehlt – und die '
+            'Vorgabe sucht es über die Größe, nicht über die Sorte');
     expect(find.text('− 120'), findsNWidgets(3),
         reason: 'die fehlende Zeile steht mit ihrer Menge da, nicht als 0');
 
@@ -201,8 +204,8 @@ void main() {
         reason: 'die übrigen Zeilen werden trotz der Lücke gebucht');
   });
 
-  testWidgets('„anlegen" öffnet den Posten mit Sorte und Größe',
-      (tester) async {
+  testWidgets('„anlegen" öffnet den Posten mit genau dem, wonach gesucht '
+      'wurde', (tester) async {
     await tester.runAsync(() => seede(mitEtikett: false));
     await oeffne(tester);
 
@@ -210,19 +213,25 @@ void main() {
     await wartenAuf(tester, find.text('Welches Etikett?'),
         warum: 'der Lagerposten-Editor für ein Etikett');
 
-    // Der Name steht schon da – Warengruppe, Sorte und Größe kommen aus der
-    // Lücke und müssen nicht noch einmal eingetippt werden.
-    expect(find.text('Etiketten Sommerblüte 500 g'), findsOneWidget);
+    // Der Name steht schon im Feld – Warengruppe und Größe kommen aus der
+    // Lücke und müssen nicht noch einmal eingetippt werden. Gesucht wird im
+    // Feld und nicht im Bildschirm, weil derselbe Satz auch unter dem
+    // Editor im Abfüll-Dialog stehen bleibt.
+    expect(find.widgetWithText(TextField, 'Etiketten 500 g'), findsOneWidget);
 
-    // Und sie sind wirklich gesetzt, nicht nur in den Namen geschrieben:
-    // die Sortenwahl steht überhaupt nur da, wenn ein Füllgewicht gewählt
-    // ist, und ausgewählt ist die Sorte des Eimers.
+    // Und sie sind wirklich gesetzt, nicht nur in den Namen geschrieben.
     final gewaehlt = tester
         .widgetList<ChoiceChip>(find.byType(ChoiceChip))
         .where((c) => c.selected)
         .map((c) => (c.label as Text).data)
         .toList();
-    expect(gewaehlt, containsAll(<String>['Etiketten', '500 g', 'Sommerblüte']),
-        reason: 'Warengruppe, Füllgewicht und Sorte kommen aus der Lücke');
+    expect(gewaehlt, containsAll(<String>['Etiketten', '500 g']),
+        reason: 'Warengruppe und Füllgewicht kommen aus der Lücke');
+    expect(gewaehlt, isNot(contains('Sommerblüte')),
+        reason: 'die Vorgabe sucht das Etikett ohne Sorte – ein Posten mit '
+            'Sorte wäre eine Falle: er würde beim nächsten Honig nicht '
+            'mehr gefunden. Wer Sortenetiketten führt, setzt den Haken '
+            '„Sorte aus dem Vorgang übernehmen", und dann steht die Sorte '
+            'auch hier.');
   });
 }

@@ -708,8 +708,8 @@ void main() {
     });
   });
 
-  group('Migration v10 → v11: die Abfüll-Vorgabe', () {
-    /// Eine Installation, die die Vorgabe noch nicht kennt. Mehr als die
+  group('Migration v10 → v11: die Buchungsregeln', () {
+    /// Eine Installation, die die Regeln noch nicht kennt. Mehr als die
     /// Version braucht der Schritt nicht: er legt nur seine eigene Tabelle
     /// an und greift keine bestehende an.
     Future<Database> openV10() async {
@@ -725,16 +725,16 @@ void main() {
       final db = await openV10();
       addTearDown(db.close);
 
-      expect(await tables(db), isNot(contains('bottling_rules')));
+      expect(await tables(db), isNot(contains('booking_rules')));
 
-      await DatabaseService.createBottlingRules(db);
+      await DatabaseService.createBookingRules(db);
 
-      expect(await tables(db), contains('bottling_rules'));
+      expect(await tables(db), contains('booking_rules'));
       final indizes = await db.rawQuery(
           "SELECT name FROM sqlite_master WHERE type='index' "
-          "AND tbl_name='bottling_rules'");
+          "AND tbl_name='booking_rules'");
       expect(indizes.map((r) => r['name']),
-          contains('idx_bottling_rules_size'));
+          contains('idx_booking_rules_action'));
     });
 
     test('ist mehrfach ausführbar', () async {
@@ -742,10 +742,10 @@ void main() {
       addTearDown(db.close);
 
       for (var i = 0; i < 3; i++) {
-        await DatabaseService.createBottlingRules(db);
+        await DatabaseService.createBookingRules(db);
       }
 
-      expect((await tables(db)).where((t) => t == 'bottling_rules'),
+      expect((await tables(db)).where((t) => t == 'booking_rules'),
           hasLength(1));
     });
 
@@ -753,59 +753,222 @@ void main() {
       final db = await openV10();
       addTearDown(db.close);
 
-      await DatabaseService.createBottlingRules(db);
+      await DatabaseService.createBookingRules(db);
 
       // Ausgeschrieben und nicht aus dem Modell gelesen: ein Test, der die
       // Namen aus `toMap()` nimmt, bestätigt nur sich selbst.
-      await db.insert('bottling_rules', {
+      await db.insert('booking_rules', {
         'id': 'r-1',
-        'jar_size_g': 500,
-        'slot': 'etikett',
+        'action': 'abfuellen',
+        'scope_size_g': 500,
+        'target_kind': 'gruppe',
         'item_id': null,
-        'quantity_per_jar': 2.0,
+        'category': 'etiketten',
+        'match_size': 1,
+        'match_variety': 0,
+        'quantity': 2.0,
+        'is_inbound': 0,
+        'is_target': 0,
+        'reason': null,
         'sort_order': 1,
         'created_at': DateTime(2026, 11, 29).toIso8601String(),
       });
 
-      final reihe = (await db.query('bottling_rules')).single;
+      final reihe = (await db.query('booking_rules')).single;
       expect(
           reihe.keys,
           containsAll([
             'id',
-            'jar_size_g',
-            'slot',
+            'action',
+            'scope_size_g',
+            'target_kind',
             'item_id',
-            'quantity_per_jar',
+            'category',
+            'match_size',
+            'match_variety',
+            'quantity',
+            'is_inbound',
+            'is_target',
+            'reason',
             'sort_order',
             'created_at',
           ]));
 
-      final gelesen = BottlingRuleModel.fromMap(reihe);
-      expect(gelesen.jarSizeG, 500);
-      expect(gelesen.slot, BottlingSlots.label);
-      expect(gelesen.quantityPerJar, 2);
+      final gelesen = BookingRuleModel.fromMap(reihe);
+      expect(gelesen.action, BookingActions.bottling);
+      expect(gelesen.scopeSizeG, 500);
+      expect(gelesen.category, StockCategories.labels);
+      expect(gelesen.matchSize, isTrue);
+      expect(gelesen.matchVariety, isFalse);
+      expect(gelesen.quantity, 2);
       expect(gelesen.itemId, isNull);
       expect(gelesen.isItem, isFalse);
       expect(gelesen.quantityFor(120), 240);
     });
 
-    test('eine Zeile ohne Menge gilt als eine je Glas', () async {
+    test('eine Zeile ohne Menge gilt als eine je Stück', () async {
       final db = await openV10();
       addTearDown(db.close);
-      await DatabaseService.createBottlingRules(db);
+      await DatabaseService.createBookingRules(db);
 
-      await db.insert('bottling_rules', {
+      await db.insert('booking_rules', {
         'id': 'r-2',
-        'jar_size_g': 500,
-        'slot': 'leergut',
+        'action': 'abfuellen',
+        'target_kind': 'gruppe',
+        'category': 'glaeser',
         'created_at': DateTime(2026, 11, 29).toIso8601String(),
       });
 
-      final reihe = (await db.query('bottling_rules')).single;
-      expect(reihe['quantity_per_jar'], 1,
+      final reihe = (await db.query('booking_rules')).single;
+      expect(reihe['quantity'], 1,
           reason: 'die Spalte hat den Vorgabewert 1 – stünde hier 0, ginge '
               'die Zeile wirkungslos durch');
-      expect(BottlingRuleModel.fromMap(reihe).quantityFor(120), 120);
+      expect(BookingRuleModel.fromMap(reihe).quantityFor(120), 120);
+    });
+  });
+
+  group('Migration v16 → v17: aus Abfüll-Vorgaben werden Buchungsregeln', () {
+    /// Eine Installation mit der alten Tabelle, so wie sie von v11 bis v16
+    /// auf den Geräten lag.
+    Future<Database> openV16({List<Map<String, Object?>> zeilen = const []}) async {
+      final db = await databaseFactory.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(version: 16),
+      );
+      await db.execute('''
+          CREATE TABLE bottling_rules (
+            id TEXT PRIMARY KEY,
+            jar_size_g INTEGER NOT NULL,
+            slot TEXT NOT NULL,
+            item_id TEXT,
+            quantity_per_jar REAL NOT NULL DEFAULT 1,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT)''');
+      for (final z in zeilen) {
+        await db.insert('bottling_rules', z);
+      }
+      return db;
+    }
+
+    Map<String, Object?> alteZeile(
+      String id,
+      int groesse,
+      String slot, {
+      String? postenId,
+      double menge = 1,
+      int reihe = 0,
+    }) => {
+          'id': id,
+          'jar_size_g': groesse,
+          'slot': slot,
+          'item_id': postenId,
+          'quantity_per_jar': menge,
+          'sort_order': reihe,
+          'created_at': DateTime(2026, 6, 1).toIso8601String(),
+        };
+
+    test('die alte Tabelle verschwindet, die neue steht da', () async {
+      final db = await openV16();
+      addTearDown(db.close);
+
+      await DatabaseService.createBookingRulesFromBottling(db);
+
+      expect(await tables(db), contains('booking_rules'));
+      expect(await tables(db), isNot(contains('bottling_rules')),
+          reason: 'zwei Tabellen für dieselbe Sache wären zwei Wahrheiten');
+    });
+
+    test('jede Vorgabe wird eine Regel derselben Größe und Menge', () async {
+      final db = await openV16(zeilen: [
+        alteZeile('a', 500, 'leergut', reihe: 0),
+        alteZeile('b', 500, 'etikett', menge: 2, reihe: 1),
+        alteZeile('c', 250, 'verschluss', reihe: 0),
+        alteZeile('d', 500, 'posten', postenId: 'karton', menge: 0.5, reihe: 2),
+      ]);
+      addTearDown(db.close);
+
+      await DatabaseService.createBookingRulesFromBottling(db);
+
+      final neu = [
+        for (final r in await db.query('booking_rules', orderBy: 'id'))
+          BookingRuleModel.fromMap(r),
+      ];
+      // Vier übernommene plus die Zeile für das gefüllte Glas.
+      expect(neu, hasLength(5));
+
+      final leergut = neu.firstWhere((r) => r.id == 'a');
+      expect(leergut.category, StockCategories.jars);
+      expect(leergut.scopeSizeG, 500);
+      expect(leergut.isInbound, isFalse);
+      expect(leergut.matchSize, isTrue);
+      expect(leergut.sortOrder, 1,
+          reason: 'die Null bleibt dem gefüllten Glas');
+
+      final etikett = neu.firstWhere((r) => r.id == 'b');
+      expect(etikett.category, StockCategories.labels);
+      expect(etikett.quantity, 2);
+      expect(etikett.matchVariety, isFalse,
+          reason: 'ein Etikett hängt künftig an der Größe, nicht am Honig');
+
+      final verschluss = neu.firstWhere((r) => r.id == 'c');
+      expect(verschluss.category, StockCategories.seals);
+      expect(verschluss.scopeSizeG, 250);
+
+      final karton = neu.firstWhere((r) => r.id == 'd');
+      expect(karton.isItem, isTrue);
+      expect(karton.itemId, 'karton');
+      expect(karton.category, isNull);
+      expect(karton.quantity, 0.5);
+    });
+
+    test('das gefüllte Glas kommt als Zeile dazu – ohne Größe', () async {
+      final db = await openV16();
+      addTearDown(db.close);
+
+      await DatabaseService.createBookingRulesFromBottling(db);
+
+      final ziel = [
+        for (final r in await db.query('booking_rules', where: 'is_target = 1'))
+          BookingRuleModel.fromMap(r),
+      ];
+      expect(ziel, hasLength(1));
+      expect(ziel.single.scopeSizeG, isNull,
+          reason: 'es entsteht bei jedem Abfüllen, in jeder Größe');
+      expect(ziel.single.category, StockCategories.honey);
+      expect(ziel.single.isInbound, isTrue);
+      expect(ziel.single.matchSize, isTrue);
+      expect(ziel.single.matchVariety, isTrue,
+          reason: 'ein Eimer Sommerblüte darf nicht in den Raps-Posten laufen');
+    });
+
+    test('zweimal gelaufen gibt keine zweite Ziel-Zeile', () async {
+      final db = await openV16(zeilen: [alteZeile('a', 500, 'leergut')]);
+      addTearDown(db.close);
+
+      await DatabaseService.createBookingRulesFromBottling(db);
+      // Ein abgebrochener Schritt, der wiederholt wird: die alte Tabelle
+      // ist weg, die Ziel-Zeile steht – es darf keine zweite entstehen.
+      await DatabaseService.createBookingRulesFromBottling(db);
+
+      expect(await db.query('booking_rules', where: 'is_target = 1'),
+          hasLength(1),
+          reason: 'zwei Ziel-Zeilen hieße: jedes Glas zweimal im Lager');
+      expect(await db.query('booking_rules'), hasLength(2),
+          reason: 'die übernommene Zeile bleibt eine');
+    });
+
+    test('ohne alte Tabelle läuft der Schritt trotzdem', () async {
+      final db = await databaseFactory.openDatabase(
+        inMemoryDatabasePath,
+        options: OpenDatabaseOptions(version: 16),
+      );
+      addTearDown(db.close);
+
+      await DatabaseService.createBookingRulesFromBottling(db);
+
+      expect(await tables(db), contains('booking_rules'));
+      expect(await db.query('booking_rules'), hasLength(1),
+          reason: 'nur das gefüllte Glas');
     });
   });
 

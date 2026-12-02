@@ -470,8 +470,13 @@ void main() {
           "SELECT name FROM sqlite_master WHERE type='table'");
       expect(tabellen.map((r) => r['name']), contains('purchases'),
           reason: 'der Schritt auf v10 muss auch gelaufen sein');
-      expect(tabellen.map((r) => r['name']), contains('bottling_rules'),
-          reason: 'und der auf v11');
+      // Der Schritt auf v11 legte `bottling_rules` an; v17 hat daraus
+      // `booking_rules` gemacht. Wer von v8 kommt, landet direkt in der
+      // neuen Form – die alte Tabelle darf danach nicht mehr dastehen.
+      expect(tabellen.map((r) => r['name']), contains('booking_rules'),
+          reason: 'und der auf v11, in der Form von v17');
+      expect(tabellen.map((r) => r['name']), isNot(contains('bottling_rules')),
+          reason: 'die alte Tabelle ist weg');
       final eimerSpalten =
           (await db.rawQuery('PRAGMA table_info(honey_buckets)'))
               .map((r) => r['name'])

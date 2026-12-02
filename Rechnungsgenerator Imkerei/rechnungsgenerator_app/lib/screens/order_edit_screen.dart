@@ -92,10 +92,14 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
   /// Der Bestand, nur für die Auskunft unter den Zeilen.
   List<StockBalance> _bestand = const [];
 
-  /// Die Größen, die die Chips anbieten: die drei üblichen, dazu jede, zu
-  /// der es schon einen Honigposten gibt – sonst wäre ein 400-g-Glas aus dem
+  /// Die Größen, die die Chips anbieten: die üblichen, dazu jede, zu der es
+  /// schon einen **Honigposten** gibt – sonst wäre ein 400-g-Glas aus dem
   /// eigenen Lager hier unerreichbar.
-  List<int> _groessen = const [250, 500, 1000];
+  ///
+  /// Nur gefüllte Gläser, mit Absicht: Bestellt wird Honig, und ein
+  /// Füllgewicht, das es nur als Etikett gibt, wäre hier ein Angebot, das
+  /// die Imkerei nicht liefern kann.
+  List<int> _groessen = JarSizes.standard;
 
   bool _laedt = true;
   bool _speichert = false;
@@ -122,10 +126,10 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
   Future<void> _load() async {
     try {
       final bestand = await StockService().loadBalances();
-      final groessen = <int>{250, 500, 1000};
-      for (final b in bestand) {
-        if (b.item.isFilledJar) groessen.add(b.item.jarSizeG!);
-      }
+      final groessen = JarSizes.offered([
+        for (final b in bestand)
+          if (b.item.isFilledJar) b.item.jarSizeG,
+      ]);
 
       final alt = widget.order;
       CustomerModel? kunde;
@@ -147,7 +151,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       if (!mounted) return;
       setState(() {
         _bestand = bestand;
-        _groessen = groessen.toList()..sort();
+        _groessen = groessen;
         _kunde = kunde;
         _wunsch = alt?.wantedBy;
         _plan = alt?.plannedDate;
@@ -450,7 +454,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                     children: [
                       for (final g in _groessen)
                         ChoiceChip(
-                          label: Text('$g g',
+                          label: Text(JarSizes.labelOf(g),
                               style: const TextStyle(fontSize: 11)),
                           selected: zeile.jarSizeG == g,
                           onSelected: (_) =>

@@ -1,3 +1,4 @@
+import 'booking_rule_model.dart';
 import 'catalog_entry_model.dart';
 import 'hive_action_model.dart';
 import 'honey_bucket_model.dart';
@@ -27,6 +28,7 @@ class CatalogDefaults {
         Catalogs.stockCategory => _einfach(catalog, StockCategories.catalog),
         Catalogs.stockReason => _buchungsgruende(),
         Catalogs.hiveActionType => _einfach(catalog, HiveActionTypes.catalog),
+        Catalogs.bookingAction => _einfach(catalog, BookingActions.catalog),
         _ => const [],
       };
 

@@ -136,6 +136,11 @@ class Catalogs {
   static const String stockReason = 'lager_grund';
   static const String hiveActionType = 'massnahme_art';
 
+  /// Die Handlungen, zu denen Buchungsregeln gehören – siehe
+  /// `BookingActions`. Ein Verzeichnis wie die anderen, damit eigene
+  /// Handlungen keine zweite Verwaltung brauchen.
+  static const String bookingAction = 'handlung';
+
   /// Reihenfolge auf dem Bildschirm „Verzeichnisse".
   static const List<String> all = [
     honeyState,
@@ -145,6 +150,7 @@ class Catalogs {
     stockCategory,
     stockReason,
     hiveActionType,
+    bookingAction,
   ];
 
   static const Map<String, String> _labels = {
@@ -155,6 +161,7 @@ class Catalogs {
     stockCategory: 'Lager-Kategorien',
     stockReason: 'Buchungsgründe',
     hiveActionType: 'Maßnahmen am Volk',
+    bookingAction: 'Handlungen am Lager',
   };
 
   /// Was dieses Verzeichnis bedeutet – eine Zeile unter dem Namen.
@@ -171,6 +178,8 @@ class Catalogs {
     stockReason: 'Warum etwas ins Lager kam oder hinausging. Jeder Grund muss '
         'sagen, in welche Richtung er zählt.',
     hiveActionType: 'Die Arten von Einträgen in der Stockkarte.',
+    bookingAction: 'Arbeiten, bei denen das Lager mitbucht. Was dabei '
+        'abgeht und entsteht, steht unter „Buchungsregeln".',
   };
 
   static String labelOf(String catalog) => _labels[catalog] ?? catalog;

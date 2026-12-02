@@ -66,6 +66,36 @@ class _StockItemScreenState extends State<StockItemScreen> {
   bool _loading = true;
   bool _isSaving = false;
 
+  /// Die Füllgewichte, die die Chips anbieten – die üblichen und alles, was
+  /// schon benutzt wird. Siehe [JarSizes].
+  List<int> _groessen = JarSizes.standard;
+
+  /// Warengruppen, bei denen eine Größe bzw. eine Sorte etwas bedeutet.
+  ///
+  /// Abgeleitet aus den Buchungsregeln, nicht festgelegt: Wer eine Regel
+  /// „Warengruppe Sonstiges, Größe aus dem Vorgang" schreibt, braucht an
+  /// diesen Posten auch ein Füllgewicht – sonst könnte seine eigene Regel
+  /// nie zutreffen.
+  Set<String> _groessenGruppen = _groessenGruppenVorgabe;
+  Set<String> _sortenGruppen = _sortenGruppenVorgabe;
+
+  /// Wo ein Füllgewicht ohne jede Regel Sinn hat: abgefüllter Honig (Ware),
+  /// Leergut, Etiketten und Gewährverschlüsse.
+  static const Set<String> _groessenGruppenVorgabe = {
+    StockCategories.honey,
+    StockCategories.jars,
+    StockCategories.labels,
+    StockCategories.seals,
+  };
+
+  /// Die Sorte gehört zum abgefüllten Honig und zum Etikett. Leere Gläser
+  /// und Gewährverschlüsse sind untereinander gleich, egal welcher Honig
+  /// später hineinkommt.
+  static const Set<String> _sortenGruppenVorgabe = {
+    StockCategories.honey,
+    StockCategories.labels,
+  };
+
   /// Hat sich etwas geändert, das die Liste dahinter neu laden muss?
   bool _dirty = false;
 
@@ -88,6 +118,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
 
   Future<void> _init() async {
     try {
+      await _umfeldLaden();
       if (widget.itemId != null) {
         _current = await _db.getStockItem(widget.itemId!);
         if (_current != null) {
@@ -147,26 +178,100 @@ class _StockItemScreenState extends State<StockItemScreen> {
       teile.add(HoneyVarieties.labelOf(widget.initialVariety!));
     }
     if (widget.initialJarSizeG != null) {
-      teile.add('${widget.initialJarSizeG} g');
+      teile.add(JarSizes.labelOf(widget.initialJarSizeG!));
     }
     return teile.length == 1 ? '' : teile.join(' ');
   }
 
-  /// Warengruppen, bei denen ein Füllgewicht Sinn hat: abgefüllter Honig
-  /// (Ware), Leergut, Etiketten und Gewährverschlüsse – alles, was beim
-  /// Abfüllen einer bestimmten Größe mit draufgeht.
-  bool get _hasJarFields =>
-      _category == StockCategories.honey ||
-      _category == StockCategories.jars ||
-      _category == StockCategories.labels ||
-      _category == StockCategories.seals;
+  /// Die Größen und die Warengruppen laden, bei denen Größe und Sorte
+  /// etwas bedeuten.
+  Future<void> _umfeldLaden() async {
+    final posten = await _db.getAllStockItems();
+    final regeln = await _db.getAllBookingRules();
+    if (!mounted) return;
+    _groessen = JarSizes.offered([
+      widget.initialJarSizeG,
+      for (final p in posten) p.jarSizeG,
+      for (final r in regeln) r.scopeSizeG,
+    ]);
+    _groessenGruppen = {
+      ..._groessenGruppenVorgabe,
+      for (final r in regeln)
+        if (r.matchSize && r.category != null) r.category!,
+    };
+    _sortenGruppen = {
+      ..._sortenGruppenVorgabe,
+      for (final r in regeln)
+        if (r.matchVariety && r.category != null) r.category!,
+    };
+  }
 
-  /// Die Sorte gehört zum abgefüllten Honig und zum Etikett. Leere Gläser
-  /// und Gewährverschlüsse sind untereinander gleich, egal welcher Honig
-  /// später hineinkommt.
-  bool get _hasVarietyField =>
-      _category == StockCategories.honey ||
-      _category == StockCategories.labels;
+  /// Eine Größe eintippen, die es noch nicht gibt – der Weg zum 80-g-Glas.
+  ///
+  /// Unbrauchbares wird abgewiesen und nicht zurechtgebogen: [JarSizes.parse]
+  /// gibt `null`, und dann bleibt alles, wie es war.
+  Future<void> _eigeneGroesse() async {
+    final ctrl = TextEditingController();
+    final gewaehlt = await showDialog<int>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) {
+          final wert = JarSizes.parse(ctrl.text);
+          return AlertDialog(
+            title: const Text('Welches Füllgewicht?'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: ctrl,
+                  autofocus: true,
+                  keyboardType: TextInputType.text,
+                  decoration: const InputDecoration(
+                    labelText: 'Füllgewicht',
+                    hintText: 'z.B. 80 g',
+                    isDense: true,
+                  ),
+                  onChanged: (_) => setLocal(() {}),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Von ${JarSizes.min} g bis ${JarSizes.max} g. Die Einheit '
+                  'darfst du mitschreiben.',
+                  style: const TextStyle(
+                      fontSize: 10, color: _muted, height: 1.4),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Abbrechen'),
+              ),
+              FilledButton(
+                onPressed:
+                    wert == null ? null : () => Navigator.of(ctx).pop(wert),
+                child: const Text('Übernehmen'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    ctrl.dispose();
+    if (gewaehlt == null || !mounted) return;
+    setState(() {
+      _groessen = JarSizes.offered([..._groessen, gewaehlt]);
+      _jarSizeG = gewaehlt;
+      _einheitNachziehen();
+    });
+  }
+
+  /// Hat ein Füllgewicht bei dieser Warengruppe eine Bedeutung?
+  bool get _hasJarFields => _groessenGruppen.contains(_category);
+
+  /// Und eine Sorte?
+  bool get _hasVarietyField => _sortenGruppen.contains(_category);
 
   /// Die Einheit der Vorgabe anpassen – aber nur, wenn noch eine Vorgabe
   /// drinsteht.
@@ -602,9 +707,9 @@ class _StockItemScreenState extends State<StockItemScreen> {
               spacing: 6,
               runSpacing: 6,
               children: [
-                for (final g in const [250, 500, 1000])
+                for (final g in _groessen)
                   ChoiceChip(
-                    label: Text(g >= 1000 ? '1 kg' : '$g g'),
+                    label: Text(JarSizes.labelOf(g)),
                     selected: _jarSizeG == g,
                     onSelected: (v) => setState(() {
                       _jarSizeG = v ? g : null;
@@ -614,6 +719,13 @@ class _StockItemScreenState extends State<StockItemScreen> {
                     }),
                     selectedColor: _peach.withAlpha(51),
                   ),
+                // Hier entsteht eine neue Größe – und steht danach überall,
+                // weil [JarSizes.offered] sie am Posten wiederfindet.
+                ActionChip(
+                  avatar: const Icon(Icons.add, size: 16),
+                  label: const Text('andere Größe…'),
+                  onPressed: _eigeneGroesse,
+                ),
                 ChoiceChip(
                   label: Text(_category == StockCategories.honey
                       ? 'kein Glas (Eimer, Hobbock)'

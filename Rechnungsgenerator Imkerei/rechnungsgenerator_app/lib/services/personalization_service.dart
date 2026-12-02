@@ -122,6 +122,7 @@ class PersonalizationService {
     StockCategories.catalog.apply(entries(Catalogs.stockCategory));
     StockReasons.catalog.apply(entries(Catalogs.stockReason));
     HiveActionTypes.catalog.apply(entries(Catalogs.hiveActionType));
+    BookingActions.catalog.apply(entries(Catalogs.bookingAction));
   }
 
   void _useDefaults() {
@@ -134,6 +135,7 @@ class PersonalizationService {
     StockCategories.catalog.useDefaults();
     StockReasons.catalog.useDefaults();
     HiveActionTypes.catalog.useDefaults();
+    BookingActions.catalog.useDefaults();
   }
 
   /// Nur für Tests: den Dienst in den Zustand „nie geladen" bringen.
@@ -215,6 +217,12 @@ class PersonalizationService {
     ],
     Catalogs.hiveActionType: [
       ['hive_actions', 'type'],
+    ],
+    Catalogs.bookingAction: [
+      // Eine Handlung „benutzt" wird von ihren Buchungsregeln. Nur so kann
+      // der Bildschirm sagen, warum eine Handlung mit Regeln nicht
+      // gelöscht, sondern ausgeblendet wird.
+      ['booking_rules', 'action'],
     ],
   };
 

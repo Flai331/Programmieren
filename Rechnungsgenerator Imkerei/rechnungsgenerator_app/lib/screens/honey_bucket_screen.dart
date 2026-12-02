@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../models/models.dart';
+import '../services/booking_service.dart';
 import '../services/database_service.dart';
 import '../services/honey_service.dart';
 import '../services/tapo_klap.dart' show TapoResult;
@@ -15,7 +16,7 @@ import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
 import '../utils/photo_storage.dart';
 import '../widgets/origin_fields.dart';
-import 'bottling_rules_screen.dart';
+import 'booking_rules_screen.dart';
 import 'stock_item_screen.dart';
 
 /// Ein Eimer Honig: was drin ist, in welchem Zustand, wo er steht.
@@ -693,7 +694,7 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
     // ist, folgt aus der Sorte des Eimers. So kann ein Eimer Sommerblüte
     // nicht mehr in den Raps-Posten laufen.
     var posten = await _db.getAllStockItems();
-    var regeln = await _db.getAllBottlingRules();
+    var regeln = await _db.getBookingRules(BookingActions.bottling);
     if (!mounted) return;
 
     final groessen = _angeboteneGroessen(posten, regeln);
@@ -720,12 +721,12 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
 
     // Dieselbe Rechnung für Anzeige und Buchung – siehe
     // [HoneyService.planBookings].
-    List<BottlingBooking> buchungen(BottlingPlan plan) =>
+    List<PlannedBooking> buchungen(BottlingPlan plan) =>
         HoneyService.planBookings(
           plan: plan,
           variety: bucket.variety,
           jarSizeG: groesse,
-          rules: regeln.where((r) => r.jarSizeG == groesse).toList(),
+          rules: regeln,
           items: posten,
           varietyLabel: bucket.varietyLabel,
           chosen: gewaehlt,
@@ -748,7 +749,7 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
 
           // Einen fehlenden Posten gleich anlegen – mit Warengruppe, Sorte
           // und Füllgewicht schon gesetzt – und danach neu rechnen.
-          Future<void> anlegen(BottlingGap luecke) async {
+          Future<void> anlegen(BookingGap luecke) async {
             await Navigator.of(ctx).push<bool>(MaterialPageRoute(
               builder: (_) => StockItemScreen(
                 initialCategory: luecke.category,
@@ -764,9 +765,13 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
 
           Future<void> vorgabeAendern() async {
             await Navigator.of(ctx).push<bool>(MaterialPageRoute(
-              builder: (_) => BottlingRulesScreen(highlightSizeG: groesse),
+              builder: (_) => BookingRulesScreen(
+                action: BookingActions.bottling,
+                highlightSizeG: groesse,
+              ),
             ));
-            final frischeRegeln = await _db.getAllBottlingRules();
+            final frischeRegeln =
+                await _db.getBookingRules(BookingActions.bottling);
             final frischePosten = await _db.getAllStockItems();
             if (!mounted) return;
             regeln = frischeRegeln;
@@ -796,7 +801,7 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
                     children: [
                       for (final g in groessen)
                         ChoiceChip(
-                          label: Text(g >= 1000 ? '1 kg' : '$g g',
+                          label: Text(JarSizes.labelOf(g),
                               style: const TextStyle(fontSize: 11)),
                           selected: groesse == g,
                           onSelected: (_) => setLocal(() => groesse = g),
@@ -879,9 +884,14 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
                       gewaehlt[b.key] = postenId;
                       setLocal(() {});
                     }),
-                  if (liste.length == 1)
+                  // Keine einzige Abgangszeile heißt: für diese Größe ist
+                  // nichts eingestellt, was draufgeht. Gezählt wird das an
+                  // der Liste und nicht an ihrer Länge – das gefüllte Glas
+                  // ist seit dem Umbau selbst eine Zeile, die es auch
+                  // nicht geben muss.
+                  if (!liste.any((b) => !b.isInbound))
                     const Text(
-                      'Für diese Größe steht keine Vorgabe: Leergut, '
+                      'Für diese Größe steht keine Regel: Leergut, '
                       'Etiketten und Verschlüsse bleiben unberührt.',
                       style: TextStyle(fontSize: 10, color: _muted, height: 1.4),
                     ),
@@ -953,31 +963,29 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
     }
   }
 
-  /// Die Größen, die der Dialog anbietet: die drei üblichen, dazu jede, zu
-  /// der es schon eine Vorgabe oder einen Posten mit Füllgewicht gibt –
-  /// sonst wäre eine selbst angelegte Größe unerreichbar.
+  /// Die Größen, die der Dialog anbietet: die üblichen, dazu jede, zu der
+  /// es schon eine Regel oder einen Posten mit Füllgewicht gibt – sonst
+  /// wäre eine selbst angelegte Größe unerreichbar.
   List<int> _angeboteneGroessen(
-      List<StockItemModel> posten, List<BottlingRuleModel> regeln) {
-    final alle = <int>{250, 500, 1000, ...regeln.map((r) => r.jarSizeG)};
-    for (final p in posten) {
-      if (p.hasJarSize) alle.add(p.jarSizeG!);
-    }
-    return alle.toList()..sort();
-  }
+          List<StockItemModel> posten, List<BookingRuleModel> regeln) =>
+      JarSizes.offered([
+        for (final r in regeln) r.scopeSizeG,
+        for (final p in posten) p.jarSizeG,
+      ]);
 
   /// Welche Größe beim Öffnen dasteht: die, in die dieser Honig schon
-  /// abgefüllt wird – sonst die, für die eine Vorgabe steht, sonst 500 g.
+  /// abgefüllt wird – sonst die, für die eine Regel steht, sonst 500 g.
   int _vorauswahlGroesse(
     HoneyBucketModel bucket,
     List<StockItemModel> posten,
-    List<BottlingRuleModel> regeln,
+    List<BookingRuleModel> regeln,
     List<int> groessen,
   ) {
     for (final p in posten) {
       if (p.isFilledJar && p.variety == bucket.variety) return p.jarSizeG!;
     }
     for (final g in groessen) {
-      if (regeln.any((r) => r.jarSizeG == g)) return g;
+      if (regeln.any((r) => r.scopeSizeG == g)) return g;
     }
     return groessen.contains(500) ? 500 : groessen.first;
   }
@@ -988,8 +996,8 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
   /// still überspringen wäre genau der Fehler, der den Etikettenbestand
   /// jahrelang falsch gehalten hat.
   Widget _buchungsZeile(
-    BottlingBooking b,
-    Future<void> Function(BottlingGap luecke) anlegen,
+    PlannedBooking b,
+    Future<void> Function(BookingGap luecke) anlegen,
     void Function(String postenId) waehlen,
   ) {
     final farbe =

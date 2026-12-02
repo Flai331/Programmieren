@@ -4,7 +4,8 @@ import '../models/models.dart';
 import '../services/stock_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
-import 'bottling_rules_screen.dart';
+import 'booking_rules_screen.dart';
+import 'run_action_screen.dart';
 import 'stock_item_screen.dart';
 
 /// Lager: alle Posten mit ihrem Bestand.
@@ -90,14 +91,25 @@ class _StockScreenState extends State<StockScreen> {
         title: const Text('Lager'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.rule),
-            tooltip: 'Abfüll-Vorgaben',
+            icon: const Icon(Icons.play_circle_outline),
+            tooltip: 'Handlung ausführen',
             onPressed: () async {
               await Navigator.of(context).push<bool>(MaterialPageRoute(
-                builder: (_) => const BottlingRulesScreen(),
+                builder: (_) => const RunActionScreen(),
               ));
-              // Die Vorgabe selbst steht nicht in dieser Liste, aber im
-              // Vorgaben-Bildschirm kann ein Posten angelegt worden sein.
+              // Dort wird gebucht – die Bestände hier sind danach alt.
+              if (mounted) await _load();
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.rule),
+            tooltip: 'Buchungsregeln',
+            onPressed: () async {
+              await Navigator.of(context).push<bool>(MaterialPageRoute(
+                builder: (_) => const BookingRulesScreen(),
+              ));
+              // Die Regeln selbst stehen nicht in dieser Liste, aber im
+              // Regel-Bildschirm kann ein Posten angelegt worden sein.
               if (mounted) await _load();
             },
           ),

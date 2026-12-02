@@ -43,7 +43,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 16;
+  static const int _dbVersion = 17;
 
   /// Nur für Tests: das frische Schema anlegen, wie beim ersten Start.
   @visibleForTesting
@@ -88,7 +88,9 @@ class DatabaseService {
       await createPurchases(db);
     }
     if (oldVersion < 11) {
-      await createBottlingRules(db);
+      // Wer von hier kommt, bekommt die Tabelle gleich in der Fassung von
+      // v17; der Schritt dorthin findet dann nichts umzuschreiben vor.
+      await createBookingRules(db);
     }
     if (oldVersion < 12) {
       await createHoneyOrigin(db);
@@ -104,6 +106,9 @@ class DatabaseService {
     }
     if (oldVersion < 16) {
       await createOrderDelivery(db);
+    }
+    if (oldVersion < 17) {
+      await createBookingRulesFromBottling(db);
     }
   }
 
@@ -269,11 +274,89 @@ class DatabaseService {
   /// Leergut derselben Größe, still und sonst nichts. Etiketten und
   /// Gewährverschlüsse kamen nicht vor, obwohl sie mit draufgehen. Jetzt
   /// steht es in einer Tabelle, die der Imker selbst füllt – siehe
-  /// [BottlingRuleModel].
+  /// [BookingRuleModel].
   @visibleForTesting
-  static Future<void> createBottlingRules(Database db) async {
-    await db.execute(bottlingRulesTableSql);
-    await db.execute(bottlingRulesIndexSql);
+  static Future<void> createBookingRules(Database db) async {
+    await db.execute(bookingRulesTableSql);
+    await db.execute(bookingRulesIndexSql);
+  }
+
+  /// Schritt auf v17: Buchungsregeln statt Abfüll-Vorgaben.
+  ///
+  /// Die vier festen Rollen – Leergut, Etikett, Verschluss, freier Posten –
+  /// verschwinden aus dem Code und werden gewöhnliche Zeilen. Was auf dem
+  /// Gerät steht, wird übernommen: jede Vorgabe wird eine Regel derselben
+  /// Größe, derselben Menge, derselben Reihenfolge.
+  ///
+  /// **Eine Zeile kommt dazu, die es vorher nicht gab:** das gefüllte Glas.
+  /// Dass beim Abfüllen Gläser ins Lager kommen, stand fest im Programm und
+  /// war darum nicht einstellbar. Jetzt steht es ohne Größe da – gilt also
+  /// für jedes Abfüllen – und lässt sich ändern wie alles andere.
+  ///
+  /// **Und eine Einstellung ändert sich bewusst:** Das Etikett wird ohne
+  /// Sorte übernommen. Vorher suchte die App das Etikett der abgefüllten
+  /// Sorte; in den meisten Imkereien hängt ein Etikett aber an der Größe.
+  /// Das kann nichts Falsches buchen – ohne Sortenfilter passen eher
+  /// *mehr* Posten, und passen mehrere, fragt der Abfüll-Dialog, statt zu
+  /// raten. Wer Sortenetiketten bedruckt, setzt den Haken wieder.
+  @visibleForTesting
+  static Future<void> createBookingRulesFromBottling(Database db) async {
+    await createBookingRules(db);
+
+    if (await _tableExists(db, 'bottling_rules')) {
+      final alt = await db.query(
+        'bottling_rules',
+        orderBy: 'jar_size_g, sort_order',
+      );
+      for (final zeile in alt) {
+        final slot = (zeile['slot'] as String?) ?? 'posten';
+        final (String art, String? gruppe) = switch (slot) {
+          'leergut' => (BookingTargets.category, StockCategories.jars),
+          'etikett' => (BookingTargets.category, StockCategories.labels),
+          'verschluss' => (BookingTargets.category, StockCategories.seals),
+          _ => (BookingTargets.item, null),
+        };
+        final gruppenZeile = art == BookingTargets.category;
+        await db.insert('booking_rules', {
+          'id': zeile['id'],
+          'action': BookingActions.bottling,
+          'scope_size_g': zeile['jar_size_g'],
+          'target_kind': art,
+          'item_id': gruppenZeile ? null : zeile['item_id'],
+          'category': gruppe,
+          'match_size': gruppenZeile ? 1 : 0,
+          'match_variety': 0,
+          'quantity': zeile['quantity_per_jar'] ?? 1,
+          'is_inbound': 0,
+          'is_target': 0,
+          'reason': null,
+          // Die Null bleibt dem gefüllten Glas: es steht künftig oben.
+          'sort_order': ((zeile['sort_order'] as num?)?.toInt() ?? 0) + 1,
+          'created_at': zeile['created_at'],
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      await db.execute('DROP TABLE bottling_rules');
+    }
+
+    await _seedTargetRule(db);
+  }
+
+  /// Die Zeile für das gefüllte Glas anlegen – aber nur, wenn keine da ist.
+  ///
+  /// Der Riegel ist gegen die **Doppelung**: Ein abgebrochener
+  /// Migrationsschritt wird wiederholt, und zwei Ziel-Zeilen hießen, dass
+  /// jedes abgefüllte Glas zweimal im Lager landet. Ein Schutz davor, eine
+  /// gelöschte Zeile wiederzubringen, ist das nicht – die Migration läuft
+  /// je Gerät einmal, danach fragt niemand mehr nach.
+  static Future<void> _seedTargetRule(Database db) async {
+    final da = await db.query(
+      'booking_rules',
+      where: 'action = ? AND is_target = 1',
+      whereArgs: [BookingActions.bottling],
+      limit: 1,
+    );
+    if (da.isNotEmpty) return;
+    await db.insert('booking_rules', BookingDefaults.target().toMap());
   }
 
   /// Schritt auf v10: der Einkauf.
@@ -614,22 +697,29 @@ class DatabaseService {
   /// Posten, und beim nächsten Abfüllen fehlte stillschweigend das Etikett.
   /// Lieber steht sie da und sagt „Posten gelöscht".
   @visibleForTesting
-  static const String bottlingRulesTableSql = '''
-      CREATE TABLE IF NOT EXISTS bottling_rules (
+  static const String bookingRulesTableSql = '''
+      CREATE TABLE IF NOT EXISTS booking_rules (
         id TEXT PRIMARY KEY,
-        jar_size_g INTEGER NOT NULL,
-        slot TEXT NOT NULL,
+        action TEXT NOT NULL,
+        scope_size_g INTEGER,
+        target_kind TEXT NOT NULL,
         item_id TEXT,
-        quantity_per_jar REAL NOT NULL DEFAULT 1,
+        category TEXT,
+        match_size INTEGER NOT NULL DEFAULT 0,
+        match_variety INTEGER NOT NULL DEFAULT 0,
+        quantity REAL NOT NULL DEFAULT 1,
+        is_inbound INTEGER NOT NULL DEFAULT 0,
+        is_target INTEGER NOT NULL DEFAULT 0,
+        reason TEXT,
         sort_order INTEGER NOT NULL DEFAULT 0,
         created_at TEXT
       )
     ''';
 
   @visibleForTesting
-  static const String bottlingRulesIndexSql =
-      'CREATE INDEX IF NOT EXISTS idx_bottling_rules_size '
-      'ON bottling_rules (jar_size_g, sort_order)';
+  static const String bookingRulesIndexSql =
+      'CREATE INDEX IF NOT EXISTS idx_booking_rules_action '
+      'ON booking_rules (action, scope_size_g, sort_order)';
 
   /// DDL des Merkzettels: wer will was bis wann.
   ///
@@ -998,7 +1088,10 @@ class DatabaseService {
     await createStockTables(db);
     await createPersonalizationTables(db);
     await createPurchases(db);
-    await createBottlingRules(db);
+    await createBookingRules(db);
+    // Die eine Zeile, ohne die ein Abfüllen nichts ins Lager legt. Ändern
+    // und löschen darf sie der Imker, fehlen soll sie am ersten Tag nicht.
+    await _seedTargetRule(db);
     await createOrders(db);
 
     FeedbackService.log('🗄️ SQLite-Schema erstellt (v$_dbVersion)');
@@ -2001,61 +2094,92 @@ class DatabaseService {
     FeedbackService.logDbOperation('REPLACE', 'order_items', id: orderId);
   }
 
-  // ============ BOTTLING RULES (Abfüll-Vorgabe) ============
+  // ============ BOOKING RULES (Buchungsregeln) ============
 
-  /// Alle Zeilen aller Größen, nach Größe und Reihenfolge.
-  Future<List<BottlingRuleModel>> getAllBottlingRules() async {
+  /// Alle Zeilen aller Handlungen, nach Handlung, Größe und Reihenfolge.
+  Future<List<BookingRuleModel>> getAllBookingRules() async {
     try {
       final db = await database;
-      final result =
-          await db.query('bottling_rules', orderBy: 'jar_size_g, sort_order');
-      return result.map((m) => BottlingRuleModel.fromMap(m)).toList();
+      final result = await db.query('booking_rules',
+          orderBy: 'action, scope_size_g, sort_order');
+      return result.map((m) => BookingRuleModel.fromMap(m)).toList();
     } catch (e) {
-      FeedbackService.logError('getAllBottlingRules: $e',
-          context: 'bottling_rules');
+      FeedbackService.logError('getAllBookingRules: $e',
+          context: 'booking_rules');
       return [];
     }
   }
 
-  /// Die Vorgabe einer Glasgröße.
-  Future<List<BottlingRuleModel>> getBottlingRules(int jarSizeG) async {
+  /// Die Zeilen einer Handlung – mit [sizeG] nur die, die für diese Größe
+  /// gelten.
+  ///
+  /// „Gelten" heißt: die Zeilen **dieser** Größe und die ohne Größe. Eine
+  /// Zeile ohne Größe gilt für jede, und genau das macht sie zum Weg,
+  /// etwas einmal festzulegen statt je Größe. Ohne [sizeG] kommt alles,
+  /// was zur Handlung gehört – das braucht der Regel-Bildschirm.
+  Future<List<BookingRuleModel>> getBookingRules(String action,
+      {int? sizeG}) async {
     try {
       final db = await database;
       final result = await db.query(
-        'bottling_rules',
-        where: 'jar_size_g = ?',
-        whereArgs: [jarSizeG],
+        'booking_rules',
+        where: sizeG == null
+            ? 'action = ?'
+            : 'action = ? AND (scope_size_g IS NULL OR scope_size_g = ?)',
+        whereArgs: sizeG == null ? [action] : [action, sizeG],
         orderBy: 'sort_order',
       );
-      return result.map((m) => BottlingRuleModel.fromMap(m)).toList();
+      return result.map((m) => BookingRuleModel.fromMap(m)).toList();
     } catch (e) {
-      FeedbackService.logError('getBottlingRules: $e',
-          context: 'bottling_rules');
+      FeedbackService.logError('getBookingRules: $e',
+          context: 'booking_rules');
       return [];
     }
   }
 
-  /// Die Vorgabe einer Größe ersetzen – alte Zeilen weg, neue hinein.
+  /// Die Zeilen einer Handlung in **einem** Größen-Abschnitt ersetzen –
+  /// alte weg, neue hinein. [scopeSizeG] `null` meint den Abschnitt „gilt
+  /// für jede Größe".
   ///
-  /// Ersetzen und nicht zusammenführen: der Bildschirm zeigt die ganze Liste
-  /// einer Größe und speichert sie als Ganzes. Eine gelöschte Zeile bliebe
-  /// sonst stehen und ginge beim nächsten Abfüllen weiter ab.
-  Future<void> replaceBottlingRules(
-      int jarSizeG, List<BottlingRuleModel> rules) async {
+  /// Ersetzen und nicht zusammenführen: der Bildschirm zeigt eine Karte je
+  /// Abschnitt und speichert sie als Ganzes. Eine gelöschte Zeile bliebe
+  /// sonst stehen und ginge beim nächsten Mal weiter ab.
+  ///
+  /// Dass nur **ein** Abschnitt angefasst wird, ist der Grund für das
+  /// `IS NULL` unten: mit `scope_size_g = ?` und `null` löscht SQLite
+  /// nichts, und die alten Zeilen stünden danach neben den neuen.
+  Future<void> replaceBookingRules(
+    String action,
+    int? scopeSizeG,
+    List<BookingRuleModel> rules,
+  ) async {
     final db = await database;
     await db.transaction((txn) async {
-      await txn.delete('bottling_rules',
-          where: 'jar_size_g = ?', whereArgs: [jarSizeG]);
+      await txn.delete(
+        'booking_rules',
+        where: scopeSizeG == null
+            ? 'action = ? AND scope_size_g IS NULL'
+            : 'action = ? AND scope_size_g = ?',
+        whereArgs: scopeSizeG == null ? [action] : [action, scopeSizeG],
+      );
       for (var i = 0; i < rules.length; i++) {
         await txn.insert(
-          'bottling_rules',
-          rules[i].copyWith(jarSizeG: jarSizeG, sortOrder: i).toMap(),
+          'booking_rules',
+          rules[i]
+              .copyWith(
+                action: action,
+                scopeSizeG: scopeSizeG,
+                clearScopeSizeG: scopeSizeG == null,
+                sortOrder: i,
+              )
+              .toMap(),
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
       }
     });
-    FeedbackService.logUserAction('Abfüll-Vorgabe gespeichert', context: {
-      'groesse': '$jarSizeG g',
+    FeedbackService.logUserAction('Buchungsregeln gespeichert', context: {
+      'handlung': action,
+      'groesse': scopeSizeG == null ? 'alle' : '$scopeSizeG g',
       'zeilen': rules.length.toString(),
     });
   }
@@ -2271,6 +2395,15 @@ class DatabaseService {
     await db.delete('honey_buckets');
     await db.delete('order_items');
     await db.delete('orders');
+    await db.delete('purchases');
+    // Die Buchungsregeln sind Einstellungen und keine Daten – aber sie
+    // zeigen über `item_id` auf Lagerposten, die oben gerade verschwunden
+    // sind. Zurückgelassen wären sie eine Vorgabe voller toter Verweise.
+    await db.delete('booking_rules');
+    // Danach steht die Vorgabe so da wie auf einem frischen Gerät – eine
+    // Zeile für die Ware, die beim Abfüllen entsteht. Ohne das wäre „alle
+    // Daten löschen" strenger als eine Neuinstallation.
+    await _seedTargetRule(db);
     FeedbackService.log('🗄️ Alle Daten gelöscht');
   }
 
