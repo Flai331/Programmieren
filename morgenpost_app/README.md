@@ -95,6 +95,9 @@ Einstellungen → **Drucken & Speichern**:
 * Ist der Drucker morgens nicht erreichbar (Handy noch in mobilen Daten, Drucker aus), versucht die App
   es alle 20 Minuten noch einmal, sobald das Handy im WLAN ist (höchstens 4-mal, nur am selben Tag).
   Hat der Router dem Drucker eine neue IP-Adresse gegeben, findet die App ihn über seinen Namen wieder.
+* Kann der Drucker kein PDF, bekommt er Bilder der Seiten (PWG-Raster). Verlangt er 600 dpi, rendert die
+  App mit 300 dpi und rechnet beim Packen hoch – sonst reicht der Speicher eines Handys nicht. Stürzt das
+  Umwandeln trotzdem einmal ab, nimmt die App beim nächsten Mal eine kleinere Auflösung.
 * Nach dem Senden fragt die App etwa eine Minute lang nach, was aus dem Auftrag wird. Bricht der
   Drucker ab (z. B. „Datei nicht lesbar“, Papier leer, Papierstau), steht das mit Grund im Fehlerprotokoll.
   Jeder Druck, auch der per Hand, wird protokolliert.

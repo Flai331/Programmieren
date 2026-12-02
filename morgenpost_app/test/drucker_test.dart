@@ -353,4 +353,32 @@ void main() {
         throwsA(isA<DruckFehler>().having((f) => f.meldung, 'meldung', allOf(contains('Auftrag 5'), contains('Datei nicht lesbar')))));
     expect(abfragen, 3);
   });
+
+  test('600-dpi-Drucker: gerendert wird höchstens mit 300 dpi, gepackt wird hochgerechnet', () {
+    expect(rasterPlan(600), (dpi: 300, faktor: 2));
+    expect(rasterPlan(300), (dpi: 300, faktor: 1));
+    expect(rasterPlan(1200), (dpi: 300, faktor: 4));
+    expect(rasterPlan(600, grenze: 200), (dpi: 200, faktor: 3));
+    expect(rasterPlan(600, grenze: 150), (dpi: 150, faktor: 4));
+    expect(rasterPlan(360), (dpi: 180, faktor: 2));
+
+    const w = 50, h = 4;
+    final px = Uint8List(w * h)..fillRange(0, w * h, 255);
+    for (var x = 0; x < w; x += 2) {
+      px[w + x] = 0; // Zeile 1: Streifen
+    }
+    px[3 * w + 7] = 99;
+    final d = pwgRaster([(breite: w, hoehe: h, grau: px)], dpi: 600, faktor: 2);
+    final k = ByteData.sublistView(d, 4, 4 + 1796);
+    expect(k.getUint32(276), 600);
+    expect(k.getUint32(372), 2 * w);
+    expect(k.getUint32(376), 2 * h);
+    expect(k.getUint32(392), 2 * w);
+    final zeilen = entpacken(d, 2 * w, 2 * h, 4 + 1796);
+    for (var y = 0; y < 2 * h; y++) {
+      for (var x = 0; x < 2 * w; x++) {
+        expect(zeilen[y][x], px[(y ~/ 2) * w + x ~/ 2], reason: 'Pixel $x,$y');
+      }
+    }
+  });
 }

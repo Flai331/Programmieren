@@ -34,7 +34,13 @@ import 'protokoll.dart';
   if (!t.contains('://')) t = 'ipp://$t';
   final u = Uri.parse(t);
   final sicher = u.scheme == 'ipps' || u.scheme == 'https';
-  final port = u.hasPort ? u.port : (u.scheme == 'http' ? 80 : u.scheme == 'https' ? 443 : 631);
+  final port = u.hasPort
+      ? u.port
+      : (u.scheme == 'http'
+          ? 80
+          : u.scheme == 'https'
+              ? 443
+              : 631);
   final pfad = (u.path.isEmpty || u.path == '/') ? '/ipp/print' : u.path;
   final http = Uri(scheme: sicher ? 'https' : 'http', host: u.host, port: port, path: pfad);
   final ipp = Uri(scheme: sicher ? 'ipps' : 'ipp', host: u.host, port: port, path: pfad).toString();
@@ -80,7 +86,12 @@ class IppAnfrage {
       final w = werte[i];
       final n = i == 0 ? utf8.encode(name) : const <int>[];
       final daten = switch (w) {
-        int z when tag == IppTag.integer || tag == IppTag.enumWert => [(z >> 24) & 0xFF, (z >> 16) & 0xFF, (z >> 8) & 0xFF, z & 0xFF],
+        int z when tag == IppTag.integer || tag == IppTag.enumWert => [
+            (z >> 24) & 0xFF,
+            (z >> 16) & 0xFF,
+            (z >> 8) & 0xFF,
+            z & 0xFF
+          ],
         bool j => [j ? 1 : 0],
         _ => utf8.encode(w.toString()),
       };
@@ -160,7 +171,8 @@ class IppAntwort {
 /// Liegt [host] im Heimnetz (private IPv4, *.local, Name ohne Punkt)? Nur dort
 /// werden selbst ausgestellte Zertifikate akzeptiert – Drucker haben keine anderen.
 bool imHeimnetz(String host) {
-  if (RegExp(r'^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)\d+\.\d+(\.\d+)?$').hasMatch(host)) return true;
+  if (RegExp(r'^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)\d+\.\d+(\.\d+)?$').hasMatch(host))
+    return true;
   return host.endsWith('.local') || !host.contains('.');
 }
 
@@ -187,7 +199,8 @@ class _Ziel {
     try {
       return await _senden(c, a.http, body(a.ipp), zeit: zeit);
     } on _TlsNoetig {
-      if (a.http.scheme == 'https') throw const DruckFehler('Der Drucker verlangt eine Verschlüsselung, die nicht klappt (HTTP 426).');
+      if (a.http.scheme == 'https')
+        throw const DruckFehler('Der Drucker verlangt eine Verschlüsselung, die nicht klappt (HTTP 426).');
       a = (http: a.http.replace(scheme: 'https'), ipp: Uri.parse(a.ipp).replace(scheme: 'ipps').toString());
       await Protokoll.info('Zustellung', '${a.http.host} will verschlüsselt angesprochen werden – nehme ipps');
       try {
@@ -199,14 +212,16 @@ class _Ziel {
   }
 }
 
-Future<IppAntwort> _senden(http.Client c, Uri url, Uint8List body, {Duration zeit = const Duration(seconds: 20)}) async {
+Future<IppAntwort> _senden(http.Client c, Uri url, Uint8List body,
+    {Duration zeit = const Duration(seconds: 20)}) async {
   http.Response r;
   try {
     r = await c
         .post(url, headers: {'content-type': 'application/ipp', 'accept': 'application/ipp'}, body: body)
         .timeout(zeit);
   } on TimeoutException {
-    throw DruckFehler('Der Drucker ${url.host} antwortet nicht. Ist er eingeschaltet und im selben WLAN?', spaeter: true);
+    throw DruckFehler('Der Drucker ${url.host} antwortet nicht. Ist er eingeschaltet und im selben WLAN?',
+        spaeter: true);
   } on SocketException catch (e) {
     throw DruckFehler(
         'Drucker ${url.host} nicht erreichbar (${e.osError?.message ?? e.message}). '
@@ -224,7 +239,8 @@ Future<IppAntwort> _senden(http.Client c, Uri url, Uint8List body, {Duration zei
     throw DruckFehler('Drucker nicht erreichbar: $e');
   }
   if (r.statusCode == 426) throw _TlsNoetig();
-  if (r.statusCode == 404) throw DruckFehler('Unter ${url.path} gibt es keinen Drucker. Pfad prüfen (meist /ipp/print).');
+  if (r.statusCode == 404)
+    throw DruckFehler('Unter ${url.path} gibt es keinen Drucker. Pfad prüfen (meist /ipp/print).');
   // Manche Drucker melden „beschäftigt“ schon per HTTP 503 – wie IPP-Status 0x0507 behandeln
   if (r.statusCode == 503) return IppAntwort(0x0507, const {});
   if (r.statusCode != 200) throw DruckFehler('Der Drucker antwortet mit HTTP ${r.statusCode}.');
@@ -240,7 +256,11 @@ class DruckerInfo {
   /// Adresse, unter der der Drucker geantwortet hat (ggf. mit ipps://)
   final String adresse;
   String get name {
-    final n = [...antwort.texte('printer-make-and-model'), ...antwort.texte('printer-info'), ...antwort.texte('printer-name')];
+    final n = [
+      ...antwort.texte('printer-make-and-model'),
+      ...antwort.texte('printer-info'),
+      ...antwort.texte('printer-name')
+    ];
     return n.firstWhere((t) => t.trim().isNotEmpty, orElse: () => 'Drucker');
   }
 
@@ -255,8 +275,7 @@ class DruckerInfo {
 
   int get rasterDpi {
     final dpi = [
-      for (final r in antwort.texte('pwg-raster-document-resolution-supported'))
-        int.tryParse(r.split('x').first) ?? 0,
+      for (final r in antwort.texte('pwg-raster-document-resolution-supported')) int.tryParse(r.split('x').first) ?? 0,
     ].where((d) => d > 0).toList()
       ..sort();
     if (dpi.isEmpty) return 300;
@@ -281,17 +300,17 @@ Future<DruckerInfo> druckerPruefen(String adresse, {http.Client? client}) async 
 
 Future<DruckerInfo> _pruefen(_Ziel ziel, http.Client c) async {
   Uint8List anfrage(String ipp) => (IppAnfrage.neu(0x000B, ipp) // Get-Printer-Attributes
-      ..wert(IppTag.operation, IppTag.keyword, 'requested-attributes', [
-        'printer-make-and-model',
-        'printer-info',
-        'printer-name',
-        'printer-state',
-        'printer-is-accepting-jobs',
-        'document-format-supported',
-        'sides-supported',
-        'pwg-raster-document-resolution-supported',
-        'pwg-raster-document-type-supported',
-      ]))
+        ..wert(IppTag.operation, IppTag.keyword, 'requested-attributes', [
+          'printer-make-and-model',
+          'printer-info',
+          'printer-name',
+          'printer-state',
+          'printer-is-accepting-jobs',
+          'document-format-supported',
+          'sides-supported',
+          'pwg-raster-document-resolution-supported',
+          'pwg-raster-document-type-supported',
+        ]))
       .bytes();
   final r = await ziel.senden(c, anfrage);
   if (_beschaeftigt(r.status) && r.attribute.isEmpty) {
@@ -304,7 +323,13 @@ Future<DruckerInfo> _pruefen(_Ziel ziel, http.Client c) async {
 /// Schickt das PDF an den Drucker. Gibt eine kurze Meldung zurück.
 /// Wartezeiten, wenn der Drucker „beschäftigt“ meldet (druckt gerade etwas
 /// anderes, wärmt auf): insgesamt gut drei Minuten.
-const druckerWarten = [Duration(seconds: 10), Duration(seconds: 20), Duration(seconds: 30), Duration(seconds: 60), Duration(seconds: 90)];
+const druckerWarten = [
+  Duration(seconds: 10),
+  Duration(seconds: 20),
+  Duration(seconds: 30),
+  Duration(seconds: 60),
+  Duration(seconds: 90)
+];
 
 /// IPP-Status „server-error-busy“ und „service-unavailable“: später noch mal versuchen
 bool _beschaeftigt(int status) => status == 0x0507 || status == 0x0502;
@@ -407,7 +432,8 @@ Future<String> _drucken(
       info = neu.info!;
     }
     if (e.druckerName != info.name) e.druckerName = info.name; // für ein späteres Wiederfinden
-    if (info.zustand == 5 || !info.bereit) throw DruckFehler('${info.name} ist angehalten oder nimmt gerade keine Aufträge an.');
+    if (info.zustand == 5 || !info.bereit)
+      throw DruckFehler('${info.name} ist angehalten oder nimmt gerade keine Aufträge an.');
     final String format;
     final Uint8List daten;
     if (info.kannPdf || (!info.kannRaster && info.formate.isEmpty)) {
@@ -432,7 +458,8 @@ Future<String> _drucken(
 
     var r = await ziel.senden(c, body, zeit: const Duration(minutes: 2));
     for (var versuch = 0; _beschaeftigt(r.status) && versuch < warten.length; versuch++) {
-      await Protokoll.info('Zustellung', '${info.name} ist beschäftigt, neuer Versuch in ${warten[versuch].inSeconds} s');
+      await Protokoll.info(
+          'Zustellung', '${info.name} ist beschäftigt, neuer Versuch in ${warten[versuch].inSeconds} s');
       await Future<void>.delayed(warten[versuch]);
       r = await ziel.senden(c, body, zeit: const Duration(minutes: 2));
     }
@@ -457,7 +484,8 @@ Future<String> _drucken(
       case 9:
         return '$geschickt – fertig gedruckt.';
       case 7 || 8:
-        throw DruckFehler('${info.name} hat Auftrag $job ${zustand == 7 ? 'abgebrochen' : 'nicht drucken können'}$warum. '
+        throw DruckFehler(
+            '${info.name} hat Auftrag $job ${zustand == 7 ? 'abgebrochen' : 'nicht drucken können'}$warum. '
             'Gesendet wurde $als${als == 'PDF' ? ' – kann er kein PDF, „Drucker prüfen“ antippen' : ''}.');
       case 6:
         throw DruckFehler('${info.name} hat Auftrag $job angehalten$warum.', spaeter: true);
@@ -473,38 +501,62 @@ Future<String> _drucken(
 
 // ------------------------------------------------------------ PWG-Raster
 
-/// PDF in PWG-Raster umwandeln (8-Bit-Graustufen), für Drucker ohne PDF.
-/// Jede Seite wird sofort gepackt und verworfen – eine A4-Seite bei 300 dpi
-/// sind roh 35 MB (RGBA), alle Seiten auf einmal sprengen den Handyspeicher.
-Future<Uint8List> pdfAlsPwgRaster(Uint8List pdf, {int dpi = 300, bool duplex = false}) =>
-    mitSchritt('Umwandeln für den Drucker (Raster, $dpi dpi)', () async {
-      final b = BytesBuilder(copy: false)..add(ascii.encode('RaS2'));
-      final teile = <Uint8List>[];
-      var anzahl = 0;
-      await for (final r in Printing.raster(pdf, dpi: dpi.toDouble())) {
-        final px = r.pixels;
-        final grau = Uint8List(r.width * r.height);
-        for (var i = 0, j = 0; i < grau.length; i++, j += 4) {
-          // RGBA → Helligkeit, auf weißem Grund
-          final a = px[j + 3];
-          final l = (px[j] * 77 + px[j + 1] * 150 + px[j + 2] * 29) >> 8;
-          grau[i] = 255 - (((255 - l) * a) ~/ 255);
-        }
-        teile.add(_pwgSeite(r.width, r.height, grau, dpi: dpi, duplex: duplex));
-        anzahl++;
-      }
-      // TotalPageCount steht im Kopf jeder Seite, erst jetzt bekannt
-      for (final t in teile) {
-        ByteData.sublistView(t).setUint32(452, anzahl);
-        b.add(t);
-      }
-      return b.toBytes();
-    });
+/// Höchste Auflösung, mit der die Seiten wirklich gerendert werden. Mehr
+/// verlangt der Drucker (oft nur 600 dpi), wird beim Packen hochgerechnet:
+/// eine A4-Seite bei 600 dpi wären im Android-Teil 139 MB (RGBA) – zu viel
+/// für die 256 MB, die Android der App gibt (Absturz OutOfMemoryError).
+const rasterGrenzen = [300, 200, 150];
 
-Uint8List pwgRaster(List<({int breite, int hoehe, Uint8List grau})> seiten, {int dpi = 300, bool duplex = false}) {
+/// Gerenderte Auflösung und Faktor für [ziel] dpi: ziel = dpi × faktor
+({int dpi, int faktor}) rasterPlan(int ziel, {int grenze = 300}) {
+  var k = (ziel / grenze).ceil();
+  if (k < 1) k = 1;
+  while (ziel % k != 0) {
+    k++;
+  }
+  return (dpi: ziel ~/ k, faktor: k);
+}
+
+/// PDF in PWG-Raster umwandeln (8-Bit-Graustufen), für Drucker ohne PDF.
+/// Jede Seite wird sofort gepackt und verworfen.
+Future<Uint8List> pdfAlsPwgRaster(Uint8List pdf, {int dpi = 300, bool duplex = false}) async {
+  // Ist das Umwandeln schon einmal abgestürzt, setzt absturz.dart die Grenze herab
+  var grenze = rasterGrenzen.first;
+  try {
+    grenze = (await SharedPreferences.getInstance()).getInt('raster_grenze') ?? grenze;
+  } catch (_) {}
+  final plan = rasterPlan(dpi, grenze: grenze);
+  return mitSchritt('Umwandeln für den Drucker (Raster, ${plan.dpi} dpi${plan.faktor > 1 ? ' → $dpi dpi' : ''})',
+      () async {
+    final b = BytesBuilder(copy: false)..add(ascii.encode('RaS2'));
+    final teile = <Uint8List>[];
+    var anzahl = 0;
+    await for (final r in Printing.raster(pdf, dpi: plan.dpi.toDouble())) {
+      final px = r.pixels;
+      final grau = Uint8List(r.width * r.height);
+      for (var i = 0, j = 0; i < grau.length; i++, j += 4) {
+        // RGBA → Helligkeit, auf weißem Grund
+        final a = px[j + 3];
+        final l = (px[j] * 77 + px[j + 1] * 150 + px[j + 2] * 29) >> 8;
+        grau[i] = 255 - (((255 - l) * a) ~/ 255);
+      }
+      teile.add(_pwgSeite(r.width, r.height, grau, dpi: dpi, duplex: duplex, faktor: plan.faktor));
+      anzahl++;
+    }
+    // TotalPageCount steht im Kopf jeder Seite, erst jetzt bekannt
+    for (final t in teile) {
+      ByteData.sublistView(t).setUint32(452, anzahl);
+      b.add(t);
+    }
+    return b.toBytes();
+  });
+}
+
+Uint8List pwgRaster(List<({int breite, int hoehe, Uint8List grau})> seiten,
+    {int dpi = 300, bool duplex = false, int faktor = 1}) {
   final b = BytesBuilder()..add(ascii.encode('RaS2'));
   for (final s in seiten) {
-    final t = _pwgSeite(s.breite, s.hoehe, s.grau, dpi: dpi, duplex: duplex);
+    final t = _pwgSeite(s.breite, s.hoehe, s.grau, dpi: dpi, duplex: duplex, faktor: faktor);
     ByteData.sublistView(t).setUint32(452, seiten.length);
     b.add(t);
   }
@@ -512,7 +564,8 @@ Uint8List pwgRaster(List<({int breite, int hoehe, Uint8List grau})> seiten, {int
 }
 
 /// Eine Seite: 1796 Byte Kopf + gepackte Zeilen
-Uint8List _pwgSeite(int breite, int hoehe, Uint8List grau, {required int dpi, required bool duplex}) {
+/// [faktor]: jedes Pixel wird faktor × faktor groß (Rendern mit dpi/faktor)
+Uint8List _pwgSeite(int breite, int hoehe, Uint8List grau, {required int dpi, required bool duplex, int faktor = 1}) {
   final b = BytesBuilder(copy: false);
   final s = (breite: breite, hoehe: hoehe, grau: grau);
   {
@@ -532,11 +585,11 @@ Uint8List _pwgSeite(int breite, int hoehe, Uint8List grau, {required int dpi, re
     zahl(340, 1); // NumCopies
     zahl(352, 595); // PageSize in Punkt (A4)
     zahl(356, 842);
-    zahl(372, s.breite);
-    zahl(376, s.hoehe);
+    zahl(372, s.breite * faktor);
+    zahl(376, s.hoehe * faktor);
     zahl(384, 8); // BitsPerColor
     zahl(388, 8); // BitsPerPixel
-    zahl(392, s.breite); // BytesPerLine
+    zahl(392, s.breite * faktor); // BytesPerLine
     zahl(400, 18); // ColorSpace sgray
     zahl(420, 1); // NumColors
     zahl(452, 1); // TotalPageCount (wird vom Aufrufer gesetzt)
@@ -545,16 +598,14 @@ Uint8List _pwgSeite(int breite, int hoehe, Uint8List grau, {required int dpi, re
     zahl(480, 0xFFFFFF); // AlternatePrimary
     text(1732, 'iso_a4_210x297mm');
     b.add(k.buffer.asUint8List());
-    b.add(_packen(s.grau, s.breite, s.hoehe));
+    b.add(_packen(s.grau, s.breite, s.hoehe, k: faktor));
   }
   return b.toBytes();
 }
 
 /// PWG-Kompression: Zeilenwiederholung + Lauflängen je Pixel.
-Uint8List _packen(Uint8List px, int w, int h) {
+Uint8List _packen(Uint8List px, int w, int h, {int k = 1}) {
   final out = BytesBuilder(copy: false);
-  final zeile = <int>[];
-  var y = 0;
   bool gleich(int a, int b) {
     for (var x = 0; x < w; x++) {
       if (px[a * w + x] != px[b * w + x]) return false;
@@ -562,49 +613,68 @@ Uint8List _packen(Uint8List px, int w, int h) {
     return true;
   }
 
+  final breit = Uint8List(w * k);
+  var y = 0;
   while (y < h) {
-    var wdh = 1;
-    while (y + wdh < h && wdh < 256 && gleich(y, y + wdh)) {
-      wdh++;
+    var n = 1;
+    while (y + n < h && n * k < 256 && gleich(y, y + n)) {
+      n++;
     }
-    zeile
-      ..clear()
-      ..add(wdh - 1);
+    // Zeile auf Zielbreite strecken (jedes Pixel k-mal)
     final o = y * w;
-    var x = 0;
-    while (x < w) {
-      var lauf = 1;
-      while (x + lauf < w && lauf < 128 && px[o + x + lauf] == px[o + x]) {
-        lauf++;
-      }
-      if (lauf >= 2) {
-        zeile
-          ..add(lauf - 1)
-          ..add(px[o + x]);
-        x += lauf;
-        continue;
-      }
-      // Einzelne, verschiedene Pixel am Stück
-      var n = 1;
-      while (x + n < w && n < 128 && (x + n + 1 >= w || px[o + x + n] != px[o + x + n + 1])) {
-        n++;
-      }
-      if (n == 1) {
-        zeile
-          ..add(0)
-          ..add(px[o + x]);
-      } else {
-        zeile.add(257 - n);
-        for (var i = 0; i < n; i++) {
-          zeile.add(px[o + x + i]);
-        }
-      }
-      x += n;
+    for (var x = 0; x < w; x++) {
+      breit.fillRange(x * k, x * k + k, px[o + x]);
     }
-    out.add(Uint8List.fromList(zeile));
-    y += wdh;
+    final daten = _zeilePacken(breit);
+    // n Quellzeilen × k Wiederholungen, je Block höchstens 256
+    var rest = n * k;
+    while (rest > 0) {
+      final m = rest > 256 ? 256 : rest;
+      out
+        ..addByte(m - 1)
+        ..add(daten);
+      rest -= m;
+    }
+    y += n;
   }
   return out.toBytes();
+}
+
+/// Eine Zeile Lauflängen-kodieren (ohne Wiederholungsbyte)
+Uint8List _zeilePacken(Uint8List z) {
+  final w = z.length;
+  final zeile = <int>[];
+  var x = 0;
+  while (x < w) {
+    var lauf = 1;
+    while (x + lauf < w && lauf < 128 && z[x + lauf] == z[x]) {
+      lauf++;
+    }
+    if (lauf >= 2) {
+      zeile
+        ..add(lauf - 1)
+        ..add(z[x]);
+      x += lauf;
+      continue;
+    }
+    // Einzelne, verschiedene Pixel am Stück
+    var n = 1;
+    while (x + n < w && n < 128 && (x + n + 1 >= w || z[x + n] != z[x + n + 1])) {
+      n++;
+    }
+    if (n == 1) {
+      zeile
+        ..add(0)
+        ..add(z[x]);
+    } else {
+      zeile.add(257 - n);
+      for (var i = 0; i < n; i++) {
+        zeile.add(z[x + i]);
+      }
+    }
+    x += n;
+  }
+  return Uint8List.fromList(zeile);
 }
 
 // --------------------------------------------------------------- Datei
@@ -622,7 +692,8 @@ Future<Directory> zeitungsOrdner() async {
       return d;
     } catch (_) {}
   }
-  final basis = (Platform.isAndroid ? await getExternalStorageDirectory() : null) ?? await getApplicationDocumentsDirectory();
+  final basis =
+      (Platform.isAndroid ? await getExternalStorageDirectory() : null) ?? await getApplicationDocumentsDirectory();
   final d = Directory('${basis.path}/Morgenpost');
   await d.create(recursive: true);
   return d;
@@ -710,7 +781,8 @@ Future<String?> zustellen(
           try {
             await plan(const Duration(minutes: 20), nurWlan: true);
             meldungen.add('Neuer Versuch in etwa 20 Minuten, sobald das Handy im WLAN ist.');
-            await Protokoll.info('Zustellung', 'Druck wird nachgeholt (Versuch ${n + 2}), sobald das Handy im WLAN ist');
+            await Protokoll.info(
+                'Zustellung', 'Druck wird nachgeholt (Versuch ${n + 2}), sobald das Handy im WLAN ist');
           } catch (err) {
             await Protokoll.fehler('Zustellung', 'Nachholen nicht planbar: $err');
           }

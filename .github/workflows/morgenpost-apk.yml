@@ -67,6 +67,9 @@ jobs:
             # Netzwerkdrucker: IPP laeuft im Heimnetz ueber http (Port 631)
             sed -i '0,/<application/s#<application#<application android:usesCleartextTraffic="true"#' $M
             grep -q 'usesCleartextTraffic="true"' $M
+            # Mehr Arbeitsspeicher fuer PDF/Raster (sonst OutOfMemoryError bei 256 MB)
+            sed -i '0,/<application/s#<application#<application android:largeHeap="true"#' $M
+            grep -q 'largeHeap="true"' $M
             grep -q 'isCoreLibraryDesugaringEnabled' android/app/build.gradle.kts
             # Selbst-Update (ota_update): FileProvider fuer die heruntergeladene APK
             sed -i 's#</application>#    <provider android:name="sk.fourq.otaupdate.OtaUpdateFileProvider" android:authorities="${applicationId}.ota_update_provider" android:exported="false" android:grantUriPermissions="true">\n            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/filepaths"/>\n        </provider>\n    </application>#' $M

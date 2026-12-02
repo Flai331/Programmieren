@@ -44,6 +44,15 @@ Future<T> mitSchritt<T>(String was, Future<T> Function() arbeit) async {
   }
 }
 
+Future<void> _rasterKleiner(SharedPreferences p) async {
+  const stufen = [300, 200, 150];
+  final jetzt = p.getInt('raster_grenze') ?? stufen.first;
+  final neu = stufen.firstWhere((s) => s < jetzt, orElse: () => stufen.last);
+  if (neu == jetzt) return;
+  await p.setInt('raster_grenze', neu);
+  await Protokoll.info('Druck', 'Nach dem Absturz beim Umwandeln wird künftig mit höchstens $neu dpi gerendert');
+}
+
 /// Android-Gründe (ApplicationExitInfo.REASON_*), die auf ein Problem hindeuten
 const _gruende = {
   3: 'zu wenig Arbeitsspeicher – Android hat die App beendet',
@@ -82,6 +91,8 @@ Future<void> abstuerzePruefen({DateTime? jetzt}) async {
       final seit = DateTime.parse(j['t'] as String);
       if (now.difference(seit) < alt) continue;
       zuletzt = j['was'] as String?;
+      // Beim Rastern abgestürzt (Speicher)? Nächstes Mal mit kleinerer Auflösung rendern.
+      if ((zuletzt ?? '').startsWith('Umwandeln für den Drucker')) await _rasterKleiner(p);
       await Protokoll.fehler(
           wo == 'App' ? 'Absturz' : 'Hintergrund',
           '${wo == 'App' ? 'Die App' : 'Die Hintergrundaufgabe'} wurde beim ${j['was']} (${_uhr(seit)}) unerwartet '

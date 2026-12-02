@@ -69,6 +69,9 @@
   `flutter create` überschreibt sie nicht). Bereich 'Absturz' im Protokoll.
 - Druck verfolgen: nach Print-Job fragt `_auftragVerfolgen` per Get-Job-Attributes (0x09) bis ~1 min nach
   job-state (9 fertig, 7/8 → DruckFehler mit `job-state-reasons`, 6 angehalten → spaeter). Raster seitenweise packen.
+- Raster-Speicher: `Printing.raster` bei 600 dpi = 139 MB Java-Heap → OOM (Build 24). `rasterPlan(ziel)` rendert
+  mit ≤ 300 dpi (prefs `raster_grenze`, nach Absturz im Rastern 200/150 via `absturz.dart`) und `_packen(k:)`
+  streckt Pixel/Zeilen auf die Druckerauflösung. Workflow setzt `android:largeHeap`.
 - Update: ota_update hat fest 10 s OkHttp-Timeout → `_UpdateDialog` setzt bei DOWNLOAD_ERROR bis zu 3-mal neu an.
 - Börsenschule (`boerse.dart`): `lehrplan` (45 Lektionen, leicht → schwer), Zähler `stand.boerseLektion`
   (prefs `boerse_lektion`), Lektion steht in `inhalt['boerse_lektion']`, KI-Teil `boerseSchema`/`boerseAuftrag`

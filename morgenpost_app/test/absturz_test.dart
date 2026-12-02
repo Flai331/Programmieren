@@ -57,4 +57,15 @@ void main() {
     expect(absturzText({'zeit': 1, 'grund': 10}), isNull); // vom Nutzer beendet
     expect(absturzText({'zeit': 1, 'grund': 16}), isNull); // Update installiert
   });
+
+  test('Absturz beim Rastern → nächstes Mal kleinere Auflösung', () async {
+    final jetzt = DateTime(2026, 12, 2, 10, 30);
+    for (final erwartet in [200, 150, 150]) {
+      final p = await SharedPreferences.getInstance();
+      await p.setString('schritt_app',
+          jsonEncode({'t': jetzt.toIso8601String(), 'was': 'Umwandeln für den Drucker (Raster, 300 dpi → 600 dpi)'}));
+      await abstuerzePruefen(jetzt: jetzt);
+      expect(p.getInt('raster_grenze'), erwartet);
+    }
+  });
 }
