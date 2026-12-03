@@ -5,7 +5,6 @@ import '../models/models.dart';
 import '../utils/app_utils.dart';
 import '../utils/bucket_code.dart';
 import '../utils/feedback_service.dart';
-import '../utils/name_suggestions.dart';
 import 'booking_service.dart';
 import 'database_service.dart';
 import 'stock_service.dart';
@@ -195,6 +194,19 @@ class BottlingPlan {
   bool get isPlausible => difference.abs() <= nominalKg * 0.1 + 0.05;
 }
 
+/// Was ein zugekaufter Eimer gekostet hat – beide Seiten derselben Zahl.
+///
+/// Gespeichert wird nur [total]: Das steht auf dem Zettel des Kollegen.
+/// [perKg] ist gerechnet und zieht mit, wenn die Einwaage berichtigt wird.
+class HoneyPricePlan {
+  final double? total;
+  final double? perKg;
+
+  const HoneyPricePlan({this.total, this.perKg});
+
+  bool get isEmpty => total == null;
+}
+
 /// Honig im Lager: Eimer, ihre Zustände und das Abfüllen in Gläser.
 ///
 /// Der Inhalt eines Eimers wird abgeleitet, nicht gespeichert – wie beim
@@ -322,22 +334,6 @@ class HoneyService {
     return gruppen;
   }
 
-  /// Die Imker, die schon an einem Eimer stehen – der häufigste zuerst.
-  ///
-  /// Dasselbe wie die Lieferanten im Einkauf: bei einer Handvoll Kollegen
-  /// braucht es keinen Stammdatensatz. [own] ist die eigene Imkerei und
-  /// steht oben, denn beim selbst geschleuderten Honig ist sie der Imker.
-  static List<String> beekeepers(List<HoneyBucketModel> alle, {String? own}) =>
-      NameSuggestions.rankedWith(alle.map((e) => e.beekeeper), own);
-
-  /// Vorschläge, die zu einer Eingabe passen. Bei leerer Eingabe alle.
-  static List<String> beekeeperSuggestions(
-    List<HoneyBucketModel> alle,
-    String eingabe, {
-    String? own,
-  }) =>
-      NameSuggestions.matching(beekeepers(alle, own: own), eingabe);
-
   // ── Anlegen ────────────────────────────────────────────────────
 
   /// Neuen Eimer anlegen und seinen Code vergeben.
@@ -356,6 +352,8 @@ class HoneyService {
     double? waterContent,
     String state = HoneyStates.extracted,
     String? location,
+    String? position,
+    double? priceTotal,
     String? labelPhoto,
     String? note,
   }) async {
@@ -377,6 +375,8 @@ class HoneyService {
       waterContent: waterContent,
       state: state,
       location: location,
+      position: position,
+      priceTotal: priceTotal,
       labelPhoto: labelPhoto,
       note: note,
       createdAt: DateTime.now(),
@@ -690,6 +690,44 @@ class HoneyService {
     return offen;
   }
 
+  /// „2 Eimer drin, der nächste um 14:30 durch" – eine Zeile für den
+  /// Start-Bildschirm.
+  ///
+  /// Die Uhren weckten bisher nur die Meldungen; am Bildschirm stand
+  /// nirgends, was gerade im Schrank steht. Leer heißt: keine Uhr läuft,
+  /// dann hat der Bildschirm nichts zu melden. Rein gerechnet, damit der
+  /// Satz ohne Gerät prüfbar ist.
+  static String warmerLine(List<WarmerTimer> running, {DateTime? now}) {
+    if (running.isEmpty) return '';
+    final jetzt = now ?? DateTime.now();
+    final naechster = running.reduce((a, b) =>
+        a.warmer.dueAt.isBefore(b.warmer.dueAt) ? a : b);
+    final allein = running.length == 1;
+    final anzahl = allein ? '1 Eimer drin' : '${running.length} Eimer drin';
+
+    if (naechster.warmer.isDue(jetzt)) {
+      // Fällig heißt: hol ihn heraus. Dann steht der Code da und keine
+      // Uhrzeit in der Vergangenheit – die wäre nur eine Rechenaufgabe.
+      return '$anzahl, ${naechster.bucket.code} ist durch';
+    }
+    final wann = _durchZeit(naechster.warmer.dueAt, jetzt);
+    return allein ? '$anzahl, $wann durch' : '$anzahl, der nächste $wann durch';
+  }
+
+  /// „um 14:30", „morgen um 14:30", „am 05.12.2026 um 14:30".
+  ///
+  /// Eine Uhrzeit allein wäre bei einer 48-Stunden-Uhr eine Falle: „um
+  /// 14:30" liest sich wie heute.
+  static String _durchZeit(DateTime faellig, DateTime jetzt) {
+    final zeit = AppUtils.formatTime(faellig);
+    final heute = DateTime(jetzt.year, jetzt.month, jetzt.day);
+    final tag = DateTime(faellig.year, faellig.month, faellig.day);
+    final tage = tag.difference(heute).inDays;
+    if (tage <= 0) return 'um $zeit';
+    if (tage == 1) return 'morgen um $zeit';
+    return 'am ${AppUtils.formatDate(faellig)} um $zeit';
+  }
+
   /// Herausgenommen – die Uhr hört auf.
   Future<void> stopWarmer(HoneyBucketModel bucket, {DateTime? at}) =>
       _logEvent(
@@ -699,19 +737,32 @@ class HoneyService {
       );
 
   /// Lagerplatz setzen und im Verlauf festhalten.
+  ///
+  /// Der Platz sind zwei Angaben wie am Volk: Ort „Keller", Platz
+  /// „Regal 1". Ohne Ort steht der Eimer nirgends, und der Platz geht mit –
+  /// „Regal 1" allein ist kein Lagerplatz.
   Future<HoneyBucketModel> setLocation(
     HoneyBucketModel bucket,
-    String location, {
+    String? location, {
+    String? position,
     String? photo,
   }) async {
-    final geaendert =
-        bucket.copyWith(location: location, updatedAt: DateTime.now());
+    final ort = (location ?? '').trim();
+    final platz = (position ?? '').trim();
+    final geaendert = bucket.copyWith(
+      location: ort.isEmpty ? null : ort,
+      clearLocation: ort.isEmpty,
+      position: platz.isEmpty ? null : platz,
+      clearPosition: platz.isEmpty,
+      updatedAt: DateTime.now(),
+    );
     await _db.updateHoneyBucket(geaendert);
     await _logEvent(
       bucketId: bucket.id,
       date: DateTime.now(),
       kind: HoneyEventKinds.location,
-      location: location,
+      // Eine Zeile im Verlauf, wie das Schild am Eimer es zeigt.
+      location: geaendert.placeLabel,
       photo: photo,
     );
     return geaendert;
@@ -745,6 +796,25 @@ class HoneyService {
       return BottlingPlan(kg: kg, jars: anzahl, jarSizeG: jarSizeG);
     }
     return BottlingPlan(kg: 0, jars: 0, jarSizeG: jarSizeG);
+  }
+
+  /// Preis rechnen: Aus einer der beiden Angaben die andere ableiten.
+  ///
+  /// Wie kg ↔ Gläser beim Abfüllen: Man tippt, was auf dem Zettel steht,
+  /// und sieht die andere Seite. Ohne Einwaage lässt sich aus €/kg kein
+  /// Gesamtpreis machen – geraten wird nicht.
+  static HoneyPricePlan planPrice({
+    required double kg,
+    double? total,
+    double? perKg,
+  }) {
+    if (total != null) {
+      return HoneyPricePlan(total: total, perKg: kg > 0 ? total / kg : null);
+    }
+    if (perKg != null && kg > 0) {
+      return HoneyPricePlan(total: perKg * kg, perKg: perKg);
+    }
+    return const HoneyPricePlan();
   }
 
   /// Was beim Abfüllen gebucht wird.

@@ -9,6 +9,7 @@ import '../services/database_service.dart';
 import '../services/pdf_letter_service.dart';
 import '../services/print_service.dart';
 import '../utils/app_utils.dart';
+import '../widgets/name_picker.dart';
 
 class LetterEditScreen extends StatefulWidget {
   final String? letterId;
@@ -342,7 +343,13 @@ class _LetterEditScreenState extends State<LetterEditScreen> {
           _section('Briefkopf'),
           Row(children: [
             Expanded(
-              child: TextField(controller: _location, decoration: _deco('Ort')),
+              child: NamePickerField(
+                feld: NameFields.letterPlace,
+                wert: _location.text,
+                decoration: _deco('Ort'),
+                onChanged: (wert) =>
+                    setState(() => _location.text = wert ?? ''),
+              ),
             ),
             const SizedBox(width: 8),
             Expanded(

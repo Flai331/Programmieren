@@ -11,6 +11,7 @@ import '../utils/bucket_code.dart';
 import '../utils/bucket_code_input.dart';
 import '../utils/feedback_service.dart';
 import '../utils/label_sharing.dart';
+import '../widgets/place_prompt.dart';
 import 'camera_scan_screen.dart';
 import 'honey_bucket_new_screen.dart';
 import 'honey_bucket_screen.dart';
@@ -239,7 +240,7 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
               Text(
                 '${bucket.varietyLabel} · '
                 '${AppUtils.formatDate(bucket.harvestDate)}'
-                '${bucket.location == null ? '' : ' · ${bucket.location}'}',
+                '${bucket.placeLabel.isEmpty ? '' : ' · ${bucket.placeLabel}'}',
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 12, color: _muted),
               ),
@@ -528,9 +529,9 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
                   size: 20, color: _peach),
               title: const Text('Lagerplatz setzen'),
               subtitle: Text(
-                bucket.location == null || bucket.location!.isEmpty
+                bucket.placeLabel.isEmpty
                     ? 'bisher kein Platz vermerkt'
-                    : 'steht jetzt: ${bucket.location}',
+                    : 'steht jetzt: ${bucket.placeLabel}',
                 style: const TextStyle(fontSize: 10, color: _muted),
               ),
               onTap: () => Navigator.pop(ctx, 'platz'),
@@ -568,84 +569,24 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
 
   /// Lagerplatz setzen, ohne den Eimer zu öffnen.
   ///
-  /// Die schon benutzten Plätze stehen als Knöpfe bereit: Beim Einlagern
-  /// wandern mehrere Eimer ins selbe Regal, und Tippen mit klebrigen
-  /// Fingern ist nichts, was man zehnmal will.
+  /// Dieselbe Auswahl wie am Volk: Beim Einlagern wandern mehrere Eimer ins
+  /// selbe Regal, und Tippen mit klebrigen Fingern ist nichts, was man
+  /// zehnmal will.
   Future<void> _setLocationFor(HoneyBucketModel bucket) async {
-    final bekannt = <String>{
-      for (final s in _all)
-        if (s.bucket.location != null && s.bucket.location!.trim().isNotEmpty)
-          s.bucket.location!.trim(),
-    }.toList()
-      ..sort();
-
-    final ctrl = TextEditingController(text: bucket.location ?? '');
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Lagerplatz für ${bucket.code}'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: ctrl,
-              autofocus: true,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                labelText: 'Wo steht der Eimer?',
-                hintText: 'z.B. Keller Regal B3',
-                border:
-                    OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                isDense: true,
-              ),
-              onSubmitted: (_) => Navigator.pop(ctx, true),
-            ),
-            if (bekannt.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              const Text('Schon benutzt:',
-                  style: TextStyle(fontSize: 10, color: _muted)),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final ort in bekannt)
-                    ActionChip(
-                      label: Text(ort, style: const TextStyle(fontSize: 11)),
-                      onPressed: () {
-                        // Der Regler verständigt das Textfeld von selbst,
-                        // ein setState ist dafür nicht nötig.
-                        ctrl.text = ort;
-                        ctrl.selection = TextSelection.collapsed(
-                            offset: ort.length);
-                      },
-                    ),
-                ],
-              ),
-            ],
-          ],
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Abbrechen')),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(
-                backgroundColor: _peach, foregroundColor: Colors.white),
-            child: const Text('Übernehmen'),
-          ),
-        ],
-      ),
+    final wahl = await askForPlace(
+      context,
+      titel: 'Lagerplatz für ${bucket.code}',
+      location: bucket.location,
+      position: bucket.position,
     );
-    if (ok != true) return;
-    final platz = ctrl.text.trim();
-    if (platz.isEmpty) return;
+    if (wahl == null || !mounted) return;
     try {
-      await _honey.setLocation(bucket, platz);
+      await _honey.setLocation(bucket, wahl.location,
+          position: wahl.position);
       if (!mounted) return;
-      _snack('${bucket.code} steht jetzt: $platz');
+      _snack(wahl.isEmpty
+          ? '${bucket.code} steht jetzt nirgends'
+          : '${bucket.code} steht jetzt: ${wahl.label}');
       await _load();
     } catch (e) {
       if (mounted) _snack('Fehler: $e');
@@ -1027,7 +968,7 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
                       bucket.stateLabel,
                       if (markierung != null)
                         HoneyCrystallization.labelOf(markierung),
-                      if (bucket.location != null) bucket.location!,
+                      if (bucket.placeLabel.isNotEmpty) bucket.placeLabel,
                     ].join(' · '),
                     style: TextStyle(fontSize: 10, color: hinweisFarbe),
                     overflow: TextOverflow.ellipsis,

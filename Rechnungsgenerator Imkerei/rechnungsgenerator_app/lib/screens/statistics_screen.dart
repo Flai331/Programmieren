@@ -3,9 +3,12 @@ import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../services/cash_service.dart';
 import '../services/database_service.dart';
+import '../services/honey_service.dart';
+import '../services/honey_year_service.dart';
 import '../services/revenue_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
+import '../widgets/name_picker.dart';
 
 /// Was in einem Jahr hereingekommen ist – Rechnungen **und** Kasse.
 ///
@@ -34,12 +37,14 @@ const _warn = Color(0xFFff6b6b);
 class _StatisticsScreenState extends State<StatisticsScreen> {
   final _db = DatabaseService();
   final _cash = CashService();
+  final _honey = HoneyService();
 
   bool _laedt = true;
   String? _fehler;
 
   List<InvoiceModel> _belege = const [];
   List<CashEntryModel> _einnahmen = const [];
+  List<HoneyBucketStatus> _eimer = const [];
   Map<String, String> _kunden = const {};
   List<int> _jahre = const [];
   late int _jahr = DateTime.now().year;
@@ -60,12 +65,20 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
           'Auswertung laden', () => _db.getAllInvoices());
       final einnahmen = await _cash.loadAll();
       final kunden = await _db.getAllCustomers();
+      final eimer = await _honey.loadBuckets();
       if (!mounted) return;
       setState(() {
         _belege = belege;
         _einnahmen = einnahmen;
+        _eimer = eimer;
         _kunden = {for (final k in kunden) k.id: k.name};
-        _jahre = RevenueService.years(invoices: belege, entries: einnahmen);
+        // Die Jahre aus Belegen, Kasse **und** Eimern: Ein Jahr, in dem nur
+        // geschleudert wurde, fehlte sonst in der Leiste.
+        _jahre = {
+          ...RevenueService.years(invoices: belege, entries: einnahmen),
+          ...HoneyYearService.years([for (final e in eimer) e.bucket]),
+        }.toList()
+          ..sort((a, b) => b.compareTo(a));
         // Ein Jahr, das es nicht mehr gibt, wäre eine leere Seite ohne
         // Erklärung: dann das jüngste.
         if (!_jahre.contains(_jahr)) _jahr = _jahre.first;
@@ -80,6 +93,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
       });
     }
   }
+
+  HoneyYear get _honigJahr =>
+      HoneyYearService.of(buckets: _eimer, year: _jahr);
 
   YearRevenue get _jahresZahlen => RevenueService.of(
         year: _jahr,
@@ -183,6 +199,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             _rechnungen(j),
             const SizedBox(height: 16),
             _topKunden(j),
+            const SizedBox(height: 16),
+            _honig(_honigJahr),
             const SizedBox(height: 16),
             _einnahmenListe(j),
           ],
@@ -428,6 +446,139 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
               style: const TextStyle(
                   fontSize: 13, fontWeight: FontWeight.w700)),
         ],
+      );
+
+  /// Was im Jahr an Honig hereinkam – aus den Eimern, nicht aus Belegen.
+  ///
+  /// Gerechnet wird in [HoneyYearService]; hier steht nur, wie es aussieht.
+  /// Das Jahr steht am Eimer: beim eigenen Honig das Schleuderdatum, beim
+  /// gekauften das Kaufdatum.
+  Widget _honig(HoneyYear h) => Card(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Honig',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 10),
+              if (h.isEmpty)
+                const Text('In diesem Jahr steht kein Eimer.',
+                    style: TextStyle(fontSize: 11.5, color: _muted))
+              else ...[
+                _zahlZeile(
+                    'zusammen', '${AppUtils.formatNumber(h.kg)} kg', _gold),
+                const SizedBox(height: 6),
+                for (final herkunft in h.origins) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(left: 12, top: 2),
+                    child: Text(
+                      '${herkunft.label}: '
+                      '${AppUtils.formatNumber(herkunft.kg)} kg',
+                      style: const TextStyle(fontSize: 11, color: _muted),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                _zahlZeile('abgefüllt',
+                    '${AppUtils.formatNumber(h.bottledKg)} kg', _ok),
+                const SizedBox(height: 6),
+                _zahlZeile('noch im Eimer',
+                    '${AppUtils.formatNumber(h.currentKg)} kg', _peach),
+                // Was neben den Gläsern wegging – Met, Fassware, Futter,
+                // Reste –, steht in keiner der beiden Zahlen. Ohne diese
+                // Zeile sähe die Rechnung nach einem Fehler aus.
+                if (h.kg - h.bottledKg - h.currentKg > 0.01)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 12, top: 4),
+                    child: Text(
+                      'neben den Gläsern weg: '
+                      '${AppUtils.formatNumber(h.kg - h.bottledKg - h.currentKg)} kg',
+                      style: const TextStyle(fontSize: 11, color: _muted),
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                const Text('Je Sorte',
+                    style:
+                        TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 4),
+                for (final sorte in h.varieties)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(sorte.label,
+                              style: const TextStyle(fontSize: 12)),
+                        ),
+                        Text(
+                          '${AppUtils.formatNumber(sorte.kg)} kg · '
+                          'abgefüllt ${AppUtils.formatNumber(sorte.bottledKg)} · '
+                          'im Eimer ${AppUtils.formatNumber(sorte.currentKg)}',
+                          style: const TextStyle(fontSize: 11, color: _muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (h.purchasedKg > 0) ...[
+                  const SizedBox(height: 12),
+                  const Text('Zukauf',
+                      style: TextStyle(
+                          fontSize: 11, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 4),
+                  _zahlZeile(
+                    '${AppUtils.formatNumber(h.purchasedKg)} kg gekauft',
+                    AppUtils.formatCurrency(h.purchasedTotal),
+                    _warn,
+                  ),
+                  if (h.purchasedPerKg != null)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 12, top: 4),
+                      child: Text(
+                        'im Schnitt '
+                        '${AppUtils.formatCurrency(h.purchasedPerKg!)} je kg',
+                        style: const TextStyle(fontSize: 11, color: _muted),
+                      ),
+                    ),
+                  for (final imker in h.purchases)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              imker.beekeeper.isEmpty
+                                  ? 'ohne Namen'
+                                  : imker.beekeeper,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ),
+                          Text(
+                            '${AppUtils.formatNumber(imker.kg)} kg · '
+                            '${AppUtils.formatCurrency(imker.total)}',
+                            style:
+                                const TextStyle(fontSize: 11, color: _muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  // Ein fehlender Preis wird nicht geschätzt – er steht da.
+                  if (h.withoutPrice > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        h.withoutPrice == 1
+                            ? 'Bei 1 gekauften Eimer fehlt der Preis.'
+                            : 'Bei ${h.withoutPrice} gekauften Eimern fehlt '
+                                'der Preis.',
+                        style: const TextStyle(fontSize: 11, color: _gold),
+                      ),
+                    ),
+                ],
+              ],
+            ],
+          ),
+        ),
       );
 
   /// Die fünf größten Kunden des Jahres – aus den Rechnungen, nicht erfunden.
@@ -720,13 +871,16 @@ class _CashSheetState extends State<_CashSheet> {
                 ],
               ),
               const SizedBox(height: 12),
-              TextField(
-                controller: _notiz,
+              NamePickerField(
+                feld: NameFields.cashNote,
+                wert: _notiz.text,
                 decoration: const InputDecoration(
                   labelText: 'Notiz',
                   hintText: 'Markt Samstag, Hoftor Oktober …',
                   border: OutlineInputBorder(),
                 ),
+                onChanged: (wert) =>
+                    setState(() => _notiz.text = wert ?? ''),
               ),
               const SizedBox(height: 18),
               ElevatedButton(

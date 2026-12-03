@@ -1,3 +1,5 @@
+import 'place_name.dart';
+
 /// Imkerei: Volk (Hive) – ersetzt Papier-Stockkarten.
 class HiveModel {
   final String id;
@@ -43,12 +45,7 @@ class HiveModel {
   ///
   /// Wird nicht gespeichert, sondern bei jedem Zugriff gebildet – ändert
   /// sich der Ort, ändert sich der Name automatisch mit.
-  String get derivedName {
-    final teile = [location, position]
-        .where((t) => (t ?? '').trim().isNotEmpty)
-        .map((t) => t!.trim());
-    return teile.join(' · ');
-  }
+  String get derivedName => PlaceName.join(location, position);
 
   /// Der anzuzeigende Name.
   ///

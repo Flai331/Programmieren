@@ -91,6 +91,10 @@ class _DashboardStats {
   /// grob geworden ist.
   final List<HoneyBucketStatus> honeyOpen;
 
+  /// Was gerade im Wärmeschrank steht, als ein Satz – leer, wenn keine Uhr
+  /// läuft. Siehe [HoneyService.warmerLine].
+  final String warmerLine;
+
   /// Posten unter ihrem Mindestbestand, größte Fehlmenge zuerst.
   final List<StockBalance> stockLow;
 
@@ -114,6 +118,7 @@ class _DashboardStats {
     required this.hiveKinds,
     required this.hivesActive,
     required this.honeyOpen,
+    required this.warmerLine,
     required this.stockLow,
     required this.oversold,
   });
@@ -174,7 +179,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
         .toList(growable: false);
 
     // Lager: Eimer, die auf den Imker warten, und knappe Posten.
-    final eimer = await HoneyService().loadBuckets();
+    final honigDienst = HoneyService();
+    final eimer = await honigDienst.loadBuckets();
+    // Die laufenden Uhren des Wärmeschranks: Sie stehen im Verlauf, nicht
+    // in einer Spalte, und werden darum hier gelesen wie alles andere.
+    final uhren = await honigDienst.runningWarmers();
     final bestaende = await StockService().loadBalances();
     // Die Völker je Art. Gezählt wird, was aktiv ist: ein abgegebenes
     // Volk steht nicht mehr im Stand.
@@ -250,6 +259,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       hiveKinds:    artZeilen,
       hivesActive:  voelker.length,
       honeyOpen:    HoneyService.needingAttention(eimer),
+      warmerLine:   HoneyService.warmerLine(uhren),
       stockLow:     StockService.belowMinimum(bestaende),
       // Alle vier Listen liegen schon hier – keine zusätzliche Abfrage.
       oversold:     JarAvailability.oversold(JarAvailability.pools(
@@ -1068,6 +1078,35 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       _sectionHeader(
                           'Jetzt im Bienenjahr', stats.seasonOpen.length),
                       ...stats.seasonOpen.map(_seasonRow),
+                    ],
+
+                    // Was im Wärmeschrank steht. Die Uhren meldeten sich
+                    // bisher nur als Benachrichtigung – wer die wegwischte,
+                    // hatte keine Stelle mehr, an der es stand.
+                    if (stats.warmerLine.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      InkWell(
+                        onTap: _openHoneyStock,
+                        borderRadius: BorderRadius.circular(8),
+                        child: Padding(
+                          padding:
+                              const EdgeInsets.symmetric(vertical: 8),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.thermostat_outlined,
+                                  size: 16, color: _gelb),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                    'Wärmeschrank: ${stats.warmerLine}',
+                                    style: const TextStyle(fontSize: 12)),
+                              ),
+                              const Icon(Icons.chevron_right,
+                                  size: 14, color: _grau),
+                            ],
+                          ),
+                        ),
+                      ),
                     ],
 
                     // ── Lager: nur zeigen, wenn es etwas zu melden gibt ──

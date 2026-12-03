@@ -20,6 +20,7 @@ import '../utils/label_sharing.dart';
 import '../utils/photo_storage.dart';
 import '../widgets/origin_fields.dart';
 import '../widgets/chip_write_button.dart';
+import '../widgets/place_prompt.dart';
 import '../widgets/scan_codes_card.dart';
 import 'booking_rules_screen.dart';
 import 'stock_item_screen.dart';
@@ -643,43 +644,15 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
     final bucket = _bucket;
     if (bucket == null) return;
 
-    final ctrl = TextEditingController(text: bucket.location ?? '');
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Lagerplatz'),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(
-            labelText: 'Wo steht der Eimer?',
-            hintText: 'z.B. Keller Regal B3',
-            border:
-                OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-            isDense: true,
-          ),
-          onSubmitted: (_) => Navigator.pop(ctx, true),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Abbrechen')),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(
-                backgroundColor: _peach, foregroundColor: Colors.white),
-            child: const Text('Übernehmen'),
-          ),
-        ],
-      ),
+    final wahl = await askForPlace(
+      context,
+      location: bucket.location,
+      position: bucket.position,
     );
-    if (ok != true) return;
-
-    final platz = ctrl.text.trim();
-    if (platz.isEmpty) return;
+    if (wahl == null || !mounted) return;
     try {
-      await _honey.setLocation(bucket, platz);
+      await _honey.setLocation(bucket, wahl.location,
+          position: wahl.position);
       _dirty = true;
       await _load();
     } catch (e) {
@@ -1215,11 +1188,10 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
     final bucket = _bucket;
     if (bucket == null) return;
 
-    // Die Vorschläge fürs Imker-Feld. Scheitert das, fehlen nur die Chips.
-    var alleEimer = <HoneyBucketModel>[];
+    // Die eigene Imkerei fürs Imker-Feld. Scheitert das, fehlt nur ein
+    // Name in der Auswahl – die übrigen stehen in den Eimern.
     String? eigene;
     try {
-      alleEimer = await _db.getAllHoneyBuckets();
       final firmen = await _db.getAllCompanies();
       eigene = firmen.isEmpty ? null : firmen.first.name;
     } catch (e) {
@@ -1236,7 +1208,6 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
       isScrollControlled: true,
       builder: (ctx) => _BasicsSheet(
         status: _status,
-        buckets: alleEimer,
         ownName: eigene,
         onSave: ({
           required String origin,
@@ -1429,10 +1400,12 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        bucket.location ?? 'Noch kein Platz vermerkt',
+                        bucket.placeLabel.isEmpty
+                            ? 'Noch kein Platz vermerkt'
+                            : bucket.placeLabel,
                         style: TextStyle(
                           fontSize: 13,
-                          color: bucket.location == null ? _muted : null,
+                          color: bucket.placeLabel.isEmpty ? _muted : null,
                         ),
                       ),
                     ),
@@ -2722,17 +2695,13 @@ class _BasicsSheet extends StatefulWidget {
 
   HoneyBucketModel get bucket => status.bucket;
 
-  /// Alle Eimer, für die Imker-Vorschläge.
-  final List<HoneyBucketModel> buckets;
-
-  /// Die eigene Imkerei, steht bei den Vorschlägen oben.
+  /// Die eigene Imkerei, steht in der Auswahl mit.
   final String? ownName;
 
   final BasicsSaver onSave;
 
   const _BasicsSheet({
     required this.status,
-    required this.buckets,
     required this.ownName,
     required this.onSave,
   });
@@ -2939,7 +2908,6 @@ class _BasicsSheetState extends State<_BasicsSheet> {
               onOriginChanged: (h) => setState(() => _origin = h),
               originName: _originName,
               beekeeper: _beekeeper,
-              buckets: widget.buckets,
               ownName: widget.ownName,
               accent: _peach,
               muted: _muted,

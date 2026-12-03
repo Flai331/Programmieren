@@ -6,7 +6,9 @@ import '../services/honey_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/bucket_code.dart';
 import '../utils/feedback_service.dart';
+import '../widgets/name_picker.dart';
 import '../widgets/origin_fields.dart';
+import '../widgets/place_prompt.dart';
 
 /// Einen Eimer anlegen. Die App vergibt den Code – er wird hier schon
 /// angezeigt, damit er gleich auf den Eimer geschrieben werden kann.
@@ -42,17 +44,26 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
   final _varietyName = TextEditingController();
   final _originName = TextEditingController();
   final _beekeeper = TextEditingController();
-  final _location = TextEditingController();
   final _note = TextEditingController();
+  final _priceTotal = TextEditingController();
+  final _pricePerKg = TextEditingController();
+
+  /// Der Lagerplatz in zwei Teilen, wie am Volk: Ort „Keller", Platz
+  /// „Regal 1".
+  String? _location;
+  String? _position;
+
+  /// Welche Preisseite zuletzt getippt wurde. Die andere wird gerechnet,
+  /// damit keine Eingabe unter den Händen wegspringt – wie kg ↔ Gläser
+  /// beim Abfüllen.
+  String _lastPriceSide = 'gesamt';
 
   String _variety = HoneyVarieties.summer;
   String _origin = HoneyOrigins.extracted;
   DateTime _date = DateTime.now();
   String _state = HoneyStates.extracted;
 
-  /// Die bisherigen Eimer und die eigene Imkerei – nur für die
-  /// Imker-Vorschläge.
-  List<HoneyBucketModel> _buckets = const [];
+  /// Die eigene Imkerei – steht beim Imker in der Auswahl mit.
   String? _ownName;
 
   /// Der Code, den dieser Eimer bekommen wird – aus der höchsten bisher
@@ -82,8 +93,9 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
     _varietyName.dispose();
     _originName.dispose();
     _beekeeper.dispose();
-    _location.dispose();
     _note.dispose();
+    _priceTotal.dispose();
+    _pricePerKg.dispose();
     super.dispose();
   }
 
@@ -93,17 +105,13 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
     setState(() => _nextNumber = BucketCode.nextNumber(hoechste));
   }
 
-  /// Die Imker-Vorschläge. Scheitert das, fehlen nur die Chips – getippt
-  /// werden kann der Name ohnehin.
+  /// Die eigene Imkerei fürs Imker-Feld. Scheitert das, fehlt nur ein
+  /// Name in der Auswahl – die übrigen stehen in den Eimern.
   Future<void> _loadSuggestions() async {
     try {
-      final eimer = await _db.getAllHoneyBuckets();
       final firmen = await _db.getAllCompanies();
       if (!mounted) return;
-      setState(() {
-        _buckets = eimer;
-        _ownName = firmen.isEmpty ? null : firmen.first.name;
-      });
+      setState(() => _ownName = firmen.isEmpty ? null : firmen.first.name);
     } catch (e) {
       FeedbackService.logError(e.toString(),
           context: 'HoneyBucketNew._loadSuggestions');
@@ -117,6 +125,22 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
       : BucketCode.format(_variety, _nextNumber!, _date.year);
 
   String? _nullable(String s) => s.trim().isEmpty ? null : s.trim();
+
+  /// Der Kaufpreis zu dieser Einwaage.
+  ///
+  /// Gerechnet wird aus der Seite, die zuletzt getippt wurde; steht dort
+  /// nichts, zählt die andere. Ohne Zukauf gibt es keinen Preis – ein selbst
+  /// geschleuderter Eimer hat keinen Einkaufswert.
+  HoneyPricePlan _preis(double? kg) {
+    if (_origin != HoneyOrigins.bought) return const HoneyPricePlan();
+    final gesamt = AppUtils.parseNumber(_priceTotal.text);
+    final je = AppUtils.parseNumber(_pricePerKg.text);
+    if (_lastPriceSide == 'gesamt' && gesamt != null) {
+      return HoneyService.planPrice(kg: kg ?? 0, total: gesamt);
+    }
+    if (je != null) return HoneyService.planPrice(kg: kg ?? 0, perKg: je);
+    return HoneyService.planPrice(kg: kg ?? 0, total: gesamt);
+  }
 
   Future<void> _save() async {
     final kg = AppUtils.parseNumber(_kg.text);
@@ -149,7 +173,9 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
         bucketSizeKg: AppUtils.parseNumber(_size.text),
         waterContent: AppUtils.parseNumber(_water.text),
         state: _state,
-        location: _nullable(_location.text),
+        location: _location,
+        position: _position,
+        priceTotal: _preis(kg).total,
         note: _nullable(_note.text),
       );
       if (!mounted) return;
@@ -247,6 +273,19 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final kg = AppUtils.parseNumber(_kg.text);
+    final preis = _preis(kg);
+    // Die gerechnete Seite nachziehen, ohne die getippte zu überschreiben.
+    if (_origin == HoneyOrigins.bought) {
+      if (_lastPriceSide == 'gesamt') {
+        _pricePerKg.text = preis.perKg == null
+            ? ''
+            : AppUtils.formatNumber(preis.perKg!);
+      } else {
+        _priceTotal.text =
+            preis.total == null ? '' : AppUtils.formatNumber(preis.total!);
+      }
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('Eimer anlegen')),
       body: ListView(
@@ -306,10 +345,12 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
           ),
           if (_variety == HoneyVarieties.other) ...[
             const SizedBox(height: 10),
-            TextField(
-              controller: _varietyName,
-              textCapitalization: TextCapitalization.sentences,
+            NamePickerField(
+              feld: NameFields.varietyName,
+              wert: _varietyName.text,
               decoration: _deco('Sortenname', hint: 'z.B. Phacelia'),
+              onChanged: (wert) =>
+                  setState(() => _varietyName.text = wert ?? ''),
             ),
           ],
           const SizedBox(height: 18),
@@ -320,7 +361,6 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
             onOriginChanged: (h) => setState(() => _origin = h),
             originName: _originName,
             beekeeper: _beekeeper,
-            buckets: _buckets,
             ownName: _ownName,
             accent: _peach,
             muted: _muted,
@@ -353,6 +393,8 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                   decoration: _deco('Einwaage', hint: 'kg'),
+                  // Der €/kg-Preis hängt an der Einwaage und zieht mit.
+                  onChanged: (_) => setState(() {}),
                 ),
               ),
               const SizedBox(width: 10),
@@ -372,6 +414,43 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: _deco('Wassergehalt', hint: 'optional, in %'),
           ),
+          if (_origin == HoneyOrigins.bought) ...[
+            const SizedBox(height: 18),
+            _section('Kaufpreis'),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _priceTotal,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration: _deco('Gesamt', hint: '€'),
+                    onChanged: (_) => setState(() {
+                      _lastPriceSide = 'gesamt';
+                    }),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: _pricePerKg,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration: _deco('Je Kilo', hint: '€/kg'),
+                    onChanged: (_) => setState(() {
+                      _lastPriceSide = 'kilo';
+                    }),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Eines von beiden genügt – das andere rechnet sich aus der '
+              'Einwaage. Gespeichert wird der Gesamtpreis.',
+              style: TextStyle(fontSize: 10, color: _muted, height: 1.35),
+            ),
+          ],
           const SizedBox(height: 18),
 
           _section('Zustand'),
@@ -393,13 +472,31 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
           ),
           const SizedBox(height: 18),
 
-          _section('Sonstiges'),
-          TextField(
-            controller: _location,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: _deco('Lagerplatz', hint: 'z.B. Keller Regal B3'),
+          _section('Lagerplatz'),
+          Row(
+            children: [
+              Expanded(
+                child: NamePickerField(
+                  feld: NameFields.place,
+                  wert: _location,
+                  decoration: _deco('Ort', hint: 'z.B. Keller'),
+                  onChanged: (wert) => setState(() => _location = wert),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: NamePickerField(
+                  feld: NameFields.spot,
+                  wert: _position,
+                  decoration: _deco('Platz am Ort', hint: 'z.B. Regal 1'),
+                  onChanged: (wert) => setState(() => _position = wert),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 18),
+
+          _section('Sonstiges'),
           TextField(
             controller: _note,
             maxLines: 2,

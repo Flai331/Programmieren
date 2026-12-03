@@ -108,11 +108,14 @@ void main() {
     await oeffne(tester);
 
     await tester.tap(find.widgetWithText(ActionChip, 'Andere'));
-    await wartenAuf(tester, find.byType(TextField).last,
-        warum: 'das Feld im Dialog');
-    await tester.enterText(find.widgetWithText(TextField, 'Art').last,
+    await wartenAuf(tester, find.text('Art des Volkes'),
+        warum: 'die Auswahl der Arten');
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Suchen oder neu tippen'),
         'Begattungskästchen');
-    await tester.tap(find.text('Übernehmen'));
+    await tester.pump();
+    // Was auf keine Zeile passt, steht zum Übernehmen darunter.
+    await tester.tap(find.text('„Begattungskästchen" übernehmen'));
     await tester.pump(const Duration(milliseconds: 400));
 
     // Sie steht als eigener Chip daneben, sonst sähe man sie nicht.

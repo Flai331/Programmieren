@@ -1,3 +1,5 @@
+import '../utils/db_flag.dart';
+
 class DesignSettingsModel {
   final String id;
   final String companyId;
@@ -71,26 +73,15 @@ class DesignSettingsModel {
       // jedes Speichern fehl — zusammen mit den sechs Spalten, die der
       // Tabelle fehlten, war das der Grund, warum Firmendaten nie zu
       // speichern waren.
-      'logo_flip_h': logoFlipH ? 1 : 0,
-      'logo_flip_v': logoFlipV ? 1 : 0,
-      'header_flip_h': headerFlipH ? 1 : 0,
-      'header_flip_v': headerFlipV ? 1 : 0,
+      'logo_flip_h': DbFlag.of(logoFlipH),
+      'logo_flip_v': DbFlag.of(logoFlipV),
+      'header_flip_h': DbFlag.of(headerFlipH),
+      'header_flip_v': DbFlag.of(headerFlipV),
       'table_header_color': tableHeaderColor,
       'layout_json': layoutJson,
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt?.toIso8601String(),
     };
-  }
-
-  /// Einen Wahrheitswert aus der Datenbank lesen.
-  ///
-  /// Aus SQLite kommt 0 oder 1, nicht `true`/`false` — `as bool?` wirft dort.
-  /// Zeilen, die vor dieser Fassung angelegt wurden, haben die Spalte gar
-  /// nicht, dann steht `null` darin. Beides heißt hier: aus.
-  static bool _flag(Object? wert) {
-    if (wert is bool) return wert;
-    if (wert is num) return wert != 0;
-    return false;
   }
 
   factory DesignSettingsModel.fromMap(Map<String, dynamic> map) {
@@ -109,10 +100,10 @@ class DesignSettingsModel {
       headerY: (map['header_y'] as num?)?.toDouble(),
       headerWidth: (map['header_width'] as num?)?.toDouble(),
       headerHeight: (map['header_height'] as num?)?.toDouble(),
-      logoFlipH: _flag(map['logo_flip_h']),
-      logoFlipV: _flag(map['logo_flip_v']),
-      headerFlipH: _flag(map['header_flip_h']),
-      headerFlipV: _flag(map['header_flip_v']),
+      logoFlipH: DbFlag.from(map['logo_flip_h']),
+      logoFlipV: DbFlag.from(map['logo_flip_v']),
+      headerFlipH: DbFlag.from(map['header_flip_h']),
+      headerFlipV: DbFlag.from(map['header_flip_v']),
       tableHeaderColor: map['table_header_color'] as String? ?? '#fda085',
       layoutJson: map['layout_json'] as String?,
       createdAt: DateTime.parse(map['created_at'] as String),

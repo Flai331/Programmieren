@@ -8,6 +8,7 @@ import '../services/stock_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
 import '../utils/photo_storage.dart';
+import '../widgets/name_picker.dart';
 import 'honey_bucket_new_screen.dart';
 import 'stock_item_screen.dart';
 
@@ -669,10 +670,12 @@ class _HiveActionEditScreenState extends State<HiveActionEditScreen> {
           // ── Mittel (Varroabehandlung) ──
           if (withTreatment) ...[
             _section('Mittel'),
-            TextField(
-              controller: _treatment,
-              decoration:
-                  _deco('Präparat', hint: 'z.B. Ameisensäure 60%'),
+            NamePickerField(
+              feld: NameFields.treatment,
+              wert: _treatment.text,
+              decoration: _deco('Präparat', hint: 'z.B. Ameisensäure 60%'),
+              onChanged: (wert) =>
+                  setState(() => _treatment.text = wert ?? ''),
             ),
             const SizedBox(height: 16),
           ],

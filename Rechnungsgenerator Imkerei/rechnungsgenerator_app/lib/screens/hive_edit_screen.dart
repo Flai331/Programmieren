@@ -12,8 +12,8 @@ import '../services/pdf_label_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/label_sharing.dart';
 import '../widgets/chip_write_button.dart';
+import '../widgets/name_picker.dart';
 import '../widgets/scan_codes_card.dart';
-import '../widgets/text_prompt.dart';
 import 'hive_action_edit_screen.dart';
 
 class HiveEditScreen extends StatefulWidget {
@@ -437,21 +437,23 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
           Row(children: [
             Expanded(
               flex: 3,
-              child: TextField(
-                controller: _location,
-                decoration:
-                    _deco('Standort', hint: 'z.B. Hausstand'),
-                onChanged: (_) => setState(() {}),
+              child: NamePickerField(
+                feld: NameFields.place,
+                wert: _location.text,
+                decoration: _deco('Standort', hint: 'z.B. Hausstand'),
+                onChanged: (wert) =>
+                    setState(() => _location.text = wert ?? ''),
               ),
             ),
             const SizedBox(width: 8),
             Expanded(
               flex: 2,
-              child: TextField(
-                controller: _position,
-                decoration:
-                    _deco('Aufstellungsort', hint: 'z.B. Reihe 2'),
-                onChanged: (_) => setState(() {}),
+              child: NamePickerField(
+                feld: NameFields.spot,
+                wert: _position.text,
+                decoration: _deco('Aufstellungsort', hint: 'z.B. Reihe 2'),
+                onChanged: (wert) =>
+                    setState(() => _position.text = wert ?? ''),
               ),
             ),
           ]),
@@ -510,9 +512,12 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
             const SizedBox(width: 8),
             Expanded(
               flex: 2,
-              child: TextField(
-                controller: _queenOrigin,
+              child: NamePickerField(
+                feld: NameFields.queenOrigin,
+                wert: _queenOrigin.text,
                 decoration: _deco('Herkunft', hint: 'z.B. Eigenzucht'),
+                onChanged: (wert) =>
+                    setState(() => _queenOrigin.text = wert ?? ''),
               ),
             ),
           ]),
@@ -611,15 +616,11 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
     );
   }
 
+  /// Eine andere Art: die Auswahl zeigt, was schon an Völkern steht, und
+  /// lässt sie dort auch umbenennen.
   Future<void> _eigeneArt() async {
-    final text = await askForText(
-      context,
-      titel: 'Art des Volkes',
-      hinweis: 'Art',
-      wert: _kind ?? '',
-      satz: 'Steht so da, wie du es einträgst – auf dem Start-Bildschirm '
-          'wird nur abgekürzt, was die App kennt.',
-    );
+    final text = await askForName(context,
+        feld: NameFields.hiveKind, wert: _kind ?? '');
     if (text == null || !mounted) return;
     setState(() => _kind = HiveKinds.normalize(text));
   }

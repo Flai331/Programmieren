@@ -143,38 +143,6 @@ class ScanService {
     );
     return wert;
   }
-
-  /// Die Orte, die in den Daten schon vorkommen.
-  ///
-  /// Gelesen, **nicht gespeichert**: Lagerplatz, Stand und Wärmeschrank sind
-  /// Texte an Eimern und Völkern, und ein Verzeichnis daneben wäre eine
-  /// zweite Wahrheit. Für die Rückfrage „Wozu gehört diese Nummer?" reicht
-  /// das — wer einen neuen Ort braucht, tippt ihn.
-  ///
-  /// Rein und ohne Datenbank, damit die Regel ohne Gerät prüfbar ist.
-  static List<String> placesFrom({
-    required List<HoneyBucketModel> buckets,
-    required List<HiveModel> hives,
-  }) {
-    final namen = <String>{};
-    for (final eimer in buckets) {
-      _sammle(namen, eimer.location);
-    }
-    for (final volk in hives) {
-      _sammle(namen, volk.location);
-      _sammle(namen, volk.position);
-    }
-    final liste = namen.toList()
-      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-    return liste;
-  }
-
-  /// Getrimmt und ohne Leere. Ein Platz „ " ist kein Ort, und ein Vorschlag
-  /// aus Leerzeichen wäre im Auswahlblatt eine leere Zeile.
-  static void _sammle(Set<String> hinein, String? wert) {
-    final name = (wert ?? '').trim();
-    if (name.isNotEmpty) hinein.add(name);
-  }
 }
 
 /// Das Ergebnis eines Scans.

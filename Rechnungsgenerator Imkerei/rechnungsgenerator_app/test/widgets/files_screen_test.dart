@@ -155,10 +155,18 @@ void main() {
     await oeffne(tester);
 
     await tester.tap(find.text('Erste Datei hinterlegen'));
-    await wartenAuf(tester, find.text('Neue Mappe'), warum: 'das Blatt');
-    await tester.enterText(find.widgetWithText(TextField, 'Neue Mappe'),
+    await wartenAuf(tester, find.text('Andere Mappe …'), warum: 'das Blatt');
+    await tester.tap(find.text('Andere Mappe …'));
+    await wartenAuf(
+        tester, find.widgetWithText(TextField, 'Suchen oder neu tippen'),
+        warum: 'die Auswahl');
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Suchen oder neu tippen'),
         'Preislisten');
     await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.text('„Preislisten" übernehmen'));
+    await wartenAuf(tester, find.text('Hinterlegen'),
+        warum: 'das Blatt nach der Auswahl');
     await tester.tap(find.text('Hinterlegen'));
     await wartenAuf(tester, find.widgetWithText(Card, 'Preise.pdf'),
         warum: 'die Karte');

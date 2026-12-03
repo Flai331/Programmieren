@@ -1,4 +1,5 @@
 import 'catalog_entry_model.dart';
+import 'place_name.dart';
 
 /// Imkerei: Ein Eimer Honig – ein Einzelstück mit eigener Geschichte.
 ///
@@ -67,8 +68,19 @@ class HoneyBucketModel {
   /// sondern etwas, das dazwischenkommt. Der Weg zurück ist das Melitherm.
   final String? crystallization;
 
-  /// Lagerplatz, z.B. 'Keller Regal B3'.
+  /// Der Ort, an dem der Eimer steht – „Keller", „Wärmeschrank". Dieselbe
+  /// Auswahl wie der Standort am Volk: ein Ort ist ein Ort.
   final String? location;
+
+  /// Der Platz an diesem Ort – „Regal 1", „Palette 2". Getrennt vom Ort
+  /// wie am Volk, damit „Keller" einmal in der Liste steht und nicht
+  /// einmal je Regal.
+  final String? position;
+
+  /// Was die Lieferung gekostet hat, brutto in Euro – nur bei zugekauftem
+  /// Honig. Der Preis je Kilo steht nicht daneben, er ist abgeleitet:
+  /// siehe [pricePerKg].
+  final double? priceTotal;
 
   /// Dateiname des Fotos vom handgeschriebenen Etikett (siehe PhotoStorage).
   final String? labelPhoto;
@@ -94,6 +106,8 @@ class HoneyBucketModel {
     required this.state,
     this.crystallization,
     this.location,
+    this.position,
+    this.priceTotal,
     this.labelPhoto,
     this.note,
     required this.createdAt,
@@ -121,6 +135,21 @@ class HoneyBucketModel {
       if (eigen.isNotEmpty) return eigen;
     }
     return HoneyOrigins.labelOf(originKey);
+  }
+
+  /// „Keller · Regal 1" – wo der Eimer steht, in einer Zeile. Leer, wenn
+  /// nichts vermerkt ist; was dann dasteht, entscheidet der Bildschirm.
+  String get placeLabel => PlaceName.join(location, position);
+
+  /// Was das Kilo gekostet hat, oder `null`.
+  ///
+  /// Abgeleitet und nicht gespeichert: gespeichert ist der Preis der
+  /// Lieferung, und der ändert sich nicht, wenn die Einwaage berichtigt
+  /// wird – der Kilopreis schon.
+  double? get pricePerKg {
+    final preis = priceTotal;
+    if (preis == null || filledKg <= 0) return null;
+    return preis / filledKg;
   }
 
   /// Wie das Datum an diesem Eimer heißt.
@@ -171,6 +200,8 @@ class HoneyBucketModel {
         'state': state,
         'crystallization': crystallization,
         'location': location,
+        'position': position,
+        'price_total': priceTotal,
         'label_photo': labelPhoto,
         'note': note,
         'created_at': createdAt.toIso8601String(),
@@ -197,6 +228,8 @@ class HoneyBucketModel {
             (m['state'] as String?) ?? HoneyStates.extracted),
         crystallization: m['crystallization'] as String?,
         location: m['location'] as String?,
+        position: m['position'] as String?,
+        priceTotal: (m['price_total'] as num?)?.toDouble(),
         labelPhoto: m['label_photo'] as String?,
         note: m['note'] as String?,
         createdAt: DateTime.parse(m['created_at'] as String),
@@ -231,6 +264,11 @@ class HoneyBucketModel {
     String? crystallization,
     bool clearCrystallization = false,
     String? location,
+    bool clearLocation = false,
+    String? position,
+    bool clearPosition = false,
+    double? priceTotal,
+    bool clearPriceTotal = false,
     String? labelPhoto,
     String? note,
     bool clearNote = false,
@@ -261,7 +299,12 @@ class HoneyBucketModel {
         crystallization: clearCrystallization
             ? null
             : (crystallization ?? this.crystallization),
-        location: location ?? this.location,
+        location: clearLocation ? null : (location ?? this.location),
+        // Der Platz geht mit dem Ort: „Regal 1" ohne Keller ist kein Platz.
+        position: (clearLocation || clearPosition)
+            ? null
+            : (position ?? this.position),
+        priceTotal: clearPriceTotal ? null : (priceTotal ?? this.priceTotal),
         labelPhoto: labelPhoto ?? this.labelPhoto,
         note: clearNote ? null : (note ?? this.note),
         createdAt: createdAt ?? this.createdAt,

@@ -270,6 +270,64 @@ void main() {
     });
   });
 
+  group('Die Zeile am Start-Bildschirm', () {
+    WarmerTimer uhr(String code, DateTime hinein, {int stunden = 24}) =>
+        WarmerTimer(
+          bucket: eimer(id: code, code: code),
+          warmer: HoneyWarmer(startedAt: hinein, requiredHours: stunden),
+        );
+
+    final jetzt = DateTime(2026, 11, 24, 9);
+
+    test('ohne laufende Uhr steht da nichts', () {
+      expect(HoneyService.warmerLine(const [], now: jetzt), isEmpty);
+    });
+
+    test('einer drin: wann er durch ist', () {
+      final zeile = HoneyService.warmerLine(
+          [uhr('SO-042', DateTime(2026, 11, 23, 14, 30))],
+          now: jetzt);
+
+      expect(zeile, '1 Eimer drin, um 14:30 durch');
+    });
+
+    test('mehrere: der nächste gibt die Zeit', () {
+      final zeile = HoneyService.warmerLine([
+        uhr('SO-042', DateTime(2026, 11, 23, 18)),
+        uhr('RA-041', DateTime(2026, 11, 23, 14, 30)),
+      ], now: jetzt);
+
+      expect(zeile, '2 Eimer drin, der nächste um 14:30 durch');
+    });
+
+    test('über Nacht steht der Tag dabei', () {
+      // „um 14:30" allein läse sich wie heute – bei einer 48-Stunden-Uhr
+      // ist das die Falle.
+      final zeile = HoneyService.warmerLine(
+          [uhr('SO-042', DateTime(2026, 11, 23, 14, 30), stunden: 48)],
+          now: jetzt);
+
+      expect(zeile, '1 Eimer drin, morgen um 14:30 durch');
+    });
+
+    test('weiter weg steht das Datum', () {
+      final zeile = HoneyService.warmerLine(
+          [uhr('SO-042', DateTime(2026, 11, 23, 14, 30), stunden: 72)],
+          now: jetzt);
+
+      expect(zeile, '1 Eimer drin, am 26.11.2026 um 14:30 durch');
+    });
+
+    test('ist einer durch, steht sein Code da – keine alte Uhrzeit', () {
+      final zeile = HoneyService.warmerLine([
+        uhr('SO-042', DateTime(2026, 11, 22, 8)),
+        uhr('RA-041', DateTime(2026, 11, 24, 8)),
+      ], now: jetzt);
+
+      expect(zeile, '2 Eimer drin, SO-042 ist durch');
+    });
+  });
+
   group('Die Texte', () {
     tearDown(HoneyWarmer.useDefaults);
 

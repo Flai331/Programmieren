@@ -144,61 +144,6 @@ void main() {
     });
   });
 
-  group('Imker-Vorschläge', () {
-    List<HoneyBucketModel> lager() => [
-          _eimer(id: '1', beekeeper: 'Imkerei Degen'),
-          _eimer(id: '2', beekeeper: 'imkerei degen'),
-          _eimer(id: '3', beekeeper: 'Hof Lindemann'),
-          _eimer(id: '4', beekeeper: '  '),
-          _eimer(id: '5'),
-          _eimer(id: '6', beekeeper: 'Hof Lindemann'),
-          _eimer(id: '7', beekeeper: 'Apfelhof Krause'),
-        ];
-
-    test('der häufigste zuerst, Schreibweise wie zuerst getippt', () {
-      final namen = HoneyService.beekeepers(lager());
-
-      expect(namen, ['Hof Lindemann', 'Imkerei Degen', 'Apfelhof Krause']);
-    });
-
-    test('Groß- und Kleinschreibung macht keinen zweiten Eintrag', () {
-      expect(HoneyService.beekeepers(lager()), isNot(contains('imkerei degen')));
-    });
-
-    test('die eigene Imkerei steht oben, auch ohne eigenen Eimer', () {
-      final namen =
-          HoneyService.beekeepers(lager(), own: 'Imkerei Otte');
-
-      expect(namen.first, 'Imkerei Otte');
-      expect(namen, hasLength(4));
-    });
-
-    test('die eigene Imkerei steht nicht zweimal da', () {
-      final namen =
-          HoneyService.beekeepers(lager(), own: 'imkerei Degen');
-
-      expect(namen.first, 'imkerei Degen');
-      expect(namen.where((n) => n.toLowerCase() == 'imkerei degen'),
-          hasLength(1));
-    });
-
-    test('die Eingabe filtert, Groß- und Kleinschreibung gleich', () {
-      expect(HoneyService.beekeeperSuggestions(lager(), 'hof'),
-          ['Hof Lindemann', 'Apfelhof Krause']);
-      expect(HoneyService.beekeeperSuggestions(lager(), 'DEGEN'),
-          ['Imkerei Degen']);
-    });
-
-    test('leere Eingabe zeigt alle', () {
-      expect(HoneyService.beekeeperSuggestions(lager(), '  '),
-          HoneyService.beekeepers(lager()));
-    });
-
-    test('ohne Eimer gibt es nichts zu schlagen', () {
-      expect(HoneyService.beekeepers(const []), isEmpty);
-    });
-  });
-
   group('Stammdaten ändern', () {
     final datenbank = DatabaseService();
 

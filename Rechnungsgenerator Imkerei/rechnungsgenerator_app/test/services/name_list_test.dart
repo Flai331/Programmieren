@@ -1,0 +1,253 @@
+import 'package:beebrain/models/models.dart';
+import 'package:beebrain/services/database_service.dart';
+import 'package:beebrain/services/name_list_service.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+/// Die Namen hinter einem Freitextfeld.
+///
+/// Es gibt keine Liste der Orte: Ein Ort ist der Text, der an Völkern,
+/// Eimern und Schildern steht. Hier steht fest, dass die Auswahl ihn
+/// daraus liest, dass Umbenennen überall hinreicht und dass Löschen
+/// einem Volk nicht den Standort nimmt.
+void main() {
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+
+  final datenbank = DatabaseService();
+  final dienst = NameListService(datenbank);
+  final jetzt = DateTime(2026, 5, 2, 9);
+
+  Future<Database> leer() async {
+    final db = await databaseFactory.openDatabase(inMemoryDatabasePath,
+        options: OpenDatabaseOptions(version: 1));
+    addTearDown(() async {
+      datenbank.databaseForTests = null;
+      await db.close();
+    });
+    await datenbank.createSchemaForTests(db);
+    datenbank.databaseForTests = db;
+    return db;
+  }
+
+  Future<void> volk(String id,
+      {String? ort, String? platz, String? art}) async {
+    await datenbank.insertHive(HiveModel(
+      id: id,
+      number: int.parse(id.substring(1)),
+      qrId: 'hive-$id',
+      kind: art,
+      location: ort,
+      position: platz,
+      createdAt: jetzt,
+    ));
+  }
+
+  Future<void> eimer(String id,
+      {String? ort, String? platz, String? imker}) async {
+    await datenbank.insertHoneyBucket(HoneyBucketModel(
+      id: id,
+      code: 'SO-26-${id.substring(1)}',
+      number: int.parse(id.substring(1)),
+      variety: HoneyVarieties.summer,
+      beekeeper: imker,
+      harvestDate: jetzt,
+      filledKg: 25,
+      state: HoneyStates.readyToBottle,
+      location: ort,
+      position: platz,
+      createdAt: jetzt,
+    ));
+  }
+
+  Future<void> schild(Database db, String ort) async {
+    await db.insert('scan_codes', {
+      'id': 'c-$ort',
+      'value': 'beebrain:ort:$ort',
+      'source': 'qr',
+      'kind': ScanKinds.place,
+      'target': ort,
+      'created_at': jetzt.toIso8601String(),
+    });
+  }
+
+  group('Die Liste', () {
+    test('liest die Orte aus Völkern, Eimern und Schildern', () async {
+      final db = await leer();
+      await volk('v1', ort: 'Hausstand');
+      await volk('v2', ort: 'Hausstand');
+      await volk('v3', ort: 'Waldrand');
+      await eimer('e1', ort: 'Keller');
+      await schild(db, 'Wärmeschrank');
+
+      final namen = await dienst.names(NameFields.place);
+
+      expect(namen.first, 'Hausstand', reason: 'der häufigste zuerst');
+      expect(namen.toSet(),
+          {'Hausstand', 'Waldrand', 'Keller', 'Wärmeschrank'});
+    });
+
+    test('der Platz ist eine eigene Liste', () async {
+      await leer();
+      await volk('v1', ort: 'Hausstand', platz: 'Reihe 2');
+      await eimer('e1', ort: 'Keller', platz: 'Regal 1');
+
+      expect(await dienst.names(NameFields.spot), ['Regal 1', 'Reihe 2']);
+      expect(await dienst.names(NameFields.place), ['Hausstand', 'Keller'],
+          reason: '„Reihe 2" hat am Ort nichts zu suchen');
+    });
+
+    test('leere und nur aus Leerzeichen zählen nicht', () async {
+      await leer();
+      await volk('v1', ort: '   ');
+      await volk('v2');
+
+      expect(await dienst.names(NameFields.place), isEmpty);
+    });
+
+    test('die Vorgaben stehen hinten, auch ohne Daten', () async {
+      await leer();
+      await volk('v1', art: 'Zuchtvolk');
+
+      final arten = await dienst.names(NameFields.hiveKind);
+      expect(arten.first, 'Zuchtvolk', reason: 'was benutzt ist, steht oben');
+      expect(arten, containsAll(HiveKinds.suggestions));
+    });
+
+    test('eine Vorgabe steht nur einmal da', () async {
+      await leer();
+      await volk('v1', art: HiveKinds.nucleus);
+
+      final arten = await dienst.names(NameFields.hiveKind);
+      expect(arten.where((a) => a == HiveKinds.nucleus), hasLength(1));
+    });
+  });
+
+  group('Umbenennen', () {
+    test('trifft Völker, Eimer und Schilder', () async {
+      final db = await leer();
+      await volk('v1', ort: 'Hausstand');
+      await volk('v2', ort: 'hausstand');
+      await eimer('e1', ort: 'Hausstand');
+      await schild(db, 'Hausstand');
+
+      final zeilen =
+          await dienst.rename(NameFields.place, 'Hausstand', 'Stand am Haus');
+
+      expect(zeilen, 4, reason: 'zwei Völker, ein Eimer, ein Schild');
+      expect(await dienst.names(NameFields.place), ['Stand am Haus']);
+      final code = (await db.query('scan_codes')).single;
+      expect(code['target'], 'Stand am Haus',
+          reason: 'das gedruckte Schild zeigt sonst auf einen leeren Ort');
+    });
+
+    test('führt zwei Schreibweisen zusammen', () async {
+      await leer();
+      await volk('v1', ort: 'Haustand');
+      await volk('v2', ort: 'Hausstand');
+
+      await dienst.rename(NameFields.place, 'Haustand', 'Hausstand');
+
+      expect(await dienst.names(NameFields.place), ['Hausstand'],
+          reason: 'der Tippfehler ist keine zweite Zeile mehr');
+      final voelker = await datenbank.getAllHives();
+      expect(voelker.every((v) => v.location == 'Hausstand'), isTrue);
+    });
+
+    test('lässt andere Felder und andere Namen stehen', () async {
+      await leer();
+      await volk('v1', ort: 'Keller', platz: 'Keller');
+      await eimer('e1', ort: 'Waldrand');
+
+      await dienst.rename(NameFields.place, 'Keller', 'Kellerraum');
+
+      final volkDanach = (await datenbank.getAllHives()).single;
+      expect(volkDanach.location, 'Kellerraum');
+      expect(volkDanach.position, 'Keller',
+          reason: 'der Platz ist ein anderes Feld');
+      expect((await datenbank.getAllHoneyBuckets()).single.location,
+          'Waldrand');
+    });
+
+    test('ein leerer oder gleicher Name ändert nichts', () async {
+      await leer();
+      await volk('v1', ort: 'Keller');
+
+      expect(await dienst.rename(NameFields.place, 'Keller', '  '), 0);
+      expect(await dienst.rename(NameFields.place, 'Keller', 'Keller'), 0);
+      expect(await dienst.names(NameFields.place), ['Keller']);
+    });
+  });
+
+  group('Wo steht der Name noch', () {
+    test('zählt getrennt, was ihn trägt und was darauf zeigt', () async {
+      final db = await leer();
+      await volk('v1', ort: 'Keller');
+      await volk('v2', ort: 'Keller');
+      await eimer('e1', ort: 'Keller');
+      await schild(db, 'Keller');
+
+      final stand = await dienst.usage(NameFields.place, 'keller');
+
+      expect(stand.carried, {'Völker': 2, 'Eimer': 1});
+      expect(stand.pointing, {'Schilder': 1});
+      expect(stand.isFree, isFalse);
+      expect(stand.total, 4);
+      expect(stand.phrase, '2 Völker, 1 Eimer und 1 Schild');
+    });
+
+    test('ein einzelnes Volk heißt Volk, nicht Völker', () async {
+      await leer();
+      await volk('v1', ort: 'Keller');
+
+      final stand = await dienst.usage(NameFields.place, 'Keller');
+      expect(stand.phrase, '1 Volk');
+    });
+  });
+
+  group('Löschen', () {
+    test('nur das Schild geht weg, wenn sonst nichts dort steht', () async {
+      final db = await leer();
+      await schild(db, 'Wärmeschrank');
+
+      expect(await dienst.delete(NameFields.place, 'Wärmeschrank'), isTrue);
+      expect(await db.query('scan_codes'), isEmpty);
+      expect(await dienst.names(NameFields.place), isEmpty);
+    });
+
+    test('ein benutzter Ort bleibt, samt Schild', () async {
+      final db = await leer();
+      await volk('v1', ort: 'Keller');
+      await schild(db, 'Keller');
+
+      expect(await dienst.delete(NameFields.place, 'Keller'), isFalse);
+
+      final volkDanach = (await datenbank.getAllHives()).single;
+      expect(volkDanach.location, 'Keller',
+          reason: 'das Volk verliert seinen Standort nicht beim Aufräumen');
+      expect(await db.query('scan_codes'), hasLength(1));
+    });
+
+    test('eine Vorgabe der App lässt sich nicht löschen', () async {
+      await leer();
+
+      expect(await dienst.delete(NameFields.hiveKind, HiveKinds.production),
+          isFalse);
+      expect(await dienst.names(NameFields.hiveKind),
+          containsAll(HiveKinds.suggestions));
+    });
+  });
+
+  test('jedes Feld steht in der Liste und kennt seine Spalten', () async {
+    await leer();
+    for (final feld in NameFields.all) {
+      expect(feld.columns, isNotEmpty, reason: feld.key);
+      // Jede Spalte muss lesbar sein – ein Tippfehler im Tabellennamen
+      // fiele sonst erst auf dem Gerät auf. Ohne Daten steht genau das
+      // da, was die App mitbringt.
+      expect(await dienst.names(feld), feld.suggestions, reason: feld.key);
+    }
+  });
+}

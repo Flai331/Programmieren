@@ -1,3 +1,5 @@
+import '../utils/db_flag.dart';
+
 class LetterModel {
   final String id;
   final String? companyId;
@@ -89,8 +91,8 @@ class LetterModel {
         'recipient_street': recipientStreet,
         'recipient_city': recipientCity,
         'recipient_country': recipientCountry,
-        'show_fold_marks': showFoldMarks,
-        'show_punch_mark': showPunchMark,
+        'show_fold_marks': DbFlag.of(showFoldMarks),
+        'show_punch_mark': DbFlag.of(showPunchMark),
         'status': status,
         'created_at': createdAt.toIso8601String(),
         'updated_at': updatedAt?.toIso8601String(),
@@ -120,8 +122,8 @@ class LetterModel {
         recipientStreet: m['recipient_street'] as String?,
         recipientCity: m['recipient_city'] as String?,
         recipientCountry: m['recipient_country'] as String?,
-        showFoldMarks: (m['show_fold_marks'] as bool?) ?? true,
-        showPunchMark: (m['show_punch_mark'] as bool?) ?? true,
+        showFoldMarks: DbFlag.from(m['show_fold_marks'], wennLeer: true),
+        showPunchMark: DbFlag.from(m['show_punch_mark'], wennLeer: true),
         status: (m['status'] as String?) ?? 'draft',
         createdAt: DateTime.parse(m['created_at'] as String),
         updatedAt: m['updated_at'] != null

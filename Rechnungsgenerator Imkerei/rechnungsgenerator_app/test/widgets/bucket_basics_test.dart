@@ -136,20 +136,22 @@ void main() {
     await tester.tap(find.text('Stammdaten ändern'));
     await wartenAuf(tester, find.text('Gekauft'), warum: 'das Blatt');
 
-    // Der Imker des anderen Eimers und die eigene Imkerei stehen als
-    // Vorschläge da – getippt werden muss der Name nicht.
-    expect(find.widgetWithText(ActionChip, 'Imkerei Otte'), findsOneWidget,
-        reason: 'die eigene Imkerei steht oben');
-    expect(find.widgetWithText(ActionChip, 'Imkerei Degen'), findsOneWidget,
-        reason: 'der Imker aus dem anderen Eimer');
-
     await tester.tap(find.text('Gekauft'));
     await tester.pump();
     // Das Datum heißt jetzt anders – noch im Blatt, vor dem Speichern.
     expect(find.textContaining('Kaufdatum: 14.07.2026'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(ActionChip, 'Imkerei Degen'));
-    await tester.pump();
+    // Das Imker-Feld öffnet die Auswahl: der Imker des anderen Eimers steht
+    // darin, und die eigene Imkerei auch – getippt werden muss nichts.
+    await tester.tap(find.text('Imker'));
+    await wartenAuf(tester, find.text('Imkerei Degen'),
+        warum: 'die Namen aus den Eimern');
+    expect(find.text('Imkerei Otte'), findsOneWidget,
+        reason: 'die eigene Imkerei steht mit in der Auswahl');
+
+    await tester.tap(find.text('Imkerei Degen'));
+    await wartenAuf(tester, find.widgetWithText(ElevatedButton, 'Speichern'),
+        warum: 'das Blatt nach der Auswahl');
 
     await tester.tap(find.widgetWithText(ElevatedButton, 'Speichern'));
     await wartenAuf(tester, find.text('Gekauft von Imkerei Degen · 14.07.2026'),
@@ -183,10 +185,18 @@ void main() {
     await tester.pump();
     expect(find.text('Was ist das für Honig?'), findsOneWidget);
 
+    // Auch der freie Name kommt aus der Auswahl: was auf keine Zeile passt,
+    // steht darunter zum Übernehmen.
+    await tester.tap(find.text('Was ist das für Honig?'));
+    await wartenAuf(tester, find.widgetWithText(TextField, 'Suchen oder neu tippen'),
+        warum: 'die Auswahl');
     await tester.enterText(
-        find.widgetWithText(TextField, 'Was ist das für Honig?'),
+        find.widgetWithText(TextField, 'Suchen oder neu tippen'),
         'Reste vom Abfüllen');
     await tester.pump();
+    await tester.tap(find.text('„Reste vom Abfüllen" übernehmen'));
+    await wartenAuf(tester, find.widgetWithText(ElevatedButton, 'Speichern'),
+        warum: 'das Blatt nach der Auswahl');
 
     await tester.tap(find.widgetWithText(ElevatedButton, 'Speichern'));
     await wartenAuf(tester, find.textContaining('Reste vom Abfüllen'),

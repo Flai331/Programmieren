@@ -1,16 +1,11 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart'
     show SharePlus, ShareParams, XFile;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 import '../services/services.dart';
-import '../services/pdf_service.dart';
 import '../models/models.dart';
 import '../utils/utils.dart';
 import '../utils/feedback_service.dart';
@@ -299,12 +294,6 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
         _customerCityCtrl.text = customer.city;
       });
     }
-  }
-
-  int _parseInvoiceNumber(String? number) {
-    if (number == null) return 0;
-    final parts = number.split('-');
-    return int.tryParse(parts.last) ?? 0;
   }
 
   // ── Speichern ────────────────────────────────────────────────
@@ -631,54 +620,6 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
         ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('Fehler: $e'), backgroundColor: Colors.red));
       }
-    }
-  }
-
-  // ── Live-Preview PDF-Bytes bauen ─────────────────────────────
-  Future<Uint8List> _buildPreviewPdf(PdfPageFormat format) async {
-    try {
-      final company = _buildCompanyFromFields();
-      final customer = CustomerModel(
-        id: 'preview',
-        name: _customerNameCtrl.text.isEmpty
-            ? 'Musterkunde GmbH'
-            : _customerNameCtrl.text,
-        street: _customerStreetCtrl.text.isEmpty
-            ? 'Musterstraße 1'
-            : _customerStreetCtrl.text,
-        zipcode: _customerZipcodeCtrl.text.isEmpty
-            ? '12345'
-            : _customerZipcodeCtrl.text,
-        city: _customerCityCtrl.text.isEmpty
-            ? 'Musterstadt'
-            : _customerCityCtrl.text,
-        createdAt: DateTime.now(),
-      );
-      final ds = _designSettings ?? _defaultDesignSettings();
-      final items = _items.isEmpty ? _demoItems() : _items;
-      final totals = _calculateTotals(items: items);
-      final invoice = _buildInvoiceFromFields(
-          id: 'preview', customerId: 'preview', totals: totals);
-
-      final doc = await PdfService().generateInvoicePdf(
-        invoice: invoice,
-        company: company,
-        customer: customer,
-        items: items,
-        designSettings: ds,
-      );
-      return doc.save();
-    } catch (e) {
-      FeedbackService.logError(e.toString(), context: 'LivePreview');
-      // Fallback: leeres PDF mit Fehlermeldung
-      final doc = pw.Document();
-      doc.addPage(pw.Page(
-        build: (_) => pw.Center(
-          child: pw.Text('Vorschau nicht verfügbar:\n$e',
-              style: const pw.TextStyle(fontSize: 12)),
-        ),
-      ));
-      return doc.save();
     }
   }
 

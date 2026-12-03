@@ -11,6 +11,7 @@ import '../services/file_service.dart';
 import '../services/print_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/file_storage.dart';
+import '../widgets/name_picker.dart';
 import '../widgets/text_prompt.dart';
 
 const _peach = Color(0xFFfda085);
@@ -508,7 +509,6 @@ class _MappenBlatt extends StatefulWidget {
 
 class _MappenBlattState extends State<_MappenBlatt> {
   late String _mappe;
-  final _neue = TextEditingController();
   final _notiz = TextEditingController();
 
   @override
@@ -520,14 +520,28 @@ class _MappenBlattState extends State<_MappenBlatt> {
 
   @override
   void dispose() {
-    _neue.dispose();
     _notiz.dispose();
     super.dispose();
   }
 
-  String get _gewaehlt {
-    final neue = _neue.text.trim();
-    return neue.isEmpty ? _mappe : neue;
+  /// Die Chips: die vorhandenen Mappen und, falls eben eine andere gewählt
+  /// wurde, diese dazu. Sonst stünde die Wahl nirgends.
+  List<String> get _chips => [
+        ...widget.mappen,
+        if (!widget.mappen.contains(_mappe)) _mappe,
+      ];
+
+  /// Eine andere Mappe wählen oder anlegen – dieselbe Auswahl wie überall,
+  /// mit Umbenennen und Löschen.
+  Future<void> _andereMappe() async {
+    final name = await askForName(
+      context,
+      feld: NameFields.folder,
+      wert: _mappe,
+    );
+    final sauber = (name ?? '').trim();
+    if (sauber.isEmpty || !mounted) return;
+    setState(() => _mappe = sauber);
   }
 
   @override
@@ -550,25 +564,22 @@ class _MappenBlattState extends State<_MappenBlatt> {
             spacing: 8,
             runSpacing: 6,
             children: [
-              for (final mappe in widget.mappen)
+              for (final mappe in _chips)
                 ChoiceChip(
                   label: Text(mappe),
-                  selected: _neue.text.trim().isEmpty && _mappe == mappe,
-                  onSelected: (_) => setState(() {
-                    _mappe = mappe;
-                    _neue.clear();
-                  }),
+                  selected: _mappe == mappe,
+                  onSelected: (_) => setState(() => _mappe = mappe),
                 ),
             ],
           ),
           const SizedBox(height: 10),
-          TextField(
-            controller: _neue,
-            decoration: const InputDecoration(
-              labelText: 'Neue Mappe',
-              hintText: 'z. B. Preislisten',
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: _andereMappe,
+              icon: const Icon(Icons.folder_open_outlined, size: 16),
+              label: const Text('Andere Mappe …'),
             ),
-            onChanged: (_) => setState(() {}),
           ),
           if (widget.mitNotiz) ...[
             const SizedBox(height: 12),
@@ -593,8 +604,7 @@ class _MappenBlattState extends State<_MappenBlatt> {
               Expanded(
                 child: ElevatedButton(
                   onPressed: () => Navigator.of(context).pop(_Angaben(
-                      _gewaehlt,
-                      widget.mitNotiz ? _notiz.text : null)),
+                      _mappe, widget.mitNotiz ? _notiz.text : null)),
                   style: ElevatedButton.styleFrom(
                       backgroundColor: _peach,
                       foregroundColor: Colors.white),

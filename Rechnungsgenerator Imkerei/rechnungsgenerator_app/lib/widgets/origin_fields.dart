@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../models/models.dart';
-import '../services/honey_service.dart';
+import 'name_picker.dart';
 
 /// Die Herkunft eines Eimers als Eingabegruppe: Chips für die Herkunft, bei
-/// „Sonstiges" der freie Name, dazu der Imker mit Vorschlägen.
+/// „Sonstiges" der freie Name, dazu der Imker aus der Auswahl.
 ///
 /// Zweimal gebraucht – beim Anlegen und im Blatt „Stammdaten ändern" – und
 /// darum einmal geschrieben: zwei Abschriften derselben Felder laufen
@@ -20,10 +20,7 @@ class OriginFields extends StatelessWidget {
 
   final TextEditingController beekeeper;
 
-  /// Alle Eimer, aus denen die Imker-Vorschläge gerechnet werden.
-  final List<HoneyBucketModel> buckets;
-
-  /// Die eigene Imkerei. Steht bei den Vorschlägen oben: beim selbst
+  /// Die eigene Imkerei. Steht mit in der Auswahl: beim selbst
   /// geschleuderten Honig ist der Imker die eigene Imkerei, und die soll
   /// man nicht tippen müssen.
   final String? ownName;
@@ -37,7 +34,6 @@ class OriginFields extends StatelessWidget {
     required this.onOriginChanged,
     required this.originName,
     required this.beekeeper,
-    required this.buckets,
     this.ownName,
     required this.accent,
     required this.muted,
@@ -51,6 +47,24 @@ class OriginFields extends StatelessWidget {
             const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         isDense: true,
       );
+
+  /// Ein Feld, das seinen Wert im Regler hält: Der Bildschirm baut sich
+  /// nicht neu, der Regler verständigt nur dieses eine Feld.
+  Widget _auswahl(
+    TextEditingController regler,
+    NameField feld,
+    InputDecoration deko,
+  ) {
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: regler,
+      builder: (_, wert, _) => NamePickerField(
+        feld: feld,
+        wert: wert.text,
+        decoration: deko,
+        onChanged: (gewaehlt) => regler.text = gewaehlt ?? '',
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -77,60 +91,23 @@ class OriginFields extends StatelessWidget {
         ),
         if (origin == HoneyOrigins.other) ...[
           const SizedBox(height: 10),
-          TextField(
-            controller: originName,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: _deco('Was ist das für Honig?',
+          _auswahl(
+            originName,
+            NameFields.originName,
+            _deco('Was ist das für Honig?',
                 hint: 'z.B. Reste vom Abfüllen, Methonig'),
           ),
         ],
         const SizedBox(height: 10),
-        TextField(
-          controller: beekeeper,
-          textCapitalization: TextCapitalization.words,
-          decoration: _deco(
+        _auswahl(
+          beekeeper,
+          NameFields.beekeeper.withSuggestions([ownName]),
+          _deco(
             'Imker',
             hint: origin == HoneyOrigins.bought
                 ? 'von wem gekauft?'
                 : 'optional',
           ),
-        ),
-        // Die Vorschläge ziehen beim Tippen mit, ohne dass der ganze
-        // Bildschirm sich neu baut.
-        ValueListenableBuilder<TextEditingValue>(
-          valueListenable: beekeeper,
-          builder: (bauplatz, wert, kind) {
-            final passend =
-                HoneyService.beekeeperSuggestions(buckets, wert.text,
-                    own: ownName);
-            // Steht der Name schon genau da, ist der Chip nur noch Lärm.
-            final offen = [
-              for (final name in passend)
-                if (name.toLowerCase() != wert.text.trim().toLowerCase()) name,
-            ];
-            if (offen.isEmpty) return const SizedBox.shrink();
-            return Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final name in offen.take(5))
-                    ActionChip(
-                      label: Text(name, style: const TextStyle(fontSize: 11)),
-                      onPressed: () {
-                        beekeeper.text = name;
-                        beekeeper.selection = TextSelection.collapsed(
-                            offset: name.length);
-                      },
-                      visualDensity: VisualDensity.compact,
-                      side: BorderSide(color: muted.withAlpha(60)),
-                      backgroundColor: Colors.transparent,
-                    ),
-                ],
-              ),
-            );
-          },
         ),
       ],
     );

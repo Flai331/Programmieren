@@ -6,6 +6,7 @@ import '../services/code_scan_service.dart';
 import '../services/database_service.dart';
 import '../services/nfc_service.dart';
 import '../services/scan_service.dart';
+import '../widgets/name_picker.dart';
 import 'camera_scan_screen.dart';
 import 'hive_edit_screen.dart';
 import 'honey_bucket_screen.dart';
@@ -405,93 +406,13 @@ class _ScanScreenState extends State<ScanScreen> {
     );
   }
 
-  /// Den Ort wählen: aus den Plätzen, die in den Daten schon vorkommen —
-  /// oder einen neuen tippen.
+  /// Den Ort wählen: aus derselben Auswahl wie am Volk und am Eimer.
   ///
-  /// Die Vorschläge sind gelesen, nicht gespeichert
-  /// ([ScanService.placesFrom]). Ein Verzeichnis der Orte wäre eine zweite
-  /// Wahrheit neben den Plätzen an Eimern und Völkern.
+  /// Die Namen sind gelesen, nicht gespeichert ([NameFields.placeOrSpot]):
+  /// Ein Verzeichnis der Orte wäre eine zweite Wahrheit neben den Plätzen
+  /// an Eimern und Völkern. Wer einen neuen tippt, legt ihn damit an.
   Future<String?> _waehleOrt() async {
-    final eimer = await _db.getAllHoneyBuckets();
-    final voelker = await _db.getAllHives();
-    final vorschlaege =
-        ScanService.placesFrom(buckets: eimer, hives: voelker);
-    if (!mounted) return null;
-
-    final gewaehlt = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      builder: (blatt) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
-              child: Text('Welcher Ort?',
-                  style:
-                      TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: Text(
-                'Lagerplatz, Stand oder Wärmeschrank — der Name sagt, was '
-                'es ist. Die Vorschläge stehen schon an deinen Eimern und '
-                'Völkern.',
-                style: TextStyle(fontSize: 12, color: _grau),
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.add, color: _peach),
-              title: const Text('Neuer Ort …', style: TextStyle(fontSize: 15)),
-              onTap: () => Navigator.of(blatt).pop(_neuerOrt),
-            ),
-            for (final ort in vorschlaege)
-              ListTile(
-                leading: const Icon(Icons.place_outlined, color: _grau),
-                title: Text(ort, style: const TextStyle(fontSize: 15)),
-                onTap: () => Navigator.of(blatt).pop(ort),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (gewaehlt == null) return null;
-    if (gewaehlt != _neuerOrt) return gewaehlt;
-    return _tippeOrt();
-  }
-
-  /// Die Marke für „Neuer Ort …" im Auswahlblatt. Ein Ort heißt nie so: der
-  /// Name trägt keine Steuerzeichen.
-  static const String _neuerOrt = '\u0000neu';
-
-  Future<String?> _tippeOrt() async {
-    if (!mounted) return null;
-    final feld = TextEditingController();
-    final name = await showDialog<String>(
-      context: context,
-      builder: (dialog) => AlertDialog(
-        title: const Text('Neuer Ort'),
-        content: TextField(
-          controller: feld,
-          autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Name',
-            hintText: 'z.B. Keller Regal B3, Wärmeschrank 1, Stand Waldrand',
-          ),
-          onSubmitted: (wert) => Navigator.of(dialog).pop(wert),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.of(dialog).pop(),
-              child: const Text('Abbrechen')),
-          TextButton(
-              onPressed: () => Navigator.of(dialog).pop(feld.text),
-              child: const Text('Übernehmen')),
-        ],
-      ),
-    );
-    feld.dispose();
+    final name = await askForName(context, feld: NameFields.placeOrSpot);
     final getrimmt = (name ?? '').trim();
     return getrimmt.isEmpty ? null : getrimmt;
   }

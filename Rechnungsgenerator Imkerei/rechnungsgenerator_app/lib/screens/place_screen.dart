@@ -14,7 +14,8 @@ import 'honey_bucket_screen.dart';
 ///
 /// Der Bildschirm hinter einem Ort — Lagerplatz, Stand oder Wärmeschrank.
 /// Einen Ort gibt es in der Datenbank **nicht als Zeile**: Er ist ein Name,
-/// der an Eimern (`location`) und Völkern (`location`, `position`) steht.
+/// der an Eimern (`location`, `position`) und Völkern (`location`,
+/// `position`) steht.
 /// Darum trägt dieser Bildschirm nur den Namen und sucht sich den Inhalt
 /// jedes Mal zusammen — gelesen, nicht gespeichert. Zieht ein Eimer um,
 /// steht er beim nächsten Aufruf beim neuen Platz, ohne dass jemand eine
@@ -60,8 +61,12 @@ class _PlaceScreenState extends State<PlaceScreen> {
     final alleVoelker = await _db.getAllHives();
     if (!mounted) return;
     setState(() {
+      // Wie beim Volk zählen beide Teile: „Keller" ist der Ort, „Regal 1"
+      // der Platz darin, und beschriftet wird im Zweifel beides.
       _eimer = alleEimer
-          .where((e) => _gleich(e.location, widget.name))
+          .where((e) =>
+              _gleich(e.location, widget.name) ||
+              _gleich(e.position, widget.name))
           .toList(growable: false);
       // Ein Volk kann über seinen Standort **oder** seinen Aufstellungsort
       // hier stehen: „Hausstand" ist das eine, „Reihe 2" das andere, und

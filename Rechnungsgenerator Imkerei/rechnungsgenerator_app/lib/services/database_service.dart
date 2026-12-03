@@ -44,7 +44,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 22;
+  static const int _dbVersion = 23;
 
   /// Nur für Tests: das frische Schema anlegen, wie beim ersten Start.
   @visibleForTesting
@@ -130,13 +130,32 @@ class DatabaseService {
       // keine Art.
       await addColumnIfMissing(db, 'hives', 'kind', 'TEXT');
     }
+    if (oldVersion < 23) {
+      await createBucketPlaceAndPrice(db);
+    }
+  }
+
+  /// Schritt auf v23: der Platz am Ort und der Kaufpreis am Eimer.
+  ///
+  /// `position` neben `location`, genau wie am Volk: Der Lagerplatz ist
+  /// „Keller" **und** „Regal 1", und beide kommen aus derselben Auswahl.
+  /// Bestehende Eimer behalten ihren Ort und haben keinen Platz – geraten
+  /// wird nicht, aus „Keller Regal B3" wird hier kein Paar gemacht.
+  ///
+  /// `price_total` ist der Preis der Lieferung, wie er auf dem Zettel des
+  /// Kollegen steht. Der Preis je Kilo steht nicht daneben: er ist
+  /// abgeleitet, siehe [HoneyBucketModel.pricePerKg].
+  @visibleForTesting
+  static Future<void> createBucketPlaceAndPrice(Database db) async {
+    await addColumnIfMissing(db, 'honey_buckets', 'position', 'TEXT');
+    await addColumnIfMissing(db, 'honey_buckets', 'price_total', 'REAL');
   }
 
   /// Gibt es die Tabelle schon?
   ///
   /// Geprüft wird, statt den Fehler abzufangen: ein `catch` um eine Abfrage
   /// verschluckt auch den Fehler, den man sehen will.
-  static Future<bool> _tableExists(Database db, String name) async {
+  static Future<bool> tableExists(Database db, String name) async {
     final treffer = await db.rawQuery(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
       [name],
@@ -156,11 +175,11 @@ class DatabaseService {
   /// eine Migration, die eine Eingabe des Imkers überschreibt, wäre schlimmer
   /// als eine Beschriftung, die nicht nachgezogen wird.
   ///
-  /// Jeder Schritt einzeln hinter [_tableExists]: Nicht jede Datenbank, die
+  /// Jeder Schritt einzeln hinter [tableExists]: Nicht jede Datenbank, die
   /// hier ankommt, hat schon Eimer oder ein Verzeichnis.
   @visibleForTesting
   static Future<void> mergeStirredIntoReady(Database db) async {
-    if (await _tableExists(db, 'honey_buckets')) {
+    if (await tableExists(db, 'honey_buckets')) {
       final gezogen = await db.update(
         'honey_buckets',
         {'state': HoneyStates.readyToBottle},
@@ -172,7 +191,7 @@ class DatabaseService {
             '„abfüllfertig" zusammengelegt');
       }
     }
-    if (!await _tableExists(db, 'catalog_entries')) return;
+    if (!await tableExists(db, 'catalog_entries')) return;
     await db.update(
       'catalog_entries',
       {'archived': 1},
@@ -210,7 +229,7 @@ class DatabaseService {
   static Future<void> fixFilledJarUnits(Database db) async {
     // Ein Schritt, der liest statt anzulegen, muss eine fehlende Tabelle
     // aushalten: Nicht jede Datenbank, die hier ankommt, hat ein Lager.
-    if (!await _tableExists(db, 'stock_items')) return;
+    if (!await tableExists(db, 'stock_items')) return;
     final betroffen = await db.query(
       'stock_items',
       columns: ['id', 'unit'],
@@ -261,7 +280,7 @@ class DatabaseService {
   /// `ALTER TABLE` nicht.
   @visibleForTesting
   static Future<void> createOrderDelivery(Database db) async {
-    if (!await _tableExists(db, 'orders')) return;
+    if (!await tableExists(db, 'orders')) return;
     await addColumnIfMissing(db, 'orders', 'delivered_at', 'TEXT');
   }
 
@@ -278,7 +297,7 @@ class DatabaseService {
   /// vor, was sie gefunden hat.
   @visibleForTesting
   static Future<void> createStockMovementHoneyLink(Database db) async {
-    if (!await _tableExists(db, 'stock_movements')) return;
+    if (!await tableExists(db, 'stock_movements')) return;
     await addColumnIfMissing(db, 'stock_movements', 'honey_event_id', 'TEXT');
   }
 
@@ -307,7 +326,7 @@ class DatabaseService {
   /// Merkzettel.
   @visibleForTesting
   static Future<void> createOrderSaleLink(Database db) async {
-    if (!await _tableExists(db, 'stock_movements')) return;
+    if (!await tableExists(db, 'stock_movements')) return;
     await addColumnIfMissing(db, 'stock_movements', 'order_id', 'TEXT');
   }
 
@@ -446,7 +465,7 @@ class DatabaseService {
   static Future<void> createBookingRulesFromBottling(Database db) async {
     await createBookingRules(db);
 
-    if (await _tableExists(db, 'bottling_rules')) {
+    if (await tableExists(db, 'bottling_rules')) {
       final alt = await db.query(
         'bottling_rules',
         orderBy: 'jar_size_g, sort_order',
@@ -732,13 +751,13 @@ class DatabaseService {
   /// zweiter Versuch würde also mit einem Fehler abbrechen.
   ///
   /// Fehlt die Tabelle ganz, ist nichts nachzurüsten – wie bei den anderen
-  /// Schritten hinter [_tableExists]. `PRAGMA table_info` schweigt dazu und
+  /// Schritten hinter [tableExists]. `PRAGMA table_info` schweigt dazu und
   /// gibt nur keine Zeilen zurück; erst das `ALTER TABLE` liefe auf den
   /// Fehler.
   @visibleForTesting
   static Future<void> addColumnIfMissing(
       Database db, String table, String column, String type) async {
-    if (!await _tableExists(db, table)) return;
+    if (!await tableExists(db, table)) return;
     final spalten = await db.rawQuery('PRAGMA table_info($table)');
     final vorhanden = spalten.any((s) => s['name'] == column);
     if (vorhanden) return;
@@ -959,6 +978,8 @@ class DatabaseService {
         state TEXT NOT NULL,
         crystallization TEXT,
         location TEXT,
+        position TEXT,
+        price_total REAL,
         label_photo TEXT,
         note TEXT,
         created_at TEXT,
