@@ -3,6 +3,7 @@ import '../utils/photo_storage.dart';
 import '../utils/report_store.dart';
 import 'database_service.dart';
 import 'personalization_service.dart';
+import 'place_short_service.dart';
 
 /// Alles löschen: die App steht danach da wie frisch installiert.
 ///
@@ -50,6 +51,8 @@ class FactoryReset {
     await ReportStore.deleteAll();
 
     await _vorgaben.load();
+    // Die Kürzel liegen auch im Speicher, nicht nur in der Tabelle.
+    await PlaceShortService().load();
     FeedbackService.log('🧹 Test-App zurückgesetzt');
   }
 }

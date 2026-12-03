@@ -91,7 +91,7 @@ class _PlacePromptState extends State<_PlacePrompt> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           NamePickerField(
-            feld: NameFields.place,
+            feld: NameFields.storageLocation,
             wert: _ort,
             decoration: _deco('Ort', 'z.B. Keller'),
             onChanged: (wert) => setState(() => _ort = wert),
@@ -99,7 +99,7 @@ class _PlacePromptState extends State<_PlacePrompt> {
           ),
           const SizedBox(height: 10),
           NamePickerField(
-            feld: NameFields.spot,
+            feld: NameFields.storageSpot,
             wert: _platz,
             decoration: _deco('Platz am Ort', 'z.B. Regal 1'),
             onChanged: (wert) => setState(() => _platz = wert),

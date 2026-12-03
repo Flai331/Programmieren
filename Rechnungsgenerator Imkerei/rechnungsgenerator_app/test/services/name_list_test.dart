@@ -74,7 +74,7 @@ void main() {
   }
 
   group('Die Liste', () {
-    test('liest die Orte aus Völkern, Eimern und Schildern', () async {
+    test('der Standort kommt aus den Völkern und den Schildern', () async {
       final db = await leer();
       await volk('v1', ort: 'Hausstand');
       await volk('v2', ort: 'Hausstand');
@@ -82,11 +82,27 @@ void main() {
       await eimer('e1', ort: 'Keller');
       await schild(db, 'Wärmeschrank');
 
-      final namen = await dienst.names(NameFields.place);
+      final namen = await dienst.names(NameFields.hiveLocation);
 
       expect(namen.first, 'Hausstand', reason: 'der häufigste zuerst');
-      expect(namen.toSet(),
-          {'Hausstand', 'Waldrand', 'Keller', 'Wärmeschrank'});
+      expect(namen.toSet(), {'Hausstand', 'Waldrand', 'Wärmeschrank'});
+      expect(namen, isNot(contains('Keller')),
+          reason: 'der Keller ist ein Lagerort und kein Stand');
+    });
+
+    test('der Lagerort kommt aus den Eimern und den Schildern', () async {
+      final db = await leer();
+      await volk('v1', ort: 'Hausstand');
+      await eimer('e1', ort: 'Keller');
+      await eimer('e2', ort: 'Keller');
+      await schild(db, 'Wärmeschrank');
+
+      final namen = await dienst.names(NameFields.storageLocation);
+
+      expect(namen.first, 'Keller', reason: 'der häufigste zuerst');
+      expect(namen.toSet(), {'Keller', 'Wärmeschrank'});
+      expect(namen, isNot(contains('Hausstand')),
+          reason: 'am Eimer hat der Stand nichts zu suchen');
     });
 
     test('der Platz ist eine eigene Liste', () async {
@@ -94,8 +110,9 @@ void main() {
       await volk('v1', ort: 'Hausstand', platz: 'Reihe 2');
       await eimer('e1', ort: 'Keller', platz: 'Regal 1');
 
-      expect(await dienst.names(NameFields.spot), ['Regal 1', 'Reihe 2']);
-      expect(await dienst.names(NameFields.place), ['Hausstand', 'Keller'],
+      expect(await dienst.names(NameFields.hiveSpot), ['Reihe 2']);
+      expect(await dienst.names(NameFields.storageSpot), ['Regal 1']);
+      expect(await dienst.names(NameFields.hiveLocation), ['Hausstand'],
           reason: '„Reihe 2" hat am Ort nichts zu suchen');
     });
 
@@ -104,7 +121,7 @@ void main() {
       await volk('v1', ort: '   ');
       await volk('v2');
 
-      expect(await dienst.names(NameFields.place), isEmpty);
+      expect(await dienst.names(NameFields.hiveLocation), isEmpty);
     });
 
     test('die Vorgaben stehen hinten, auch ohne Daten', () async {
@@ -126,18 +143,18 @@ void main() {
   });
 
   group('Umbenennen', () {
-    test('trifft Völker, Eimer und Schilder', () async {
+    test('trifft Völker und Schilder', () async {
       final db = await leer();
       await volk('v1', ort: 'Hausstand');
       await volk('v2', ort: 'hausstand');
-      await eimer('e1', ort: 'Hausstand');
       await schild(db, 'Hausstand');
 
-      final zeilen =
-          await dienst.rename(NameFields.place, 'Hausstand', 'Stand am Haus');
+      final zeilen = await dienst.rename(
+          NameFields.hiveLocation, 'Hausstand', 'Stand am Haus');
 
-      expect(zeilen, 4, reason: 'zwei Völker, ein Eimer, ein Schild');
-      expect(await dienst.names(NameFields.place), ['Stand am Haus']);
+      expect(zeilen, 3, reason: 'zwei Völker und ein Schild');
+      expect(
+          await dienst.names(NameFields.hiveLocation), ['Stand am Haus']);
       final code = (await db.query('scan_codes')).single;
       expect(code['target'], 'Stand am Haus',
           reason: 'das gedruckte Schild zeigt sonst auf einen leeren Ort');
@@ -148,9 +165,9 @@ void main() {
       await volk('v1', ort: 'Haustand');
       await volk('v2', ort: 'Hausstand');
 
-      await dienst.rename(NameFields.place, 'Haustand', 'Hausstand');
+      await dienst.rename(NameFields.hiveLocation, 'Haustand', 'Hausstand');
 
-      expect(await dienst.names(NameFields.place), ['Hausstand'],
+      expect(await dienst.names(NameFields.hiveLocation), ['Hausstand'],
           reason: 'der Tippfehler ist keine zweite Zeile mehr');
       final voelker = await datenbank.getAllHives();
       expect(voelker.every((v) => v.location == 'Hausstand'), isTrue);
@@ -161,7 +178,7 @@ void main() {
       await volk('v1', ort: 'Keller', platz: 'Keller');
       await eimer('e1', ort: 'Waldrand');
 
-      await dienst.rename(NameFields.place, 'Keller', 'Kellerraum');
+      await dienst.rename(NameFields.hiveLocation, 'Keller', 'Kellerraum');
 
       final volkDanach = (await datenbank.getAllHives()).single;
       expect(volkDanach.location, 'Kellerraum');
@@ -171,13 +188,31 @@ void main() {
           'Waldrand');
     });
 
+    test('der Lagerort trifft die Eimer, nicht die Völker', () async {
+      await leer();
+      await volk('v1', ort: 'Keller');
+      await eimer('e1', ort: 'Keller');
+
+      expect(
+          await dienst.rename(
+              NameFields.storageLocation, 'Keller', 'Kellerraum'),
+          1,
+          reason: 'nur der Eimer hängt an dieser Liste');
+
+      expect((await datenbank.getAllHoneyBuckets()).single.location,
+          'Kellerraum');
+      expect((await datenbank.getAllHives()).single.location, 'Keller',
+          reason: 'der Stand heißt weiter, wie er hieß');
+    });
+
     test('ein leerer oder gleicher Name ändert nichts', () async {
       await leer();
       await volk('v1', ort: 'Keller');
 
-      expect(await dienst.rename(NameFields.place, 'Keller', '  '), 0);
-      expect(await dienst.rename(NameFields.place, 'Keller', 'Keller'), 0);
-      expect(await dienst.names(NameFields.place), ['Keller']);
+      expect(await dienst.rename(NameFields.hiveLocation, 'Keller', '  '), 0);
+      expect(
+          await dienst.rename(NameFields.hiveLocation, 'Keller', 'Keller'), 0);
+      expect(await dienst.names(NameFields.hiveLocation), ['Keller']);
     });
   });
 
@@ -186,23 +221,22 @@ void main() {
       final db = await leer();
       await volk('v1', ort: 'Keller');
       await volk('v2', ort: 'Keller');
-      await eimer('e1', ort: 'Keller');
       await schild(db, 'Keller');
 
-      final stand = await dienst.usage(NameFields.place, 'keller');
+      final stand = await dienst.usage(NameFields.hiveLocation, 'keller');
 
-      expect(stand.carried, {'Völker': 2, 'Eimer': 1});
+      expect(stand.carried, {'Völker': 2});
       expect(stand.pointing, {'Schilder': 1});
       expect(stand.isFree, isFalse);
-      expect(stand.total, 4);
-      expect(stand.phrase, '2 Völker, 1 Eimer und 1 Schild');
+      expect(stand.total, 3);
+      expect(stand.phrase, '2 Völker und 1 Schild');
     });
 
     test('ein einzelnes Volk heißt Volk, nicht Völker', () async {
       await leer();
       await volk('v1', ort: 'Keller');
 
-      final stand = await dienst.usage(NameFields.place, 'Keller');
+      final stand = await dienst.usage(NameFields.hiveLocation, 'Keller');
       expect(stand.phrase, '1 Volk');
     });
   });
@@ -212,9 +246,10 @@ void main() {
       final db = await leer();
       await schild(db, 'Wärmeschrank');
 
-      expect(await dienst.delete(NameFields.place, 'Wärmeschrank'), isTrue);
+      expect(await dienst.delete(NameFields.hiveLocation, 'Wärmeschrank'),
+          isTrue);
       expect(await db.query('scan_codes'), isEmpty);
-      expect(await dienst.names(NameFields.place), isEmpty);
+      expect(await dienst.names(NameFields.hiveLocation), isEmpty);
     });
 
     test('ein benutzter Ort bleibt, samt Schild', () async {
@@ -222,7 +257,7 @@ void main() {
       await volk('v1', ort: 'Keller');
       await schild(db, 'Keller');
 
-      expect(await dienst.delete(NameFields.place, 'Keller'), isFalse);
+      expect(await dienst.delete(NameFields.hiveLocation, 'Keller'), isFalse);
 
       final volkDanach = (await datenbank.getAllHives()).single;
       expect(volkDanach.location, 'Keller',
@@ -237,6 +272,56 @@ void main() {
           isFalse);
       expect(await dienst.names(NameFields.hiveKind),
           containsAll(HiveKinds.suggestions));
+    });
+  });
+
+  group('Das Kürzel am Aufstellungsort', () {
+    Future<void> kuerzel(Database db, String platz, String kurz) async {
+      await db.insert('place_shorts', {'name': platz, 'short': kurz});
+    }
+
+    test('zieht beim Umbenennen mit', () async {
+      // Das Kürzel hängt am Ort, nicht am Volk: sonst stünde nach dem
+      // Umbenennen „1 WS Zuhause" neben einem Ort, den es nicht gibt.
+      final db = await leer();
+      await volk('v1', ort: 'Zuhause', platz: 'Wirtschaftsstand');
+      await kuerzel(db, 'Wirtschaftsstand', 'WS');
+
+      await dienst.rename(NameFields.hiveSpot, 'Wirtschaftsstand', 'Westseite');
+
+      final zeile = (await db.query('place_shorts')).single;
+      expect(zeile['name'], 'Westseite');
+      expect(zeile['short'], 'WS', reason: 'das Kürzel selbst bleibt');
+    });
+
+    test('geht beim Löschen weg', () async {
+      final db = await leer();
+      await kuerzel(db, 'Wirtschaftsstand', 'WS');
+
+      expect(await dienst.delete(NameFields.hiveSpot, 'Wirtschaftsstand'),
+          isTrue,
+          reason: 'ein Kürzel allein trägt den Ort nicht');
+      expect(await db.query('place_shorts'), isEmpty);
+    });
+
+    test('ein benutzter Aufstellungsort bleibt, samt Kürzel', () async {
+      final db = await leer();
+      await volk('v1', ort: 'Zuhause', platz: 'Wirtschaftsstand');
+      await kuerzel(db, 'Wirtschaftsstand', 'WS');
+
+      expect(await dienst.delete(NameFields.hiveSpot, 'Wirtschaftsstand'),
+          isFalse);
+      expect(await db.query('place_shorts'), hasLength(1));
+    });
+
+    test('steht in der Auswahl, auch ohne Volk', () async {
+      // Erst das Kürzel eingetippt, dann das Volk umgestellt: der Ort
+      // soll schon in der Liste stehen.
+      final db = await leer();
+      await kuerzel(db, 'Wirtschaftsstand', 'WS');
+
+      expect(await dienst.names(NameFields.hiveSpot),
+          contains('Wirtschaftsstand'));
     });
   });
 

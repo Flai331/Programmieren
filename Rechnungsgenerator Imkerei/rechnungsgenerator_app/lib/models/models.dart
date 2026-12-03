@@ -15,6 +15,7 @@ export 'stock_item_model.dart';
 export 'stock_movement_model.dart';
 export 'honey_bucket_model.dart';
 export 'place_name.dart';
+export 'place_short.dart';
 export 'warmer_match.dart';
 export 'booking_rule_model.dart';
 export 'jar_size.dart';

@@ -132,9 +132,9 @@ void main() {
         createdAt: DateTime(2026, 4, 1),
       ));
       expect(spec.value, 'hive-ab12cd34');
-      // Nummer und Ort stehen in einer Zeile; eine zweite bräuchte den Ort
-      // ein zweites Mal.
-      expect(spec.title, '#7 · Hausstand');
+      // Der gebildete Name trägt die Nummer schon – ein „#7" davor wäre
+      // sie ein zweites Mal, und am nächsten Stand eine andere.
+      expect(spec.title, '7 Hausstand');
       expect(spec.subtitle, isEmpty);
     });
 

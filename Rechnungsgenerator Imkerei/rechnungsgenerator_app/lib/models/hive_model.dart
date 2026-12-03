@@ -1,4 +1,4 @@
-import 'place_name.dart';
+import 'place_short.dart';
 
 /// Imkerei: Volk (Hive) – ersetzt Papier-Stockkarten.
 class HiveModel {
@@ -41,11 +41,13 @@ class HiveModel {
     this.updatedAt,
   });
 
-  /// Name aus Standort und Aufstellungsort, z.B. „Hausstand · Reihe 2".
+  /// Name aus Nummer, Aufstellungsort und Standort, z.B. „1 WS Zuhause".
   ///
   /// Wird nicht gespeichert, sondern bei jedem Zugriff gebildet – ändert
-  /// sich der Ort, ändert sich der Name automatisch mit.
-  String get derivedName => PlaceName.join(location, position);
+  /// sich der Ort oder das Kürzel, ändert sich der Name automatisch mit.
+  /// Das Kürzel steht am Aufstellungsort, nicht am Volk: siehe
+  /// [PlaceShorts].
+  String get derivedName => PlaceShorts.hiveName(number, position, location);
 
   /// Der anzuzeigende Name.
   ///
@@ -62,11 +64,16 @@ class HiveModel {
   bool get usesDerivedName =>
       (name ?? '').trim().isEmpty && derivedName.isNotEmpty;
 
-  /// Anzeige-Bezeichnung: „#5 · Hausstand · Reihe 2"
+  /// Anzeige-Bezeichnung: „1 WS Zuhause", bei eigenem Namen „#5 · Lotte".
+  ///
+  /// Der gebildete Name trägt die Nummer schon – ein „#5" davor wäre sie
+  /// ein zweites Mal, und an einem Stand mit eigener Zählung auch noch
+  /// eine andere.
   String get displayLabel {
+    final n = effectiveName;
+    if (usesDerivedName) return n;
     final parts = <String>[];
     if (number != null) parts.add('#$number');
-    final n = effectiveName;
     if (n.isNotEmpty && n != 'Volk #$number' && n != 'Volk') parts.add(n);
     if (parts.isEmpty) parts.add('Volk');
     return parts.join(' · ');

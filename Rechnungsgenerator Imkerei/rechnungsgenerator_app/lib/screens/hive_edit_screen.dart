@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 import '../models/models.dart';
 import '../services/database_service.dart';
 import '../services/pdf_hive_service.dart';
+import '../services/place_short_service.dart';
 import '../services/pdf_label_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/label_sharing.dart';
@@ -45,6 +46,20 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
   /// Die Art des Volkes – `null`, solange nichts eingetragen ist.
   String? _kind;
 
+  /// Das Kürzel des Aufstellungsorts („WS"). Es gehört dem
+  /// Aufstellungsort, nicht diesem Volk: Geändert wird es für alle Völker
+  /// dort, darum steht es beim Speichern in `place_shorts` und nicht im
+  /// Volk.
+  final _kuerzel = TextEditingController();
+  final _kuerzelDienst = PlaceShortService();
+
+  /// Schlägt die App die Nummer noch vor?
+  ///
+  /// Nur dann zieht sie beim Standortwechsel mit. Hat der Imker eine Zahl
+  /// getippt, bleibt sie stehen – auch wenn sie an diesem Stand schon
+  /// vergeben ist.
+  bool _nummerVorgeschlagen = false;
+
   String _qrId = '';
   HiveModel? _current;
   bool _loading = true;
@@ -64,11 +79,13 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
       if (widget.hiveId != null) {
         _current = await _db.getHive(widget.hiveId!);
         if (_current != null) _populate(_current!);
+        _kuerzel.text = await _kuerzelDienst.of(_position.text) ?? '';
         _actions = await _db.getHiveActions(widget.hiveId!);
       } else {
-        // Neu: Default-Werte vorbelegen
-        final next = await _db.getNextHiveNumber();
-        _number.text = next.toString();
+        // Neu: Default-Werte vorbelegen. Die Nummer zählt je Stand, also
+        // steht sie erst fest, wenn der Stand dasteht – bis dahin die
+        // erste freie Nummer der Völker ohne Ort.
+        await _nummerVorschlagen();
         _qrId = 'hive-${const Uuid().v4().substring(0, 8)}';
         _queenYear.text = DateTime.now().year.toString();
       }
@@ -76,6 +93,47 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
       _snack('Fehler beim Laden: $e', err: true);
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  /// Die nächste freie Nummer an dem Stand vorschlagen, der gerade im
+  /// Formular steht.
+  Future<void> _nummerVorschlagen() async {
+    final next = await _db.getNextHiveNumber(
+        location: _location.text, position: _position.text);
+    if (!mounted) return;
+    setState(() {
+      _number.text = next.toString();
+      _nummerVorgeschlagen = true;
+    });
+  }
+
+  /// Der Name, wie er nach dem Speichern dasteht.
+  ///
+  /// Mit dem Kürzel, das gerade im Feld steht: in `place_shorts` landet es
+  /// erst beim Speichern, angezeigt wird es sofort. Gebildet wird der Name
+  /// an der einen Stelle, die das kann – hier steht nur, welches Kürzel
+  /// gelten soll.
+  String get _nameVorschau => PlaceShorts.hiveName(
+        int.tryParse(_number.text),
+        _position.text,
+        _location.text,
+        kurz: _kuerzel.text,
+      );
+
+  /// Kommt der Name gerade aus Nummer, Kürzel und Ort?
+  bool get _nameGebildet =>
+      _name.text.trim().isEmpty && _nameVorschau.isNotEmpty;
+
+  /// Nach einem Ortswechsel: Kürzel nachladen und – bei einem neuen Volk,
+  /// dessen Nummer noch von der App kommt – neu zählen.
+  Future<void> _ortGewechselt() async {
+    final kurz = await _kuerzelDienst.of(_position.text);
+    if (mounted) _kuerzel.text = kurz ?? '';
+    if (_current == null && _nummerVorgeschlagen) {
+      await _nummerVorschlagen();
+    } else if (mounted) {
+      setState(() {});
     }
   }
 
@@ -167,6 +225,10 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
   /// Volk speichern, ohne den Screen zu verlassen.
   Future<bool> _saveSilently() async {
     try {
+      // Erst das Kürzel: Es steht im Namen, den die Liste gleich zeigt.
+      // Es gehört dem Aufstellungsort – wer es hier ändert, ändert es für
+      // jedes Volk dort.
+      await _kuerzelDienst.set(_position.text, _kuerzel.text);
       final h = _buildModel();
       if (_current == null) {
         await _db.insertHive(h);
@@ -426,8 +488,8 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
           TextField(
             controller: _number,
             keyboardType: TextInputType.number,
-            decoration: _deco('Nr.'),
-            onChanged: (_) => setState(() {}),
+            decoration: _deco('Nr.', hint: 'zählt je Stand'),
+            onChanged: (_) => setState(() => _nummerVorgeschlagen = false),
           ),
           const SizedBox(height: 10),
           _artZeile(),
@@ -438,36 +500,57 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
             Expanded(
               flex: 3,
               child: NamePickerField(
-                feld: NameFields.place,
+                feld: NameFields.hiveLocation,
                 wert: _location.text,
                 decoration: _deco('Standort', hint: 'z.B. Hausstand'),
-                onChanged: (wert) =>
-                    setState(() => _location.text = wert ?? ''),
+                onChanged: (wert) {
+                  _location.text = wert ?? '';
+                  _ortGewechselt();
+                },
               ),
             ),
             const SizedBox(width: 8),
             Expanded(
               flex: 2,
               child: NamePickerField(
-                feld: NameFields.spot,
+                feld: NameFields.hiveSpot,
                 wert: _position.text,
-                decoration: _deco('Aufstellungsort', hint: 'z.B. Reihe 2'),
-                onChanged: (wert) =>
-                    setState(() => _position.text = wert ?? ''),
+                decoration:
+                    _deco('Aufstellungsort', hint: 'z.B. Wirtschaftsstand'),
+                onChanged: (wert) {
+                  _position.text = wert ?? '';
+                  _ortGewechselt();
+                },
               ),
             ),
           ]),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _kuerzel,
+            textCapitalization: TextCapitalization.characters,
+            decoration: _deco('Kürzel', hint: 'z.B. WS'),
+            onChanged: (_) => setState(() {}),
+          ),
+          const Padding(
+            padding: EdgeInsets.only(top: 4, left: 2),
+            child: Text(
+              'Steht im Namen jedes Volkes an diesem Aufstellungsort. '
+              'Ohne Kürzel wird er ausgeschrieben.',
+              style: TextStyle(fontSize: 11, color: Color(0xFF8a8a94)),
+            ),
+          ),
+          const SizedBox(height: 10),
 
-          // Name entsteht aus Standort + Aufstellungsort und zieht bei einem
-          // Ortswechsel mit. Ein eigener Name übersteuert das dauerhaft.
+          // Name entsteht aus Nummer, Kürzel und Standort und zieht bei
+          // einem Ortswechsel mit. Ein eigener Name übersteuert das
+          // dauerhaft.
           TextField(
             controller: _name,
             decoration: _deco(
               'Name',
-              hint: h.derivedName.isEmpty
-                  ? 'wird aus Standort + Aufstellungsort gebildet'
-                  : h.derivedName,
+              hint: _nameVorschau.isEmpty
+                  ? 'wird aus Nummer, Kürzel und Standort gebildet'
+                  : _nameVorschau,
             ),
             onChanged: (_) => setState(() {}),
           ),
@@ -475,17 +558,15 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
           Row(
             children: [
               Icon(
-                h.usesDerivedName
-                    ? Icons.autorenew
-                    : Icons.push_pin_outlined,
+                _nameGebildet ? Icons.autorenew : Icons.push_pin_outlined,
                 size: 13,
                 color: const Color(0xFF8a8a94),
               ),
               const SizedBox(width: 5),
               Expanded(
                 child: Text(
-                  h.usesDerivedName
-                      ? 'Heißt „${h.effectiveName}" und ändert sich mit dem Ort'
+                  _nameGebildet
+                      ? 'Heißt „$_nameVorschau" und ändert sich mit dem Ort'
                       : (_name.text.trim().isEmpty
                           ? 'Trag Standort und Aufstellungsort ein – daraus '
                               'entsteht der Name'
@@ -784,6 +865,7 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
   @override
   void dispose() {
     _number.dispose();
+    _kuerzel.dispose();
     _name.dispose();
     _location.dispose();
     _position.dispose();

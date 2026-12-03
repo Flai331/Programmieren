@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 45 · 3. Dezember 2026
+Stand: Build 46 · 3. Dezember 2026
 
 Die Reihenfolge ist die, in der du die App wirklich benutzt: erst
 einrichten, dann Völker, dann Honig, dann verkaufen, dann nachsehen. Wer
@@ -17,9 +17,9 @@ deine echten Daten zu kommen.
 
 ---
 
-## Fang hier an (das Neue aus Build 42–45)
+## Fang hier an (das Neue aus Build 42–46)
 
-Wenn du nur eine halbe Stunde hast, sind das die neun Sachen:
+Wenn du nur eine halbe Stunde hast, sind das die zwölf Sachen:
 
 | # | Was | So prüfst du es | Notiz |
 |---|---|---|---|
@@ -32,6 +32,14 @@ Wenn du nur eine halbe Stunde hast, sind das die neun Sachen:
 | 7 | **Dateiauswahl und Drucken** | Mehr → Dateien → Datei hinterlegen (PDF und ein Foto) → drucken. Geht die Auswahl auf? Kommt der Drucker? Was passiert bei einer Datei, die nicht druckbar ist? | |
 | 8 | **Chip beschreiben** | Am Eimer, am Volk und auf dem Ort-Blatt je einen Chip beschreiben und wieder scannen. | |
 | 9 | **Lieferung eintragen (neu in 45)** | Lager → oben der Lastwagen → Lieferant, Betrag brutto, 19 %, zwei Posten mit Menge und Preis → speichern. Danach: liegt die Ware im Lager? Kam die Frage „Preis im Lager mitziehen?" und steht danach der **Netto**-Preis am Posten? In der Auswertung der neue Abschnitt „Ausgaben"? | |
+| 10 | **Die Nummer zählt je Stand (neu in 46)** | Völker → neues Volk → Standort „Zuhause", Aufstellungsort „Wirtschaftsstand": im Feld „Nr." muss die nächste freie Nummer **an diesem Stand** stehen. Aufstellungsort wechseln → die Nummer zählt neu von 1. Eine selbst getippte Zahl bleibt stehen. | |
+| 11 | **Name „1 WS Zuhause" (neu in 46)** | Am Volk ins Feld „Kürzel" „WS" tippen → unter dem Namensfeld steht `Heißt „1 WS Zuhause"`. Ohne Kürzel steht der Aufstellungsort ausgeschrieben da. Das Kürzel gilt für **alle** Völker an diesem Aufstellungsort — prüf das an einem zweiten Volk dort. | |
+| 12 | **Jede Auswahl zeigt nur ihre eigenen Orte (neu in 46)** | Am Volk darf unter „Standort" kein Lagerort („Keller") auftauchen und unter „Aufstellungsort" kein Standort; am Eimer unter „Lagerort" kein Stand. Vier getrennte Listen: Standort · Aufstellungsort · Lagerort · Platz am Ort. | |
+
+**Beim ersten Start von Build 46 nummeriert die App die vorhandenen Völker
+neu** — jeder Stand fängt wieder bei 1 an, die Reihenfolge am Stand bleibt.
+Gedruckte Schilder mit einer Volknummer gehören danach neu gedruckt; Chips
+und QR-Codes hängen an der Kennung und bleiben richtig.
 
 ---
 
@@ -114,7 +122,10 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
 | Volk anlegen | Völker → „Erstes Volk anlegen": Nummer, Name, Art (Chips, „Andere…" öffnet die Auswahl). | |
-| Standort und Platz | Beide über die Auswahl — tippen, wählen, später umbenennen (siehe Fang-hier-an Nr. 1). | |
+| Nummer je Stand | Die Nummer kommt von der App und zählt je Standort **und** Aufstellungsort. Zwei Völker am selben Stand: 1 und 2. Ein Volk am nächsten Stand: wieder 1. | |
+| Standort und Aufstellungsort | Beide über die Auswahl — tippen, wählen, später umbenennen (siehe Fang-hier-an Nr. 1). Dieselbe Auswahl zeigt keine Lagerorte. | |
+| Kürzel am Aufstellungsort | Feld „Kürzel" („WS"): es gehört dem Aufstellungsort, nicht dem Volk. Ändere es an einem Volk und sieh in der Liste nach, ob alle Völker dort mitgezogen sind. | |
+| Name wird gebildet | Leer gelassen heißt das Volk „1 WS Zuhause" und zieht beim Umziehen mit. Ein eigener Name hat Vorrang und bleibt stehen; Feld wieder leeren holt den gebildeten zurück. | |
 | Königin | Jahr und Herkunft eintragen, speichern, wieder aufmachen. | |
 | Zustand | Aktiv / Abgegeben / Eingegangen — fällt das Volk aus den Zahlen am Start-Bildschirm? | |
 | Stockkarte als PDF | Teilen-Knopf am Volk → PDF mit Volk und seinen Maßnahmen. | |
@@ -263,48 +274,8 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
 | Fehler melden | Wenn etwas schiefgeht: melden, dann Mehr → Abgelegte Berichte → der Bericht muss dastehen; erneut senden, teilen, kopieren, löschen. | |
-| App-Information | Version und Build — muss 1.0.0+44 zeigen. | |
+| App-Information | Version und Build — muss 1.0.0+46 zeigen. | |
 | Aktualisierung | „Nach neuer Fassung sehen" → entweder „alles aktuell" oder „Herunterladen und installieren". | |
 | Verbindungsstatus | Flugmodus an/aus → Punkt und Text schalten um. | |
 | Daten bleiben | App schließen, neu öffnen: alles von oben noch da? | |
 | Zurücksetzen | Zum Schluss in der Test-App alles löschen — und prüfen, dass die echte App unberührt ist. | |
-
----
-
-# Unvollständige Funktionen
-
-Das hier ist beim Durchsehen des Codes herausgekommen, nicht geraten.
-
-## 1. Synchronisierung — eine Karte, die nichts tut
-
-In „Mehr" steht ein Abschnitt „Synchronisierung" mit „0 Einträge warten auf
-Synchronisierung" und dem Knopf „Jetzt synchronisieren". Der Dienst
-dahinter ist leer: der Knopf meldet „Synchronisierung abgeschlossen", ohne
-etwas zu tun, und die Zahl ist fest 0. Beim Verbindungsstatus steht
-außerdem „Änderungen werden später synchronisiert" — das stimmt nicht, die
-App ist reine Einzelplatz-App.
-
-→ Mein Vorschlag: Abschnitt und Satz raus und stattdessen eine ehrliche
-Zeile („Alles liegt auf diesem Gerät"). Eine echte Synchronisierung wäre
-ein eigenes großes Thema (Server, Konflikte) — sag an, wenn du sie willst.
-
-## 2. Lagerwert: der Preis am Posten bleibt Handarbeit
-
-Der Preis je Einheit am Lagerposten ist die Grundlage des Lagerwerts. Seit
-Build 45 bietet der Einkauf ihn beim Speichern an (netto, mit Rückfrage) —
-aber nur für Posten, die auf der Lieferung stehen. Was ohne Einkauf ins
-Lager kommt, trägt weiter den Preis, den du von Hand eingetippt hast.
-
-## 3. Daten aus dem Rechnungsgenerator nur über die Zwischenablage
-
-Die Übernahme liest aus der Zwischenablage, nicht aus einer Datei — die
-Dateiauswahl-Bibliothek ließ sich damals mit der Android-Fassung nicht
-übersetzen. Seit der Ablage gibt es eine Dateiauswahl in der App; der
-Import könnte sie mitbenutzen. Kleiner Nachzug, kein eigener Block.
-
-## 4. Noch gar nicht angefangen (so beschlossen)
-
-* **STL-Generator**: QR-Schilder zum Drucken in 3D — erhabene Beschriftung,
-  Magnettasche oder Schraubloch, Maße frei. Nichts davon ist da.
-* **Lager Stufe 3**: was dort noch fehlen soll, legen wir vorher zusammen
-  fest.

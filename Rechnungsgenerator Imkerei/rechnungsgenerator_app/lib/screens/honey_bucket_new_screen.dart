@@ -477,7 +477,7 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
             children: [
               Expanded(
                 child: NamePickerField(
-                  feld: NameFields.place,
+                  feld: NameFields.storageLocation,
                   wert: _location,
                   decoration: _deco('Ort', hint: 'z.B. Keller'),
                   onChanged: (wert) => setState(() => _location = wert),
@@ -486,7 +486,7 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: NamePickerField(
-                  feld: NameFields.spot,
+                  feld: NameFields.storageSpot,
                   wert: _position,
                   decoration: _deco('Platz am Ort', hint: 'z.B. Regal 1'),
                   onChanged: (wert) => setState(() => _position = wert),

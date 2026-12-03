@@ -12,6 +12,7 @@ export 'season_service.dart';
 export 'stock_service.dart';
 export 'booking_service.dart';
 export 'factory_reset_service.dart';
+export 'place_short_service.dart';
 export 'purchase_service.dart';
 export 'order_service.dart';
 export 'jar_availability_service.dart';

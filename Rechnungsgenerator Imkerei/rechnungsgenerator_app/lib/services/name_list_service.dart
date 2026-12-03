@@ -102,34 +102,63 @@ class NameField {
 class NameFields {
   NameFields._();
 
-  /// Ort: Stand, Lagerplatz, Wärmeschrank. Eine Art für alle drei, so
-  /// wie [ScanKinds.place] es schon sieht.
-  static const NameField place = NameField(
-    key: 'ort',
-    title: 'Ort',
-    hint: 'z.B. Hausstand, Keller',
+  /// Das gedruckte Schild. Es zeigt auf einen Namen, trägt ihn aber
+  /// nicht: ein Ort ohne Schild ist ein Ort, ein Schild ohne Ort ist
+  /// Papier. Steht in beiden Ortslisten, denn ein Schild weiß nicht,
+  /// worauf es zeigt – und soll beim Löschen trotzdem mitgehen.
+  static const NameColumn _schild = NameColumn('scan_codes', 'target',
+      what: 'Schilder',
+      carries: false,
+      where: 'kind = ?',
+      whereArgs: [ScanKinds.place]);
+
+  /// Wo ein Volk steht: der Stand.
+  ///
+  /// Getrennt vom Lagerort, seit der Imker beides nebeneinander pflegt:
+  /// In der Auswahl am Volk hat der Keller nichts zu suchen, und am Eimer
+  /// nicht der Hausstand.
+  static const NameField hiveLocation = NameField(
+    key: 'standort',
+    title: 'Standort',
+    hint: 'z.B. Hausstand, Zuhause',
     columns: [
       NameColumn('hives', 'location', what: 'Völker'),
-      NameColumn('honey_buckets', 'location', what: 'Eimer'),
-      // Das gedruckte Schild zeigt auf den Namen. Es trägt ihn nicht:
-      // ein Ort ohne Schild ist ein Ort, ein Schild ohne Ort ist Papier.
-      NameColumn('scan_codes', 'target',
-          what: 'Schilder',
-          carries: false,
-          where: 'kind = ?',
-          whereArgs: [ScanKinds.place]),
+      _schild,
     ],
   );
 
-  /// Der Platz an einem Ort: Reihe 2, Regal 1.
-  static const NameField spot = NameField(
-    key: 'platz',
-    title: 'Platz am Ort',
-    hint: 'z.B. Reihe 2, Regal 1',
+  /// Der Aufstellungsort am Stand: Wirtschaftsstand, Reihe 2.
+  ///
+  /// Er trägt das Kürzel, das im Namen jedes Volkes steht – darum zieht
+  /// die Zeile in `place_shorts` beim Umbenennen mit und geht beim
+  /// Löschen weg.
+  static const NameField hiveSpot = NameField(
+    key: 'aufstellungsort',
+    title: 'Aufstellungsort',
+    hint: 'z.B. Wirtschaftsstand, Reihe 2',
     columns: [
       NameColumn('hives', 'position', what: 'Völker'),
-      NameColumn('honey_buckets', 'position', what: 'Eimer'),
+      NameColumn('place_shorts', 'name', what: 'Kürzel', carries: false),
     ],
+  );
+
+  /// Wo Honig liegt: Keller, Wärmeschrank, Anhänger.
+  static const NameField storageLocation = NameField(
+    key: 'lagerort',
+    title: 'Lagerort',
+    hint: 'z.B. Keller, Wärmeschrank',
+    columns: [
+      NameColumn('honey_buckets', 'location', what: 'Eimer'),
+      _schild,
+    ],
+  );
+
+  /// Der Platz am Lagerort: Regal 1.
+  static const NameField storageSpot = NameField(
+    key: 'lagerplatz',
+    title: 'Platz am Ort',
+    hint: 'z.B. Regal 1',
+    columns: [NameColumn('honey_buckets', 'position', what: 'Eimer')],
   );
 
   static const NameField hiveKind = NameField(
@@ -207,21 +236,30 @@ class NameFields {
     columns: [NameColumn('letters', 'location', what: 'Briefe')],
   );
 
-  /// Alles, worauf ein gedrucktes Schild zeigen kann: Orte **und** Plätze.
+  /// Alles, worauf ein gedrucktes Schild zeigen kann: Stände, Lagerorte
+  /// und die Plätze darauf.
   ///
-  /// Der Scanner fragt nicht „Ort oder Platz?" – ein Schild an „Reihe 2"
-  /// ist so gut wie eines am „Keller". Zusammengesetzt aus den beiden
-  /// Listen, nicht daneben geschrieben.
+  /// Der Scanner fragt nicht „Stand oder Keller?" – ein Schild an „Reihe 2"
+  /// ist so gut wie eines am „Keller". Zusammengesetzt aus den vier
+  /// Listen, nicht daneben geschrieben; das Schild selbst steht nur
+  /// einmal darin.
   static final NameField placeOrSpot = NameField(
     key: 'ort_oder_platz',
     title: 'Ort',
     hint: 'z.B. Hausstand, Keller, Regal 1',
-    columns: [...place.columns, ...spot.columns],
+    columns: [
+      ...hiveLocation.columns,
+      ...hiveSpot.columns,
+      ...storageLocation.columns.where((s) => s.table != 'scan_codes'),
+      ...storageSpot.columns,
+    ],
   );
 
   static const List<NameField> all = [
-    place,
-    spot,
+    hiveLocation,
+    hiveSpot,
+    storageLocation,
+    storageSpot,
     hiveKind,
     queenOrigin,
     beekeeper,
@@ -279,6 +317,7 @@ class NameUsage {
       'Einnahmen' => 'Einnahme',
       'Briefe' => 'Brief',
       'Einkäufe' => 'Einkauf',
+      'Kürzel' => 'Kürzel',
       _ => was,
     };
   }

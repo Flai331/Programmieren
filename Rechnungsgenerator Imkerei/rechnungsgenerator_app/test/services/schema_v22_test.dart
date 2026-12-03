@@ -72,7 +72,9 @@ void main() {
     expect(await spalten(db, 'hives'), contains('kind'));
     final volk = HiveModel.fromMap((await db.query('hives')).single);
     expect(volk.kind, isNull, reason: 'noch hat niemand eine Art gesagt');
-    expect(volk.number, 7);
+    expect(volk.number, 1,
+        reason: 'der Schritt auf v24 zählt je Stand neu, und am Hausstand '
+            'steht nur dieses eine Volk');
     expect(volk.location, 'Hausstand');
     expect(volk.position, 'Reihe 2');
     expect(volk.queenYear, 2025);

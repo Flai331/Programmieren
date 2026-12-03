@@ -44,7 +44,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 23;
+  static const int _dbVersion = 24;
 
   /// Nur für Tests: das frische Schema anlegen, wie beim ersten Start.
   @visibleForTesting
@@ -133,6 +133,67 @@ class DatabaseService {
     if (oldVersion < 23) {
       await createBucketPlaceAndPrice(db);
     }
+    if (oldVersion < 24) {
+      await createPlaceShorts(db);
+      await renumberHivesPerStand(db);
+    }
+  }
+
+  /// DDL der Kürzel. Eine Zeile je Aufstellungsort, nicht je Volk: „WS"
+  /// gehört dem Wirtschaftsstand, und alle Völker darauf tragen es.
+  ///
+  /// Der Name ist der Schlüssel – es gibt keine Tabelle der
+  /// Aufstellungsorte, die eine Nummer vergeben könnte, und es soll auch
+  /// keine geben: ein Aufstellungsort ist der Text, der an den Völkern
+  /// steht. Umbenennen und Löschen ziehen über [NameFields.hiveSpot] mit.
+  @visibleForTesting
+  static const String placeShortsTableSql = '''
+      CREATE TABLE IF NOT EXISTS place_shorts (
+        name TEXT PRIMARY KEY,
+        short TEXT NOT NULL
+      )
+    ''';
+
+  @visibleForTesting
+  static Future<void> createPlaceShorts(Database db) async {
+    await db.execute(placeShortsTableSql);
+  }
+
+  /// Schritt auf v24: die Nummern zählen je Stand.
+  ///
+  /// Bisher lief eine Nummer über alle Völker. Jetzt beginnt jeder Stand –
+  /// Standort **und** Aufstellungsort zusammen – wieder bei 1, denn
+  /// „Wirtschaftsstand" kann es an zwei Ständen geben. Die Reihenfolge
+  /// innerhalb eines Standes bleibt die bisherige, damit das Volk, das
+  /// gestern die 2 war, nicht plötzlich hinter der 3 steht.
+  ///
+  /// Gedruckte Etiketten mit der alten Nummer stimmen danach nicht mehr.
+  /// Chips und QR-Schilder schon: die hängen an `qr_id`, nicht an der
+  /// Nummer.
+  @visibleForTesting
+  static Future<void> renumberHivesPerStand(Database db) async {
+    // Auf einer Datenbank ohne Völker-Tabelle gibt es nichts zu zählen –
+    // ein Fehler hier stünde mitten im Start der App.
+    final vorhanden = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+        ['hives']);
+    if (vorhanden.isEmpty) return;
+    final reihen = await db.query('hives',
+        columns: ['id', 'number', 'location', 'position'],
+        orderBy: 'number IS NULL, number, created_at');
+    final zaehler = <String, int>{};
+    for (final reihe in reihen) {
+      final ort = (reihe['location'] as String? ?? '').trim().toLowerCase();
+      final platz = (reihe['position'] as String? ?? '').trim().toLowerCase();
+      final stand = '$ort|$platz';
+      final nummer = (zaehler[stand] ?? 0) + 1;
+      zaehler[stand] = nummer;
+      if (reihe['number'] == nummer) continue;
+      await db.update('hives', {'number': nummer},
+          where: 'id = ?', whereArgs: [reihe['id']]);
+    }
+    FeedbackService.log(
+        '🗄️ Völker je Stand neu nummeriert (${zaehler.length} Stände)');
   }
 
   /// Schritt auf v23: der Platz am Ort und der Kaufpreis am Eimer.
@@ -1269,6 +1330,7 @@ class DatabaseService {
     await createScanCodes(db);
     await createCashEntries(db);
     await createStoredFiles(db);
+    await createPlaceShorts(db);
 
     FeedbackService.log('🗄️ SQLite-Schema erstellt (v$_dbVersion)');
   }
@@ -1794,11 +1856,24 @@ class DatabaseService {
     FeedbackService.logDbOperation('DELETE', 'hives', id: id);
   }
 
-  Future<int> getNextHiveNumber() async {
+  /// Die nächste freie Nummer **an diesem Stand**.
+  ///
+  /// Gezählt wird je Standort und Aufstellungsort zusammen: „Reihe 2" gibt
+  /// es am Hausstand und am Feldweg, und beide Reihen fangen bei 1 an.
+  /// Vorgeschlagen wird nur beim Anlegen – zieht ein Volk um, behält es
+  /// seine Nummer, bis der Imker sie ändert.
+  Future<int> getNextHiveNumber({String? location, String? position}) async {
     try {
       final db = await database;
-      final result =
-          await db.rawQuery('SELECT MAX(number) as max_num FROM hives');
+      final result = await db.rawQuery(
+        'SELECT MAX(number) as max_num FROM hives '
+        "WHERE LOWER(TRIM(COALESCE(location, ''))) = ? "
+        "AND LOWER(TRIM(COALESCE(position, ''))) = ?",
+        [
+          (location ?? '').trim().toLowerCase(),
+          (position ?? '').trim().toLowerCase(),
+        ],
+      );
       final current = result.first['max_num'] as int?;
       return (current ?? 0) + 1;
     } catch (_) {
@@ -2770,6 +2845,9 @@ class DatabaseService {
     await db.delete('purchases');
     await db.delete('cash_entries');
     await db.delete('stored_files');
+    // Die Kürzel gehören zu Aufstellungsorten, die es ohne Völker nicht
+    // mehr gibt.
+    await db.delete('place_shorts');
     // Die Kopien auf der Platte gehen mit: Eine Zeile ohne Datei wäre
     // nichts, eine Datei ohne Zeile wäre für immer unsichtbar und läge
     // trotzdem im Speicher.

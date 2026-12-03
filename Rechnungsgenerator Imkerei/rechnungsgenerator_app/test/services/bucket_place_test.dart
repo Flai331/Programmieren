@@ -119,9 +119,12 @@ void main() {
       await service.setLocation(eimer, 'Keller', position: 'Regal 1');
 
       final namen = NameListService(datenbank);
-      expect(await namen.names(NameFields.place), contains('Keller'));
-      expect(await namen.names(NameFields.spot), contains('Regal 1'));
-      expect(await namen.names(NameFields.spot), isNot(contains('Keller')),
+      expect(
+          await namen.names(NameFields.storageLocation), contains('Keller'));
+      expect(
+          await namen.names(NameFields.storageSpot), contains('Regal 1'));
+      expect(await namen.names(NameFields.storageSpot),
+          isNot(contains('Keller')),
           reason: 'zwei Listen, nicht eine mit allem darin');
     });
 

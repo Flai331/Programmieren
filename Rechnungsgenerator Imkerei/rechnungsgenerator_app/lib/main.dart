@@ -59,6 +59,11 @@ void main() async {
   // synchron aus ihren build()-Methoden ab.
   await PersonalizationService().load();
 
+  // ── Kürzel der Aufstellungsorte laden ───────────────────────
+  // Aus demselben Grund vor runApp: Sie stehen im Namen jedes Volkes, und
+  // der wird in build() gebildet.
+  await PlaceShortService().load();
+
   // ── Wärmeschrank-Uhren neu anmelden ─────────────────────────
   // Ein Neustart des Handys löscht alle Weckzeiten; die Uhren selbst stehen
   // im Eimer-Verlauf. Also von dort wiederherstellen. Scheitert das, läuft

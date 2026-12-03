@@ -81,7 +81,7 @@ void main() {
           body: Column(
             children: [
               NamePickerField(
-                feld: NameFields.place,
+                feld: NameFields.hiveLocation,
                 wert: gewaehlt,
                 decoration: const InputDecoration(labelText: 'Standort'),
                 onChanged: (wert) => setLocal(() => gewaehlt = wert),
@@ -146,7 +146,7 @@ void main() {
     await tester.tap(find.byTooltip('Umbenennen'));
     await wartenAuf(tester, find.text('Umbenennen'), warum: 'der Dialog');
     await tester.enterText(
-        find.widgetWithText(TextField, 'Ort'), 'Stand am Haus');
+        find.widgetWithText(TextField, 'Standort'), 'Stand am Haus');
     await tester.tap(find.widgetWithText(TextButton, 'Übernehmen'));
 
     // Vorher steht da, was es trifft: ein Volk und ein Schild.
