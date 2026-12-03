@@ -22,7 +22,10 @@ import { isDone, openPoints, guardApplies, msgPct, closeMsg, sentPct, closeAsk, 
 import { ELW_KINDS, elwTemplates, buildElwOrder, splitElwOrder, joinElwParts, elwInbox, addElwIn, mergeElwItems, elwPoints, elwCounts, buildElwAck, isElwAck } from './elw.js'; // v124, v130.23
 import { RTC_KIND, buildRtcMsg, rtcFor, shouldYield } from './rtc.js'; // v130.15
 import { nextTeamLabel, uaPrefix, sameTeamName, uaName, uaTitle, joinUaNames, renameUa } from './uateam.js';
-import { typeIcon, typeText, unitType, unitInfo, isDog, unitLine, cleanUnit, nextFunkrufname, UNIT_TYPES, ORGS, forcesFromTeams, forcesText, whoText, packReportTeam, teamFromReportItem } from './units.js'; // v128
+import { typeIcon, typeText, unitType, unitInfo, isDog, isSim, unitLine, cleanUnit, nextFunkrufname, UNIT_TYPES, ORGS, forcesFromTeams, forcesText, whoText, packReportTeam, teamFromReportItem } from './units.js'; // v128
+import { simPath, simStep, simNote, jitterPath } from './simulate.js'; // v130.56: Testmodus (simulierte Teams)
+import { SCENARIOS, scenarioById, rosterFromScenario } from './scenarios.js'; // v130.57: Übung erstellen
+import { splitBoundsAmong, teamsFromRoster } from './uebung.js'; // v130.57: Übung erstellen
 import { FUNK_KINDS, funkKind, funkLabel, timeOfDay, funkTargets, buildFunkMsg, addFunkMsg, buildFindMsg, msgSource } from './funk.js'; // v128
 import { FIND_KINDS, findKind, findLabel, FIND_A, forAllUa, checkText, isFind, findStatusText } from './finds.js'; // v128
 import { buildZusatz, applyZusatz, isZusatz, ZUSATZ_MAX } from './zusatz.js'; // v130
@@ -81,7 +84,7 @@ import {
 } from './store.js';
 
 // Bei jeder Änderung erhöhen (gleich wie VERSION in sw.js) – steht im Export-Fenster
-const APP_VERSION = 'v130.55';
+const APP_VERSION = 'v130.62';
 // Status-Server (Google-Tabelle von Klaas); pro Gerät unter „⚙️ Mehr → Dieses Gerät“ überschreibbar
 const STATUS_URL = 'https://script.google.com/macros/s/AKfycbzDnsK7N-7uJigNMewDMQx8o2U7FhlOIHpPnzgXb3HKqjahrnQJXwgPKUf8U8G604CRxg/exec';
 const STORE_KEY = 'suchgebiet-karten-v2';
@@ -2139,7 +2142,8 @@ function renderMarks() {
         ${m.kind === 'team' ? '<div class="uname" title="Automatisch: Organisation + laufende Nummer"></div>' : '<input type="text" class="name" placeholder="Bedeutung">'}
         ${m.kind === 'team' ? `<div class="pair one"><label><small>Typ</small><select class="uty" aria-label="Typ der Einheit">${UNIT_TYPES.map((t) => `<option value="${t.code}">${t.ico} ${t.label}</option>`).join('')}</select></label></div>
         <div class="pair one"><label><small>Organisation</small><input type="text" class="uorg" list="org-list" placeholder="FF, DRK, …" maxlength="30"></label></div>
-        <div class="pair dogrow"><label class="doghund"><small>Hund</small><input type="text" class="dog" placeholder="Name"></label><label><small>Suchhelfer</small><input type="number" class="helpers" min="0" inputmode="numeric" placeholder="Anzahl"></label></div>` : ''}
+        <div class="pair dogrow"><label class="doghund"><small>Hund</small><input type="text" class="dog" placeholder="Name"></label><label><small>Suchhelfer</small><input type="number" class="helpers" min="0" inputmode="numeric" placeholder="Anzahl"></label></div>
+        <label class="check usimrow" title="Sucht sein zugeteiltes Gebiet im Testmodus automatisch ab (Sägezahn-Spur, Fortschritt, Zwischenmeldungen) – ohne echtes Gerät/Person. Für Übungen, bei denen nicht genug Leute für alle Rollen da sind."><input type="checkbox" class="usim"><span>🧪 Simuliert (Testmodus)</span></label>` : ''}
         <select class="color" aria-label="Farbe"></select>
         <div class="cells"></div>
       </div>
@@ -2150,6 +2154,7 @@ function renderMarks() {
       el.querySelector('.dog').value = m.dog || ''; el.querySelector('.helpers').value = m.helpers || '';
       el.querySelector('.uty').value = unitType(m); el.querySelector('.uorg').value = m.org || '';
       el.querySelector('.doghund').hidden = !isDog(m); // Hundename nur beim Hund-Team, Suchhelfer bei allen
+      el.querySelector('.usim').checked = isSim(m);
     } else {
       el.querySelector('.name').value = m.label;
     }
@@ -2214,6 +2219,7 @@ function renderMarks() {
       });
       el.querySelector('.dog').addEventListener('input', (e) => { m.dog = e.target.value; save(); });
       el.querySelector('.helpers').addEventListener('input', (e) => { const n = parseInt(e.target.value, 10); if (n > 0) m.helpers = n; else delete m.helpers; save(); });
+      el.querySelector('.usim').addEventListener('change', (e) => { m.sim = e.target.checked; cleanUnit(m); if (!m.sim) stopSim(m.id); changed(); renderMarks(); renderSentList(); });
     }
     sel.addEventListener('change', () => { m.color = sel.value; if (m.kind === 'team') syncOutlineColor(m); changed(); renderMarks(); });
     el.querySelector('.del').addEventListener('click', () => { if (deleteMark(m, a ? a.count : 0)) renderMarks(); });
@@ -3564,6 +3570,7 @@ async function toElMode() {
   if (!pin) return false;
   if ((await pinHash(pin)) !== EL_PIN_HASH) { toast('Falsche PIN'); return false; }
   if (recWatch !== null) stopRec();
+  if (fakeWalk) stopFakeWalk();
   db.mode = 'el';
   saveNow();
   closePanels();
@@ -3929,12 +3936,12 @@ function stopRec() {
   redraw();
 }
 function updateRecBtn() {
-  const on = recWatch !== null;
+  const on = recWatch !== null || fakeWalk !== null;
   $('hf-rec').classList.toggle('on', on);
-  const wait = on && !recSeg;
+  const wait = recWatch !== null && !recSeg;
   $('hf-rec').querySelector('span').textContent = wait ? '⏳' : on ? '⏹' : '⏺';
   $('hf-rec').querySelector('b').textContent = wait ? 'wartet auf GPS …' : on
-    ? `${fmtKm(pathLen(recSeg.pts))} · ${Math.round((Date.now() - recSeg.t0) / 60000)} min` : 'Weg';
+    ? `${fakeWalk ? '🚶 ' : ''}${fmtKm(pathLen(recSeg.pts))} · ${Math.round((Date.now() - recSeg.t0) / 60000)} min` : 'Weg';
   renderHfInfo();
 }
 document.addEventListener('visibilitychange', async () => {
@@ -3942,7 +3949,116 @@ document.addEventListener('visibilitychange', async () => {
     try { recLock = await navigator.wakeLock.request('screen'); } catch { /* egal */ }
   }
 });
-$('hf-rec').addEventListener('click', () => (recWatch !== null ? stopRec() : startRec()));
+// v130.59: 🚶 Testlauf – der eigene (zugeteilte) Auftrag wird automatisch (fiktiv) mit leichter Zufallsbewegung
+// abgelaufen, als „echte“ Weg-Aufzeichnung (⏺ Weg), ohne wirklich zu laufen. Zum Testen allein mit nur einem
+// Gerät/Browser (Übung als EL anlegen, per Link in den HF-Modus wechseln, Auftrag testen). Bewusst kein
+// eigener Knopf (Rückmeldung „weniger Tasten“) – Start per langem Druck auf „⏺ Weg“, siehe unten.
+let fakeWalk = null; // { timer, start, dur, noteAts, asking }
+// v130.60 (Klaas' Rückmeldung): der Testlauf soll wie ein echter Auftrag ablaufen – zwischendurch 1–2 Mal
+// zufällig anhalten und per „📊 Stand melden“ (Prozent + Erklärung, wie ein echtes Team es täte) abfragen;
+// wird die Abfrage weggeklickt, läuft der Testlauf einfach ohne diese Meldung weiter. Am Ende (Gebiet fertig)
+// kommt wie bei einem echten Auftrag „✅ Auftrag abschließen?“ (Prozent/Grund) und danach der Rückmeldungs-Link.
+function randomNoteAts() {
+  return (Math.random() < 0.5 ? [0.25 + Math.random() * 0.35] : [0.2 + Math.random() * 0.25, 0.55 + Math.random() * 0.3]).sort((a, b) => a - b);
+}
+function startFakeWalk(minutes) {
+  ensureHf();
+  const path = simPath(P, 'team');
+  if (!path.pts.length) { toast('Diesem Auftrag ist kein Gebiet zugeteilt – kein Testlauf möglich'); return false; }
+  if (recWatch !== null) stopRec();
+  recKey = `${TRACK_KEY}${P.id}`;
+  recBackupAt = 0;
+  recFullAt = Date.now();
+  recSeg = { t0: Date.now(), pts: [] };
+  P.hf.track.push(recSeg);
+  P.hf.recOn = true;
+  saveNow();
+  const pts = jitterPath(path.pts);
+  const run = { start: Date.now(), dur: Math.max(0.2, minutes) * 60000, noteAts: randomNoteAts(), asking: false };
+  fakeWalk = run;
+  const tick = async () => {
+    if (fakeWalk !== run || run.asking) return;
+    const f = (Date.now() - run.start) / run.dur;
+    recSeg.pts = simStep({ cells: pts, pts }, Math.min(f, 1)).pts;
+    recPersist();
+    updateRecBtn();
+    redraw();
+    if (run.noteAts.length && f >= run.noteAts[0]) {
+      run.noteAts.shift();
+      run.asking = true;
+      await doneDialog('🚶 Automatische Zwischenmeldung des Testlaufs –');
+      if (fakeWalk === run) run.asking = false;
+      return;
+    }
+    if (f >= 1) await finishFakeWalk(run);
+  };
+  run.timer = setInterval(tick, 4000);
+  updateRecBtn();
+  toast(`🚶 Testlauf gestartet: eigener Auftrag wird automatisch (fiktiv) abgelaufen (~${minutes} Min.)`, 7000);
+  return true;
+}
+// Vorzeitig abbrechen (⏹ antippen): nur die Aufzeichnung stoppen, der Auftrag bleibt offen – wie bei echter
+// Aufzeichnung jederzeit möglich.
+function stopFakeWalk() {
+  if (!fakeWalk) return;
+  clearInterval(fakeWalk.timer);
+  fakeWalk = null;
+  if (recSeg && recSeg.pts.length < 2) P.hf.track = P.hf.track.filter((sg) => sg !== recSeg);
+  recSeg = null;
+  if (P.hf) P.hf.recOn = false;
+  if (saveNow() && recKey) { try { localStorage.removeItem(recKey); } catch { /* egal */ } }
+  recKey = null;
+  updateRecBtn();
+  redraw();
+}
+// Gebiet fertig abgelaufen: wie ein echtes Team, das seinen Auftrag abschließt (Prozent/Grund, Rückmeldungs-Link).
+async function finishFakeWalk(run) {
+  if (fakeWalk !== run) return;
+  clearInterval(run.timer);
+  fakeWalk = null;
+  if (P.hf) P.hf.recOn = false;
+  saveNow();
+  updateRecBtn();
+  redraw();
+  await closeDialog('🚶 Der Testlauf hat das zugeteilte Gebiet fertig (fiktiv) abgelaufen –');
+}
+async function askWalkMinutes() {
+  let minutes = 2;
+  const go = await openDlg((box, close) => {
+    dlgHead(box, '🚶 Testlauf starten', 'Der eigene zugeteilte Auftrag wird automatisch (fiktiv) abgelaufen und als Weg aufgezeichnet – mit leichter Zufallsbewegung, damit es wie ein echter GPS-Weg aussieht. Wie lange soll das (verkürzt) dauern?');
+    const big = document.createElement('div');
+    const rng = document.createElement('input');
+    rng.type = 'range'; rng.min = 1; rng.max = 15; rng.step = 1; rng.value = minutes;
+    const show = () => { minutes = Number(rng.value); big.textContent = `${minutes} Minute${minutes === 1 ? '' : 'n'}`; };
+    rng.addEventListener('input', show);
+    show();
+    box.append(big, rng);
+    dlgButton(box, '🚶 Starten', 'primary', () => close(true));
+    dlgButton(box, 'Abbrechen', '', () => close(false));
+  });
+  return go ? minutes : null;
+}
+// Langer Druck auf „⏺ Weg“ (nur im HF-Modus, wenn noch nicht aufgezeichnet wird): Testlauf starten. Ein
+// kurzer Tipp schaltet weiterhin die echte Aufzeichnung um.
+let recPressT = null;
+let recLongAt = 0;
+$('hf-rec').addEventListener('pointerdown', (e) => {
+  clearTimeout(recPressT);
+  recLongAt = 0;
+  if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0) || db.mode !== 'hf' || recWatch !== null || fakeWalk) return;
+  recPressT = setTimeout(() => {
+    recPressT = null;
+    recLongAt = Date.now();
+    if (navigator.vibrate) navigator.vibrate(30);
+    (async () => { const minutes = await askWalkMinutes(); if (minutes) startFakeWalk(minutes); })();
+  }, LONG_PRESS);
+});
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('hf-rec').addEventListener(ev, () => { clearTimeout(recPressT); recPressT = null; });
+$('hf-rec').addEventListener('contextmenu', (e) => e.preventDefault());
+$('hf-rec').addEventListener('click', (e) => {
+  if (Date.now() - recLongAt < 1000) { e.stopImmediatePropagation(); e.preventDefault(); }
+}, true);
+$('hf-rec').addEventListener('click', () => (recWatch !== null ? stopRec() : fakeWalk ? stopFakeWalk() : startRec()));
 
 // Markieren: Art wählen, Position = GPS-Standort oder auf der Karte angetippt
 const HF_MARKS = [['⚠️', 'Anzeige'], ['✅', 'Fund'], ['🐾', 'Spur'], ['🎒', 'Gegenstand'], ['❗', 'Gefahr'], ['📝', 'Hinweis']];
@@ -4191,6 +4307,15 @@ $('qr-close').addEventListener('click', () => {
 });
 $('qr-copy').addEventListener('click', () => copyText($('qrbox').dataset.link));
 $('qr-share').addEventListener('click', () => shareLinkText($('qrbox').dataset.link, $('qr-title').textContent, $('qr-text').textContent));
+// v130.60 (Klaas' Rückmeldung): zum Testen mit nur einem Gerät/Browser – den gerade angezeigten Code (Auftrag,
+// Rückmeldung, Übergabe …) direkt auf diesem Gerät übernehmen statt ihn mit einer zweiten Kamera abzufotografieren.
+$('qr-take').addEventListener('click', () => {
+  const link = $('qrbox').dataset.link;
+  clearInterval(qrCycle);
+  $('qrbox').hidden = true;
+  while (qrDone.length) qrDone.shift()();
+  handleShared(link);
+});
 
 // ---- Hundeführer: Rückmeldung zurückgeben ----
 async function resultLink() {
@@ -4217,8 +4342,12 @@ function renderSend() {
   const sel = $('send-team');
   const prev = sel.options.length ? sel.value : null; // beim ersten Öffnen: erstes Team
   sel.innerHTML = '';
-  for (const t of teams) sel.add(new Option(`${typeIcon(t)} ${t.label}${t.dog ? ` – ${t.dog}` : ''}`, t.id));
+  for (const t of teams) sel.add(new Option(`${typeIcon(t)} ${t.label}${t.dog ? ` – ${t.dog}` : ''}${isSim(t) ? ' 🧪' : ''}`, t.id));
   sel.add(new Option('ohne Team (nur Gebiet)', ''));
+  const selTeam = teams.find((t) => t.id === sel.value);
+  $('send-sim-hint').hidden = !selTeam || !isSim(selTeam);
+  $('send-real-row').hidden = !!selTeam && isSim(selTeam);
+  $('send-sim-row').hidden = !selTeam || !isSim(selTeam);
   if (teams.some((t) => t.id === prev) || prev === '') sel.value = prev;
   const box = $('send-grids');
   // schon gezeigte Häkchen bleiben, wie sie sind (auch abgewählt); Vorauswahl nur für neue Einträge
@@ -4459,6 +4588,75 @@ function drawPicked(c) {
     }
   }
 }
+// ---- Testmodus: simulierte Teams suchen ihr zugeteiltes Gebiet automatisch ab (v130.56) ----
+// Für Übungen, bei denen nicht genug Leute für alle Rollen da sind: ein Team mit dem Haken „🧪 Simuliert“
+// bekommt den Auftrag ganz normal zugeteilt, läuft dann aber von selbst los (Sägezahn-Spur, Fortschritt,
+// gelegentliche Zwischenmeldung) und schließt sich am Ende selbst ab – über denselben Weg (Status-Meldungen,
+// closeSent), über den auch eine echte Rückmeldung läuft, damit sich für die EL-Seite nichts unterscheidet.
+const simRuns = new Map(); // sentId -> { team, path, timer, start, dur, itemId, noteAts }
+function simTrackItem(run) {
+  let it = P.items.find((x) => x.id === run.itemId);
+  if (!it) {
+    it = { id: uid(), kind: 'track', color: run.team.color, w: 4, pts: [], name: '', sim: true };
+    P.items.push(it);
+    run.itemId = it.id;
+  }
+  return it;
+}
+function simTick(sent) {
+  const run = simRuns.get(sent.id);
+  if (!run) return;
+  const f = (Date.now() - run.start) / run.dur;
+  const step = simStep(run.path, f);
+  simTrackItem(run).pts = step.pts;
+  const doneId = (P.marks.find((mk) => mk.kind === 'status' && mk.label === 'abgesucht') || {}).id;
+  if (doneId) for (const cell of step.doneCells) { const g = allGrids(P).find((x) => x.id === cell.gridId); if (g) g.status[cell.key] = doneId; }
+  const msg = (s, pc, txt) => { P.qmsgs = mergeStatus(P.qmsgs, [buildMsg({ a: sent.id, tm: run.team.label, s, pc, txt: txt || undefined, ty: unitType(run.team) })]); };
+  if (run.noteAts.length && f >= run.noteAts[0]) { run.noteAts.shift(); msg('fertig', step.pct, simNote()); } else if (!step.complete) msg('fertig', step.pct);
+  if (step.complete) {
+    msg(CLOSE_STATUS.code, 100, 'Fertig (simuliert)');
+    sent.last = Date.now();
+    closeSent(sent, allMsgs());
+    clearInterval(run.timer);
+    simRuns.delete(sent.id);
+  }
+  changed();
+  if (!$('panel-teams').hidden) renderSentList();
+  redraw();
+}
+// minutes: wie lange die Simulation (verkürzt) dauern soll, bis das Gebiet fertig „abgesucht“ ist
+function startSim(sent, team, minutes) {
+  const path = simPath(P, team.id);
+  if (!path.cells.length) { toast('Diesem Team sind keine Felder zugeteilt – nichts zu simulieren'); return false; }
+  stopSim(team.id);
+  sent.acc = sent.acc || Date.now(); // v130.56: simuliertes Team "übernimmt" den Auftrag sofort, kein echter Scan nötig
+  const run = { team, path, start: Date.now(), dur: Math.max(0.2, minutes) * 60000, noteAts: randomNoteAts(), itemId: null };
+  run.timer = setInterval(() => simTick(sent), 4000);
+  simRuns.set(sent.id, run);
+  simTick(sent);
+  toast(`🧪 Simulation gestartet: „${team.label}“ sucht sein Gebiet automatisch ab (~${minutes} Min.)`, 7000);
+  return true;
+}
+function stopSim(teamId) {
+  for (const [sentId, run] of [...simRuns]) if (run.team.id === teamId) { clearInterval(run.timer); simRuns.delete(sentId); }
+}
+// Dauer der Simulation abfragen (Minuten, verkürzt) -> Zahl oder null bei Abbruch
+async function askSimMinutes(team) {
+  let minutes = 2;
+  const go = await openDlg((box, close) => {
+    dlgHead(box, '🧪 Simulation starten', `„${team.label}“ sucht das zugeteilte Gebiet automatisch ab (Sägezahn-Spur, Fortschritt, gelegentliche Zwischenmeldung) – ohne echtes Gerät. Wie lange soll das (verkürzt) dauern?`);
+    const big = document.createElement('div');
+    const rng = document.createElement('input');
+    rng.type = 'range'; rng.min = 1; rng.max = 15; rng.step = 1; rng.value = minutes;
+    const show = () => { minutes = Number(rng.value); big.textContent = `${minutes} Minute${minutes === 1 ? '' : 'n'}`; };
+    rng.addEventListener('input', show);
+    show();
+    box.append(big, rng);
+    dlgButton(box, '🧪 Starten', 'primary', () => close(true));
+    dlgButton(box, 'Abbrechen', '', () => close(false));
+  });
+  return go ? minutes : null;
+}
 async function prepareSend() {
   const c = await currentAssignment();
   if (!c.a.g.length && !c.a.i.length) { toast('Bitte ein Rastergebiet oder einen Umriss ankreuzen'); return null; }
@@ -4481,6 +4679,100 @@ async function prepareSend() {
   touch(); // auch den (neuen) Status-Schlüssel des Einsatzes sichern
   return c;
 }
+// v130.57: Übung erstellen – Auftrag für ein Team ohne Panel/Auswahl bauen (das Gebiet ist schon als
+// Umriss in P.items angelegt, itemIdx verweist darauf; ohne Umriss gibt es nichts zu senden -> null).
+async function createUebungAuftrag(team, { person = false, hint = '', itemIdx = [] } = {}) {
+  const sel = {
+    teamId: team.id, gridIds: [], fields: 'team', picked: {}, itemIdx, meet: false, rescue: [],
+    poiIds: [], hint, person, liveUrl: db.statusUrl || (P.live && P.live.url) || STATUS_URL, contacts: [],
+  };
+  const a = buildAssignment(P, sel);
+  if (!a.g.length && !a.i.length) return null;
+  const link = shareLink('a', await pack(a), PUBLIC_URL);
+  P.sent = P.sent || [];
+  if (!P.sent.some((x) => x.id === a.id)) {
+    if (link.length <= 30000) (P.sentLinks = P.sentLinks || {})[a.id] = link;
+    P.sent.push({
+      id: a.id, teamId: team.id, team: team.label, grids: [], at: Date.now(),
+      what: assignmentSummary(a), n: 0, ctr: assignmentCenter(a), ...(a.ls ? { live: true } : {}),
+      acc: 0, items: itemIdx.map((i) => P.items[i] && (P.items[i].id || (P.items[i].id = uid()))).filter(Boolean), cells: {},
+    });
+  }
+  return P.sent.find((x) => x.id === a.id);
+}
+let uebRoster = [];
+function renderUebRoster() {
+  const box = $('ueb-roster');
+  box.innerHTML = '';
+  for (const r of uebRoster) {
+    const lbl = document.createElement('label');
+    lbl.className = 'check';
+    const inp = document.createElement('input');
+    inp.type = 'checkbox';
+    inp.checked = !!r.real;
+    inp.addEventListener('change', () => { r.real = inp.checked; });
+    const span = document.createElement('span');
+    // v130.60 (Klaas' Rückmeldung): Text klarer – bei „Einsatzleitung“ bedeutete der Haken bisher doppelt
+    // beschriftet „Einsatzleitung (Einsatzleitung)“ und war leicht mit „ich bin die Einsatzleitung“ zu verwechseln,
+    // obwohl er eigentlich heißt: eine ZWEITE, echte Einsatzleitung ist dabei (dann KEINE automatische Verteilung).
+    span.textContent = r.ty ? `${r.label} – echtes Gerät` : `${r.label}: eine zusätzliche, echte Einsatzleitung ist dabei – sonst wird das Gebiet automatisch verteilt`;
+    lbl.append(inp, span);
+    box.appendChild(lbl);
+  }
+}
+function renderUebScenario() {
+  const s = scenarioById($('ueb-scenario').value) || SCENARIOS[0];
+  uebRoster = rosterFromScenario(s);
+  $('ueb-desc').textContent = `${s.person} ${s.hint}`;
+  renderUebRoster();
+}
+$('more-uebung').addEventListener('click', () => {
+  const sel = $('ueb-scenario');
+  if (!sel.options.length) sel.innerHTML = SCENARIOS.map((s) => `<option value="${s.id}">${esc(s.title)}</option>`).join('');
+  renderUebScenario();
+  openPanel('panel-uebung');
+});
+$('ueb-scenario').addEventListener('change', renderUebScenario);
+$('ueb-create').addEventListener('click', async () => {
+  const scenario = scenarioById($('ueb-scenario').value);
+  if (!scenario || !uebRoster.length) return;
+  snapshot();
+  P.mission.person = scenario.person;
+  P.mission.summary = scenario.hint;
+  const teams = teamsFromRoster(uebRoster);
+  P.marks.push(...teams);
+  const elRole = uebRoster.find((r) => !r.ty);
+  const itemIdxByTeam = {};
+  if (!(elRole && elRole.real) && teams.length) {
+    const b = map.getBounds().pad(-0.08);
+    const bounds = { north: b.getNorth(), south: b.getSouth(), west: b.getWest(), east: b.getEast() };
+    const tracks = splitBoundsAmong(bounds, teams);
+    if (!tracks.length) {
+      toast('Gebiet konnte nicht aufgeteilt werden (höchstens 25 km² Kartenausschnitt) – bitte näher heranzoomen und erneut versuchen.');
+      changed();
+      renderMarks();
+      return;
+    }
+    for (const t of tracks) {
+      const team = teams.find((tm) => tm.id === t.to);
+      const idx = P.items.push({ kind: 'track', name: t.name, color: team ? team.color : db.color, w: 4, pts: t.pts, to: t.to }) - 1;
+      (itemIdxByTeam[t.to] = itemIdxByTeam[t.to] || []).push(idx);
+    }
+  }
+  changed();
+  closePanels();
+  renderMarks();
+  renderSentList();
+  let realCount = 0;
+  for (const t of teams) {
+    const sent = await createUebungAuftrag(t, { person: !!scenario.person, hint: scenario.hint, itemIdx: itemIdxByTeam[t.id] || [] });
+    if (!sent) continue;
+    if (isSim(t)) startSim(sent, t, 2 + Math.random() * 3);
+    else realCount++;
+  }
+  renderSentList();
+  toast(`🏁 Übung angelegt: ${teams.length} Team(s)${realCount ? ` · ${realCount} Auftrag/Aufträge zum Teilen in „📋 Aufträge“` : ''}`, 8000);
+});
 $('send-qr').addEventListener('click', async () => {
   const c = await prepareSend();
   if (!c) return;
@@ -4494,6 +4786,18 @@ $('send-share').addEventListener('click', async () => {
 $('send-copy').addEventListener('click', async () => {
   const c = await prepareSend();
   if (c) copyText(c.link);
+});
+$('send-sim').addEventListener('click', async () => {
+  const c = await prepareSend();
+  if (!c) return;
+  const team = P.marks.find((m) => m.id === c.sel.teamId);
+  if (!team) return toast('Bitte erst ein Team wählen');
+  const minutes = await askSimMinutes(team);
+  if (minutes == null) return;
+  const sent = (P.sent || []).find((x) => x.id === c.a.id);
+  if (sent) startSim(sent, team, minutes);
+  closePanels();
+  renderSentList();
 });
 // Übersicht der Einsatzleitung: welches Team hat welchen Auftrag, seit wann, kamen Rückmeldungen?
 const SENT_QUIET = 60 * 60e3; // so lange ohne Rückmeldung: orange markieren
@@ -4619,12 +4923,23 @@ function renderSentList() {
       }
     }
     const bar = document.createElement('div');
-    if (db.mode === 'el') { // v125: jeden Auftrags-QR erneut zeigen (laufend und abgeschlossen)
+    if (db.mode === 'el' && !(team && isSim(team))) { // v125: jeden Auftrags-QR erneut zeigen (laufend und abgeschlossen)
       const qb = document.createElement('button');
       qb.className = 'mini';
       qb.textContent = '📲 QR-Code erneut zeigen';
       qb.addEventListener('click', () => showSentQr(x));
       bar.appendChild(qb);
+    }
+    if (team && isSim(team) && !fini) { // v130.56: Testmodus – Simulation stoppen/erneut starten statt QR
+      const sb = document.createElement('button');
+      sb.className = 'mini';
+      sb.textContent = simRuns.has(x.id) ? '⏹ Simulation stoppen' : '🧪 Simulation (erneut) starten';
+      sb.addEventListener('click', async () => {
+        if (simRuns.has(x.id)) { stopSim(team.id); toast('⏹ Simulation gestoppt'); renderSentList(); return; }
+        const minutes = await askSimMinutes(team);
+        if (minutes != null) { startSim(x, team, minutes); renderSentList(); }
+      });
+      bar.appendChild(sb);
     }
     if (!fini && db.mode === 'el' && canEnter()) {
       const fb = document.createElement('button');
@@ -5594,11 +5909,13 @@ const pctResult = (rows, multi, txt) => ({
   pc: Math.min(...rows.map((x) => Number(x.rng.value))), txt: txt.value.trim(),
 });
 // Stand melden: der Hundeführer schätzt selbst, wie viel abgesucht ist (100 % = fertig) – bei mehreren Gebieten je Gebiet
-async function doneDialog() {
+// note (v130.62, Klaas' Rückmeldung): erklärt, wenn der Dialog nicht durch eigenen Tipp, sondern automatisch
+// erscheint (🚶 Testlauf) – sonst wirkt ein ungefragt aufploppender Dialog verwirrend.
+async function doneDialog(note = '') {
   const areas = hfAreas();
   const multi = areas.length > 1;
   const r = await openDlg((box, close) => {
-    dlgHead(box, '📊 Stand melden', multi ? 'Wie viel ist je Gebiet abgesucht? 100 % = Gebiet fertig.' : 'Wie viel vom Gebiet hast du abgesucht? Erst 100 % meldet „Gebiet fertig“.');
+    dlgHead(box, '📊 Stand melden', `${note ? `${note} ` : ''}${multi ? 'Wie viel ist je Gebiet abgesucht? 100 % = Gebiet fertig.' : 'Wie viel vom Gebiet hast du abgesucht? Erst 100 % meldet „Gebiet fertig“.'}`);
     const rows = pctRows(box, areas, multi);
     const txt = document.createElement('input');
     txt.type = 'text';
@@ -5612,11 +5929,11 @@ async function doneDialog() {
   sendStatus({ s: 'fertig', pc: r.pc, ar: r.ar, txt: r.txt });
 }
 // ✅ Auftrag abschließen: Rückfrage mit Stand je Gebiet (auch unter 100 %) und optionalem Grund; danach gleich 📤 Zurückgeben
-async function closeDialog() {
+async function closeDialog(note = '') {
   const areas = hfAreas();
   const multi = areas.length > 1;
   const r = await openDlg((box, close) => {
-    dlgHead(box, '✅ Auftrag abschließen?', `${multi ? 'Wie viel ist je Gebiet abgesucht?' : 'Wie viel vom Gebiet ist abgesucht?'} Der Auftrag darf auch bei weniger als 100 % beendet oder abgebrochen werden.`);
+    dlgHead(box, '✅ Auftrag abschließen?', `${note ? `${note} ` : ''}${multi ? 'Wie viel ist je Gebiet abgesucht?' : 'Wie viel vom Gebiet ist abgesucht?'} Der Auftrag darf auch bei weniger als 100 % beendet oder abgebrochen werden.`);
     const rows = pctRows(box, areas, multi, 100); // zuletzt gemeldeter Stand, ohne Stand 100 %
     const txt = document.createElement('input');
     txt.type = 'text';
@@ -8353,6 +8670,7 @@ function gateYield() {
   if (recLock) recLock.release().catch(() => {});
   recLock = null;
   clearInterval(recTimer);
+  if (fakeWalk) { clearInterval(fakeWalk.timer); fakeWalk = null; }
   recSeg = null;
   if (gateRelease) { gateRelease(); gateRelease = null; }
   showTabLock();
@@ -8780,6 +9098,7 @@ function startGps(jump, quiet = false) {
 // ---------- Suchgebiete (Projekte) ----------
 function switchProject(id) {
   if (recWatch !== null) stopRec(); // Aufzeichnung gehört zum alten Einsatz
+  if (fakeWalk) stopFakeWalk();
   endGridFit();
   endVertex();
   rtcReset(); // v130.15: Live-Verbindung gehört zum alten Einsatz – für den neuen baut sich bei Bedarf eine eigene auf

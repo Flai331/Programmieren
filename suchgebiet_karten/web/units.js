@@ -26,6 +26,8 @@ export const typeIcon = (m) => unitInfo(m).ico;
 // „🚶 Kette“, „🐕 Hund“
 export const typeText = (m) => `${unitInfo(m).ico} ${unitInfo(m).short}`;
 export const isDog = (m) => unitType(m) === 'hund';
+// v130.56: simuliertes Team (Testmodus) – sucht sein Gebiet automatisch ab, ohne echtes Gerät/Person
+export const isSim = (m) => !!(m && m.sim);
 // Wer meldet: „Hundeführer“, „Trupp“ …
 export const whoText = (ty) => (TYPES[ty] || TYPES.hund).who;
 // „Hund zeigt an“ je Typ (für die Meldungsarten und Texte)
@@ -41,7 +43,7 @@ export function persons(m) {
 export function unitLine(m) {
   const n = persons(m);
   const h = isDog(m) && m.dog ? `Hund ${m.dog}` : '';
-  return [typeText(m), String(m.org || '').trim(), m.fk ? `„${String(m.fk).trim()}“` : '', h, n ? `${n} Pers.` : ''].filter(Boolean).join(' · ');
+  return [typeText(m), String(m.org || '').trim(), m.fk ? `„${String(m.fk).trim()}“` : '', h, n ? `${n} Pers.` : '', isSim(m) ? '🧪 simuliert' : ''].filter(Boolean).join(' · ');
 }
 
 // Team-Felder normalisieren (ändert m): Standardtyp wird nicht gespeichert, leere Felder fallen weg
@@ -50,6 +52,7 @@ export function cleanUnit(m) {
   if (!TYPES[m.ty] || m.ty === 'hund') delete m.ty;
   for (const k of ['org', 'fk']) { const v = String(m[k] == null ? '' : m[k]).trim(); if (v) m[k] = v; else delete m[k]; }
   delete m.pers; // v130.6: Personenzahl nicht mehr frei eintragbar (immer 1 + Suchhelfer)
+  if (m.sim) m.sim = true; else delete m.sim; // v130.56: Testmodus-Haken nur speichern, wenn gesetzt
   return m;
 }
 
