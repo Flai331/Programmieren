@@ -11,9 +11,9 @@ import '../services/booking_service.dart';
 import '../services/database_service.dart';
 import '../services/honey_service.dart';
 import '../services/pdf_label_service.dart';
-import '../services/tapo_klap.dart' show TapoResult;
 import '../services/tapo_service.dart';
 import '../services/warmer_alarms.dart';
+import '../services/warmer_flow.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
 import '../utils/label_sharing.dart';
@@ -63,6 +63,7 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
   final _honey = HoneyService();
   final _alarms = WarmerAlarms();
   final _tapo = TapoService();
+  final _flow = WarmerFlow();
 
   /// Darf die App melden? Erst gefragt, wenn eine Uhr läuft – vorher gilt
   /// keine Nachricht als gute Nachricht.
@@ -455,71 +456,33 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
 
   /// Den Eimer in den Schrank stellen. Von Hand – ein Haken sagt nicht, wo
   /// der Eimer steht.
+  ///
+  /// Hier ohne Dauer und ohne Maßnahmen: am einzelnen Eimer geht es um
+  /// „rein jetzt". Wer die Dauer wählen und Maßnahmen setzen will, scannt
+  /// den Aufkleber am Schrank – dort steht der ganze Ablauf.
   Future<void> _startWarmer() async {
     final bucket = _bucket;
     if (bucket == null) return;
     try {
-      final uhr = await _honey.startWarmer(bucket);
+      final rein = await _flow.putIn(bucket);
       _dirty = true;
-
-      // Erst jetzt nach der Erlaubnis fragen: hier ist der Grund sichtbar.
-      var darf = await _alarms.canNotify();
-      if (!darf) darf = await _alarms.requestPermission();
-      // Beide Weckzeiten: „fertig" und die Höchstdauer, die den Honig
-      // schützt. Gezählt wird nur, ob überhaupt eine steht.
-      final gesetzt = darf &&
-          await _alarms.scheduleAll(bucket: bucket, warmer: uhr) > 0;
-
-      // Jetzt, und nur jetzt: Wer den Eimer hineinstellt, steht neben dem
-      // Schrank und damit im richtigen WLAN. Also wird hier alles erledigt,
-      // was später nicht mehr geht – einschalten und die Abschaltzeit in den
-      // Stecker schreiben. Die Uhr läuft davon unabhängig: der Stecker ist
-      // eine Zugabe, kein Tor.
-      final schrank = _tapo.isConfigured
-          ? await _tapo.startWarming(Duration(hours: uhr.requiredHours))
-          : null;
-
       await _load();
       if (!mounted) return;
-      _snack('Uhr läuft – ${uhr.requiredHours} h, '
-          '${_fertigText(uhr.dueAt)}.'
-          '${gesetzt ? ' Ich melde mich.' : ' Ohne Meldung: schau am Eimer '
-              'nach.'}'
-          '${_plugSentence(schrank, uhr)}');
+      _snack(rein.sentence);
     } catch (e) {
       _snack('Fehler: $e', err: true);
     }
-  }
-
-  /// Was mit dem Stecker geschah – als Satz hinter der Uhr-Meldung.
-  ///
-  /// Null heißt: kein Stecker eingerichtet, dann steht hier nichts. Sonst
-  /// genau das, was geprüft ist: `false` ist „an, aber ohne Abschaltung",
-  /// und das muss der Imker wissen, sonst verlässt er sich darauf.
-  String _plugSentence(TapoResult<bool>? schrank, HoneyWarmer uhr) {
-    if (schrank == null) return '';
-    if (!schrank.ok) return ' Schrank nicht geschaltet: ${schrank.message}';
-    return schrank.value == true
-        ? ' Schrank ein – er schaltet sich ${_zeitpunkt(uhr.dueAt)} selbst ab.'
-        : ' Schrank ein – aber er schaltet sich nicht selbst ab.';
   }
 
   Future<void> _stopWarmer() async {
     final bucket = _bucket;
     if (bucket == null) return;
     try {
-      await _honey.stopWarmer(bucket);
-      await _alarms.cancel(bucket.id);
-      // Der Schrank aus und die Abschaltregel weg: eine stehengelassene
-      // Regel würde den nächsten Durchgang mitten hinein abschalten.
-      final schrank = _tapo.isConfigured ? await _tapo.switchOff() : null;
-      if (schrank != null && schrank.ok) await _tapo.clearShutdown();
+      final raus = await _flow.takeOut(bucket);
       _dirty = true;
       await _load();
       if (!mounted) return;
-      _snack('Herausgenommen – die Uhr ist aus'
-          '${schrank == null ? '' : schrank.ok ? ', der Schrank auch' : '. '
-              'Der Schrank aber nicht: ${schrank.message}'}');
+      _snack(raus.sentence);
     } catch (e) {
       _snack('Fehler: $e', err: true);
     }
@@ -2286,16 +2249,12 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
       d.inMinutes < 60 ? '${d.inMinutes} min' : '${d.inHours} h';
 
   /// „Do 09:00". Der Wochentag genügt, weil nie mehr als ein paar Tage
-  /// dazwischenliegen.
-  String _zeitpunkt(DateTime wann) =>
-      '${_wochentage[wann.weekday - 1]} ${AppUtils.formatTime(wann)}';
+  /// dazwischenliegen – geschrieben in [WarmerFlow], damit der
+  /// Wärmeschrank-Bildschirm dieselbe Zeit gleich schreibt.
+  String _zeitpunkt(DateTime wann) => WarmerFlow.zeitpunkt(wann);
 
   /// „fertig Do 09:00".
-  String _fertigText(DateTime wann) => 'fertig ${_zeitpunkt(wann)}';
-
-  static const List<String> _wochentage = [
-    'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So',
-  ];
+  String _fertigText(DateTime wann) => WarmerFlow.fertigText(wann);
 
   /// Die eigene Markierung neben der Kette – grob kristallin, kandiert.
   Widget _markerCard(HoneyBucketModel bucket) {

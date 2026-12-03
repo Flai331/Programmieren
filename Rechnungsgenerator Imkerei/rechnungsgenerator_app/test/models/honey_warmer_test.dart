@@ -132,6 +132,47 @@ void main() {
       expect(uhr.dueAt, DateTime(2026, 11, 25, 9));
     });
 
+    /// Wie [ereignis], aber mit einer Notiz – so steht „36 h" im Verlauf.
+    HoneyBucketEventModel mitNotiz(String kind, DateTime wann, String notiz) =>
+        HoneyBucketEventModel(
+          id: '$kind-${wann.millisecondsSinceEpoch}-$notiz',
+          bucketId: 'b1',
+          date: wann,
+          kind: kind,
+          note: notiz,
+          createdAt: wann,
+        );
+
+    test('die Stunden aus der Notiz gehen vor der Regel', () {
+      // Die Regel gäbe beim ersten Mal 48. Steht „36 h" in der Notiz, gilt
+      // 36 – die Notiz ist die Angabe, mit der die Uhr gestartet wurde.
+      final ein36 = mitNotiz(
+          HoneyEventKinds.warmerIn, DateTime(2026, 11, 24, 9), '36 h');
+      final uhr = HoneyWarmer.fromEvents([ein36]);
+      expect(uhr, isNotNull);
+      expect(uhr!.requiredHours, 36, reason: 'nicht 48, wie die Regel sagt');
+      expect(uhr.dueAt, DateTime(2026, 11, 25, 21));
+    });
+
+    test('auch im zweiten Durchgang gewinnt die Notiz gegen die 24 der Regel',
+        () {
+      final ein12 = mitNotiz(
+          HoneyEventKinds.warmerIn, DateTime(2026, 11, 24, 9), '12 h');
+      final uhr = HoneyWarmer.fromEvents([ein12, aus1]);
+      expect(uhr, isNotNull);
+      expect(uhr!.requiredHours, 12, reason: 'nicht 24, wie die Regel sagt');
+    });
+
+    test('eine Notiz ohne brauchbare Stunden fällt auf die Regel zurück', () {
+      // „0 h" ist keine Dauer: dann gilt, was die Regel sagt – beim ersten
+      // Mal 48.
+      final ein0 = mitNotiz(
+          HoneyEventKinds.warmerIn, DateTime(2026, 11, 24, 9), '0 h');
+      final uhr = HoneyWarmer.fromEvents([ein0]);
+      expect(uhr, isNotNull);
+      expect(uhr!.requiredHours, HoneyWarmer.defaultFirstHours);
+    });
+
     test('die Reihenfolge der Zeilen ist gleichgültig', () {
       final vorwaerts = HoneyWarmer.fromEvents([ein1, aus1, anderes, ein2]);
       final rueckwaerts = HoneyWarmer.fromEvents([ein2, anderes, aus1, ein1]);
@@ -263,6 +304,28 @@ void main() {
       expect(HoneyWarmer.readableDuration(24), 'einem Tag');
       expect(HoneyWarmer.readableDuration(30), '30 Stunden');
       expect(HoneyWarmer.readableDuration(1), 'einer Stunde');
+    });
+  });
+
+  group('Die Stunden aus der Notiz (hoursFromNote)', () {
+    test('„36 h" ergibt 36', () {
+      expect(HoneyWarmer.hoursFromNote('36 h'), 36);
+    });
+
+    test('die Grenzen 1 und 500 gelten', () {
+      expect(HoneyWarmer.hoursFromNote('1 h'), 1);
+      expect(HoneyWarmer.hoursFromNote('500 h'), 500);
+    });
+
+    test('außerhalb von 1 bis 500 ergibt es nichts', () {
+      expect(HoneyWarmer.hoursFromNote('0 h'), isNull);
+      expect(HoneyWarmer.hoursFromNote('501 h'), isNull);
+    });
+
+    test('ohne Zahl oder ohne Notiz ergibt es nichts', () {
+      expect(HoneyWarmer.hoursFromNote(null), isNull);
+      expect(HoneyWarmer.hoursFromNote('Keller'), isNull);
+      expect(HoneyWarmer.hoursFromNote(''), isNull);
     });
   });
 }

@@ -42,11 +42,16 @@ object WarmerAlarms {
     const val EXTRA_ART = "art"
 
     /**
-     * Die beiden Arten von Meldung, genau wie WarmerAlarmKind in Dart:
+     * Die beiden Wärmeschrank-Meldungen, genau wie WarmerAlarmKind in Dart:
      * „fertig" ist die Einladung, den Eimer zu holen, „zuLang" die Warnung um
      * den Honig. Sie hängen an verschiedenen Kennungen, damit die eine die
-     * andere nicht überschreibt — und diese Liste ist auch der Grund, warum
-     * `cancel` mit dem Eimer allein auskommt.
+     * andere nicht überschreibt.
+     *
+     * **Keine abschließende Liste mehr.** Eine Art ist ein freier Text: die
+     * Uhren an den Eimern (Maßnahmen, Intervalltimer) stehen in der
+     * Datenbank, und welche es gerade gibt, weiß allein Dart. Diese zwei
+     * bleiben als Vorgabe stehen, damit ein `cancel` ohne Angabe weiter das
+     * tut, was es immer tat.
      */
     val ARTEN = listOf("fertig", "zuLang")
 
@@ -79,10 +84,15 @@ object WarmerAlarms {
         }
     }
 
-    /** Beide Weckzeiten eines Eimers wieder abnehmen. */
-    fun cancel(context: Context, bucketId: String) {
+    /**
+     * Weckzeiten eines Eimers wieder abnehmen — die genannten Arten.
+     *
+     * Ohne Angabe die beiden Wärmeschrank-Meldungen. Alles andere sagt der
+     * Aufruf, weil nur Dart weiß, welche Uhren laufen.
+     */
+    fun cancel(context: Context, bucketId: String, arten: List<String> = ARTEN) {
         val wecker = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
-        for (art in ARTEN) {
+        for (art in arten) {
             // FLAG_NO_CREATE: nur holen, was es schon gibt. Die Extras spielen
             // beim Zuordnen keine Rolle, Kennung und Absicht genügen.
             val vorhanden = PendingIntent.getBroadcast(

@@ -26,6 +26,9 @@ void main() {
       options: OpenDatabaseOptions(version: 7),
     );
     await DatabaseService.createStockTables(db);
+    // Die Uhren am Eimer stehen in einer eigenen Tabelle, und der Dienst
+    // sieht beim Herausnehmen dort nach.
+    await DatabaseService.createBucketTimers(db);
 
     final datenbank = DatabaseService();
     datenbank.databaseForTests = db;
@@ -237,6 +240,40 @@ void main() {
       final gelesen = await DatabaseService().getHoneyBucket('b1');
       expect(gelesen!.state, HoneyStates.readyToBottle);
       expect(gelesen.crystallization, isNull);
+    });
+
+    test('Stunden außerhalb von 1 bis 500 gelten nicht – es bleibt beim '
+        'Vorschlag', () async {
+      final service = await dienst();
+      final bucket = await eimer(service, state: HoneyStates.readyToBottle);
+
+      final null0 = await service.startWarmer(bucket,
+          hours: 0, at: DateTime(2026, 11, 24, 9));
+      final zuViel = await service.startWarmer(bucket,
+          hours: 501, at: DateTime(2026, 11, 24, 10));
+
+      expect(null0.requiredHours, HoneyWarmer.defaultFirstHours);
+      expect(zuViel.requiredHours, HoneyWarmer.defaultFirstHours);
+      final eingaenge = (await DatabaseService().getHoneyEvents('b1'))
+          .where((e) => e.kind == HoneyEventKinds.warmerIn);
+      expect(eingaenge.map((e) => e.note), everyElement('48 h'),
+          reason: 'der Verlauf schreibt, was tatsächlich gilt');
+    });
+  });
+
+  group('Der Platz – ohne Ort kein Platz', () {
+    test('ohne Ort geht auch ein angegebener Platz verloren', () async {
+      final service = await dienst();
+      var bucket = await eimer(service);
+      bucket = await service.setLocation(bucket, 'Keller', position: 'Regal 1');
+
+      await service.setLocation(bucket, '', position: 'Regal 2');
+
+      // Aus der Datenbank zurücklesen, nicht aus dem Rückgabewert.
+      final gelesen = await DatabaseService().getHoneyBucket('b1');
+      expect(gelesen!.location, isNull);
+      expect(gelesen.position, isNull,
+          reason: '„Regal 2" allein ist kein Lagerplatz');
     });
   });
 

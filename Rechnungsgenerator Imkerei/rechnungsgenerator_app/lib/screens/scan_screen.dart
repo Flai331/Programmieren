@@ -11,6 +11,7 @@ import 'camera_scan_screen.dart';
 import 'hive_edit_screen.dart';
 import 'honey_bucket_screen.dart';
 import 'place_screen.dart';
+import 'warmer_screen.dart';
 
 /// Scannen: einen Code lesen und dorthin gehen, wo er hingehört.
 ///
@@ -278,8 +279,13 @@ class _ScanScreenState extends State<ScanScreen> {
           builder: (_) => HoneyBucketScreen(bucketId: treffer.bucket!.id),
         ));
       case ScanKinds.place:
+        // Ein Aufkleber mit Rolle meint die Arbeit, nicht die Liste: am
+        // Wärmeschrank will man Eimer hineinstellen und nicht lesen, was
+        // dort steht.
         await Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => PlaceScreen(name: treffer.place!),
+          builder: (_) => treffer.role == ScanRoles.warmer
+              ? WarmerScreen(place: treffer.place!)
+              : PlaceScreen(name: treffer.place!),
         ));
     }
   }
@@ -353,10 +359,20 @@ class _ScanScreenState extends State<ScanScreen> {
       case ScanKinds.place:
         final ort = await _waehleOrt();
         if (ort == null) return null;
+        final rolle = await _waehleRolle(ort);
+        // Abgebrochen heißt abgebrochen – auch hier, sonst klebte der
+        // Aufkleber an einem Ort, den niemand bestätigt hat.
+        if (rolle == null) return null;
         await _scan.learn(
-            value: wert, source: source, kind: ScanKinds.place, target: ort);
-        _gemerkt('Ort „$ort"');
-        return ScanHit.place(wert.trim(), ort);
+            value: wert,
+            source: source,
+            kind: ScanKinds.place,
+            target: ort,
+            role: rolle.isEmpty ? null : rolle);
+        _gemerkt('Ort „$ort"'
+            '${rolle.isEmpty ? '' : ' – ${ScanRoles.label(rolle)}'}');
+        return ScanHit.place(wert.trim(), ort,
+            role: rolle.isEmpty ? null : rolle);
     }
     return null;
   }
@@ -415,6 +431,57 @@ class _ScanScreenState extends State<ScanScreen> {
     final name = await askForName(context, feld: NameFields.placeOrSpot);
     final getrimmt = (name ?? '').trim();
     return getrimmt.isEmpty ? null : getrimmt;
+  }
+
+  /// „Was passiert an diesem Platz?"
+  ///
+  /// Ein leerer Text heißt „gewöhnlicher Ort", null heißt abgebrochen. Die
+  /// Unterscheidung zählt: Das eine ist eine Antwort, das andere keine.
+  Future<String?> _waehleRolle(String ort) async {
+    if (!mounted) return null;
+    return showDialog<String>(
+      context: context,
+      builder: (dialog) => SimpleDialog(
+        title: Text('Was passiert an „$ort"?'),
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(24, 0, 24, 12),
+            child: Text(
+              'Ein gewöhnlicher Ort-Code zeigt, was dort steht. Am '
+              'Wärmeschrank fragt er stattdessen, welche Eimer hineinkommen '
+              'und wie lange.',
+              style: TextStyle(fontSize: 12, color: _grau),
+            ),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.of(dialog).pop(''),
+            child: const Row(
+              children: [
+                Icon(Icons.place_outlined, size: 18, color: _peach),
+                SizedBox(width: 12),
+                Text('gewöhnlicher Ort', style: TextStyle(fontSize: 15)),
+              ],
+            ),
+          ),
+          for (final rolle in ScanRoles.all)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(dialog).pop(rolle),
+              child: Row(
+                children: [
+                  const Icon(Icons.thermostat, size: 18, color: _peach),
+                  const SizedBox(width: 12),
+                  Text(ScanRoles.label(rolle),
+                      style: const TextStyle(fontSize: 15)),
+                ],
+              ),
+            ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.of(dialog).pop(),
+            child: const Text('Abbrechen'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<T?> _waehleAus<T>({

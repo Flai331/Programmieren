@@ -44,7 +44,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 24;
+  static const int _dbVersion = 25;
 
   /// Die Fassung des Schemas, die diese App anlegt und auf die sie hochzieht.
   static int get schemaVersion => _dbVersion;
@@ -140,6 +140,51 @@ class DatabaseService {
       await createPlaceShorts(db);
       await renumberHivesPerStand(db);
     }
+    if (oldVersion < 25) {
+      await addScanCodeRole(db);
+      await createBucketTimers(db);
+    }
+  }
+
+  /// Schritt auf v25: die Rolle am gelernten Code.
+  ///
+  /// Eine Spalte, kein `UPDATE`: die Codes, die es gibt, sind gewöhnliche
+  /// Ort-, Volk- und Eimer-Codes, und genau das heißt leer (siehe
+  /// [ScanRoles.normalize]).
+  @visibleForTesting
+  static Future<void> addScanCodeRole(Database db) async {
+    await addColumnIfMissing(db, 'scan_codes', 'role', 'TEXT');
+  }
+
+  /// DDL der Uhren an den Eimern.
+  ///
+  /// Eine Zeile ist eine Maßnahme mit Zeit („nach 6 h drehen", `repeats` 1)
+  /// oder ein Intervall („alle 30 min, 7 ×"). Die Fälligkeiten stehen
+  /// **nicht** hier: sie ergeben sich aus Start, Abstand und Anzahl, siehe
+  /// [BucketTimerModel.dueAtOf].
+  ///
+  /// Der Fremdschlüssel schreibt die Beziehung auf, räumt aber nichts weg:
+  /// `PRAGMA foreign_keys` ist in sqflite von Haus aus aus, und dieses
+  /// Projekt schaltet es nirgends ein. Geräumt wird darum von Hand, in
+  /// [deleteHoneyBucket] – dort, wo auch der Verlauf gelöscht wird.
+  @visibleForTesting
+  static const String bucketTimersTableSql = '''
+      CREATE TABLE IF NOT EXISTS bucket_timers (
+        id TEXT PRIMARY KEY,
+        bucket_id TEXT NOT NULL,
+        label TEXT NOT NULL,
+        started_at TEXT NOT NULL,
+        interval_minutes INTEGER NOT NULL,
+        repeats INTEGER NOT NULL,
+        done_at TEXT,
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (bucket_id) REFERENCES honey_buckets (id) ON DELETE CASCADE
+      )
+    ''';
+
+  @visibleForTesting
+  static Future<void> createBucketTimers(Database db) async {
+    await db.execute(bucketTimersTableSql);
   }
 
   /// DDL der Kürzel. Eine Zeile je Aufstellungsort, nicht je Volk: „WS"
@@ -467,6 +512,7 @@ class DatabaseService {
         source TEXT NOT NULL,
         kind TEXT NOT NULL,
         target TEXT NOT NULL,
+        role TEXT,
         created_at TEXT NOT NULL
       )
     ''';
@@ -1334,6 +1380,7 @@ class DatabaseService {
     await createCashEntries(db);
     await createStoredFiles(db);
     await createPlaceShorts(db);
+    await createBucketTimers(db);
 
     FeedbackService.log('🗄️ SQLite-Schema erstellt (v$_dbVersion)');
   }
@@ -2572,10 +2619,11 @@ class DatabaseService {
 
   Future<void> deleteHoneyBucket(String id) async {
     final db = await database;
-    // Der Verlauf hängt am Eimer. Fremdschlüssel sind in sqflite
+    // Verlauf und Uhren hängen am Eimer. Fremdschlüssel sind in sqflite
     // standardmäßig nicht aktiv, deshalb explizit löschen.
     await db
         .delete('honey_bucket_events', where: 'bucket_id = ?', whereArgs: [id]);
+    await db.delete('bucket_timers', where: 'bucket_id = ?', whereArgs: [id]);
     await db.delete('honey_buckets', where: 'id = ?', whereArgs: [id]);
     FeedbackService.logDbOperation('DELETE', 'honey_buckets', id: id);
   }
@@ -2755,6 +2803,65 @@ class DatabaseService {
     final db = await database;
     await db.delete('scan_codes', where: 'value = ?', whereArgs: [value]);
     FeedbackService.logDbOperation('DELETE', 'scan_codes', id: value);
+  }
+
+  // ============ BUCKET TIMER OPERATIONS (Uhren am Eimer) ============
+
+  /// Die Uhren eines Eimers, die zuletzt gestartete zuerst.
+  Future<List<BucketTimerModel>> getBucketTimers(String bucketId,
+      {bool onlyRunning = false}) async {
+    final db = await database;
+    final reihen = await db.query(
+      'bucket_timers',
+      where:
+          onlyRunning ? 'bucket_id = ? AND done_at IS NULL' : 'bucket_id = ?',
+      whereArgs: [bucketId],
+      orderBy: 'started_at DESC',
+    );
+    return reihen.map(BucketTimerModel.fromMap).toList();
+  }
+
+  /// Alle laufenden Uhren – beim Start der App gebraucht, um die Weckzeiten
+  /// wieder anzumelden. Ein Neustart des Handys löscht die Weckzeiten, nicht
+  /// die Uhren.
+  Future<List<BucketTimerModel>> getRunningBucketTimers() async {
+    final db = await database;
+    final reihen = await db.query('bucket_timers',
+        where: 'done_at IS NULL', orderBy: 'started_at');
+    return reihen.map(BucketTimerModel.fromMap).toList();
+  }
+
+  Future<void> insertBucketTimer(BucketTimerModel timer) async {
+    final db = await database;
+    await db.insert('bucket_timers', timer.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace);
+    FeedbackService.logDbOperation('INSERT', 'bucket_timers', id: timer.id);
+  }
+
+  /// Eine Uhr abschließen. Zweimal abschließen ändert nichts mehr – die
+  /// erste Zeit bleibt stehen, denn sie ist die wahre.
+  Future<void> finishBucketTimer(String id, DateTime at) async {
+    final db = await database;
+    await db.update(
+      'bucket_timers',
+      {'done_at': at.toIso8601String()},
+      where: 'id = ? AND done_at IS NULL',
+      whereArgs: [id],
+    );
+    FeedbackService.logDbOperation('UPDATE', 'bucket_timers', id: id);
+  }
+
+  /// Alle laufenden Uhren eines Eimers abschließen – kommt er aus dem
+  /// Schrank, ist keine davon noch gemeint.
+  Future<void> finishBucketTimersOf(String bucketId, DateTime at) async {
+    final db = await database;
+    await db.update(
+      'bucket_timers',
+      {'done_at': at.toIso8601String()},
+      where: 'bucket_id = ? AND done_at IS NULL',
+      whereArgs: [bucketId],
+    );
+    FeedbackService.logDbOperation('UPDATE', 'bucket_timers', id: bucketId);
   }
 
   // ============ CASH ENTRY OPERATIONS ============

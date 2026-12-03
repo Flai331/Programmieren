@@ -41,6 +41,7 @@ void main() {
     'hive_action_model.dart': 'hive_actions',
     'hive_model.dart': 'hives',
     'honey_bucket_model.dart': 'honey_buckets',
+    'bucket_timer_model.dart': 'bucket_timers',
     'invoice_item_model.dart': 'invoice_items',
     'invoice_model.dart': 'invoices',
     'letter_model.dart': 'letters',

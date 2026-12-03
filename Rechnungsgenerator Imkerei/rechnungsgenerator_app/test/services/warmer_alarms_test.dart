@@ -206,6 +206,9 @@ void main() {
         options: OpenDatabaseOptions(version: 7),
       );
       await DatabaseService.createStockTables(db);
+      // Die Uhren am Eimer stehen in einer eigenen Tabelle, und der Dienst
+      // sieht beim Herausnehmen dort nach.
+      await DatabaseService.createBucketTimers(db);
       final datenbank = DatabaseService();
       datenbank.databaseForTests = db;
       addTearDown(() async {

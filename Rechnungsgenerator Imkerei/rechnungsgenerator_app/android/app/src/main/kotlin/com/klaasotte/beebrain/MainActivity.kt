@@ -91,21 +91,18 @@ class MainActivity : FlutterActivity() {
                     "schedule" -> {
                         val eimer = aufruf.argument<String>("bucketId")
                         val faellig = aufruf.argument<Number>("dueAtMillis")
+                        // Die Art ist ein freier Text. Geprüft wird nur, dass
+                        // sie nicht leer ist: eine Weckzeit ohne Art hinge an
+                        // derselben Kennung wie die nächste und schöbe sie
+                        // beiseite. Welche Arten es gibt, weiß Dart — es sagt
+                        // beim Abnehmen, was abzunehmen ist.
                         val art = aufruf.argument<String>("kind")
+                            ?.takeIf { it.isNotBlank() }
                             ?: WarmerAlarms.ARTEN.first()
                         if (eimer.isNullOrEmpty() || faellig == null) {
                             antwort.error(
                                 "unvollstaendig",
                                 "Ohne Eimer und Fälligkeit gibt es nichts zu wecken.",
-                                null
-                            )
-                        } else if (art !in WarmerAlarms.ARTEN) {
-                            // Lieber abweisen als eine Weckzeit setzen, die
-                            // `cancel` nie wieder abnehmen könnte: es nimmt ab,
-                            // was in ARTEN steht.
-                            antwort.error(
-                                "unbekannte_art",
-                                "Diese Art von Meldung kennt die App nicht: $art",
                                 null
                             )
                         } else {
@@ -125,10 +122,16 @@ class MainActivity : FlutterActivity() {
 
                     "cancel" -> {
                         val eimer = aufruf.argument<String>("bucketId")
+                        // Ohne Liste die beiden Wärmeschrank-Meldungen: so
+                        // ruft es die Dart-Seite beim Herausnehmen.
+                        val arten = aufruf.argument<List<String>>("kinds")
+                            ?.filter { it.isNotBlank() }
+                            ?.takeIf { it.isNotEmpty() }
+                            ?: WarmerAlarms.ARTEN
                         if (eimer.isNullOrEmpty()) {
                             antwort.error("kein_eimer", "Welcher Eimer?", null)
                         } else {
-                            WarmerAlarms.cancel(this, eimer)
+                            WarmerAlarms.cancel(this, eimer, arten)
                             antwort.success(true)
                         }
                     }

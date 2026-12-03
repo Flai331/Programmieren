@@ -86,7 +86,10 @@ class ScanService {
         // Ein Ort **ist** sein Name: Es gibt keine Zeile, deren Fehlen man
         // prüfen könnte. Steht der Name da, ist der Ort da.
         final name = zeile.target.trim();
-        return name.isEmpty ? ScanHit.unknown(wert) : ScanHit.place(wert, name);
+        return name.isEmpty
+            ? ScanHit.unknown(wert)
+            : ScanHit.place(wert, name,
+                role: ScanRoles.normalize(zeile.role));
       default:
         return ScanHit.unknown(wert);
     }
@@ -97,11 +100,15 @@ class ScanService {
   /// Ein zweites Lernen desselben Codes **ersetzt** die Zuordnung: Ein
   /// umgeklebter Aufkleber ist der Normalfall, kein Fehler. Die Kennung der
   /// Zeile wird dabei neu vergeben — gesucht wird ohnehin über den Wert.
+  /// [role] gilt nur am Ort und sagt, was dort getan wird (siehe
+  /// [ScanRoles]). Unbekanntes wird zu null: ein Aufkleber soll den Scan
+  /// nicht ins Leere führen.
   Future<ScanCodeModel> learn({
     required String value,
     required String source,
     required String kind,
     required String target,
+    String? role,
   }) async {
     final zeile = ScanCodeModel(
       id: const Uuid().v4(),
@@ -109,6 +116,7 @@ class ScanService {
       source: source,
       kind: kind,
       target: target.trim(),
+      role: kind == ScanKinds.place ? ScanRoles.normalize(role) : null,
       createdAt: DateTime.now(),
     );
     await _db.upsertScanCode(zeile);
@@ -117,6 +125,31 @@ class ScanService {
 
   /// Die Verknüpfung lösen — am Ding, wo sie angezeigt wird.
   Future<void> forget(String value) => _db.deleteScanCode(value.trim());
+
+  /// Die Rolle eines Ort-Codes ändern — dort, wo der Code angezeigt wird.
+  ///
+  /// Gebraucht für Aufkleber, die es schon gab, bevor es Rollen gab:
+  /// abziehen und neu kleben wäre für eine Frage zu viel. Nur am Ort, nur
+  /// eine Rolle aus [ScanRoles], alles andere wird zu null. Kennung und
+  /// Anlagedatum bleiben — es ist derselbe Aufkleber.
+  ///
+  /// Null zurück heißt: den Code gibt es nicht, oder er zeigt nicht auf
+  /// einen Ort.
+  Future<ScanCodeModel?> setRole(String value, String? role) async {
+    final zeile = await _db.getScanCode(value.trim());
+    if (zeile == null || zeile.kind != ScanKinds.place) return null;
+    final neu = ScanCodeModel(
+      id: zeile.id,
+      value: zeile.value,
+      source: zeile.source,
+      kind: zeile.kind,
+      target: zeile.target,
+      role: ScanRoles.normalize(role),
+      createdAt: zeile.createdAt,
+    );
+    await _db.upsertScanCode(neu);
+    return neu;
+  }
 
   /// Welche Codes zeigen auf dieses Ding?
   Future<List<ScanCodeModel>> codesFor(String kind, String target) =>
@@ -163,6 +196,11 @@ class ScanHit {
   /// Der Ortsname. Ein Ort hat keine Zeile, nur diesen Namen.
   final String? place;
 
+  /// Was an diesem Platz getan wird, siehe [ScanRoles] — nur am Ort gesetzt,
+  /// und auch dort meist null. Danach entscheidet der Bildschirm, ob er das
+  /// Ort-Blatt zeigt oder den Ablauf öffnet, der dort ansteht.
+  final String? role;
+
   /// Wurde der Treffer nachgebessert? Dann wird er vorgelegt, nicht
   /// gelaufen — bei einem zeichengenauen Treffer wäre die Rückfrage eine
   /// Zumutung.
@@ -174,6 +212,7 @@ class ScanHit {
     this.hive,
     this.bucket,
     this.place,
+    this.role,
     this.needsConfirmation = false,
   });
 
@@ -190,8 +229,9 @@ class ScanHit {
             bucket: eimer,
             needsConfirmation: needsConfirmation);
 
-  ScanHit.place(String value, String name)
-      : this._(value: value, kind: ScanKinds.place, place: name);
+  ScanHit.place(String value, String name, {String? role})
+      : this._(
+            value: value, kind: ScanKinds.place, place: name, role: role);
 
   bool get isUnknown => kind == null;
 }

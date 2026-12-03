@@ -33,6 +33,16 @@ class ScanCodeModel {
   /// Ort **der Name selbst** — einen Ort gibt es nur als Text.
   final String target;
 
+  /// Was an diesem Platz getan wird, siehe [ScanRoles] — oder null.
+  ///
+  /// Nur Ort-Codes tragen eine Rolle, und auch die meisten nicht: ein
+  /// Lagerplatz ist einfach ein Lagerplatz. Der Aufkleber am Wärmeschrank
+  /// dagegen soll nicht die Ortsliste öffnen, sondern fragen, welche Eimer
+  /// hineingestellt werden. **Das steht am Code, nicht am Ort:** derselbe
+  /// Raum kann der Platz des Melitherms und der Abfüllplatz sein, und was
+  /// gemeint ist, weiß der Aufkleber, den man scannt.
+  final String? role;
+
   final DateTime createdAt;
 
   const ScanCodeModel({
@@ -41,6 +51,7 @@ class ScanCodeModel {
     required this.source,
     required this.kind,
     required this.target,
+    this.role,
     required this.createdAt,
   });
 
@@ -50,6 +61,7 @@ class ScanCodeModel {
         'source': source,
         'kind': kind,
         'target': target,
+        'role': role,
         'created_at': createdAt.toIso8601String(),
       };
 
@@ -59,6 +71,7 @@ class ScanCodeModel {
         source: m['source'] as String,
         kind: m['kind'] as String,
         target: m['target'] as String,
+        role: m['role'] as String?,
         createdAt: DateTime.parse(m['created_at'] as String),
       );
 }
@@ -88,6 +101,41 @@ class ScanKinds {
         place => 'Ort',
         _ => kind,
       };
+}
+
+/// Was an einem Platz getan wird — die Rolle eines Ort-Codes.
+///
+/// Ein Code mit Rolle führt nicht in die Ortsliste, sondern in den Ablauf,
+/// der dort ansteht. Eine Rolle ist nichts, was sich aus dem Namen ableiten
+/// ließe: ein Ort namens „Keller" kann der Platz des Melitherms sein, und
+/// „Wärmeschrank 2" gar keiner. Darum wird sie beim Lernen des Codes gesagt.
+class ScanRoles {
+  ScanRoles._();
+
+  /// Eimer hineinstellen, Uhren sehen, Eimer austragen.
+  ///
+  /// Bis hierher die einzige Rolle. Weitere kommen, wenn ihr Ablauf steht –
+  /// ein Aufkleber, der auf nichts führt, ist ein falsches Versprechen.
+  static const String warmer = 'waermeschrank';
+
+  static const List<String> all = [warmer];
+
+  /// Wie die Rolle auf dem Bildschirm heißt. Ohne Rolle: der gewöhnliche
+  /// Ort-Code, und der sagt das auch so.
+  static String label(String? role) => switch (role) {
+        warmer => 'Wärmeschrank',
+        _ => 'gewöhnlicher Ort',
+      };
+
+  /// Leeres und Unbekanntes ist keine Rolle.
+  ///
+  /// Ein Code aus einer älteren Fassung hat keine Spalte gehabt, und ein
+  /// Wert, den diese Fassung nicht kennt, soll den Scan nicht ins Leere
+  /// führen — dann bleibt es der gewöhnliche Ort-Code.
+  static String? normalize(String? role) {
+    final wert = (role ?? '').trim();
+    return all.contains(wert) ? wert : null;
+  }
 }
 
 /// Woher eine Lesung kam.

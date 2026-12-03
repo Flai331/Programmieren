@@ -166,6 +166,19 @@ class WarmerTimer {
   const WarmerTimer({required this.bucket, required this.warmer});
 }
 
+/// Ein Eimer mit einer laufenden Uhr – einer Maßnahme oder einem Intervall.
+///
+/// Das Gegenstück zu [WarmerTimer]: dort die Wärmeschrank-Uhr aus dem
+/// Verlauf, hier die Uhr aus der Tabelle. Zwei Klassen, weil es zwei
+/// verschiedene Dinge sind – die eine endet, wenn der Eimer herauskommt, die
+/// andere, wenn ihre Zeiten um sind oder jemand sie stoppt.
+class BucketTimerRun {
+  final HoneyBucketModel bucket;
+  final BucketTimerModel timer;
+
+  const BucketTimerRun({required this.bucket, required this.timer});
+}
+
 /// Rechnung einer Abfüllung: kg im Eimer gegen Gläser im Regal.
 class BottlingPlan {
   /// Entnommene Menge in kg.
@@ -650,13 +663,18 @@ class HoneyService {
   ///
   /// Gespeichert wird allein die Verlaufszeile; Fälligkeit und Restzeit
   /// rechnet [HoneyWarmer.fromEvents] daraus. Keine neue Spalte, keine
-  /// zweite Wahrheit. Die Stundenzahl steht als Notiz dabei, damit der
-  /// Verlauf für einen Menschen lesbar bleibt.
+  /// zweite Wahrheit: Die Stundenzahl steht als Notiz dabei – lesbar für
+  /// einen Menschen und gleichzeitig die Angabe, aus der die Uhr gelesen
+  /// wird.
+  ///
+  /// [hours] ist die eingegebene Dauer. Ohne sie bleibt es beim Vorschlag
+  /// (48 h, beim zweiten Mal 24) – der ist die Regel, nicht das Gesetz: ein
+  /// stark kandierter 25er braucht länger als ein angetauter Rest.
   Future<HoneyWarmer> startWarmer(HoneyBucketModel bucket,
-      {DateTime? at}) async {
+      {int? hours, DateTime? at}) async {
     final jetzt = at ?? DateTime.now();
     final verlauf = await _db.getHoneyEvents(bucket.id);
-    final stunden =
+    final stunden = _stunden(hours) ??
         HoneyWarmer.hoursFor(wasInBefore: HoneyWarmer.wasInBeforeFrom(verlauf));
     await _logEvent(
       bucketId: bucket.id,
@@ -666,6 +684,21 @@ class HoneyService {
     );
     return HoneyWarmer(startedAt: jetzt, requiredHours: stunden);
   }
+
+  /// Wie viele Stunden dieser Eimer diesmal vorgeschlagen bekommt.
+  ///
+  /// Dieselbe Regel wie in [startWarmer] – einmal geschrieben, damit das
+  /// Eingabefeld nicht eine andere Zahl vorschlägt als der Dienst nimmt.
+  Future<int> suggestedWarmerHours(HoneyBucketModel bucket) async {
+    final verlauf = await _db.getHoneyEvents(bucket.id);
+    return HoneyWarmer.hoursFor(
+        wasInBefore: HoneyWarmer.wasInBeforeFrom(verlauf));
+  }
+
+  /// Eine eingegebene Dauer, oder null. Dieselben Grenzen wie überall:
+  /// unter einer Stunde ist keine Uhr, über 500 ein Tippfehler.
+  static int? _stunden(int? hours) =>
+      (hours == null || hours < 1 || hours > 500) ? null : hours;
 
   /// Alle Eimer, bei denen gerade eine Uhr läuft.
   ///
@@ -728,19 +761,95 @@ class HoneyService {
     return 'am ${AppUtils.formatDate(faellig)} um $zeit';
   }
 
-  /// Herausgenommen – die Uhr hört auf.
-  Future<void> stopWarmer(HoneyBucketModel bucket, {DateTime? at}) =>
-      _logEvent(
-        bucketId: bucket.id,
-        date: at ?? DateTime.now(),
-        kind: HoneyEventKinds.warmerOut,
-      );
+  /// Herausgenommen – die Uhr hört auf, und die Maßnahmen dazu auch.
+  ///
+  /// Gibt die Uhren zurück, die dabei geschlossen wurden: Ihre Weckzeiten
+  /// muss noch jemand abnehmen, und das kann nur die Oberfläche
+  /// ([WarmerAlarms]). Der Dienst rührt das Gerät nicht an – er hat keine.
+  Future<List<BucketTimerModel>> stopWarmer(HoneyBucketModel bucket,
+      {DateTime? at}) async {
+    final jetzt = at ?? DateTime.now();
+    await _logEvent(
+      bucketId: bucket.id,
+      date: jetzt,
+      kind: HoneyEventKinds.warmerOut,
+    );
+    // „Nach 6 h drehen" meint den Eimer im Schrank. Ist er heraus, meint es
+    // nichts mehr – eine Meldung danach wäre eine Lüge.
+    final offen = await _db.getBucketTimers(bucket.id, onlyRunning: true);
+    if (offen.isNotEmpty) {
+      await _db.finishBucketTimersOf(bucket.id, jetzt);
+    }
+    return offen;
+  }
+
+  /// Eine Uhr am Eimer starten: eine Maßnahme mit Zeit oder ein Intervall.
+  ///
+  /// Ohne Beschriftung und ohne brauchbare Zeit wird keine gestartet – eine
+  /// Uhr, die nicht sagt, was zu tun ist, meldet sich und niemand weiß,
+  /// warum.
+  Future<BucketTimerModel?> startTimer(
+    HoneyBucketModel bucket, {
+    required String label,
+    required int intervalMinutes,
+    int repeats = 1,
+    DateTime? at,
+  }) async {
+    final text = label.trim();
+    if (text.isEmpty || intervalMinutes < 1 || repeats < 1) return null;
+    final uhr = BucketTimerModel(
+      id: const Uuid().v4(),
+      bucketId: bucket.id,
+      label: text,
+      startedAt: at ?? DateTime.now(),
+      intervalMinutes: intervalMinutes,
+      repeats: repeats,
+      createdAt: DateTime.now(),
+    );
+    await _db.insertBucketTimer(uhr);
+    return uhr;
+  }
+
+  /// Eine Uhr abschließen – der Stopp-Knopf.
+  Future<void> stopTimer(BucketTimerModel timer, {DateTime? at}) =>
+      _db.finishBucketTimer(timer.id, at ?? DateTime.now());
+
+  /// Die Uhren eines Eimers; [onlyRunning] lässt die abgeschlossenen weg.
+  Future<List<BucketTimerModel>> timersOf(HoneyBucketModel bucket,
+          {bool onlyRunning = true}) =>
+      _db.getBucketTimers(bucket.id, onlyRunning: onlyRunning);
+
+  /// Alle laufenden Uhren mit ihren Eimern.
+  ///
+  /// Beim Start der App gebraucht, genau wie [runningWarmers]: Weckzeiten
+  /// überleben keinen Neustart des Handys, die Zeilen schon.
+  Future<List<BucketTimerRun>> runningTimers() async {
+    final uhren = await _db.getRunningBucketTimers();
+    if (uhren.isEmpty) return const [];
+    final eimer = {
+      for (final e in await _db.getAllHoneyBuckets()) e.id: e,
+    };
+    final laeufe = <BucketTimerRun>[];
+    for (final uhr in uhren) {
+      final zuEimer = eimer[uhr.bucketId];
+      // Ein Eimer, den es nicht mehr gibt: `deleteHoneyBucket` räumt
+      // seine Uhren mit – von allein tut die Datenbank das nicht, denn
+      // `PRAGMA foreign_keys` ist aus. Diese Zeile ist die Vorsicht für
+      // Reihen, die aus einer älteren Fassung übrig sind.
+      if (zuEimer != null) {
+        laeufe.add(BucketTimerRun(bucket: zuEimer, timer: uhr));
+      }
+    }
+    return laeufe;
+  }
 
   /// Lagerplatz setzen und im Verlauf festhalten.
   ///
   /// Der Platz sind zwei Angaben wie am Volk: Ort „Keller", Platz
   /// „Regal 1". Ohne Ort steht der Eimer nirgends, und der Platz geht mit –
-  /// „Regal 1" allein ist kein Lagerplatz.
+  /// „Regal 1" allein ist kein Lagerplatz. Diese Regel steht **nicht** hier,
+  /// sondern in [HoneyBucketModel.copyWith]: dort fällt der Platz mit dem
+  /// Ort, gleich wer den Eimer ändert.
   Future<HoneyBucketModel> setLocation(
     HoneyBucketModel bucket,
     String? location, {

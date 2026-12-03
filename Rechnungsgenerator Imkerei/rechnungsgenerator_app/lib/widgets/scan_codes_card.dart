@@ -12,6 +12,10 @@ import '../services/scan_service.dart';
 ///
 /// Gelöst wird hier, nicht beim Scannen: Wer einen Aufkleber abzieht, hat
 /// das Ding vor sich, nicht den Scanner.
+///
+/// Am Ort steht zusätzlich, wohin der Code führt, und das lässt sich hier
+/// ändern (siehe [ScanRoles]). Sonst käme ein Aufkleber, der schon am
+/// Wärmeschrank klebt, nie an seine Rolle, ohne abgezogen zu werden.
 class ScanCodesCard extends StatefulWidget {
   /// Eine Art aus [ScanKinds].
   final String kind;
@@ -60,6 +64,38 @@ class _ScanCodesCardState extends State<ScanCodesCard> {
     final codes = await _scan.codesFor(widget.kind, widget.target);
     if (!mounted) return;
     setState(() => _codes = codes);
+  }
+
+  /// „Wohin führt dieser Code?" — nur am Ort.
+  Future<void> _rolle(ScanCodeModel code) async {
+    final wahl = await showDialog<String>(
+      context: context,
+      builder: (dialog) => SimpleDialog(
+        title: Text('Wohin führt „${code.value}"?'),
+        children: [
+          SimpleDialogOption(
+            onPressed: () => Navigator.of(dialog).pop(''),
+            child: Text(ScanRoles.label(null),
+                style: const TextStyle(fontSize: 15)),
+          ),
+          for (final rolle in ScanRoles.all)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(dialog).pop(rolle),
+              child: Text(ScanRoles.label(rolle),
+                  style: const TextStyle(fontSize: 15)),
+            ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.of(dialog).pop(),
+            child: const Text('Abbrechen'),
+          ),
+        ],
+      ),
+    );
+    if (wahl == null) return;
+    await _scan.setRole(code.value, wahl.isEmpty ? null : wahl);
+    if (!mounted) return;
+    await _laden();
+    widget.onChanged?.call();
   }
 
   Future<void> _loesen(ScanCodeModel code) async {
@@ -131,12 +167,31 @@ class _ScanCodesCardState extends State<ScanCodesCard> {
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text(
-                        code.value,
-                        style: const TextStyle(fontSize: 13),
-                        overflow: TextOverflow.ellipsis,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            code.value,
+                            style: const TextStyle(fontSize: 13),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          // Nur am Ort: Volk und Eimer sind, was sie sind.
+                          if (widget.kind == ScanKinds.place)
+                            Text(
+                              'führt zu: ${ScanRoles.label(code.role)}',
+                              style: TextStyle(
+                                  fontSize: 11, color: widget.muted),
+                            ),
+                        ],
                       ),
                     ),
+                    if (widget.kind == ScanKinds.place)
+                      IconButton(
+                        icon: const Icon(Icons.tune, size: 18),
+                        color: widget.muted,
+                        tooltip: 'Wohin dieser Code führt',
+                        onPressed: () => _rolle(code),
+                      ),
                     IconButton(
                       icon: const Icon(Icons.link_off, size: 18),
                       color: widget.muted,

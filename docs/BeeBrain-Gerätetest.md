@@ -36,6 +36,32 @@ Wenn du nur eine halbe Stunde hast, sind das die zwölf Sachen:
 | 11 | **Name „1 WS Zuhause" (neu in 46)** | Am Volk ins Feld „Kürzel" „WS" tippen → unter dem Namensfeld steht `Heißt „1 WS Zuhause"`. Ohne Kürzel steht der Aufstellungsort ausgeschrieben da. Das Kürzel gilt für **alle** Völker an diesem Aufstellungsort — prüf das an einem zweiten Volk dort. | |
 | 12 | **Jede Auswahl zeigt nur ihre eigenen Orte (neu in 46)** | Am Volk darf unter „Standort" kein Lagerort („Keller") auftauchen und unter „Aufstellungsort" kein Standort; am Eimer unter „Lagerort" kein Stand. Vier getrennte Listen: Standort · Aufstellungsort · Lagerort · Platz am Ort. | |
 
+---
+
+## Ganz neu (Build 48) — der Wärmeschrank am Aufkleber
+
+Zehn Zeilen. Dafür brauchst du einen Eimer, einen Aufkleber oder Chip am
+Schrank und ein paar Minuten Geduld für eine Meldung.
+
+| # | Was | So prüfst du es | Notiz |
+|---|---|---|---|
+| 1 | **Der Aufkleber bekommt eine Rolle** | Neuen Code am Schrank scannen → „Wozu gehört diese Nummer?" → Ort → Name → **jetzt neu** die Frage „Was passiert an …?" → „Wärmeschrank". | |
+| 2 | **Ein alter Aufkleber auch** | Klebt dort schon ein Code: Ort-Blatt öffnen → Karte „Darauf zeigen" → unter dem Code steht „führt zu: gewöhnlicher Ort" → Schieber-Symbol → „Wärmeschrank". Danach muss die Zeile es sagen. | |
+| 3 | **Scannen führt in den Schrank** | Denselben Code scannen → nicht mehr die Ortsliste („Was steht hier?"), sondern der Schrank-Bildschirm. Ein Ort **ohne** Rolle muss weiter die Ortsliste zeigen. | |
+| 4 | **Mehrere Eimer, je eigene Dauer** | „Eimer hineinstellen" → Haken bei zwei Eimern → in jedem Feld steht ein Stunden-Vorschlag (beim ersten Mal lang, beim zweiten kurz) → bei einem auf 2 ändern → hineinstellen. Danach stehen beide als Karte da, jede mit ihrer Dauer. | |
+| 5 | **Maßnahme zwischendurch** | Im selben Blatt „Maßnahmen zwischendurch" → hinzufügen → „Eimer drehen", **2** Minuten, wie oft **2** → hineinstellen. Nach 2 und nach 4 Minuten muss je eine Meldung kommen („1 von 2", „2 von 2"). Auf der Karte steht „Eimer drehen – noch 2 min (1 von 2)". | |
+| 6 | **Der Eimer steht am Schrank** | Nach dem Hineinstellen am Eimer nachsehen: Lagerort ist der Name des Schranks. | |
+| 7 | **Die Uhr läuft weiter** | Bildschirm verlassen, wiederkommen: dieselbe Restzeit, und sie springt von allein weiter (eine Minute abwarten). | |
+| 8 | **Herausnehmen fragt zweimal** | „herausnehmen" → erst „Wohin kommt Eimer … ?" (Ort und Platz) → dann „Und danach?" mit „nichts", „durch das Melitherm" und den Zuständen. Abbrechen in beiden Fragen muss den Eimer drin lassen, mit laufender Uhr. | |
+| 9 | **Danach ist Ruhe** | Nach dem Herausnehmen darf **keine** Meldung mehr kommen — auch keine von den Maßnahmen. Dafür in Nr. 5 vor der zweiten Meldung herausnehmen. | |
+| 10 | **Der Stecker** | Mit eingerichtetem Tapo: Hineinstellen schaltet ein und schreibt die Abschaltzeit hinein, Herausnehmen schaltet aus. Ohne Stecker darf der Satz nichts vom Schrank behaupten. | |
+
+Was Build 48 **nicht** kann: Melitherm und Abfüllen am Aufkleber. Die
+kommen in 49 und 50; darum gibt es bis dahin nur die eine Rolle
+„Wärmeschrank" zur Auswahl.
+
+---
+
 **Beim ersten Start von Build 46 nummeriert die App die vorhandenen Völker
 neu** — jeder Stand fängt wieder bei 1 an, die Reihenfolge am Stand bleibt.
 Gedruckte Schilder mit einer Volknummer gehören danach neu gedruckt; Chips
@@ -161,9 +187,14 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
 | Zustände durchschalten | „Weiter zu …" bis abfüllfertig; jeder Schritt steht danach im Verlauf. | |
-| Rühren und Melitherm | „Durch das Melitherm" buchen, Kristallisation (grob/fest) setzen. | |
-| Wärmeschrank-Timer | Timer starten → Uhr am Eimer, Meldung am Start-Bildschirm, „Schrank aus". | |
-| Mit Tapo | Mit eingerichtetem Stecker: Schrank geht mit an und von allein wieder aus — auch wenn das Handy aus ist. | |
+| Melitherm | „Durch das Melitherm" buchen → der Eimer ist wieder flüssig (Zustand), und die Zeile steht im Verlauf. Zweimal durch: zwei Zeilen. | |
+| Kristallisation | Grob und fest setzen, wieder wegnehmen; der Zustand steht oben am Eimer. | |
+| Wärmeschrank: Uhr starten | „In den Wärmeschrank" → der Satz nennt Stunden und Fertigzeitpunkt mit Wochentag („fertig Do 09:00") und sagt, ob er sich melden kann. | |
+| Wärmeschrank: die Dauer | Beim **ersten** Mal die lange, beim **zweiten** die kurze Dauer (siehe A3). Im Verlauf steht die Dauer an der Zeile („48 h"). | |
+| Wärmeschrank: Meldung | Zum Ausprobieren in A3 die Dauer auf 1 h stellen und warten — oder in Build 48 eine Maßnahme über 2 Minuten nehmen. Die Meldung muss den Eimer-Code nennen. | |
+| Wärmeschrank: zu lange | Steht er über die Grenze aus A3 hinaus drin, wird die Zeit rot und ein Satz über den HMF steht darunter. | |
+| Wärmeschrank: herausnehmen | „Schrank aus" → die Uhr ist weg, der Verlauf hat die Zeile, und es kommt keine Meldung mehr. | |
+| Mit Tapo | Mit eingerichtetem Stecker: Schrank geht mit an und von allein wieder aus — auch wenn das Handy aus ist. Ohne Stecker darf der Satz nichts vom Schrank behaupten. | |
 | Lagerplatz | Ort und Platz setzen → „Keller · Regal 1". | |
 | Etikett fotografieren | Foto aufnehmen/wählen und wieder ansehen. | |
 | Chip am Eimer | Beschreiben, danach scannen → der Eimer geht auf. | |
@@ -264,6 +295,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Chip | Chip an die Rückseite halten. | |
 | Unbekannte Nummer | Leeren Chip scannen → „Wozu gehört diese Nummer?" → einmal zuordnen, danach führt er direkt hin. | |
 | Ort-Blatt | Ort scannen → „Was steht hier?" mit Völkern und Eimern an Ort **und** Platz. | |
+| Ort mit Rolle (neu in 48) | Ein Ort-Code mit der Rolle „Wärmeschrank" führt stattdessen in den Schrank-Ablauf; siehe Build 48 Nr. 1–3. | |
 | Datei hinterlegen | Mehr → Dateien: PDF, Bild, etwas anderes. | |
 | Mappen | „Andere Mappe …" öffnet die Auswahl; wechseln, umbenennen. | |
 | Drucken und teilen | Druckbare Datei → Drucker; nicht druckbare → Satz mit dem Grund und ein anderer Weg. | |
@@ -274,7 +306,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
 | Fehler melden | Wenn etwas schiefgeht: melden, dann Mehr → Abgelegte Berichte → der Bericht muss dastehen; erneut senden, teilen, kopieren, löschen. | |
-| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #47 und Datenbankversion 24. Die Zeilen „API-Version“ und „Status“ sind weg. | |
+| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #48 und Datenbankversion 25. Die Zeilen „API-Version“ und „Status“ sind weg. | |
 | Keine Synchronisierung mehr (neu in 47) | In „Mehr“ darf es den Abschnitt „Synchronisierung“ samt Knopf nicht mehr geben; beim Verbindungsstatus steht im Flugmodus „Alles liegt auf diesem Gerät …“ statt des alten Versprechens. | |
 | Aktualisierung | „Nach neuer Fassung sehen" → entweder „alles aktuell" oder „Herunterladen und installieren". | |
 | Verbindungsstatus | Flugmodus an/aus → Punkt und Text schalten um. | |

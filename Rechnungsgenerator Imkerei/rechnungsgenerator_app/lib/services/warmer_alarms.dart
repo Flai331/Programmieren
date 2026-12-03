@@ -69,31 +69,34 @@ class WarmerAlarms {
     }
   }
 
-  /// Eine der beiden Weckzeiten für einen Eimer setzen. Eine zweite derselben
-  /// Art ersetzt die erste; die andere Art bleibt stehen.
+  /// Eine Weckzeit setzen – die eine Stelle, die wirklich weckt.
+  ///
+  /// [kind] ist ein freier Text: die Kotlin-Seite rechnet ihre Kennung aus
+  /// Eimer **und** Art, also hält jede Art ihre eigene Meldung. So passen
+  /// „fertig", „zu lange" und die Schritte eines Intervalltimers
+  /// nebeneinander, ohne sich zu überschreiben.
   ///
   /// Eine Fälligkeit in der Vergangenheit wird nicht gesetzt: eine Meldung,
-  /// die sofort kommt, sagt nichts, was nicht schon am Eimer steht. Das trifft
-  /// besonders [WarmerAlarmKind.zuLang] – steht der Eimer schon zu lange, ist
-  /// die Warnung von vorgestern.
-  Future<bool> schedule({
-    required HoneyBucketModel bucket,
-    required HoneyWarmer warmer,
-    WarmerAlarmKind kind = WarmerAlarmKind.fertig,
+  /// die sofort kommt, sagt nichts, was nicht schon auf dem Bildschirm steht.
+  Future<bool> scheduleAt({
+    required String bucketId,
+    required String kind,
+    required DateTime dueAt,
+    required String title,
+    required String text,
     DateTime? now,
   }) async {
     if (!available) return false;
     final jetzt = now ?? DateTime.now();
-    final faellig = dueAtOf(warmer, kind);
-    if (!faellig.isAfter(jetzt)) return false;
+    if (!dueAt.isAfter(jetzt)) return false;
 
     try {
       return await channel.invokeMethod<bool>('schedule', {
-            'bucketId': bucket.id,
-            'kind': kind.name,
-            'dueAtMillis': faellig.millisecondsSinceEpoch,
-            'title': titleFor(bucket, kind: kind),
-            'text': textFor(bucket, warmer, kind: kind),
+            'bucketId': bucketId,
+            'kind': kind,
+            'dueAtMillis': dueAt.millisecondsSinceEpoch,
+            'title': title,
+            'text': text,
           }) ??
           false;
     } catch (e) {
@@ -101,6 +104,56 @@ class WarmerAlarms {
       return false;
     }
   }
+
+  /// Eine der beiden Wärmeschrank-Weckzeiten für einen Eimer setzen. Eine
+  /// zweite derselben Art ersetzt die erste; die andere Art bleibt stehen.
+  ///
+  /// Das trifft besonders [WarmerAlarmKind.zuLang] – steht der Eimer schon
+  /// zu lange, ist die Warnung von vorgestern und wird nicht gesetzt.
+  Future<bool> schedule({
+    required HoneyBucketModel bucket,
+    required HoneyWarmer warmer,
+    WarmerAlarmKind kind = WarmerAlarmKind.fertig,
+    DateTime? now,
+  }) =>
+      scheduleAt(
+        bucketId: bucket.id,
+        kind: kind.name,
+        dueAt: dueAtOf(warmer, kind),
+        title: titleFor(bucket, kind: kind),
+        text: textFor(bucket, warmer, kind: kind),
+        now: now,
+      );
+
+  /// Die Weckzeiten einer Uhr setzen – alle Schritte auf einmal.
+  ///
+  /// Sie stehen von Anfang an fest ([BucketTimerModel.dueTimes]), also werden
+  /// sie im Voraus gesetzt: dann muss die Kotlin-Seite nichts nachstellen,
+  /// und sie kommen auch, wenn die App nie wieder geöffnet wird. Gibt
+  /// zurück, wie viele stehen – vorbei ist vorbei.
+  Future<int> scheduleTimer({
+    required HoneyBucketModel bucket,
+    required BucketTimerModel timer,
+    DateTime? now,
+  }) async {
+    var gesetzt = 0;
+    for (var schritt = 1; schritt <= timer.repeats; schritt++) {
+      final steht = await scheduleAt(
+        bucketId: bucket.id,
+        kind: timer.alarmKindOf(schritt),
+        dueAt: timer.dueAtOf(schritt),
+        title: timerTitleFor(bucket, timer),
+        text: timerTextFor(timer, schritt),
+        now: now,
+      );
+      if (steht) gesetzt++;
+    }
+    return gesetzt;
+  }
+
+  /// Die Weckzeiten einer Uhr wieder abnehmen – für den Stopp-Knopf.
+  Future<void> cancelTimer(String bucketId, BucketTimerModel timer) =>
+      cancel(bucketId, kinds: timer.alarmKinds);
 
   /// Beide Weckzeiten setzen. Gibt zurück, wie viele davon stehen – null
   /// heißt: keine, meist weil der Eimer schon über beide Zeiten hinaus ist.
@@ -119,14 +172,19 @@ class WarmerAlarms {
     return gesetzt;
   }
 
-  /// Beide Weckzeiten eines Eimers abnehmen.
+  /// Weckzeiten eines Eimers abnehmen.
   ///
-  /// Ein Aufruf für beide: welche Arten es gibt, weiß die Kotlin-Seite, und
-  /// sie rechnet die Kennungen sowieso selbst.
-  Future<void> cancel(String bucketId) async {
+  /// Ohne [kinds] die beiden Wärmeschrank-Meldungen – das ist der Normalfall
+  /// beim Herausnehmen. Welche Arten es sonst gibt, weiß nur Dart: die Uhren
+  /// stehen in der Datenbank, nicht in der Kotlin-Seite. Darum sagt der
+  /// Aufruf, was abzunehmen ist, und Kotlin rechnet nur noch die Kennungen.
+  Future<void> cancel(String bucketId, {List<String>? kinds}) async {
     if (!available) return;
+    final arten = kinds ?? [for (final a in WarmerAlarmKind.values) a.name];
+    if (arten.isEmpty) return;
     try {
-      await channel.invokeMethod<bool>('cancel', {'bucketId': bucketId});
+      await channel.invokeMethod<bool>(
+          'cancel', {'bucketId': bucketId, 'kinds': arten});
     } catch (e) {
       FeedbackService.log('⚠️ Weckzeit nicht abgenommen: $e');
     }
@@ -147,9 +205,20 @@ class WarmerAlarms {
             bucket: uhr.bucket, warmer: uhr.warmer, now: now);
         if (stehen > 0) gesetzt++;
       }
-      if (offen.isNotEmpty) {
+      // Die Maßnahmen- und Intervall-Uhren stehen in einer eigenen Tabelle,
+      // nicht im Verlauf – sie kommen deshalb aus einer zweiten Abfrage,
+      // werden aber genauso behandelt.
+      final uhren = await (honey ?? HoneyService()).runningTimers();
+      for (final lauf in uhren) {
+        final stehen = await scheduleTimer(
+            bucket: lauf.bucket, timer: lauf.timer, now: now);
+        if (stehen > 0) gesetzt++;
+      }
+
+      final alle = offen.length + uhren.length;
+      if (alle > 0) {
         FeedbackService.log(
-            '⏱️ Wärmeschrank: $gesetzt von ${offen.length} Uhren angemeldet');
+            '⏱️ Wärmeschrank: $gesetzt von $alle Uhren angemeldet');
       }
       return gesetzt;
     } catch (e) {
@@ -180,6 +249,21 @@ class WarmerAlarms {
             '${HoneyWarmer.readableDuration(HoneyWarmer.maxHours)} im '
             'Wärmeschrank',
       };
+
+  /// Der Titel der Uhr-Meldung: was zu tun ist, an welchem Eimer.
+  @visibleForTesting
+  static String timerTitleFor(
+          HoneyBucketModel bucket, BucketTimerModel timer) =>
+      '${timer.label}: Eimer ${bucket.code}';
+
+  /// Bei einem Intervall steht dabei, der wievielte Durchgang es ist –
+  /// sieben gleiche Meldungen hintereinander sagen sonst nicht, wo man ist.
+  @visibleForTesting
+  static String timerTextFor(BucketTimerModel timer, int schritt) =>
+      timer.repeats <= 1
+          ? '${BucketTimerModel.readableMinutes(timer.intervalMinutes)} sind um.'
+          : '$schritt von ${timer.repeats} – '
+              '${BucketTimerModel.readableMinutes(timer.intervalMinutes)} sind um.';
 
   @visibleForTesting
   static String textFor(

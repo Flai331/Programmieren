@@ -1057,17 +1057,23 @@ class HoneyWarmer {
   /// Zeilen `waermeschrank_ein` und `_aus`; alles andere ergibt sich daraus,
   /// deshalb braucht die Uhr keine Spalte.
   ///
+  /// Die Stundenzahl kommt aus der Notiz der Zeile („36 h"). Dort stand sie
+  /// schon immer, damit der Verlauf lesbar bleibt – jetzt ist sie auch die
+  /// Wahrheit, denn seit die Dauer beim Einstellen eingegeben werden kann,
+  /// lässt sie sich nicht mehr nachrechnen. Alte Zeilen ohne lesbare Notiz
+  /// fallen auf [hoursFor] zurück: für sie war die Rechnung richtig.
+  ///
   /// Reine Rechnung ohne Datenbank: dieselben Zeilen ergeben immer dieselbe
   /// Uhr.
   static HoneyWarmer? fromEvents(List<HoneyBucketEventModel> events) {
-    DateTime? ein;
+    HoneyBucketEventModel? ein;
     for (final e in events) {
       if (e.kind != HoneyEventKinds.warmerIn) continue;
-      if (ein == null || e.date.isAfter(ein)) ein = e.date;
+      if (ein == null || e.date.isAfter(ein.date)) ein = e;
     }
     if (ein == null) return null;
 
-    final hinein = ein;
+    final hinein = ein.date;
     // Nach dem Herausnehmen läuft keine Uhr mehr.
     final wiederHeraus = events.any((e) =>
         e.kind == HoneyEventKinds.warmerOut && !e.date.isBefore(hinein));
@@ -1077,8 +1083,22 @@ class HoneyWarmer {
         e.kind == HoneyEventKinds.warmerOut && e.date.isBefore(hinein));
     return HoneyWarmer(
       startedAt: hinein,
-      requiredHours: hoursFor(wasInBefore: schonEinmal),
+      requiredHours: hoursFromNote(ein.note) ??
+          hoursFor(wasInBefore: schonEinmal),
     );
+  }
+
+  /// Die Stundenzahl aus der Notiz einer Einstell-Zeile – „36 h" ergibt 36.
+  ///
+  /// Null heißt: da stand keine Zahl, die eine Uhr sein könnte. Dieselben
+  /// Grenzen wie bei der Eingabe im Dienst: unter einer Stunde und über 500
+  /// ist keine Wärmeschrankdauer, sondern ein Tippfehler.
+  static int? hoursFromNote(String? note) {
+    final treffer = RegExp(r'^\s*(\d+)\s*h\s*$').firstMatch(note ?? '');
+    if (treffer == null) return null;
+    final zahl = int.tryParse(treffer.group(1)!);
+    if (zahl == null || zahl < 1 || zahl > 500) return null;
+    return zahl;
   }
 
   /// Stand der Eimer schon einmal im Wärmeschrank? Entscheidet über die
