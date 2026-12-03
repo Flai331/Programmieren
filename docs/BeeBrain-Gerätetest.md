@@ -1,16 +1,25 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 44 · 3. Dezember 2026
-APK: https://github.com/Flai331/Programmieren/releases/download/build-44/BeeBrain-build-44.apk
+Stand: Build 45 · 3. Dezember 2026
+
+Die Reihenfolge ist die, in der du die App wirklich benutzt: erst
+einrichten, dann Völker, dann Honig, dann verkaufen, dann nachsehen. Wer
+von oben nach unten durchgeht, hat am Ende einmal alles angefasst — und
+jeder Schritt hat die Daten, die der nächste braucht.
 
 Die rechte Spalte ist für dich: ein Haken, wenn es stimmt, sonst in zwei
 Worten was anders soll. Was da steht, wird zum nächsten Block.
 
+**Mach das in der Test-App** (eigenes Symbol „BeeBrain Test"). Sie hat in
+„Mehr" ganz oben einen Knopf, der alles löscht — du kannst also mit
+erfundenen Völkern und Rechnungen arbeiten und danach aufräumen, ohne an
+deine echten Daten zu kommen.
+
 ---
 
-## Fang hier an (das Neue aus Build 42–44)
+## Fang hier an (das Neue aus Build 42–45)
 
-Wenn du nur eine halbe Stunde hast, sind das die acht Sachen:
+Wenn du nur eine halbe Stunde hast, sind das die neun Sachen:
 
 | # | Was | So prüfst du es | Notiz |
 |---|---|---|---|
@@ -22,178 +31,243 @@ Wenn du nur eine halbe Stunde hast, sind das die acht Sachen:
 | 6 | **Wärmeschrank am Start-Bildschirm** | Eimer in den Schrank, Timer starten → Start-Bildschirm: Zeile „Wärmeschrank: 1 Eimer drin, um 14:30 durch", antippen führt ins Honiglager. | |
 | 7 | **Dateiauswahl und Drucken** | Mehr → Dateien → Datei hinterlegen (PDF und ein Foto) → drucken. Geht die Auswahl auf? Kommt der Drucker? Was passiert bei einer Datei, die nicht druckbar ist? | |
 | 8 | **Chip beschreiben** | Am Eimer, am Volk und auf dem Ort-Blatt je einen Chip beschreiben und wieder scannen. | |
+| 9 | **Lieferung eintragen (neu in 45)** | Lager → oben der Lastwagen → Lieferant, Betrag brutto, 19 %, zwei Posten mit Menge und Preis → speichern. Danach: liegt die Ware im Lager? Kam die Frage „Preis im Lager mitziehen?" und steht danach der **Netto**-Preis am Posten? In der Auswertung der neue Abschnitt „Ausgaben"? | |
 
 ---
 
-## 1 — Start-Bildschirm
+# Teil A — Einrichten
+
+Das macht man einmal, bevor die erste Rechnung rausgeht.
+
+## A1 · Die Test-App selbst
 
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
-| Übersichts-Board | Honig in kg, Eimer, Gläser, Völker oben — stimmen die Zahlen mit Honiglager und Lager überein? | |
-| Honig je Sorte | Zeilen unter „Honig": ist das wirklich, was in den Eimern liegt? | |
-| Saison-Abschnitt | „X offen" je Aufgabe, antippen führt in die Aufgabe. | |
-| „Eimer warten auf dich" | Eimer, die gerührt/abgefüllt werden wollen — antippen öffnet den Eimer. | |
-| Wärmeschrank-Zeile | Siehe oben Nr. 6. Ohne laufende Uhr darf die Zeile ganz fehlen. | |
-| Knappe Lagerposten | Posten unter Mindestbestand, antippen führt zum Posten. | |
-| Mehr versprochen als da | Eine Bestellung über mehr Gläser aufschreiben als im Lager liegen → Warnzeile muss kommen. | |
-| Offene Bestellungen | Dringendste oben, antippen öffnet den Merkzettel. | |
-| Letzte Belege | Angebot direkt von hier in eine Rechnung umwandeln. | |
-| Scannen-Knopf | Öffnet den Scanner (dasselbe wie in „Mehr"). | |
-| Schnellwege | „Honiglager öffnen", „Bestellungen öffnen", „Lager öffnen". | |
+| Nebeneinander | „BeeBrain" und „BeeBrain Test" liegen beide auf dem Handy und stören sich nicht. | |
+| Eigene Daten | In der Test-App ist nichts von deinen echten Daten zu sehen. | |
+| Zurücksetzen | Mehr → ganz oben „Alles löschen" → Rückfrage → danach ist die App wie frisch installiert: keine Völker, keine Eimer, keine Rechnungen, keine Einstellungen. | |
+| Echte App unberührt | Nach dem Zurücksetzen die echte App öffnen: alles muss noch da sein. | |
 
-## 2 — Völker (Tab „Völker", Umschalter oben)
+## A2 · Firma und Rechnungsnummern
 
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
-| Völkerliste | Alle Völker mit Nummer, Name, Zustand. Leer: „Erstes Volk anlegen". | |
-| Volk anlegen | Nummer, Name, Art (Chips, „Andere…" öffnet die Auswahl). | |
-| Standort und Platz | Beide Felder gehen über die Auswahl — tippen, wählen, umbenennen. | |
-| Königin | Jahr und Herkunft (Auswahl) eintragen, wieder aufmachen, prüfen. | |
-| Zustand | Aktiv / Abgegeben / Eingegangen umschalten — fällt das Volk aus den Zahlen? | |
+| Firmendaten | Mehr → Firmendaten: Name, Anschrift, Steuernummer, Bankverbindung. Ohne sie sagt die App vorher, dass eine Rechnung unvollständig wäre. | |
+| Rechnungsnummern-Format | Mehr → Rechnungsnummern: Format ändern, Vorschau ansehen, speichern. Ein unbekannter Platzhalter muss gemeckert werden. | |
+| Nächste Nummer | Stimmt die Nummer, die die erste Rechnung später bekommt? | |
+
+## A3 · Verzeichnisse und Einstellungen
+
+| Funktion | So prüfst du sie | Notiz |
+|---|---|---|
+| Auswahllisten anpassen | Mehr → Verzeichnisse: eine Beschriftung ändern, einen Eintrag anlegen. Die Kennung bleibt, die Beschriftung ändert sich überall. | |
+| Wärmeschrank-Dauer | Erste und weitere Dauer, „zu lange drin ab" — wird später an der Uhr am Eimer geprüft. | |
+| Tapo-Stecker | Stecker einrichten, „Verbindung prüfen". Das Passwort wird nicht im Klartext gespeichert. | |
+| Wann ein Eimer leer ist | Restmenge setzen (z.B. 0,3 kg) — wird beim Abfüllen geprüft. | |
+| Bestellungen: Frist | Frist setzen, nach der „Rechnung fehlt" rot wird. | |
+| Gläser je Karton | Je Glasgröße die Kartongröße; eine Größe ohne Zahl zeigt später nur Gläser. | |
+
+## A4 · Daten übernehmen, Design, Stammdaten
+
+| Funktion | So prüfst du sie | Notiz |
+|---|---|---|
+| Daten aus dem Rechnungsgenerator | Datensatz aus der WebApp in die Zwischenablage → Mehr → „Prüfen" → „Daten übernehmen". | |
+| Design anpassen | Vorlagen → Design anpassen: Logo, Kopfbild, Texte, Felder verschieben, „Layout zurücksetzen". | |
+| Vorlage speichern/anwenden | Aktuelles Design als Vorlage sichern, eine andere anwenden, Unterschied im PDF ansehen. | |
+| Artikel | Beschreibung, Menge, Einheit, Preis, MwSt.; suchen; löschen. | |
+| Kunden | Adressbuch: anlegen, bearbeiten, löschen. Name ist Pflicht. | |
+
+## A5 · Lager einrichten
+
+| Funktion | So prüfst du sie | Notiz |
+|---|---|---|
+| Posten anlegen | Mehr → Gläser und Material → „Posten": Name, Warengruppe, Einheit, Mindestbestand, Preis je Einheit. | |
+| Glasgröße | Bei Gläsern das Füllgewicht wählen, „andere Größe…" für das 80-g-Glas. | |
+| Zugang buchen | Erstbestand buchen — der Bestand ist die Summe der Buchungen, kein Feld. | |
+| Inventur | Zählstand eintragen; die Differenz wird als Buchung sichtbar. | |
+| Kennzahlen | Oben: Anzahl Posten, knappe Posten, Lagerwert — stimmen sie? | |
+| Buchungsregeln | Mehr → Lager → Regeln: was bei einer Handlung herausgeht und hereinkommt, je Glasgröße. | |
+
+## A6 · Einkauf: so kommt Ware ins Lager (neu in Build 45)
+
+Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
+
+| Funktion | So prüfst du sie | Notiz |
+|---|---|---|
+| Lieferung anlegen | Lieferant (Auswahl wie beim Ort), Rechnungsnummer, Datum, Betrag **brutto**, Steuersatz 19 / 7 / 0 / nicht angegeben, Haken „bezahlt", Notiz. | |
+| Vorsteuer | Unter dem Betrag steht „darin … Vorsteuer" — bei 452,20 € und 19 % sind das 72,20 €, nicht 85,92 €. | |
+| Belegfoto | Beleg fotografieren, anderes Foto, entfernen — und nach dem Wiederaufmachen ist es noch da. | |
+| Posten eintragen | „Zeile dazu": Posten aus dem Lager, Menge in seiner Einheit, Preis je Einheit brutto, Notiz. Zwei Zeilen eintragen. | |
+| Zeilen gegen Rechnung | Unten steht „Zeilen … · Rechnung …" und bei Unterschied ein Hinweis (Versand oder Rabatt). Beides darf auseinanderlaufen — Zwang gibt es keinen. | |
+| Ohne Posten | Eine Lieferung nur mit Betrag (Porto, Kursgebühr) muss sich speichern lassen. | |
+| Ware im Lager | Nach dem Speichern bei „Gläser und Material" nachsehen: Bestand gestiegen, Buchung mit Grund „Zugang" und Einkaufspreis. | |
+| Zweimal speichern | Dieselbe Lieferung aufmachen, Menge ändern, wieder speichern: der Bestand darf sich **nicht** verdoppeln. | |
+| Preis mitziehen | Die Rückfrage „Preis im Lager mitziehen?" zeigt alt → neu je Posten, Haken je Zeile. Übernommen wird **netto**: 0,4522 € brutto bei 19 % werden 0,38 € am Posten. | |
+| Löschen | Lieferung löschen — die Rückfrage sagt vorher, wie viele Lagerbuchungen mitgehen; danach ist der Bestand wieder wie vorher. | |
+| Liste und Jahr | Mehr → Einkäufe: Jahr-Chips, oben Eingekauft / Vorsteuer / Offen, Filter „alle / offen", der Punkt an der Zeile für unbezahlt. | |
+| Lieferant umbenennen | In der Auswahl den Stift: der neue Name steht an allen Einkäufen. Der Mülleimer bleibt zu, solange ein Einkauf darauf steht. | |
+
+# Teil B — Das Bienenjahr
+
+## B1 · Völker
+
+| Funktion | So prüfst du sie | Notiz |
+|---|---|---|
+| Volk anlegen | Völker → „Erstes Volk anlegen": Nummer, Name, Art (Chips, „Andere…" öffnet die Auswahl). | |
+| Standort und Platz | Beide über die Auswahl — tippen, wählen, später umbenennen (siehe Fang-hier-an Nr. 1). | |
+| Königin | Jahr und Herkunft eintragen, speichern, wieder aufmachen. | |
+| Zustand | Aktiv / Abgegeben / Eingegangen — fällt das Volk aus den Zahlen am Start-Bildschirm? | |
 | Stockkarte als PDF | Teilen-Knopf am Volk → PDF mit Volk und seinen Maßnahmen. | |
-| QR und Chip am Volk | Schild drucken/teilen, Chip beschreiben, danach scannen → das Volk muss aufgehen. | |
+| Schild und Chip | QR-Schild drucken oder teilen, Chip beschreiben — beides führt später zum selben Volk. | |
 | Volk löschen | Mit Rückfrage; die Maßnahmen gehen mit. | |
-| Maßnahme erfassen | Art, Datum, Notiz; „Königin gesehen" und „Schwarmzellen gefunden" als Haken. | |
-| Fotos an der Maßnahme | Foto aufnehmen **und** aus der Galerie wählen, danach wieder ansehen. | |
+
+## B2 · Maßnahmen und Saison
+
+| Funktion | So prüfst du sie | Notiz |
+|---|---|---|
+| Maßnahme erfassen | Art, Datum, Notiz; Haken „Königin gesehen" und „Schwarmzellen gefunden". | |
+| Fotos | Foto aufnehmen **und** aus der Galerie wählen, danach wieder ansehen. | |
 | Präparat und Menge | Präparat über die Auswahl (nicht mehr frei tippen). | |
-| Lagerbuchung aus Regeln | Bei einer Maßnahme mit Regel kommt die Rückfrage mit den Buchungen — einmal buchen, einmal „Nicht buchen", danach im Lager nachsehen. | |
-| „Eimer anlegen?" bei der Ernte | Erntemaßnahme speichern → Angebot, daraus einen Eimer zu machen; Sorte, Menge und Datum stehen dann schon drin. | |
-| Saison-Liste | Aufgaben des Imkerjahres mit „X von Y Völkern erledigt". | |
-| Saison-Aufgabe im Detail | Packliste abhaken und die Völker, bei denen es noch offen ist. | |
+| Lagerbuchung aus der Regel | Maßnahme mit Regel speichern → Rückfrage mit den Buchungen: einmal buchen, einmal „Nicht buchen", danach im Lager nachsehen. | |
+| Fehlender Posten | Verlangt eine Regel einen Posten, den es nicht gibt: „Posten anlegen" direkt aus der Rückfrage. | |
+| Saison-Liste | Völker → Saison: was jetzt ansteht, „X von Y Völkern erledigt". | |
+| Saison-Aufgabe | Packliste abhaken, offene Völker ansehen, eines erledigen → Zähler muss springen. | |
 
-## 3 — Rechnungen
-
-| Funktion | So prüfst du sie | Notiz |
-|---|---|---|
-| Liste und Filter | Alle / Entwurf / Gesendet / Bezahlt; Umschalter Rechnungen ↔ Angebote. | |
-| Rechnung schreiben | Vier Reiter: Design, Absender, Empfänger, Rechnung. | |
-| Posten | Zeilen dazu, Menge, Preis, Rabatt; Summen unten. | |
-| Netto/Brutto | Umschalten und nachrechnen: 119 € brutto bei 19 % sind 100 € netto. | |
-| Steuersatz und Zahlungsziel | Vorgabe 19 % und 14 Tage, beides änderbar. | |
-| Rechnungsnummer | Kommt aus dem Format in „Mehr" → stimmt die nächste Nummer? | |
-| Kunde ins Adressbuch | Beim Speichern eines neuen Empfängers: „Kunde im Adressbuch gespeichert". | |
-| PDF-Vorschau | Vorschau öffnen, durchblättern, teilen. | |
-| Speichern & senden | Erzeugt das PDF und gibt es weiter (Mail, WhatsApp, Drucker). | |
-| Lagerbuchung anbieten | Rechnung mit Gläsern speichern → Rückfrage „aus dem Lager buchen?" → einmal ja, einmal „Nicht buchen", dann im Lager prüfen. | |
-| Angebot → Rechnung | Aus der Liste oder vom Start-Bildschirm; die Nummer wird neu vergeben. | |
-| Löschen | Mit Rückfrage. | |
-
-## 4 — Kunden, Artikel, Vorlagen, Briefe
+## B3 · Von der Ernte zum Eimer
 
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
-| Adressbuch | Anlegen, bearbeiten, löschen; Name ist Pflicht. | |
-| Artikel | Anlegen mit Beschreibung, Menge, Einheit, Preis und MwSt.; suchen; in einer Rechnung verwenden; löschen. | |
-| Design anpassen | Logo und Kopfbild setzen, Texte bearbeiten, Felder im Layout verschieben, „Layout zurücksetzen". | |
-| Vorlage speichern/anwenden | Aktuelles Design als Vorlage speichern, eine andere anwenden, Unterschied im PDF ansehen. | |
-| Brief schreiben | Empfänger aus dem Adressbuch, Ort im Briefkopf (Auswahl), Text. | |
-| Briefform | Form A (Behörden) / Form B (Standard), DIN-Lang-Fenster, Faltmarken, Lochmarke — je einmal umschalten und im PDF ansehen. | |
-| Brief speichern | Siehe Nr. 5 oben — das war der Fehler aus Build 44. | |
-| Brief teilen/drucken | PDF erzeugen und weitergeben. | |
+| Ernte eintragen | Maßnahme „Ernte" mit Menge speichern. | |
+| „Eimer anlegen?" | Die App bietet an, daraus einen Eimer zu machen — Sorte, Menge und Datum stehen schon drin. | |
+| Code am Eimer | Der vergebene Code steht groß oben, mit dem Hinweis, was auf den Eimer zu schreiben ist. | |
+| Eimer von Hand | Honiglager → Eimer anlegen: Sorte, Herkunft, Einwaage, Datum, Lagerplatz. | |
+| Zukauf mit Preis | Herkunft „Gekauft": Imker, Kaufdatum, Gesamtpreis **oder** €/kg. | |
 
-## 5 — Auswertung
+# Teil C — Honig
 
-| Funktion | So prüfst du sie | Notiz |
-|---|---|---|
-| Jahr wählen | Leiste oben; Jahre aus Rechnungen, Kasse **und** Eimern. | |
-| Summen | Gestellt, bezahlt, offen, überfällig — gegen die Rechnungsliste prüfen. | |
-| Monatsbalken | Balken je Monat, Zahl beim Antippen. | |
-| Rechnungen und Top Kunden | Fünf größte Kunden aus den Rechnungen; Direktverkäufe stehen dort nicht. | |
-| Honig (neu) | kg zusammen, je Herkunft, je Sorte, abgefüllt, noch im Eimer, „neben den Gläsern weg", Zukauf in Euro und je Imker. | |
-| Kasse eintragen | Einnahme mit Datum, Betrag, Quelle (Chips) und Notiz (Auswahl) eintragen, ändern, löschen. | |
-
-## 6 — Mehr (Einstellungen)
+## C1 · Der einzelne Eimer
 
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
-| Verbindungsstatus | Flugmodus an/aus → Punkt und Text müssen umschalten. | |
-| Synchronisierung | **Siehe „Unvollständig" unten — diese Karte tut nichts.** | |
-| Rechnungsnummern | Format ändern, Vorschau ansehen, speichern; ein unbekannter Platzhalter muss gemeckert werden. | |
-| Firmendaten | Anlegen; ohne sie sagt die App vorher Bescheid, dass eine Rechnung unvollständig wäre. | |
-| Daten aus dem Rechnungsgenerator | Datensatz aus der WebApp in die Zwischenablage, hier „Prüfen", dann „Daten übernehmen". | |
-| Honiglager / Gläser und Material | Führen in die beiden Lager (siehe 7 und 8). | |
-| Dateien | Die Ablage (siehe 10). | |
-| Auswahllisten anpassen | Verzeichnisse: Beschriftungen ändern, Einträge anlegen — der Schlüssel bleibt. | |
-| Wärmeschrank-Dauer | Erste und weitere Dauer, „zu lange drin" — danach eine Uhr am Eimer starten und die Zeiten prüfen. | |
-| Tapo-Stecker | Stecker einrichten, „Verbindung prüfen"; dann „Timer starten" am Eimer → Schrank geht an und soll von allein ausgehen. Passwort wird nicht im Klartext gespeichert. | |
-| Wann ein Eimer leer ist | Restmenge setzen, dann einen Eimer leerfüllen → Haken „Eimer ist leer" soll schon gesetzt sein. | |
-| Bestellungen: Frist | Frist setzen, eine ausgelieferte Bestellung ohne Rechnung liegen lassen → „Rechnung fehlt" wird nach der Frist rot. | |
-| Gläser je Karton | Je Glasgröße eine Kartongröße; eine Größe ohne Zahl zeigt nur Gläser. | |
-| Fehlerberichte | „Abgelegte Berichte": ansehen, erneut senden, teilen, kopieren, löschen. | |
-| Scannen | Derselbe Scanner wie vom Start-Bildschirm. | |
-| App-Information | Version und Build — muss 1.0.0+44 zeigen. | |
-| Aktualisierung | „Nach neuer Fassung sehen" → entweder „alles aktuell" oder „Herunterladen und installieren". | |
-
-## 7 — Honiglager und der einzelne Eimer
-
-| Funktion | So prüfst du sie | Notiz |
-|---|---|---|
-| Liste und „Zu tun" | Oben „Zu tun (N)", Chips je Zustand, „Alle". | |
-| „Leere zeigen" | Chip einschalten → leere Eimer erscheinen. Fehlt dir etwas, hier notieren. | |
-| Eimer suchen | Suchfeld und „Code eingeben" / „Eintippen" — ein falscher Code muss die Rückfrage „Meinst du diesen?" bringen. | |
-| Eimer anlegen | Code wird vergeben und gleich angezeigt; Sorte, Herkunft, Einwaage, Datum, Lagerplatz, bei „Gekauft" Imker und Preis. | |
-| Code auf den Eimer | Der Hinweis oben sagt, was aufzumalen ist. | |
 | Zustände durchschalten | „Weiter zu …" bis abfüllfertig; jeder Schritt steht danach im Verlauf. | |
 | Rühren und Melitherm | „Durch das Melitherm" buchen, Kristallisation (grob/fest) setzen. | |
-| Wärmeschrank | Timer starten, „Schrank aus", Uhr am Eimer und Meldung am Start-Bildschirm. | |
-| Abfüllen | Gläser oder kg eintippen — das andere rechnet sich; Lagerbuchung der Gläser mitnehmen. | |
-| Entnahme buchen | „Herausgenommen" mit Menge und Grund (Met, Futter, Probe). | |
-| Leer buchen | „Leer buchen" setzt den Eimer leer; Rest wird nicht als abgefüllt gezählt. | |
-| Berichtigung | Einwaage nachträglich korrigieren → €/kg beim Zukauf muss mitziehen. | |
-| Zurücknehmen | „Zurücknehmen" an der letzten Buchung — Bestand und Verlauf müssen wieder stimmen. | |
-| Lagerplatz | Siehe Nr. 3 oben. | |
-| Etikett fotografieren | Foto am Eimer aufnehmen/wählen und wieder ansehen. | |
-| Etiketten drucken | Mehrere Eimer wählen → „Etiketten drucken" / „Teilen" → Bogen mit QR-Schildern. | |
-| Chip am Eimer | Beschreiben und wieder scannen. | |
-| Eimer löschen | Mit Rückfrage; Verlauf geht mit. | |
+| Wärmeschrank-Timer | Timer starten → Uhr am Eimer, Meldung am Start-Bildschirm, „Schrank aus". | |
+| Mit Tapo | Mit eingerichtetem Stecker: Schrank geht mit an und von allein wieder aus — auch wenn das Handy aus ist. | |
+| Lagerplatz | Ort und Platz setzen → „Keller · Regal 1". | |
+| Etikett fotografieren | Foto aufnehmen/wählen und wieder ansehen. | |
+| Chip am Eimer | Beschreiben, danach scannen → der Eimer geht auf. | |
+| Eimer löschen | Mit Rückfrage; der Verlauf geht mit. | |
 
-## 8 — Lager (Gläser und Material)
+## C2 · Abfüllen und Korrigieren
 
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
-| Postenliste | Suche, Warengruppen-Filter, „nur knappe". | |
-| Kennzahlen oben | Anzahl Posten, knappe Posten, Lagerwert. | |
-| Posten anlegen | Name, Warengruppe, Einheit, Mindestbestand, Preis je Einheit; bei Gläsern Füllgewicht („andere Größe…"). | |
-| Buchen | Zugang, Abgang, Inventur — der Bestand ist die Summe der Buchungen. | |
-| Buchung löschen | An einer Buchung aus einer Rechnung: muss gesperrt sein (sie hängt am Beleg). | |
-| Versprochene Gläser | Bei gefüllten Gläsern: „versprochen · frei" neben dem Bestand. | |
-| Buchungsregeln | Regel je Handlung und Glasgröße anlegen, dann die Handlung ausführen. | |
-| Handlung ausführen | Anzahl eintippen, Buchungen ansehen, buchen (Wachs, Kerzen, Mittelwände). | |
-| Posten löschen | Mit Rückfrage; die Buchungen verschwinden mit. | |
+| Abfüllen | Gläser **oder** kg eintippen — das andere rechnet sich. | |
+| Gläser ins Lager | Nach dem Abfüllen im Lager nachsehen: die Gläser müssen als Zugang dastehen. | |
+| Rest und „Eimer ist leer" | Bleibt weniger als die eingestellte Restmenge, ist der Haken schon gesetzt; der Rest zählt nie als abgefüllt. | |
+| Entnahme buchen | „Herausgenommen" mit Menge und Grund (Met, Futter, Probe). | |
+| Berichtigung | Einwaage nachträglich korrigieren → bei einem Zukauf muss €/kg mitziehen. | |
+| Zurücknehmen | Die letzte Buchung zurücknehmen — Bestand und Verlauf müssen wieder stimmen. | |
 
-## 9 — Bestellungen
+## C3 · Das Honiglager als Liste
+
+| Funktion | So prüfst du sie | Notiz |
+|---|---|---|
+| „Zu tun (N)" | Oben die Eimer, die etwas brauchen; Chips je Zustand, „Alle". | |
+| Leere Eimer | Chip „Leere zeigen" → sind sie da, wo du sie suchst? | |
+| Eimer suchen | Suchfeld und „Code eingeben": ein falscher Code muss „Meinst du diesen?" bringen. | |
+| Etiketten drucken | Mehrere Eimer wählen → „Etiketten drucken" / „Teilen" → Bogen mit QR-Schildern. | |
+
+# Teil D — Verkaufen
+
+## D1 · Bestellungen
 
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
 | Merkzettel anlegen | Kunde, Zeilen („Zeile dazu"), Liefertermin, Notiz — kein Preis, keine Nummer. | |
 | Deckung aus dem Lager | Reicht der Bestand? Fehlmengen müssen am Zettel stehen. | |
-| Abhaken und buchen | Ausgeliefert mit Lagerbuchung. | |
+| Mehr versprochen als da | Mehr Gläser bestellen als im Lager liegen → Warnung am Start-Bildschirm. | |
+| Abhaken und buchen | Ausgeliefert mit Lagerbuchung — danach im Lager prüfen. | |
 | Nur abhaken | „nur abhaken, nichts buchen" für den Direktverkauf. | |
-| Rechnung daraus | Wird zur Rechnung mit Nummer und Preisen. | |
 | „Rechnung fehlt" | Ausgeliefert ohne Rechnung bleibt offen und färbt sich nach der Frist. | |
 
-## 10 — Ablage, Scannen, Namens-Auswahl
+## D2 · Rechnungen und Angebote
 
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
-| Datei hinterlegen | Mehr → Dateien → auswählen; PDF, Bild, etwas anderes. | |
-| Mappen | „Andere Mappe …" öffnet die Auswahl; Mappe wechseln, umbenennen. | |
-| Datei umbenennen, Notiz, löschen | Je einmal. | |
-| Drucken | Druckbare Datei → Drucker; nicht druckbare → Satz mit dem Grund und ein anderer Weg. | |
-| Teilen | Datei aus der App weitergeben. | |
-| Scannen: Sucher | Kamera auf einen QR-Code halten → rastet ein → führt zu Volk, Eimer oder Ort-Blatt. | |
-| Scannen: Foto | Ein Foto eines QR-Codes auswerten. | |
-| Scannen: Chip | Chip an die Rückseite → dasselbe Ziel. | |
-| Unbekannte Nummer | Einen leeren Chip scannen → „Wozu gehört diese Nummer?" → einmal zuordnen, danach führt er direkt hin. | |
-| Ort-Blatt | Ort scannen → „Was steht hier?" mit Völkern und Eimern an diesem Ort und Platz. | |
-| Auswahl überall | In jedem Namensfeld: wählen, neu tippen und „… übernehmen", umbenennen, löschen. Die bekanntesten Namen stehen oben. | |
+| Rechnung aus der Bestellung | Aus dem Merkzettel „Rechnung daraus" — Preise und Nummer kommen dazu. | |
+| Rechnung neu schreiben | Vier Reiter: Design, Absender, Empfänger, Rechnung. | |
+| Posten und Summen | Zeilen dazu, Menge, Preis, Rabatt; Summen unten. | |
+| Netto/Brutto | Umschalten und nachrechnen: 119 € brutto bei 19 % sind 100 € netto. | |
+| Steuersatz, Zahlungsziel | Vorgabe 19 % und 14 Tage, beides änderbar. | |
+| Kunde ins Adressbuch | Neuer Empfänger wird beim Speichern übernommen. | |
+| Lagerbuchung anbieten | Rechnung mit Gläsern speichern → Rückfrage „aus dem Lager buchen?": einmal ja, einmal „Nicht buchen". | |
+| PDF-Vorschau und senden | Vorschau durchblättern, „Speichern & senden" (Mail, WhatsApp, Drucker). | |
+| Angebot → Rechnung | Umschalter „Angebote", dann umwandeln — neue Nummer. | |
+| Status und Filter | Entwurf / Gesendet / Bezahlt; über eine Dashboard-Kachel öffnen. | |
+| Löschen | Mit Rückfrage. | |
 
-## 11 — Nach dem Test
+## D3 · Briefe
 
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
-| Fehler melden | Wenn etwas schiefgeht: melden, dann Mehr → Abgelegte Berichte → der Bericht muss dastehen. | |
+| Brief schreiben | Empfänger aus dem Adressbuch, Ort im Briefkopf (Auswahl), Text. | |
+| Briefform | Form A (Behörden) / Form B (Standard), DIN-Lang-Fenster, Faltmarken, Lochmarke — je einmal umschalten und im PDF ansehen. | |
+| Speichern | Zurück und wieder aufmachen: Text **und** Einstellungen müssen dastehen. | |
+| Teilen/drucken | PDF erzeugen und weitergeben. | |
+
+# Teil E — Nachsehen
+
+## E1 · Start-Bildschirm
+
+| Funktion | So prüfst du sie | Notiz |
+|---|---|---|
+| Übersichts-Board | Honig in kg, Eimer, Gläser, Völker — gegen Honiglager und Lager prüfen. | |
+| Honig je Sorte | Ist das wirklich, was in den Eimern liegt? | |
+| Saison-Abschnitt | „X offen" je Aufgabe, antippen führt hinein. | |
+| „Eimer warten auf dich" | Eimer, die gerührt oder abgefüllt werden wollen. | |
+| Wärmeschrank-Zeile | Siehe Fang-hier-an Nr. 6; ohne laufende Uhr darf sie ganz fehlen. | |
+| Knappe Lagerposten | Posten unter Mindestbestand, antippen führt zum Posten. | |
+| Offene Bestellungen | Dringendste oben. | |
+| Letzte Belege | Angebot direkt von hier umwandeln. | |
+| Schnellwege | „Honiglager öffnen", „Bestellungen öffnen", „Lager öffnen", Scannen. | |
+
+## E2 · Auswertung
+
+| Funktion | So prüfst du sie | Notiz |
+|---|---|---|
+| Jahr wählen | Jahre aus Rechnungen, Kasse **und** Eimern. | |
+| Summen | Gestellt, bezahlt, offen, überfällig — gegen die Rechnungsliste. | |
+| Monatsbalken | Balken je Monat. | |
+| Top Kunden | Fünf größte aus den Rechnungen; Direktverkäufe stehen dort nicht. | |
+| Honig | kg zusammen, je Herkunft, je Sorte, abgefüllt, noch im Eimer, „neben den Gläsern weg", Zukauf in Euro und je Imker. | |
+| Ausgaben (neu in 45) | Eingekauft, darin Vorsteuer, noch offen, dazu je Lieferant mit Anzahl Rechnungen. Der Honigzukauf steht **nicht** in der Summe, sondern als Hinweiszeile — sonst zählte er doppelt. Der Knopf „Einkäufe" führt in die Liste. | |
+| Kasse | Einnahme mit Datum, Betrag, Quelle (Chips) und Notiz (Auswahl) eintragen, ändern, löschen. | |
+
+## E3 · Scannen und Ablage
+
+| Funktion | So prüfst du sie | Notiz |
+|---|---|---|
+| Sucher | Kamera auf einen QR-Code halten → rastet ein → Volk, Eimer oder Ort-Blatt. | |
+| Foto | Ein Foto eines QR-Codes auswerten. | |
+| Chip | Chip an die Rückseite halten. | |
+| Unbekannte Nummer | Leeren Chip scannen → „Wozu gehört diese Nummer?" → einmal zuordnen, danach führt er direkt hin. | |
+| Ort-Blatt | Ort scannen → „Was steht hier?" mit Völkern und Eimern an Ort **und** Platz. | |
+| Datei hinterlegen | Mehr → Dateien: PDF, Bild, etwas anderes. | |
+| Mappen | „Andere Mappe …" öffnet die Auswahl; wechseln, umbenennen. | |
+| Drucken und teilen | Druckbare Datei → Drucker; nicht druckbare → Satz mit dem Grund und ein anderer Weg. | |
+| Umbenennen, Notiz, löschen | Je einmal. | |
+
+# Teil F — Pflege
+
+| Funktion | So prüfst du sie | Notiz |
+|---|---|---|
+| Fehler melden | Wenn etwas schiefgeht: melden, dann Mehr → Abgelegte Berichte → der Bericht muss dastehen; erneut senden, teilen, kopieren, löschen. | |
+| App-Information | Version und Build — muss 1.0.0+44 zeigen. | |
+| Aktualisierung | „Nach neuer Fassung sehen" → entweder „alles aktuell" oder „Herunterladen und installieren". | |
+| Verbindungsstatus | Flugmodus an/aus → Punkt und Text schalten um. | |
 | Daten bleiben | App schließen, neu öffnen: alles von oben noch da? | |
+| Zurücksetzen | Zum Schluss in der Test-App alles löschen — und prüfen, dass die echte App unberührt ist. | |
 
 ---
 
@@ -201,23 +275,7 @@ Wenn du nur eine halbe Stunde hast, sind das die acht Sachen:
 
 Das hier ist beim Durchsehen des Codes herausgekommen, nicht geraten.
 
-## 1. Einkauf — alles fertig außer der Oberfläche
-
-Tabelle `purchases`, das Modell mit Vorsteuer-Rechnung, der Dienst für
-Jahressumme/Vorsteuer/offen und die Lagerbuchung der Posten stehen und sind
-geprüft. **Es gibt keinen Bildschirm dazu** — kein einziger Teil der App
-ruft den Einkaufs-Dienst auf. Daraus folgt:
-
-* Eine Lieferung lässt sich nicht eintragen; Zucker und Gläser kommen nur
-  als Zugang von Hand ins Lager, ohne Beleg und ohne Preis.
-* In der Auswertung stehen keine Betriebsausgaben und keine Vorsteuer.
-* Das Feld für das Belegfoto wird nirgends gefüllt.
-* Der Lieferant ist das letzte Freitextfeld ohne die neue Auswahl.
-
-→ Das ist der Block, den wir als nächstes gemeinsam beschlossen haben
-(Plan steht).
-
-## 2. Synchronisierung — eine Karte, die nichts tut
+## 1. Synchronisierung — eine Karte, die nichts tut
 
 In „Mehr" steht ein Abschnitt „Synchronisierung" mit „0 Einträge warten auf
 Synchronisierung" und dem Knopf „Jetzt synchronisieren". Der Dienst
@@ -230,21 +288,21 @@ App ist reine Einzelplatz-App.
 Zeile („Alles liegt auf diesem Gerät"). Eine echte Synchronisierung wäre
 ein eigenes großes Thema (Server, Konflikte) — sag an, wenn du sie willst.
 
-## 3. Lagerwert hängt an einem handgepflegten Preis
+## 2. Lagerwert: der Preis am Posten bleibt Handarbeit
 
-Der Preis je Einheit am Lagerposten ist die Grundlage des Lagerwerts, und
-er lässt sich nur von Hand eintragen. Kommt eine Lieferung teurer, bleibt
-der Lagerwert alt. Die Übernahme aus dem Einkauf (netto, mit Rückfrage)
-gehört zu Block 1.
+Der Preis je Einheit am Lagerposten ist die Grundlage des Lagerwerts. Seit
+Build 45 bietet der Einkauf ihn beim Speichern an (netto, mit Rückfrage) —
+aber nur für Posten, die auf der Lieferung stehen. Was ohne Einkauf ins
+Lager kommt, trägt weiter den Preis, den du von Hand eingetippt hast.
 
-## 4. Daten aus dem Rechnungsgenerator nur über die Zwischenablage
+## 3. Daten aus dem Rechnungsgenerator nur über die Zwischenablage
 
 Die Übernahme liest aus der Zwischenablage, nicht aus einer Datei — die
 Dateiauswahl-Bibliothek ließ sich damals mit der Android-Fassung nicht
 übersetzen. Seit der Ablage gibt es eine Dateiauswahl in der App; der
 Import könnte sie mitbenutzen. Kleiner Nachzug, kein eigener Block.
 
-## 5. Noch gar nicht angefangen (so beschlossen)
+## 4. Noch gar nicht angefangen (so beschlossen)
 
 * **STL-Generator**: QR-Schilder zum Drucken in 3D — erhabene Beschriftung,
   Magnettasche oder Schraubloch, Maße frei. Nichts davon ist da.

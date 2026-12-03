@@ -13,6 +13,7 @@ import 'company_screen.dart';
 import 'honey_stock_screen.dart';
 import 'report_list_screen.dart';
 import 'import_screen.dart';
+import 'purchase_list_screen.dart';
 import 'scan_screen.dart';
 import 'stock_screen.dart';
 
@@ -43,6 +44,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// Die Kartongrößen als Text: `250:20, 500:12, 1000:6`.
   late TextEditingController _kartonCtrl;
   bool _patternSaving = false;
+
+  /// Läuft das Zurücksetzen der Test-App gerade?
+  bool _zuruecksetzenBusy = false;
   String _patternPreview = '';
 
   /// Was am eingegebenen Format nicht stimmt. Leer heißt: in Ordnung.
@@ -640,6 +644,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // ── Test-App ──────────────────────────────────────────
+            // Steht ganz oben, weil es der Grund ist, warum diese App
+            // überhaupt auf dem Handy liegt. In der echten App gibt es
+            // diesen Abschnitt nicht – `kIstTestApp` entscheidet das beim
+            // Bau, nicht zur Laufzeit.
+            if (kIstTestApp) ...[
+              _testKarte(),
+              const SizedBox(height: 32),
+            ],
+
             // ── Verbindungsstatus ─────────────────────────────────
             const Text(
               'Verbindungsstatus',
@@ -863,7 +877,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const Text(
               'Honig in Eimern mit Zustand und Lagerplatz, dazu Gläser, '
               'Futter, Mittelwände und Behandlungsmittel mit '
-              'Mindestbestand.',
+              'Mindestbestand. Was davon dazugekauft wird, kommt über die '
+              'Einkäufe herein – mit Beleg, Preis und Vorsteuer.',
               style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
             ),
             const SizedBox(height: 12),
@@ -891,6 +906,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 },
                 icon: const Icon(Icons.inventory_2_outlined),
                 label: const Text('Gläser und Material'),
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const PurchaseListScreen()),
+                  );
+                },
+                icon: const Icon(Icons.receipt_long_outlined),
+                label: const Text('Einkäufe'),
               ),
             ),
             const SizedBox(height: 32),
@@ -1138,6 +1167,112 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
     );
+  }
+
+  // ── Test-App ───────────────────────────────────────────────────
+
+  /// Der Knopf, der alles löscht. Gibt es nur in der Test-Fassung.
+  Widget _testKarte() => Card(
+        color: const Color(0x14ff6b7a),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Row(
+                children: [
+                  Icon(Icons.science_outlined, color: Color(0xFFff6b7a)),
+                  SizedBox(width: 8),
+                  Text('Test-App',
+                      style: TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.bold)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Hier darfst du alles ausprobieren. Diese App hat ihren '
+                'eigenen Datenbestand – was du hier anlegst oder löschst, '
+                'berührt deine echte BeeBrain nicht.',
+                style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _zuruecksetzenBusy ? null : _zuruecksetzen,
+                  icon: _zuruecksetzenBusy
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.restart_alt),
+                  label: Text(_zuruecksetzenBusy
+                      ? 'Wird gelöscht …'
+                      : 'Alles löschen und von vorn anfangen'),
+                  style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFff6b7a),
+                      foregroundColor: Colors.white),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  /// Zurück auf Werkseinstellung: alles weg, Vorgaben neu.
+  Future<void> _zuruecksetzen() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Wirklich alles löschen?'),
+        content: const Text(
+          'Völker, Maßnahmen, Eimer, Lager, Bestellungen, Rechnungen, '
+          'Briefe, Kunden, Artikel, Dateien und Fotos verschwinden. Auch '
+          'die Einstellungen: Firmendaten, Rechnungsnummern-Format, '
+          'Wärmeschrank, Stecker, Verzeichnisse.\n\n'
+          'Die App steht danach da wie frisch installiert. Deine echte '
+          'BeeBrain ist davon nicht betroffen.',
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Abbrechen')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Alles löschen',
+                style: TextStyle(color: Color(0xFFff6b7a))),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+
+    setState(() => _zuruecksetzenBusy = true);
+    try {
+      await FactoryReset().run();
+      // Der Stecker-Zugang liegt auch im Speicher des Dienstes – ohne das
+      // stünde die Verbindung noch da, obwohl die Zeile weg ist.
+      await _tapo.forget();
+      if (!mounted) return;
+      _patternCtrl.text = InvoiceNumberGenerator.defaultPattern;
+      _kartonCtrl.text = CartonSizes.asText;
+      _tapoHostCtrl.text = '';
+      _tapoMailCtrl.text = '';
+      _tapoPassCtrl.text = '';
+      _recomputePreview();
+      await _loadCompany();
+      if (!mounted) return;
+      setState(() => _zuruecksetzenBusy = false);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Alles gelöscht – die App ist wie frisch '
+              'installiert.')));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _zuruecksetzenBusy = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Konnte nicht gelöscht werden: $e')));
+    }
   }
 
   // ── Aktualisierungs-Karte ──────────────────────────────────────

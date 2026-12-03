@@ -240,6 +240,62 @@ void main() {
     });
   });
 
+  group('Der Lieferant', () {
+    Future<void> einkauf(String id, {String? lieferant}) async {
+      await datenbank.insertPurchase(PurchaseModel(
+        id: id,
+        supplier: lieferant,
+        date: jetzt,
+        totalGross: 119,
+        vatRate: 19,
+        createdAt: jetzt,
+      ));
+    }
+
+    test('die Namen kommen aus den Einkäufen', () async {
+      await leer();
+      await einkauf('ek1', lieferant: 'Glashandel Nord');
+      await einkauf('ek2', lieferant: 'glashandel nord');
+      await einkauf('ek3', lieferant: 'Zuckermühle');
+      await einkauf('ek4');
+
+      expect(await dienst.names(NameFields.supplier),
+          ['Glashandel Nord', 'Zuckermühle'],
+          reason: 'der häufigere zuerst, in seiner ersten Schreibweise');
+    });
+
+    test('Umbenennen trifft alle Einkäufe', () async {
+      await leer();
+      await einkauf('ek1', lieferant: 'Glashandel Nord');
+      await einkauf('ek2', lieferant: 'glashandel nord');
+      await einkauf('ek3', lieferant: 'Zuckermühle');
+
+      expect(
+          await dienst.rename(
+              NameFields.supplier, 'Glashandel Nord', 'Glas Nord GmbH'),
+          2);
+
+      final namen = [
+        for (final e in await datenbank.getAllPurchases()) e.supplier
+      ];
+      expect(namen, containsAll(['Glas Nord GmbH', 'Zuckermühle']));
+      expect(namen, isNot(contains('glashandel nord')));
+    });
+
+    test('ein Lieferant mit Einkauf lässt sich nicht löschen', () async {
+      // Sonst stünde eine Rechnung ohne Absender da – und der Beleg im
+      // Ordner wäre nicht mehr zuzuordnen.
+      await leer();
+      await einkauf('ek1', lieferant: 'Zuckermühle');
+
+      expect(await dienst.delete(NameFields.supplier, 'Zuckermühle'), isFalse);
+
+      final stand = await dienst.usage(NameFields.supplier, 'zuckermühle');
+      expect(stand.carried, {'Einkäufe': 1});
+      expect(stand.phrase, '1 Einkauf');
+    });
+  });
+
   test('jedes Feld steht in der Liste und kennt seine Spalten', () async {
     await leer();
     for (final feld in NameFields.all) {

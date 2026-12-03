@@ -7,6 +7,7 @@ import '../services/stock_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
 import 'booking_rules_screen.dart';
+import 'purchase_edit_screen.dart';
 import 'run_action_screen.dart';
 import 'stock_item_screen.dart';
 
@@ -127,6 +128,18 @@ class _StockScreenState extends State<StockScreen> {
       appBar: AppBar(
         title: const Text('Lager'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.local_shipping_outlined),
+            tooltip: 'Lieferung eintragen',
+            onPressed: () async {
+              // Der Weg, auf dem Ware wirklich ins Regal kommt: mit Beleg
+              // und Preis, nicht als Zugang von Hand.
+              await Navigator.of(context).push<bool>(MaterialPageRoute(
+                builder: (_) => const PurchaseEditScreen(),
+              ));
+              if (mounted) await _load();
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.play_circle_outline),
             tooltip: 'Handlung ausführen',

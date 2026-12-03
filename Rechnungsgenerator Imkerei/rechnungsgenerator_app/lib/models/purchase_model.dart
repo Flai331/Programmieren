@@ -1,3 +1,5 @@
+import '../utils/db_flag.dart';
+
 /// Imkerei: Ein Einkauf – Ware ist da, hat das gekostet, hier ist der Beleg.
 ///
 /// Was der Imker bei einem Händler kauft: Gläser, Deckel, Zucker,
@@ -94,7 +96,7 @@ class PurchaseModel {
         'date': date.toIso8601String(),
         'total_gross': totalGross,
         'vat_rate': vatRate,
-        'paid': paid ? 1 : 0,
+        'paid': DbFlag.of(paid),
         'receipt_photo': receiptPhoto,
         'note': note,
         'created_at': createdAt.toIso8601String(),
@@ -108,7 +110,7 @@ class PurchaseModel {
         date: DateTime.parse(m['date'] as String),
         totalGross: (m['total_gross'] as num?)?.toDouble() ?? 0,
         vatRate: (m['vat_rate'] as num?)?.toDouble(),
-        paid: _flag(m['paid']),
+        paid: DbFlag.from(m['paid']),
         receiptPhoto: m['receipt_photo'] as String?,
         note: m['note'] as String?,
         createdAt: DateTime.parse(m['created_at'] as String),
@@ -116,14 +118,6 @@ class PurchaseModel {
             ? null
             : DateTime.parse(m['updated_at'] as String),
       );
-
-  /// sqflite bindet kein Dart-`bool`: in der Tabelle steht 0 oder 1. Gelesen
-  /// wird nachsichtig, damit eine von Hand gesetzte Spalte nichts umwirft.
-  static bool _flag(Object? wert) {
-    if (wert is bool) return wert;
-    if (wert is num) return wert != 0;
-    return false;
-  }
 
   PurchaseModel copyWith({
     String? id,

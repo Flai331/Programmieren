@@ -143,6 +143,54 @@ void main() {
       expect(fassung, isNull);
     });
 
+    test('jede Fassung nimmt ihr eigenes Paket', () {
+      // So hängt es an einer Veröffentlichung ab Build 45: zwei Pakete,
+      // zwei Paketnamen, zwei Apps auf dem Gerät.
+      final anhaenge = [
+        {
+          'name': 'BeeBrain-build-13.apk',
+          'browser_download_url': 'https://example.invalid/echt.apk',
+          'size': 40000000,
+        },
+        {
+          'name': 'BeeBrain-Test-build-13.apk',
+          'browser_download_url': 'https://example.invalid/test.apk',
+          'size': 40000001,
+        },
+      ];
+
+      expect(
+        UpdateInfo.fromRelease(veroeffentlichung(anhaenge: anhaenge),
+                fuerTestApp: false)
+            ?.downloadUrl,
+        'https://example.invalid/echt.apk',
+      );
+      expect(
+        UpdateInfo.fromRelease(veroeffentlichung(anhaenge: anhaenge),
+                fuerTestApp: true)
+            ?.downloadUrl,
+        'https://example.invalid/test.apk',
+      );
+    });
+
+    test('die Test-App findet in einer Fassung ohne Testpaket nichts', () {
+      // Die Veröffentlichungen vor Build 45 haben nur das echte Paket. Das
+      // der Test-App unterzuschieben wäre das falsche Paket.
+      expect(
+        UpdateInfo.fromRelease(
+          veroeffentlichung(anhaenge: [
+            {
+              'name': 'BeeBrain-build-13.apk',
+              'browser_download_url': 'https://example.invalid/echt.apk',
+              'size': 40000000,
+            },
+          ]),
+          fuerTestApp: true,
+        ),
+        isNull,
+      );
+    });
+
     test('die Endung wird ohne Rücksicht auf Groß- und Kleinschreibung erkannt',
         () {
       final fassung = UpdateInfo.fromRelease(veroeffentlichung(anhaenge: [

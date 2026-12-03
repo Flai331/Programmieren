@@ -40,12 +40,16 @@ Vollständige Flutter-App für die Erstellung von professionellen Rechnungen mit
 flutter pub get
 
 # App bauen
-flutter build apk --release          # Android APK
-flutter build appbundle --release    # Android App Bundle (Play Store)
-flutter build ios --release          # iOS (benötigt Xcode)
+# Android kennt zwei Geschmacksrichtungen: `echt` ist BeeBrain, `pruef` ist
+# „BeeBrain Test" mit eigenem Paketnamen und eigenen Daten (siehe
+# android/app/build.gradle.kts). Eine davon muss immer dabeistehen.
+flutter build apk --release --flavor echt       # Android APK
+flutter build apk --release --flavor pruef      # dieselbe App als Test-App
+flutter build appbundle --release --flavor echt # App Bundle (Play Store)
+flutter build ios --release                     # iOS (benötigt Xcode)
 
 # Im Entwicklungsmodus testen
-flutter run
+flutter run --flavor echt
 ```
 
 ## Struktur
@@ -80,7 +84,7 @@ flutter test --coverage
 ### Google Play Store
 ```bash
 # App Bundle erstellen
-flutter build appbundle --release
+flutter build appbundle --release --flavor echt
 
 # In Android Studio hochladen oder mit Google Play Console
 ```

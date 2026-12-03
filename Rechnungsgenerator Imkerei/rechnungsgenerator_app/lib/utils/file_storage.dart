@@ -31,8 +31,8 @@ class FileStorage {
   /// Nur für Tests: der Ordner, in dem die Ablage liegt.
   ///
   /// Ohne diesen Sitz wäre die Ablage ungeprüft — `path_provider` hat im
-  /// Test kein Verzeichnis. [PhotoStorage] hat ihn nicht und ist darum
-  /// nirgends festgenagelt.
+  /// Test kein Verzeichnis. [PhotoStorage] hat denselben Sitz, aus
+  /// demselben Grund.
   @visibleForTesting
   static Directory? baseForTests;
 

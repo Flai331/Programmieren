@@ -190,6 +190,16 @@ class NameFields {
     columns: [NameColumn('cash_entries', 'note', what: 'Einnahmen')],
   );
 
+  /// Wer geliefert hat. Das ist der ganze „Lieferanten-Stamm": bei einer
+  /// Handvoll Händlern braucht es keine zweite Tabelle, die gepflegt
+  /// werden will.
+  static const NameField supplier = NameField(
+    key: 'lieferant',
+    title: 'Lieferant',
+    hint: 'z.B. Glashandel Nord',
+    columns: [NameColumn('purchases', 'supplier', what: 'Einkäufe')],
+  );
+
   static const NameField letterPlace = NameField(
     key: 'brief_ort',
     title: 'Ort im Briefkopf',
@@ -221,6 +231,7 @@ class NameFields {
     folder,
     cashNote,
     letterPlace,
+    supplier,
   ];
 }
 
@@ -267,6 +278,7 @@ class NameUsage {
       'Dateien' => 'Datei',
       'Einnahmen' => 'Einnahme',
       'Briefe' => 'Brief',
+      'Einkäufe' => 'Einkauf',
       _ => was,
     };
   }
@@ -275,8 +287,8 @@ class NameUsage {
 /// Die Namen eines Freitextfeldes: lesen, umbenennen, löschen.
 ///
 /// Keine eigene Tabelle. Die Namen **sind** die Spalten, in denen sie
-/// stehen – so liest der Scanner die Orte schon heute
-/// ([ScanService.placesFrom]). Ein Verzeichnis daneben wäre eine zweite
+/// stehen – gelesen wird aus den Daten selbst. Ein Verzeichnis daneben
+/// wäre eine zweite
 /// Wahrheit: beim Umbenennen müsste man beide treffen, und beim
 /// Vergessen stünde in der Liste ein Ort, an dem nichts steht.
 class NameListService {

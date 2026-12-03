@@ -173,54 +173,147 @@ void main() {
     });
   });
 
-  group('Lieferanten-Vorschläge', () {
-    test('der häufigste zuerst, in seiner ersten Schreibweise', () {
-      // Der häufigere steht hier absichtlich alphabetisch *hinten*: sonst
-      // wäre die Erwartung auch erfüllt, wenn die Häufigkeit gar nicht
-      // zählte.
-      final namen = PurchaseService.suppliers([
-        _einkauf(id: '1', lieferant: 'Zuckermühle'),
-        _einkauf(id: '2', lieferant: 'Glashandel Nord'),
-        _einkauf(id: '3', lieferant: 'zuckermühle'),
-        _einkauf(id: '4', lieferant: '  Zuckermühle  '),
-      ]);
+  group('Je Lieferant im Jahr', () {
+    test('der größte zuerst, in seiner ersten Schreibweise', () {
+      // Der größere steht hier absichtlich alphabetisch *hinten*: sonst
+      // wäre die Erwartung auch erfüllt, wenn die Summe gar nicht zählte.
+      final zeilen = PurchaseService.bySupplier([
+        _einkauf(id: '1', lieferant: 'Zuckermühle', brutto: 200),
+        _einkauf(id: '2', lieferant: 'Glashandel Nord', brutto: 100),
+        _einkauf(id: '3', lieferant: 'zuckermühle', brutto: 50),
+      ], 2026);
 
-      expect(namen, ['Zuckermühle', 'Glashandel Nord']);
+      expect(zeilen.map((z) => z.supplier), ['Zuckermühle', 'Glashandel Nord']);
+      expect(zeilen.first.total, 250);
+      expect(zeilen.first.count, 2, reason: 'zwei Rechnungen, eine Zeile');
     });
 
-    test('Einkäufe ohne Lieferanten tauchen nicht auf', () {
-      final namen = PurchaseService.suppliers([
-        _einkauf(id: '1', lieferant: null),
-        _einkauf(id: '2', lieferant: '   '),
-        _einkauf(id: '3', lieferant: 'Zuckermühle'),
-      ]);
+    test('bei gleicher Summe alphabetisch', () {
+      final zeilen = PurchaseService.bySupplier([
+        _einkauf(id: '1', lieferant: 'Zuckermühle', brutto: 100),
+        _einkauf(id: '2', lieferant: 'Glashandel Nord', brutto: 100),
+      ], 2026);
 
-      expect(namen, ['Zuckermühle']);
-    });
-
-    test('bei gleicher Häufigkeit alphabetisch', () {
-      final namen = PurchaseService.suppliers([
-        _einkauf(id: '1', lieferant: 'Zuckermühle'),
-        _einkauf(id: '2', lieferant: 'Glashandel Nord'),
-      ]);
-
-      expect(namen, ['Glashandel Nord', 'Zuckermühle'],
+      expect(zeilen.map((z) => z.supplier), ['Glashandel Nord', 'Zuckermühle'],
           reason: 'sonst sähe die Liste bei jedem Aufruf anders aus');
     });
 
-    test('Teiltreffer, Groß- und Kleinschreibung gleich', () {
-      final liste = [
-        _einkauf(id: '1', lieferant: 'Glashandel Nord'),
-        _einkauf(id: '2', lieferant: 'Zuckermühle'),
-      ];
+    test('Einkäufe ohne Lieferanten stehen in einer Zeile ohne Namen', () {
+      // Weglassen wäre schlimmer: dann ergeben die Zeilen nicht mehr die
+      // Jahressumme, und der Imker sucht den Rest.
+      final zeilen = PurchaseService.bySupplier([
+        _einkauf(id: '1', lieferant: null, brutto: 30),
+        _einkauf(id: '2', lieferant: '   ', brutto: 20),
+        _einkauf(id: '3', lieferant: 'Zuckermühle', brutto: 10),
+      ], 2026);
 
-      expect(PurchaseService.supplierSuggestions(liste, 'glas'),
-          ['Glashandel Nord']);
-      expect(PurchaseService.supplierSuggestions(liste, 'mühle'),
-          ['Zuckermühle']);
-      expect(PurchaseService.supplierSuggestions(liste, ''), hasLength(2),
-          reason: 'bei leerer Eingabe alle, sonst gäbe es nichts zu wählen');
-      expect(PurchaseService.supplierSuggestions(liste, 'Imkerhof'), isEmpty);
+      expect(zeilen.map((z) => z.supplier), ['', 'Zuckermühle']);
+      expect(zeilen.first.total, 50);
+      expect(
+        zeilen.fold<double>(0, (summe, z) => summe + z.total),
+        PurchaseService.yearTotal([
+          _einkauf(id: '1', lieferant: null, brutto: 30),
+          _einkauf(id: '2', lieferant: '   ', brutto: 20),
+          _einkauf(id: '3', lieferant: 'Zuckermühle', brutto: 10),
+        ], 2026),
+      );
+    });
+
+    test('ein anderes Jahr zählt nicht mit', () {
+      final zeilen = PurchaseService.bySupplier([
+        _einkauf(id: '1', lieferant: 'Zuckermühle', brutto: 100),
+        _einkauf(
+            id: '2',
+            lieferant: 'Zuckermühle',
+            brutto: 900,
+            datum: DateTime(2025, 11, 2)),
+      ], 2026);
+
+      expect(zeilen.single.total, 100);
+      expect(zeilen.single.count, 1);
+    });
+  });
+
+  group('Preis übernehmen', () {
+    final glas = _posten(id: 'glas', name: 'Glas 500 g', preis: 0.34);
+
+    test('übernommen wird netto, nicht der Rechnungspreis', () {
+      // 0,4522 € brutto bei 19 % sind 0,38 € netto. Der Lagerwert steht
+      // netto – die Vorsteuer bekommt der Imker zurück.
+      final fragen = PurchaseService.priceUpdates(
+        purchase: _einkauf(brutto: 452.20, satz: 19),
+        lines: [
+          const PurchaseLine(itemId: 'glas', quantity: 1000, unitCost: 0.4522)
+        ],
+        items: [glas],
+      );
+
+      expect(fragen, hasLength(1));
+      expect(fragen.single.oldPrice, 0.34);
+      expect(fragen.single.newPrice, closeTo(0.38, 0.0001));
+    });
+
+    test('ohne Abweichung wird nicht gefragt', () {
+      final fragen = PurchaseService.priceUpdates(
+        purchase: _einkauf(brutto: 404.60, satz: 19),
+        lines: [
+          const PurchaseLine(itemId: 'glas', quantity: 1000, unitCost: 0.4046)
+        ],
+        items: [glas],
+      );
+
+      expect(fragen, isEmpty, reason: '0,4046 € brutto sind die 0,34 € netto');
+    });
+
+    test('ohne Preis oder ohne Menge sagt die Zeile nichts', () {
+      final fragen = PurchaseService.priceUpdates(
+        purchase: _einkauf(),
+        lines: const [
+          PurchaseLine(itemId: 'glas', quantity: 1000),
+          PurchaseLine(itemId: 'glas', quantity: 0, unitCost: 9.99),
+        ],
+        items: [glas],
+      );
+
+      expect(fragen, isEmpty);
+    });
+
+    test('ein Posten ohne Preis wird gefragt, nicht übergangen', () {
+      final fragen = PurchaseService.priceUpdates(
+        purchase: _einkauf(brutto: 100, satz: 0),
+        lines: const [
+          PurchaseLine(itemId: 'deckel', quantity: 100, unitCost: 0.12)
+        ],
+        items: [_posten(id: 'deckel', name: 'Deckel TO82')],
+      );
+
+      expect(fragen.single.oldPrice, isNull);
+      expect(fragen.single.newPrice, closeTo(0.12, 0.0001));
+    });
+
+    test('zwei Zeilen zum selben Posten: die letzte zählt', () {
+      final fragen = PurchaseService.priceUpdates(
+        purchase: _einkauf(brutto: 100, satz: 0),
+        lines: const [
+          PurchaseLine(itemId: 'glas', quantity: 500, unitCost: 0.50),
+          PurchaseLine(itemId: 'glas', quantity: 500, unitCost: 0.40),
+        ],
+        items: [glas],
+      );
+
+      expect(fragen.single.newPrice, closeTo(0.40, 0.0001));
+    });
+
+    test('ein Posten, den es nicht gibt, wird übersprungen', () {
+      final fragen = PurchaseService.priceUpdates(
+        purchase: _einkauf(),
+        lines: const [
+          PurchaseLine(itemId: 'gibtesnicht', quantity: 1, unitCost: 1)
+        ],
+        items: [glas],
+      );
+
+      expect(fragen, isEmpty);
     });
   });
 

@@ -172,22 +172,43 @@ jobs:
         # Der Java-Code, an dem R8 arbeitet, war 0,9 MB — darum hat der
         # Release-Bau allein die Größe kaum gedrückt (100 MiB → 92 MiB).
         # x86_64 ist auf einem Handy toter Ballast.
-        run: flutter build apk --release --target-platform android-arm64,android-arm
+        #
+        # Zwei Geschmacksrichtungen, zwei Pakete: `echt` ist BeeBrain,
+        # `pruef` ist „BeeBrain Test" mit eigenem Paketnamen (.test) und
+        # eigenen Daten. Beide stehen nebeneinander auf dem Gerät, und die
+        # Test-App kann sich ohne Sorge zurücksetzen lassen. Siehe
+        # android/app/build.gradle.kts und lib/build_info.dart.
+        run: |
+          flutter build apk --release --flavor echt \
+            --target-platform android-arm64,android-arm
+          flutter build apk --release --flavor pruef \
+            --target-platform android-arm64,android-arm
 
-      - name: APK benennen
+      - name: APKs benennen
         id: apk
         run: |
-          quelle="build/app/outputs/flutter-apk/app-release.apk"
-          ziel="BeeBrain-build-${{ steps.fassung.outputs.nummer }}.apk"
-          cp "$quelle" "$ziel"
-          echo "name=$ziel" >> "$GITHUB_OUTPUT"
-          ls -lh "$ziel"
+          nummer="${{ steps.fassung.outputs.nummer }}"
+          echt="BeeBrain-build-$nummer.apk"
+          pruef="BeeBrain-Test-build-$nummer.apk"
+          cp "build/app/outputs/flutter-apk/app-echt-release.apk" "$echt"
+          cp "build/app/outputs/flutter-apk/app-pruef-release.apk" "$pruef"
+          echo "name=$echt" >> "$GITHUB_OUTPUT"
+          echo "testname=$pruef" >> "$GITHUB_OUTPUT"
+          ls -lh "$echt" "$pruef"
 
       - name: APK bereitstellen
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.apk.outputs.name }}
           path: 'Rechnungsgenerator Imkerei/rechnungsgenerator_app/${{ steps.apk.outputs.name }}'
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Test-APK bereitstellen
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk.outputs.testname }}
+          path: 'Rechnungsgenerator Imkerei/rechnungsgenerator_app/${{ steps.apk.outputs.testname }}'
           retention-days: 30
           if-no-files-found: error
 
@@ -201,6 +222,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NUMMER: ${{ steps.fassung.outputs.nummer }}
           APK: ${{ steps.apk.outputs.name }}
+          TEST_APK: ${{ steps.apk.outputs.testname }}
         run: |
           tag="build-$NUMMER"
           if gh release view "$tag" >/dev/null 2>&1; then
@@ -210,9 +232,9 @@ jobs:
           # Kein --prerelease: Die API-Abfrage releases/latest, in der die App
           # nachsieht, überspringt Vorab-Veröffentlichungen.
           hinweise="$(git log -1 --pretty=%B | sed '/^Co-Authored-By:/d; /^Claude-Session:/d')"
-          gh release create "$tag" "$APK" \
+          gh release create "$tag" "$APK" "$TEST_APK" \
             --target "$GITHUB_SHA" \
             --title "BeeBrain Build #$NUMMER" \
             --latest \
             --notes "$hinweise"
-          echo "Veröffentlicht: $tag mit $APK"
+          echo "Veröffentlicht: $tag mit $APK und $TEST_APK"

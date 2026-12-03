@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/database_service.dart';
 import '../services/document_service.dart';
 import '../services/season_service.dart';
+import '../build_info.dart';
 import '../models/models.dart';
 import '../utils/feedback_service.dart';
 import '../utils/utils.dart';
@@ -1071,6 +1072,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // In der Test-App steht das hier, damit niemand im
+                    // falschen Haus aufräumt: Zwei gleiche Symbole auf dem
+                    // Startbildschirm sind schnell verwechselt.
+                    if (kIstTestApp) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                        margin: const EdgeInsets.only(bottom: 10),
+                        decoration: BoxDecoration(
+                          color: const Color(0x22ff6b7a),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text(
+                          'Test-App · eigene Daten, zum Ausprobieren',
+                          style: TextStyle(
+                              fontSize: 11, color: Color(0xFFff6b7a)),
+                        ),
+                      ),
+                    ],
                     _board(stats, wide: wide),
 
                     if (stats.seasonOpen.isNotEmpty) ...[

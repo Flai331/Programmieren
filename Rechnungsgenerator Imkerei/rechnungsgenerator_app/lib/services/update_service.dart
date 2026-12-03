@@ -50,7 +50,15 @@ class UpdateInfo {
   /// Rein und damit prüfbar — das ganze Zerlegen steckt hier, nicht im
   /// Netzaufruf. Gibt null zurück, wenn die Veröffentlichung nichts
   /// Installierbares hergibt; die Gründe stehen jeweils daneben.
-  static UpdateInfo? fromRelease(Map<String, dynamic> release) {
+  ///
+  /// `fuerTestApp` sagt, welches der beiden Pakete einer Veröffentlichung
+  /// gemeint ist: Die Test-App soll sich mit der Test-App aktualisieren,
+  /// die echte mit der echten. Vorgabe ist die laufende Installation; die
+  /// Prüfungen setzen den Wert selbst.
+  static UpdateInfo? fromRelease(
+    Map<String, dynamic> release, {
+    bool? fuerTestApp,
+  }) {
     final rohtag = release['tag_name'];
     if (rohtag is! String) return null;
     final tag = rohtag.trim();
@@ -64,15 +72,23 @@ class UpdateInfo {
 
     final anhaenge = release['assets'];
     if (anhaenge is! List) return null;
+    // An einer Veröffentlichung hängen zwei Pakete: `BeeBrain-build-<N>.apk`
+    // und `BeeBrain-Test-build-<N>.apk`. Jede Installation nimmt ihr eigenes
+    // — sie tragen verschiedene Paketnamen und stehen nebeneinander auf dem
+    // Gerät, das falsche wäre also nicht einmal ein Update.
+    final istTest = fuerTestApp ?? kIstTestApp;
     final apks = anhaenge.whereType<Map>().where((anhang) {
       final name = anhang['name'];
-      return name is String && name.toLowerCase().endsWith('.apk');
+      if (name is! String) return false;
+      final klein = name.toLowerCase();
+      if (!klein.endsWith('.apk')) return false;
+      return klein.contains('-test-') == istTest;
     }).toList();
 
     // Genau eines. Keines heißt: nichts zu installieren (etwa ein Release,
-    // dem nur ein .aab anhängt). Mehrere heißt: Die Wahl wäre geraten, und
-    // das falsche Paket zu installieren ist schlimmer, als zu sagen, dass
-    // es nicht geht.
+    // dem nur ein .aab anhängt, oder eine Fassung von vor der Test-App).
+    // Mehrere heißt: Die Wahl wäre geraten, und das falsche Paket zu
+    // installieren ist schlimmer, als zu sagen, dass es nicht geht.
     if (apks.length != 1) return null;
 
     final url = apks.single['browser_download_url'];

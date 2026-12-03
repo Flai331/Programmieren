@@ -73,6 +73,28 @@ android {
         }
     }
 
+    // Zwei Fassungen, die nebeneinander auf demselben Handy liegen.
+    //
+    // Android unterscheidet Apps an der Anwendungs-ID. Bekommt die
+    // Test-Fassung eine eigene, ist sie für das Gerät eine andere App:
+    // eigener Datenbestand, eigene Dateien, eigenes Symbol – und ein
+    // Zurücksetzen dort rührt die echte Installation nicht an.
+    //
+    // Der Name steht hier und nicht mehr im Build-Typ: Von beiden gewinnt
+    // sonst der Build-Typ, und jede Fassung hieße „BeeBrain".
+    flavorDimensions += "zweck"
+    productFlavors {
+        create("echt") {
+            dimension = "zweck"
+            resValue("string", "app_name", "BeeBrain")
+        }
+        create("pruef") {
+            dimension = "zweck"
+            applicationIdSuffix = ".test"
+            resValue("string", "app_name", "BeeBrain Test")
+        }
+    }
+
     buildTypes {
         release {
             signingConfig = if (eigeneSignatur) {
@@ -81,20 +103,15 @@ android {
                 // Kein Schlüssel hinterlegt: bauen ja, ersetzen nein.
                 signingConfigs.getByName("debug")
             }
-            resValue("string", "app_name", "BeeBrain")
         }
         debug {
-            // Eigene Anwendungs-ID für Testbauten: Die App wird damit NEBEN
-            // einer bereits installierten BeeBrain installiert und bekommt
-            // einen eigenen Datenbestand.
-            //
-            // Ohne das würde ein Testbau die vorhandene App ersetzen und
-            // deren Datenbank erben. Liegt die auf einer höheren
-            // Schema-Version als dieser Stand kennt, bricht sqflite beim
-            // Start ab – und die Daten wären nur noch über ein Backup
-            // erreichbar.
-            applicationIdSuffix = ".test"
-            resValue("string", "app_name", "BeeBrain Test")
+            // Auch ein Debug-Bau bekommt eine eigene ID, damit er eine
+            // installierte App nicht ersetzt und deren Datenbank erbt.
+            // Liegt die auf einer höheren Schema-Version als dieser Stand
+            // kennt, bricht sqflite beim Start ab – und die Daten wären
+            // nur noch über ein Backup erreichbar.
+            applicationIdSuffix = ".debug"
+            resValue("string", "app_name", "BeeBrain Debug")
         }
     }
 }

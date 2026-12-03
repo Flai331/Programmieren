@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
@@ -11,8 +12,15 @@ import 'package:uuid/uuid.dart';
 class PhotoStorage {
   static const String _folder = 'hive_photos';
 
+  /// Nur für Tests: der Ordner, in dem die Fotos liegen. Ohne ihn wäre das
+  /// Zurücksetzen nur halb prüfbar – `path_provider` hat im Test kein
+  /// Verzeichnis, und ein Rücksetzen, das die Fotos stehen lässt, fiele
+  /// erst am Gerät auf.
+  @visibleForTesting
+  static Directory? baseForTests;
+
   static Future<Directory> _dir() async {
-    final base = await getApplicationDocumentsDirectory();
+    final base = baseForTests ?? await getApplicationDocumentsDirectory();
     final dir = Directory(p.join(base.path, _folder));
     if (!await dir.exists()) {
       await dir.create(recursive: true);
@@ -42,6 +50,21 @@ class PhotoStorage {
     if (fileNames.isEmpty) return const [];
     final dir = await _dir();
     return [for (final n in fileNames) p.join(dir.path, n)];
+  }
+
+  /// Löscht **alle** Fotos – der Ordner geht mit.
+  ///
+  /// Gegenstück zu [FileStorage.deleteAll]: Beim Zurücksetzen der Test-App
+  /// bliebe sonst jedes Etikett- und Maßnahmenfoto liegen, unsichtbar und
+  /// doch im Speicher.
+  static Future<void> deleteAll() async {
+    try {
+      final dir = await _dir();
+      if (await dir.exists()) await dir.delete(recursive: true);
+    } catch (_) {
+      // Wie beim einzelnen Foto: ein klemmender Ordner darf das
+      // Zurücksetzen nicht aufhalten.
+    }
   }
 
   /// Löscht ein gespeichertes Foto. Fehlt die Datei, passiert nichts.

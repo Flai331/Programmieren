@@ -5,10 +5,12 @@ import '../services/cash_service.dart';
 import '../services/database_service.dart';
 import '../services/honey_service.dart';
 import '../services/honey_year_service.dart';
+import '../services/purchase_service.dart';
 import '../services/revenue_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
 import '../widgets/name_picker.dart';
+import 'purchase_list_screen.dart';
 
 /// Was in einem Jahr hereingekommen ist – Rechnungen **und** Kasse.
 ///
@@ -45,6 +47,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   List<InvoiceModel> _belege = const [];
   List<CashEntryModel> _einnahmen = const [];
   List<HoneyBucketStatus> _eimer = const [];
+  List<PurchaseModel> _einkaeufe = const [];
   Map<String, String> _kunden = const {};
   List<int> _jahre = const [];
   late int _jahr = DateTime.now().year;
@@ -66,17 +69,21 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
       final einnahmen = await _cash.loadAll();
       final kunden = await _db.getAllCustomers();
       final eimer = await _honey.loadBuckets();
+      final einkaeufe = await _db.getAllPurchases();
       if (!mounted) return;
       setState(() {
         _belege = belege;
         _einnahmen = einnahmen;
         _eimer = eimer;
+        _einkaeufe = einkaeufe;
         _kunden = {for (final k in kunden) k.id: k.name};
-        // Die Jahre aus Belegen, Kasse **und** Eimern: Ein Jahr, in dem nur
-        // geschleudert wurde, fehlte sonst in der Leiste.
+        // Die Jahre aus Belegen, Kasse, Eimern **und** Einkäufen: Ein Jahr,
+        // in dem nur geschleudert oder nur eingekauft wurde, fehlte sonst
+        // in der Leiste.
         _jahre = {
           ...RevenueService.years(invoices: belege, entries: einnahmen),
           ...HoneyYearService.years([for (final e in eimer) e.bucket]),
+          ...PurchaseService.years(einkaeufe),
         }.toList()
           ..sort((a, b) => b.compareTo(a));
         // Ein Jahr, das es nicht mehr gibt, wäre eine leere Seite ohne
@@ -201,6 +208,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             _topKunden(j),
             const SizedBox(height: 16),
             _honig(_honigJahr),
+            const SizedBox(height: 16),
+            _ausgaben(),
             const SizedBox(height: 16),
             _einnahmenListe(j),
           ],
@@ -580,6 +589,98 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
           ),
         ),
       );
+
+  /// Was das Jahr gekostet hat – aus den Einkäufen, nichts neu gerechnet.
+  ///
+  /// Der Honigzukauf steht hier **nicht** in der Summe, sondern nur als
+  /// Hinweis: Er hängt an den Eimern und steht im Honig-Abschnitt. Ist
+  /// derselbe Zukauf auch als Einkauf eingetragen, zählte er sonst doppelt.
+  Widget _ausgaben() {
+    final summe = PurchaseService.yearTotal(_einkaeufe, _jahr);
+    final vorsteuer = PurchaseService.vatTotal(_einkaeufe, _jahr);
+    final offen = PurchaseService.openTotal(_einkaeufe, _jahr);
+    final lieferanten = PurchaseService.bySupplier(_einkaeufe, _jahr);
+    final zukauf = _honigJahr.purchasedTotal;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text('Ausgaben',
+                      style: TextStyle(
+                          fontSize: 13, fontWeight: FontWeight.w700)),
+                ),
+                TextButton(
+                  onPressed: () async {
+                    await Navigator.of(context).push<bool>(MaterialPageRoute(
+                      builder: (_) => const PurchaseListScreen(),
+                    ));
+                    // Dort kann eingetragen worden sein.
+                    if (mounted) await _laden();
+                  },
+                  child: const Text('Einkäufe', style: TextStyle(fontSize: 12)),
+                ),
+              ],
+            ),
+            if (lieferanten.isEmpty)
+              const Text('In diesem Jahr ist kein Einkauf eingetragen.',
+                  style: TextStyle(fontSize: 11.5, color: _muted))
+            else ...[
+              _zahlZeile(
+                  'eingekauft', AppUtils.formatCurrency(summe), _peach),
+              const SizedBox(height: 6),
+              _zahlZeile(
+                  'darin Vorsteuer', AppUtils.formatCurrency(vorsteuer), _ok),
+              if (offen > 0) ...[
+                const SizedBox(height: 6),
+                _zahlZeile(
+                    'noch offen', AppUtils.formatCurrency(offen), _warn),
+              ],
+              const SizedBox(height: 12),
+              const Text('Je Lieferant',
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 4),
+              for (final zeile in lieferanten)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          zeile.supplier.isEmpty
+                              ? 'ohne Namen'
+                              : zeile.supplier,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      Text(
+                        '${AppUtils.formatCurrency(zeile.total)} · '
+                        '${zeile.count == 1 ? '1 Rechnung' : '${zeile.count} Rechnungen'}',
+                        style: const TextStyle(fontSize: 11, color: _muted),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+            if (zukauf > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(
+                  'dazu Honigzukauf: ${AppUtils.formatCurrency(zukauf)} – '
+                  'siehe Honig',
+                  style: const TextStyle(fontSize: 11, color: _gold),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 
   /// Die fünf größten Kunden des Jahres – aus den Rechnungen, nicht erfunden.
   Widget _topKunden(YearRevenue j) => Card(

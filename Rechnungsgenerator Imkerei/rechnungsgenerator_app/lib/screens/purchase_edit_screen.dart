@@ -1,0 +1,751 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:uuid/uuid.dart';
+
+import '../models/models.dart';
+import '../services/database_service.dart';
+import '../services/purchase_service.dart';
+import '../services/stock_service.dart';
+import '../utils/app_utils.dart';
+import '../utils/feedback_service.dart';
+import '../utils/photo_storage.dart';
+import '../widgets/name_picker.dart';
+
+/// Eine Lieferung eintragen: was gekommen ist, was es gekostet hat, der
+/// Beleg dazu.
+///
+/// **Der Betrag auf der Rechnung ist die Leitzahl, nicht die Summe der
+/// Zeilen.** Versand und Rabatt stehen in keiner Zeile, sind aber
+/// Betriebsausgabe wie der Zucker. Darum rechnet dieser Bildschirm den
+/// Betrag nicht aus den Posten – er stellt beide Zahlen nebeneinander und
+/// lässt den Unterschied stehen.
+///
+/// Die Posten der Lieferung **sind** die Lagerbuchungen (siehe
+/// [StockService.bookPurchase]): Beim Öffnen kommen sie von dort zurück,
+/// beim Speichern weichen die alten den neuen. Ein zweites Speichern
+/// erhöht den Bestand deshalb nicht noch einmal.
+class PurchaseEditScreen extends StatefulWidget {
+  /// Null heißt: eine neue Lieferung.
+  final String? purchaseId;
+
+  const PurchaseEditScreen({super.key, this.purchaseId});
+
+  @override
+  State<PurchaseEditScreen> createState() => _PurchaseEditScreenState();
+}
+
+const _peach = Color(0xFFfda085);
+const _muted = Color(0xFF8a8a94);
+const _red = Color(0xFFff6b7a);
+const _green = Color(0xFF22c55e);
+
+/// Eine Zeile im Editor. Die Felder sind Text, solange getippt wird –
+/// gerechnet wird erst beim Speichern.
+class _Zeile {
+  String? itemId;
+  final TextEditingController menge;
+  final TextEditingController preis;
+  final TextEditingController notiz;
+
+  _Zeile({this.itemId, String menge = '', String preis = '', String notiz = ''})
+      : menge = TextEditingController(text: menge),
+        preis = TextEditingController(text: preis),
+        notiz = TextEditingController(text: notiz);
+
+  void dispose() {
+    menge.dispose();
+    preis.dispose();
+    notiz.dispose();
+  }
+}
+
+class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
+  final _db = DatabaseService();
+  final _stock = StockService();
+
+  final _nummer = TextEditingController();
+  final _brutto = TextEditingController();
+  final _notiz = TextEditingController();
+
+  PurchaseModel? _current;
+  List<StockItemModel> _posten = const [];
+  final List<_Zeile> _zeilen = [];
+
+  String? _lieferant;
+  DateTime _datum = DateTime.now();
+
+  /// Umsatzsteuersatz in Prozent; null heißt „nicht angegeben".
+  double? _satz = 19;
+
+  bool _bezahlt = false;
+  String? _beleg;
+
+  bool _laedt = true;
+  bool _speichert = false;
+
+  @override
+  void initState() {
+    super.initState();
+    FeedbackService.logScreenLoad('Lieferung');
+    _laden();
+  }
+
+  @override
+  void dispose() {
+    _nummer.dispose();
+    _brutto.dispose();
+    _notiz.dispose();
+    for (final z in _zeilen) {
+      z.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _laden() async {
+    final posten = await _db.getAllStockItems();
+    PurchaseModel? einkauf;
+    final zeilen = <_Zeile>[];
+    final id = widget.purchaseId;
+    if (id != null) {
+      einkauf = await _db.getPurchase(id);
+      for (final b in await _db.getStockMovementsForPurchase(id)) {
+        zeilen.add(_Zeile(
+          itemId: b.itemId,
+          menge: AppUtils.formatNumber(b.quantity.abs()),
+          preis: b.unitCost == null
+              ? ''
+              : AppUtils.formatNumber(b.unitCost!, decimalDigits: 2),
+          notiz: b.note ?? '',
+        ));
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _posten = posten;
+      _current = einkauf;
+      if (einkauf != null) {
+        _lieferant = einkauf.supplier;
+        _nummer.text = einkauf.invoiceNumber ?? '';
+        _datum = einkauf.date;
+        _brutto.text =
+            AppUtils.formatNumber(einkauf.totalGross, decimalDigits: 2);
+        _satz = einkauf.vatRate;
+        _bezahlt = einkauf.paid;
+        _beleg = einkauf.receiptPhoto;
+        _notiz.text = einkauf.note ?? '';
+      }
+      _zeilen
+        ..clear()
+        ..addAll(zeilen);
+      if (_zeilen.isEmpty) _zeilen.add(_Zeile());
+      _laedt = false;
+    });
+  }
+
+  // ── Rechnen ────────────────────────────────────────────────────
+
+  /// Die Zeilen als Buchungsvorlage. Zeilen ohne Posten oder ohne Menge
+  /// fallen weg – eine leere Zeile im Editor ist kein Zugang über 0.
+  List<PurchaseLine> _zeilenDaten() {
+    final liste = <PurchaseLine>[];
+    for (final z in _zeilen) {
+      final id = z.itemId;
+      final menge = AppUtils.parseNumber(z.menge.text);
+      if (id == null || menge == null || menge == 0) continue;
+      final notiz = z.notiz.text.trim();
+      liste.add(PurchaseLine(
+        itemId: id,
+        quantity: menge,
+        unitCost: AppUtils.parseNumber(z.preis.text),
+        note: notiz.isEmpty ? null : notiz,
+      ));
+    }
+    return liste;
+  }
+
+  /// Was die Zeilen zusammen kosten – null, solange an keiner ein Preis
+  /// steht. „0,00 €" wäre etwas anderes als „kein Preis angegeben".
+  double? get _zeilenSumme {
+    double summe = 0;
+    var gab = false;
+    for (final z in _zeilenDaten()) {
+      final wert = z.total;
+      if (wert == null) continue;
+      summe += wert;
+      gab = true;
+    }
+    return gab ? summe : null;
+  }
+
+  StockItemModel? _postenMit(String? id) {
+    if (id == null) return null;
+    for (final p in _posten) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
+  // ── Speichern, löschen ─────────────────────────────────────────
+
+  Future<void> _speichern() async {
+    if (_speichert) return;
+    final brutto = AppUtils.parseNumber(_brutto.text);
+    if (brutto == null) {
+      _sage('Was hat die Lieferung gekostet? Der Betrag fehlt.');
+      return;
+    }
+    final zeilen = _zeilenDaten();
+    final jetzt = DateTime.now();
+    // Neu gebaut statt `copyWith`: Lieferant und Steuersatz sollen sich
+    // auch **leeren** lassen, und dafür ist ein null in copyWith blind.
+    final einkauf = PurchaseModel(
+      id: _current?.id ?? const Uuid().v4(),
+      supplier: _lieferant,
+      invoiceNumber: _leerAlsNull(_nummer.text),
+      date: _datum,
+      totalGross: brutto,
+      vatRate: _satz,
+      paid: _bezahlt,
+      receiptPhoto: _beleg,
+      note: _leerAlsNull(_notiz.text),
+      createdAt: _current?.createdAt ?? jetzt,
+      updatedAt: _current == null ? null : jetzt,
+    );
+
+    final preise = PurchaseService.priceUpdates(
+        purchase: einkauf, lines: zeilen, items: _posten);
+    final uebernehmen =
+        preise.isEmpty ? const <String>{} : await _fragePreise(preise);
+    if (!mounted) return;
+
+    setState(() => _speichert = true);
+    try {
+      if (_current == null) {
+        await _db.insertPurchase(einkauf);
+      } else {
+        await _db.updatePurchase(einkauf);
+      }
+      await _stock.bookPurchase(
+          purchaseId: einkauf.id, lines: zeilen, date: _datum);
+      for (final p in preise) {
+        if (!uebernehmen.contains(p.item.id)) continue;
+        await _db.updateStockItem(
+            p.item.copyWith(pricePerUnit: p.newPrice, updatedAt: jetzt));
+      }
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _speichert = false);
+      _sage('Konnte nicht gespeichert werden: $e');
+    }
+  }
+
+  /// Die Rückfrage zum Lagerwert. Zurück kommen die Posten, deren Preis
+  /// mitziehen soll – nichts anzuhaken ist eine gültige Antwort.
+  Future<Set<String>> _fragePreise(List<PriceUpdate> preise) async {
+    final gewaehlt = {for (final p in preise) p.item.id};
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: const Text('Preis im Lager mitziehen?'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Der Lagerwert rechnet mit dem Preis je Einheit, und der '
+                  'steht netto – die Vorsteuer bekommst du zurück.',
+                  style: TextStyle(fontSize: 11.5, color: _muted),
+                ),
+                const SizedBox(height: 8),
+                for (final p in preise)
+                  CheckboxListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    value: gewaehlt.contains(p.item.id),
+                    onChanged: (an) => setLocal(() => an == true
+                        ? gewaehlt.add(p.item.id)
+                        : gewaehlt.remove(p.item.id)),
+                    title: Text(p.item.displayName,
+                        style: const TextStyle(fontSize: 13)),
+                    subtitle: Text(
+                      p.oldPrice == null
+                          ? 'neu: ${AppUtils.formatCurrency(p.newPrice)} '
+                              'je ${p.item.unit}'
+                          : '${AppUtils.formatCurrency(p.oldPrice!)} → '
+                              '${AppUtils.formatCurrency(p.newPrice)} '
+                              'je ${p.item.unit}',
+                      style: const TextStyle(fontSize: 11, color: _muted),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Nicht ändern')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Übernehmen')),
+          ],
+        ),
+      ),
+    );
+    return ok == true ? gewaehlt : const <String>{};
+  }
+
+  Future<void> _loeschen() async {
+    final einkauf = _current;
+    if (einkauf == null) return;
+    final zeilen = _zeilenDaten().length;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Lieferung löschen'),
+        content: Text(zeilen == 0
+            ? 'Die Lieferung verschwindet.'
+            : 'Die Lieferung verschwindet, und ihre $zeilen '
+                '${zeilen == 1 ? 'Buchung geht' : 'Buchungen gehen'} im '
+                'Lager mit.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Abbrechen')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Löschen', style: TextStyle(color: _red)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await _db.deletePurchase(einkauf.id);
+    if (!mounted) return;
+    Navigator.of(context).pop(true);
+  }
+
+  // ── Belegfoto ──────────────────────────────────────────────────
+
+  Future<void> _belegFoto(ImageSource quelle) async {
+    try {
+      final gewaehlt = await ImagePicker()
+          .pickImage(source: quelle, maxWidth: 1600, imageQuality: 80);
+      if (gewaehlt == null) return;
+      final name = await PhotoStorage.save(gewaehlt.path);
+      final alt = _beleg;
+      if (!mounted) return;
+      setState(() => _beleg = name);
+      // Erst nach dem Übernehmen das alte Bild löschen.
+      if (alt != null && alt != name) await PhotoStorage.delete(alt);
+    } catch (e) {
+      _sage('Foto konnte nicht übernommen werden: $e');
+    }
+  }
+
+  void _belegQuelle() {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Beleg fotografieren'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _belegFoto(ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Aus Galerie wählen'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _belegFoto(ImageSource.gallery);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── Die Seite ──────────────────────────────────────────────────
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_current == null ? 'Neue Lieferung' : 'Lieferung'),
+        actions: [
+          if (_current != null)
+            IconButton(
+              icon: const Icon(Icons.delete_outline),
+              tooltip: 'Lieferung löschen',
+              onPressed: _loeschen,
+            ),
+        ],
+      ),
+      body: _laedt
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+              children: [
+                _kopf(),
+                const SizedBox(height: 12),
+                _belegKarte(),
+                const SizedBox(height: 12),
+                _postenKarte(),
+              ],
+            ),
+      floatingActionButton: _laedt
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: _speichert ? null : _speichern,
+              backgroundColor: _peach,
+              foregroundColor: Colors.white,
+              icon: _speichert
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Icon(Icons.check),
+              label: const Text('Speichern'),
+            ),
+    );
+  }
+
+  Widget _kopf() => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              NamePickerField(
+                feld: NameFields.supplier,
+                wert: _lieferant,
+                decoration: _deko('Lieferant'),
+                onChanged: (name) => setState(() => _lieferant = name),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _nummer,
+                decoration: _deko('Rechnungsnummer', hinweis: 'z.B. R-4711'),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final gewaehlt = await showDatePicker(
+                    context: context,
+                    initialDate: _datum,
+                    firstDate: DateTime(2015),
+                    lastDate: DateTime.now().add(const Duration(days: 365)),
+                  );
+                  if (gewaehlt != null) setState(() => _datum = gewaehlt);
+                },
+                icon: const Icon(Icons.event, size: 18),
+                label: Text('Geliefert am ${AppUtils.formatDate(_datum)}'),
+                style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(44)),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _brutto,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: _deko('Betrag brutto (€)',
+                    hinweis: 'wie auf der Rechnung'),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 10),
+              const Text('Umsatzsteuer',
+                  style: TextStyle(fontSize: 11, color: _muted)),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final satz in <double?>[19, 7, 0, null])
+                    ChoiceChip(
+                      label: Text(
+                        satz == null
+                            ? 'nicht angegeben'
+                            : '${AppUtils.formatNumber(satz)} %',
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                      selected: _satz == satz,
+                      onSelected: (_) => setState(() => _satz = satz),
+                      selectedColor: _peach.withAlpha(51),
+                    ),
+                ],
+              ),
+              if (_vorsteuer != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    'darin ${AppUtils.formatCurrency(_vorsteuer!)} Vorsteuer',
+                    style: const TextStyle(fontSize: 11, color: _muted),
+                  ),
+                ),
+              const SizedBox(height: 4),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                value: _bezahlt,
+                onChanged: (an) => setState(() => _bezahlt = an),
+                title: const Text('bezahlt', style: TextStyle(fontSize: 13)),
+                activeThumbColor: _green,
+              ),
+              TextField(
+                controller: _notiz,
+                maxLines: 2,
+                decoration: _deko('Notiz',
+                    hinweis: 'z.B. Palette, Versand inklusive'),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  /// Die Vorsteuer zum gerade getippten Betrag – null, solange keine
+  /// Zahl dasteht oder kein Satz gewählt ist.
+  double? get _vorsteuer {
+    final brutto = AppUtils.parseNumber(_brutto.text);
+    final satz = _satz;
+    if (brutto == null || satz == null || satz <= 0) return null;
+    return brutto - brutto / (1 + satz / 100);
+  }
+
+  Widget _belegKarte() => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Beleg',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              if (_beleg == null)
+                OutlinedButton.icon(
+                  onPressed: _belegQuelle,
+                  icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                  label: const Text('Beleg fotografieren'),
+                  style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(44)),
+                )
+              else ...[
+                FutureBuilder<String>(
+                  future: PhotoStorage.resolve(_beleg!),
+                  builder: (ctx, snap) {
+                    if (snap.connectionState == ConnectionState.waiting) {
+                      return const SizedBox(
+                          height: 120,
+                          child: Center(child: CircularProgressIndicator()));
+                    }
+                    final pfad = snap.data;
+                    if (pfad == null) {
+                      return const Text('Das Bild ist nicht mehr da.',
+                          style: TextStyle(fontSize: 11, color: _muted));
+                    }
+                    return ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Image.file(File(pfad),
+                          height: 160,
+                          width: double.infinity,
+                          fit: BoxFit.cover),
+                    );
+                  },
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    TextButton.icon(
+                      onPressed: _belegQuelle,
+                      icon: const Icon(Icons.refresh, size: 16),
+                      label: const Text('Anderes Foto'),
+                    ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: () async {
+                        final alt = _beleg;
+                        setState(() => _beleg = null);
+                        if (alt != null) await PhotoStorage.delete(alt);
+                      },
+                      child: const Text('Entfernen',
+                          style: TextStyle(color: _red)),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+
+  Widget _postenKarte() {
+    final summe = _zeilenSumme;
+    final brutto = AppUtils.parseNumber(_brutto.text);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Posten',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text(
+              _posten.isEmpty
+                  ? 'Im Lager steht noch kein Posten – lege ihn dort an, '
+                      'dann lässt er sich hier buchen.'
+                  : 'Was davon ins Lager geht. Eine Lieferung ohne Posten '
+                      'ist in Ordnung: Porto, Werkzeug, Kursgebühr.',
+              style: const TextStyle(fontSize: 11, color: _muted, height: 1.3),
+            ),
+            const SizedBox(height: 10),
+            for (var i = 0; i < _zeilen.length; i++) ...[
+              _zeile(i),
+              const SizedBox(height: 10),
+            ],
+            if (_posten.isNotEmpty)
+              TextButton.icon(
+                onPressed: () => setState(() => _zeilen.add(_Zeile())),
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Zeile dazu'),
+              ),
+            if (summe != null) ...[
+              const Divider(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text('Zeilen ${AppUtils.formatCurrency(summe)}',
+                        style: const TextStyle(fontSize: 12)),
+                  ),
+                  if (brutto != null)
+                    Text('Rechnung ${AppUtils.formatCurrency(brutto)}',
+                        style: const TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w700)),
+                ],
+              ),
+              if (brutto != null && (brutto - summe).abs() > 0.005)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    (brutto - summe) > 0
+                        ? 'Unterschied ${AppUtils.formatCurrency(brutto - summe)} '
+                            '– Versand oder etwas ohne Posten.'
+                        : 'Unterschied ${AppUtils.formatCurrency(summe - brutto)} '
+                            '– ein Rabatt auf der Rechnung?',
+                    style: const TextStyle(fontSize: 11, color: _muted),
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _zeile(int i) {
+    final z = _zeilen[i];
+    final posten = _postenMit(z.itemId);
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        border: Border.all(color: const Color(0x22000000)),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  initialValue: z.itemId,
+                  isExpanded: true,
+                  decoration: _deko('Posten'),
+                  items: [
+                    for (final p in _posten)
+                      DropdownMenuItem(
+                        value: p.id,
+                        child: Text(p.displayName,
+                            style: const TextStyle(fontSize: 13),
+                            overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: (id) => setState(() => z.itemId = id),
+                ),
+              ),
+              if (_zeilen.length > 1)
+                IconButton(
+                  icon: const Icon(Icons.close, size: 18, color: _muted),
+                  tooltip: 'Zeile entfernen',
+                  onPressed: () => setState(() {
+                    _zeilen.removeAt(i).dispose();
+                  }),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: z.menge,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: _deko('Menge', hinweis: posten?.unit ?? ''),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  controller: z.preis,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: _deko('Preis je ${posten?.unit ?? 'Einheit'} (€)',
+                      hinweis: 'brutto'),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: z.notiz,
+            decoration: _deko('Notiz zur Zeile', hinweis: 'optional'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  InputDecoration _deko(String label, {String? hinweis}) => InputDecoration(
+        labelText: label,
+        hintText: (hinweis ?? '').isEmpty ? null : hinweis,
+        isDense: true,
+        border:
+            OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+      );
+
+  static String? _leerAlsNull(String text) {
+    final sauber = text.trim();
+    return sauber.isEmpty ? null : sauber;
+  }
+
+  void _sage(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(text)));
+  }
+}
