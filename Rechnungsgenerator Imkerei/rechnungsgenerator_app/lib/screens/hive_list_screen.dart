@@ -219,6 +219,16 @@ class _HiveListScreenState extends State<HiveListScreen> {
                                                       fontSize: 12,
                                                       color: Color(
                                                           0xFF8a8a94))),
+                                            // Die Art steht hier, weil der
+                                            // Start-Bildschirm sie zählt –
+                                            // ohne sie sähe man nicht,
+                                            // welches Volk wo mitzählt.
+                                            if (h.kind case final art?)
+                                              Text(art,
+                                                  style: const TextStyle(
+                                                      fontSize: 11,
+                                                      color: Color(
+                                                          0xFF8a8a94))),
                                             if (h.queenYear != null)
                                               Text(
                                                 'Königin ${h.queenYear}'

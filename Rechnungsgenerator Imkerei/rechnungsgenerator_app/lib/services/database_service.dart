@@ -44,7 +44,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 21;
+  static const int _dbVersion = 22;
 
   /// Nur für Tests: das frische Schema anlegen, wie beim ersten Start.
   @visibleForTesting
@@ -123,6 +123,12 @@ class DatabaseService {
     }
     if (oldVersion < 21) {
       await createStoredFiles(db);
+    }
+    if (oldVersion < 22) {
+      // Dieselbe Art Schritt wie v4 bei `hives.position`: eine Spalte
+      // dazu, die bestehenden Völker behalten alles und haben vorerst
+      // keine Art.
+      await addColumnIfMissing(db, 'hives', 'kind', 'TEXT');
     }
   }
 
@@ -724,9 +730,15 @@ class DatabaseService {
 
   /// Spalte nachrüsten. SQLite kennt kein `ADD COLUMN IF NOT EXISTS`, ein
   /// zweiter Versuch würde also mit einem Fehler abbrechen.
+  ///
+  /// Fehlt die Tabelle ganz, ist nichts nachzurüsten – wie bei den anderen
+  /// Schritten hinter [_tableExists]. `PRAGMA table_info` schweigt dazu und
+  /// gibt nur keine Zeilen zurück; erst das `ALTER TABLE` liefe auf den
+  /// Fehler.
   @visibleForTesting
   static Future<void> addColumnIfMissing(
       Database db, String table, String column, String type) async {
+    if (!await _tableExists(db, table)) return;
     final spalten = await db.rawQuery('PRAGMA table_info($table)');
     final vorhanden = spalten.any((s) => s['name'] == column);
     if (vorhanden) return;
@@ -1211,6 +1223,7 @@ class DatabaseService {
         id TEXT PRIMARY KEY,
         number INTEGER,
         name TEXT,
+        kind TEXT,
         qr_id TEXT UNIQUE,
         queen_year INTEGER,
         queen_origin TEXT,

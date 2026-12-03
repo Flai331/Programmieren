@@ -11,6 +11,7 @@ import '../services/file_service.dart';
 import '../services/print_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/file_storage.dart';
+import '../widgets/text_prompt.dart';
 
 const _peach = Color(0xFFfda085);
 const _muted = Color(0xFF8a8a94);
@@ -259,29 +260,19 @@ class _FilesScreenState extends State<FilesScreen> {
   }
 
   /// Eine Zeile Text abfragen. `null` heißt: abgebrochen.
-  ///
-  /// Das Eingabefeld gehört dem Dialog selbst (`_TextFrage`). Ein
-  /// Controller, der hier gleich nach `showDialog` entsorgt wird, wird
-  /// während des Ausblendens noch einmal gelesen – und das ist ein
-  /// Fehler.
   Future<String?> _textFrage({
     required String titel,
     required String hinweis,
     required String wert,
     required String satz,
     bool leerErlaubt = false,
-  }) {
-    return showDialog<String>(
-      context: context,
-      builder: (dialog) => _TextFrage(
-        titel: titel,
-        hinweis: hinweis,
-        wert: wert,
-        satz: satz,
-        leerErlaubt: leerErlaubt,
-      ),
-    );
-  }
+  }) =>
+      askForText(context,
+          titel: titel,
+          hinweis: hinweis,
+          wert: wert,
+          satz: satz,
+          leerErlaubt: leerErlaubt);
 
   // ── Bildschirm ────────────────────────────────────────────────
 
@@ -662,76 +653,4 @@ class _BildAnsicht extends StatelessWidget {
           ),
         ),
       );
-}
-
-/// Ein Dialog für eine Zeile Text – Name, Mappe, Notiz.
-///
-/// Eigener Zustand, damit das Feld erst weggeräumt wird, wenn der Dialog
-/// wirklich fort ist.
-class _TextFrage extends StatefulWidget {
-  const _TextFrage({
-    required this.titel,
-    required this.hinweis,
-    required this.wert,
-    required this.satz,
-    required this.leerErlaubt,
-  });
-
-  final String titel;
-  final String hinweis;
-  final String wert;
-  final String satz;
-  final bool leerErlaubt;
-
-  @override
-  State<_TextFrage> createState() => _TextFrageState();
-}
-
-class _TextFrageState extends State<_TextFrage> {
-  late final TextEditingController _feld =
-      TextEditingController(text: widget.wert);
-
-  @override
-  void dispose() {
-    _feld.dispose();
-    super.dispose();
-  }
-
-  void _uebernehmen() {
-    final text = _feld.text.trim();
-    if (text.isEmpty && !widget.leerErlaubt) return;
-    Navigator.of(context).pop(text);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.titel),
-      // Rollbar, weil bei großer Systemschrift sonst der erklärende Satz
-      // unten abgeschnitten wird.
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: _feld,
-              autofocus: true,
-              decoration: InputDecoration(labelText: widget.hinweis),
-              onSubmitted: (_) => _uebernehmen(),
-            ),
-            const SizedBox(height: 10),
-            Text(widget.satz,
-                style: const TextStyle(fontSize: 11, color: _muted)),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Abbrechen')),
-        TextButton(onPressed: _uebernehmen, child: const Text('Übernehmen')),
-      ],
-    );
-  }
 }

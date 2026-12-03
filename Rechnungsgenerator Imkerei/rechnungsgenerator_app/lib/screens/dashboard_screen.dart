@@ -5,11 +5,10 @@ import '../services/season_service.dart';
 import '../models/models.dart';
 import '../utils/feedback_service.dart';
 import '../utils/utils.dart';
+import '../services/honey_overview_service.dart';
 import '../services/honey_service.dart';
 import '../services/stock_service.dart';
-import '../services/cash_service.dart';
 import '../services/order_service.dart';
-import '../services/revenue_service.dart';
 import '../services/jar_availability_service.dart';
 import 'honey_bucket_screen.dart';
 import 'honey_stock_screen.dart';
@@ -46,28 +45,16 @@ class _OrderNote {
   });
 }
 
-// ── Kachel-Definition ────────────────────────────────────────────
-class _TileDef {
-  final String id;
-  final String title;
-  final IconData icon;
-  final _C style;
-  const _TileDef(this.id, this.title, this.icon, this.style);
-}
-
 /// Ergebnis eines Dashboard-Ladevorgangs.
 ///
-/// Kacheln UND Listen werden aus genau diesem Objekt gerendert. Früher hielten
-/// die Kacheln ihren Wert in einem veränderlichen Feld, das ein parallel
-/// laufender (älterer) Ladevorgang überschreiben konnte – dadurch zeigten die
-/// Kacheln andere Zahlen als die Liste darunter.
+/// Der Block oben UND die Listen darunter werden aus genau diesem Objekt
+/// gerendert. Früher hielten die Kacheln ihren Wert in einem veränderlichen
+/// Feld, das ein parallel laufender (älterer) Ladevorgang überschreiben
+/// konnte – dadurch zeigten sie andere Zahlen als die Liste darunter.
 class _DashboardStats {
-  final String revenue;
-  final int total;
-  final int customers;
-  final int paid;
+  /// Gestellte Rechnungen – gezählt wie in der Rechnungsliste.
   final int sent;
-  final int draft;
+
   final List<InvoiceModel> openInvoices;
   final List<InvoiceModel> openQuotes;
   final List<InvoiceModel> doneQuotes;
@@ -77,8 +64,8 @@ class _DashboardStats {
   /// ist abgeleitet, nicht gespeichert – darum steht hier eine Liste und
   /// kein Zähler über einer Spalte.
   ///
-  /// Die Kachel zeigt dieselbe Zahl: sie öffnet genau diese Liste, und was
-  /// sie zählt, muss dort auch stehen. Die alten Bestell-**Belege** aus
+  /// Die Zeile oben zeigt dieselbe Zahl: sie öffnet genau diese Liste, und
+  /// was sie zählt, muss dort auch stehen. Die alten Bestell-**Belege** aus
   /// `invoices` kommen hier nicht vor; sie stehen in der Belegliste.
   final List<_OrderNote> openOrders;
 
@@ -89,8 +76,16 @@ class _DashboardStats {
   /// Saison-Aufgaben, die diesen Monat anstehen und noch offene Völker haben.
   final List<SeasonTaskStatus> seasonOpen;
 
-  /// Honig in Eimern, für die Kachel – z.B. „125 kg".
-  final String honeyKg;
+  /// Honig je Sorte: kg im Eimer und Gläser im Lager.
+  final List<HoneyVarietyRow> honeyRows;
+
+  /// Die aktiven Völker je Art, meistbesetzte zuerst. Völker ohne Art
+  /// stehen als [HiveKinds.unset] mit drin – sonst stimmte die Summe
+  /// nicht, und man sähe nicht, dass noch etwas einzutragen ist.
+  final List<MapEntry<String, int>> hiveKinds;
+
+  /// Alle aktiven Völker zusammen.
+  final int hivesActive;
 
   /// Eimer, an denen etwas zu tun ist: impfen, rühren, oder weil der Honig
   /// grob geworden ist.
@@ -108,35 +103,20 @@ class _DashboardStats {
   final List<JarPool> oversold;
 
   const _DashboardStats({
-    required this.revenue,
-    required this.total,
-    required this.customers,
-    required this.paid,
     required this.sent,
-    required this.draft,
     required this.openInvoices,
     required this.openQuotes,
     required this.doneQuotes,
     required this.openOrders,
     required this.customerMap,
     required this.seasonOpen,
-    required this.honeyKg,
+    required this.honeyRows,
+    required this.hiveKinds,
+    required this.hivesActive,
     required this.honeyOpen,
     required this.stockLow,
     required this.oversold,
   });
-
-  String valueFor(String tileId) => switch (tileId) {
-        'revenue' => revenue,
-        'total' => '$total',
-        'customers' => '$customers',
-        'paid' => '$paid',
-        'sent' => '$sent',
-        'draft' => '$draft',
-        'orders' => '$orders',
-        'honey' => honeyKg,
-        _ => '–',
-      };
 }
 
 class DashboardScreen extends StatefulWidget {
@@ -159,27 +139,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final _dbService = DatabaseService();
   late Future<_DashboardStats> _statsFuture;
 
-  /// Zuletzt fertig geladener Stand – überbrückt das Neuladen, damit die
-  /// Kacheln beim Refresh nicht kurz auf „–" springen.
+  /// Zuletzt fertig geladener Stand – überbrückt das Neuladen, damit der
+  /// Block beim Refresh nicht kurz auf „–" springt.
   _DashboardStats? _lastStats;
-
-  // Kachel-Reihenfolge (drag-and-drop veränderbar)
-  late List<_TileDef> _tiles;
 
   @override
   void initState() {
     super.initState();
     FeedbackService.logScreenLoad('Dashboard');
-    _tiles = [
-      const _TileDef('revenue',   'Umsatz',       Icons.euro_outlined,            _C.accent),
-      const _TileDef('total',     'Rechnungen',   Icons.receipt_outlined,         _C.info),
-      const _TileDef('orders',    'Bestellungen', Icons.shopping_basket_outlined, _C.info),
-      const _TileDef('customers', 'Kunden',       Icons.people_outline,           _C.neutral),
-      const _TileDef('paid',      'Bezahlt',      Icons.check_circle_outline,     _C.success),
-      const _TileDef('sent',      'Gestellt',     Icons.send_outlined,            _C.warning),
-      const _TileDef('draft',     'Entwurf',      Icons.edit_outlined,            _C.neutral),
-      const _TileDef('honey',     'Honig',        Icons.hive_outlined,            _C.warning),
-    ];
     _statsFuture = FeedbackService.measure('Dashboard laden', _load);
   }
 
@@ -209,22 +176,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
     // Lager: Eimer, die auf den Imker warten, und knappe Posten.
     final eimer = await HoneyService().loadBuckets();
     final bestaende = await StockService().loadBalances();
-    // Umsatz ist Rechnungen **und** Kasse: gerechnet in [RevenueService],
-    // damit die Kachel und die Auswertung dieselbe Zahl zeigen. Stünde die
-    // Summe hier von Hand, zeigte nach der nächsten Änderung eine der
-    // beiden Seiten etwas anderes.
-    final einnahmen = await CashService().loadAll();
-    final revenue =
-        RevenueService.allTime(invoices: invoices, entries: einnahmen);
-    int paid = 0, sent = 0, draft = 0;
-    for (final inv in invoices) {
-      // normalizedStatus: identische Zählung wie in der Rechnungsliste
-      switch (inv.normalizedStatus) {
-        case 'paid': paid++;
-        case 'sent': sent++;
-        default:     draft++;
-      }
+    // Die Völker je Art. Gezählt wird, was aktiv ist: ein abgegebenes
+    // Volk steht nicht mehr im Stand.
+    final voelker =
+        (await _dbService.getAllHives()).where((v) => v.isActive).toList();
+    final jeArt = <String, int>{};
+    for (final volk in voelker) {
+      final art = volk.kind ?? HiveKinds.unset;
+      jeArt[art] = (jeArt[art] ?? 0) + 1;
     }
+    final artZeilen = jeArt.entries.toList()
+      ..sort((a, b) {
+        // „ohne Art" zuletzt: Das ist keine Art, sondern eine Lücke.
+        if ((a.key == HiveKinds.unset) != (b.key == HiveKinds.unset)) {
+          return a.key == HiveKinds.unset ? 1 : -1;
+        }
+        final anzahl = b.value.compareTo(a.value);
+        return anzahl != 0 ? anzahl : a.key.compareTo(b.key);
+      });
+
+    // normalizedStatus: dieselbe Zählung wie in der Rechnungsliste.
+    final sent =
+        invoices.where((inv) => inv.normalizedStatus == 'sent').length;
 
     // Dashboard-Listen: nur offene + abgearbeitete Angebote
     int byDate(InvoiceModel a, InvoiceModel b) => b.date.compareTo(a.date);
@@ -266,19 +239,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
     ];
 
     final stats = _DashboardStats(
-      revenue:      AppUtils.formatCurrency(revenue),
-      total:        invoices.length,
-      customers:    customers.length,
-      paid:         paid,
       sent:         sent,
-      draft:        draft,
       openInvoices: openInvoices,
       openQuotes:   openQuotes,
       doneQuotes:   doneQuotes,
       openOrders:   openOrders,
       customerMap:  customerMap,
       seasonOpen:   saison,
-      honeyKg:      '${AppUtils.formatNumber(HoneyService.totalKg(eimer))} kg',
+      honeyRows:    HoneyOverview.rows(buckets: eimer, stock: bestaende),
+      hiveKinds:    artZeilen,
+      hivesActive:  voelker.length,
       honeyOpen:    HoneyService.needingAttention(eimer),
       stockLow:     StockService.belowMinimum(bestaende),
       // Alle vier Listen liegen schon hier – keine zusätzliche Abfrage.
@@ -334,43 +304,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  void _onReorder(int from, int to) {
-    setState(() {
-      if (to > from) to--;
-      final tile = _tiles.removeAt(from);
-      _tiles.insert(to, tile);
-    });
-  }
+  /// Die Rechnungsliste mit genau dem Stand öffnen, den die Zeile gezählt
+  /// hat – sonst stünden dort andere Belege als die gezählten.
+  void _openSentInvoices() =>
+      widget.onNavigate?.call(2, invoiceStatusFilter: 'sent');
 
-  // Kachel-Tap → passenden Tab öffnen (Index nach Nav-Layout in main_navigation_screen)
-  //
-  // Status-Kacheln öffnen die Rechnungsliste direkt mit dem passenden Filter,
-  // damit dort exakt die Datensätze stehen, die die Kachel gezählt hat.
-  void _onTileTap(String id) {
-    if (id == 'honey') {
-      // Das Lager hängt nicht in der Navigationsleiste – die trägt schon
-      // neun Ziele. Es wird deshalb aufgeschoben wie ein Detail.
-      _openHoneyStock();
-      return;
-    }
-    if (id == 'customers') {
-      widget.onNavigate?.call(3); // Kunden
-      return;
-    }
-    if (id == 'orders') {
-      // Die Bestellungen hängen wie das Lager nicht in der Leiste – die
-      // trägt schon neun Ziele.
-      _openOrders();
-      return;
-    }
-    final filter = switch (id) {
-      'paid'  => 'paid',
-      'sent'  => 'sent',
-      'draft' => 'draft',
-      _       => 'all', // Umsatz + Rechnungen → alle Rechnungen
-    };
-    widget.onNavigate?.call(2, invoiceStatusFilter: filter);
-  }
+  /// Die Völker öffnen (Index nach der Navigationsleiste).
+  void _openHives() => widget.onNavigate?.call(1);
 
   /// Die Bestellungen öffnen – dieselbe Liste, die die Kachel zählt.
   Future<void> _openOrders() async {
@@ -870,6 +810,195 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  // ── Der Block oben ───────────────────────────────────────────
+  //
+  // Zwei Spalten nebeneinander: links, was zu tun ist und was an Honig da
+  // ist, rechts die Völker. Kleiner gesetzt als die alten Kacheln – sonst
+  // passen zwei Spalten auf dem Handy nicht nebeneinander.
+
+  static const _flaeche = Color(0xFF18181c);
+  static const _rand = Color(0x20ffffff);
+  static const _grau = Color(0xFF8a8a94);
+  static const _blau = Color(0xFF60a5fa);
+  static const _orange = Color(0xFFf59e0b);
+  static const _gelb = Color(0xFFffd27d);
+
+  Widget _board(_DashboardStats stats, {required bool wide}) {
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(flex: wide ? 4 : 2, child: _arbeitUndHonig(stats)),
+          const SizedBox(width: 8),
+          Expanded(child: _voelker(stats)),
+        ],
+      ),
+    );
+  }
+
+  Widget _karte({required List<Widget> kinder}) => Container(
+        decoration: BoxDecoration(
+          color: _flaeche,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: _rand),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: kinder,
+        ),
+      );
+
+  Widget _arbeitUndHonig(_DashboardStats stats) {
+    final honig = stats.honeyRows;
+    return _karte(kinder: [
+      _zaehlZeile('Bestellungen offen', stats.orders, _blau, _openOrders),
+      _zaehlZeile(
+          'Rechnungen gestellt', stats.sent, _orange, _openSentInvoices),
+      // Ohne Honig im Haus steht hier keine leere Tabelle.
+      if (honig.isNotEmpty) ...[
+        const Divider(height: 14, color: _rand),
+        Row(children: const [
+          Expanded(
+              child: Text('Honig',
+                  style: TextStyle(
+                      fontSize: 10,
+                      color: _grau,
+                      fontWeight: FontWeight.w600))),
+          SizedBox(
+              width: 58,
+              child: Text('Eimer',
+                  textAlign: TextAlign.right,
+                  style: TextStyle(fontSize: 10, color: _grau))),
+          SizedBox(
+              width: 46,
+              child: Text('Gläser',
+                  textAlign: TextAlign.right,
+                  style: TextStyle(fontSize: 10, color: _grau))),
+        ]),
+        const SizedBox(height: 2),
+        ...honig.map(_honigZeile),
+      ],
+    ]);
+  }
+
+  /// Eine Zeile mit einer Zahl, die irgendwohin führt.
+  Widget _zaehlZeile(
+      String titel, int wert, Color farbe, VoidCallback oeffnen) {
+    return InkWell(
+      onTap: oeffnen,
+      borderRadius: BorderRadius.circular(6),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(titel,
+                  style: const TextStyle(fontSize: 11, color: _grau),
+                  overflow: TextOverflow.ellipsis),
+            ),
+            Text('$wert',
+                style: TextStyle(
+                    fontSize: 13,
+                    color: farbe,
+                    fontWeight: FontWeight.w700)),
+            const Icon(Icons.chevron_right, size: 14, color: _grau),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Eine Sorte: Name, kg im Eimer, Gläser im Lager.
+  ///
+  /// Der Name wird abgeschnitten statt umgebrochen – sonst wackeln die
+  /// Zeilenhöhen, und die Tabelle liest sich nicht mehr als Tabelle.
+  Widget _honigZeile(HoneyVarietyRow zeile) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(zeile.label,
+                style: const TextStyle(fontSize: 11),
+                overflow: TextOverflow.ellipsis),
+          ),
+          SizedBox(
+            width: 58,
+            child: Text(
+                zeile.kg > 0
+                    ? '${AppUtils.formatNumber(zeile.kg)} kg'
+                    : '–',
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                    fontSize: 11,
+                    color: zeile.kg > 0 ? _gelb : _grau,
+                    fontWeight: FontWeight.w600)),
+          ),
+          SizedBox(
+            width: 46,
+            child: Text(
+                zeile.jars != 0 ? AppUtils.formatNumber(zeile.jars) : '–',
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                    fontSize: 11,
+                    color: zeile.jars != 0 ? Colors.white : _grau,
+                    fontWeight: FontWeight.w600)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Die Völker je Art. Die Kurzform steht da, wo es eng ist – abgekürzt
+  /// wird aber nur, was die App kennt.
+  Widget _voelker(_DashboardStats stats) {
+    return InkWell(
+      onTap: _openHives,
+      borderRadius: BorderRadius.circular(10),
+      child: _karte(kinder: [
+        Row(
+          children: [
+            const Expanded(
+              child: Text('Völker',
+                  style: TextStyle(
+                      fontSize: 10,
+                      color: _grau,
+                      fontWeight: FontWeight.w600)),
+            ),
+            Text('${stats.hivesActive}',
+                style: const TextStyle(
+                    fontSize: 13,
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700)),
+          ],
+        ),
+        const SizedBox(height: 4),
+        if (stats.hiveKinds.isEmpty)
+          const Text('noch keine',
+              style: TextStyle(fontSize: 11, color: _grau))
+        else
+          for (final art in stats.hiveKinds)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(HiveKinds.shortOf(art.key),
+                        style: const TextStyle(fontSize: 11, color: _grau),
+                        overflow: TextOverflow.ellipsis),
+                  ),
+                  const SizedBox(width: 4),
+                  Text('${art.value}',
+                      style: const TextStyle(
+                          fontSize: 11, fontWeight: FontWeight.w700)),
+                ],
+              ),
+            ),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -922,8 +1051,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
             final customerMap  = stats.customerMap;
 
             return LayoutBuilder(builder: (ctx, box) {
+              // Auf dem Handy bekommen die Völker ein Drittel, auf einem
+              // breiten Bild reicht ein Viertel.
               final wide = box.maxWidth >= 600;
-              final cols = wide ? 3 : 2;
 
               return SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -931,14 +1061,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // ── Drag-and-Drop Kacheln ──
-                    _DraggableGrid(
-                      tiles: _tiles,
-                      stats: stats,
-                      cols: cols,
-                      onReorder: _onReorder,
-                      onTileTap: _onTileTap,
-                    ),
+                    _board(stats, wide: wide),
 
                     if (stats.seasonOpen.isNotEmpty) ...[
                       const SizedBox(height: 16),
@@ -1036,197 +1159,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             });
           },
         ),
-      ),
-    );
-  }
-}
-
-// ── Drag-and-Drop Grid ───────────────────────────────────────────
-class _DraggableGrid extends StatefulWidget {
-  final List<_TileDef> tiles;
-  final _DashboardStats stats;
-  final int cols;
-  final void Function(int from, int to) onReorder;
-  final void Function(String id) onTileTap;
-
-  const _DraggableGrid({
-    required this.tiles,
-    required this.stats,
-    required this.cols,
-    required this.onReorder,
-    required this.onTileTap,
-  });
-
-  @override
-  State<_DraggableGrid> createState() => _DraggableGridState();
-}
-
-class _DraggableGridState extends State<_DraggableGrid> {
-  int? _dragging;
-  int? _hover;
-
-  @override
-  Widget build(BuildContext context) {
-    final tileH = 64.0;
-    final rows  = (widget.tiles.length / widget.cols).ceil();
-
-    return SizedBox(
-      height: rows * tileH + (rows - 1) * 8,
-      child: Stack(
-        children: [
-          // Grid-Layout via positioned Slots
-          LayoutBuilder(builder: (ctx, box) {
-            final w = (box.maxWidth - (widget.cols - 1) * 8) / widget.cols;
-            return Stack(
-              children: [
-                for (int i = 0; i < widget.tiles.length; i++)
-                  _buildSlot(i, w, tileH),
-              ],
-            );
-          }),
-        ],
-      ),
-    );
-  }
-
-  double _left(int i, double w) =>
-      (i % widget.cols) * (w + 8);
-
-  double _top(int i, double tileH) =>
-      (i ~/ widget.cols) * (tileH + 8);
-
-  Widget _buildSlot(int i, double w, double tileH) {
-    final tile = widget.tiles[i];
-    final isHover = _hover == i && _dragging != null && _dragging != i;
-
-    return AnimatedPositioned(
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeOut,
-      left: _left(i, w),
-      top: _top(i, tileH),
-      width: w,
-      height: tileH,
-      child: DragTarget<int>(
-        onWillAcceptWithDetails: (details) {
-          setState(() => _hover = i);
-          return true;
-        },
-        onLeave: (_) => setState(() => _hover = null),
-        onAcceptWithDetails: (details) {
-          setState(() => _hover = null);
-          widget.onReorder(details.data, i);
-        },
-        builder: (ctx, candidates, _) {
-          return LongPressDraggable<int>(
-            data: i,
-            delay: const Duration(milliseconds: 200),
-            onDragStarted: () => setState(() => _dragging = i),
-            onDragEnd: (_)   => setState(() {
-              _dragging = null;
-              _hover    = null;
-            }),
-            feedback: SizedBox(
-              width: w,
-              height: tileH,
-              child: Material(
-                color: Colors.transparent,
-                child: Opacity(
-                  opacity: 0.85,
-                  child: _Tile(tile, widget.stats.valueFor(tile.id),
-                      highlight: true),
-                ),
-              ),
-            ),
-            childWhenDragging: Container(
-              decoration: BoxDecoration(
-                color: const Color(0xFF111114),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                    color: const Color(0x22ffffff),
-                    style: BorderStyle.solid),
-              ),
-            ),
-            child: GestureDetector(
-              onTap: () => widget.onTileTap(tile.id),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                  border: isHover
-                      ? Border.all(
-                          color: const Color(0xFFfda085), width: 2)
-                      : null,
-                ),
-                child: _Tile(tile, widget.stats.valueFor(tile.id)),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-// ── Farb-Enum ────────────────────────────────────────────────────
-enum _C { accent, success, info, neutral, warning, danger }
-
-// ── Kachel-Widget ────────────────────────────────────────────────
-class _Tile extends StatelessWidget {
-  final _TileDef tile;
-  final String value;
-  final bool highlight;
-  const _Tile(this.tile, this.value, {this.highlight = false});
-
-  @override
-  Widget build(BuildContext context) {
-    final Color vc = switch (tile.style) {
-      _C.accent   => const Color(0xFFffb89e),
-      _C.success  => const Color(0xFF4ade80),
-      _C.info     => const Color(0xFF60a5fa),
-      _C.warning  => const Color(0xFFf59e0b),
-      _C.danger   => const Color(0xFFff6b7a),
-      _C.neutral  => const Color(0xFFc4c4cc),
-    };
-
-    return Container(
-      decoration: BoxDecoration(
-        color: highlight
-            ? const Color(0xFF222228)
-            : const Color(0xFF18181c),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0x20ffffff)),
-        boxShadow: highlight
-            ? [BoxShadow(color: vc.withAlpha(60), blurRadius: 12)]
-            : null,
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      child: Row(
-        children: [
-          Icon(tile.icon, color: vc, size: 20),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(tile.title,
-                    style: const TextStyle(
-                        fontSize: 10,
-                        color: Color(0xFF8a8a94),
-                        fontWeight: FontWeight.w600)),
-                Text(value,
-                    style: TextStyle(
-                        fontSize: 16,
-                        color: vc,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.3)),
-              ],
-            ),
-          ),
-          // Drag-Handle
-          const Icon(Icons.drag_indicator,
-              size: 14, color: Color(0x44ffffff)),
-        ],
       ),
     );
   }

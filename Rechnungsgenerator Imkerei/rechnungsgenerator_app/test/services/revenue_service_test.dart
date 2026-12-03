@@ -327,26 +327,4 @@ void main() {
     });
   });
 
-  // ── Die Kachel am Start-Bildschirm ──────────────────────────────
-
-  group('Über alle Jahre', () {
-    test('Rechnungen und Einnahmen, Angebote nicht', () {
-      // Dieselbe Zahl, die auf der Umsatz-Kachel steht: Stünde sie dort
-      // noch einmal von Hand, zeigten die beiden Seiten verschiedene.
-      final summe = RevenueService.allTime(
-        invoices: [
-          beleg('r1', datum: DateTime(2025, 5, 1), total: 100),
-          beleg('r2', datum: DateTime(2026, 5, 1), total: 40),
-          beleg('a1', datum: DateTime(2026, 5, 2), total: 900, typ: 'quote'),
-          beleg('b1', datum: DateTime(2026, 5, 3), total: 300, typ: 'order'),
-        ],
-        entries: [
-          einnahme('e1', datum: DateTime(2024, 7, 4), betrag: 10),
-          einnahme('e2', datum: DateTime(2026, 7, 4), betrag: 2.5),
-        ],
-      );
-
-      expect(summe, 152.5);
-    });
-  });
 }

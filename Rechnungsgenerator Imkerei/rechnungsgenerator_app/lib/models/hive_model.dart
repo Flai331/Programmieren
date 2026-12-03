@@ -3,6 +3,11 @@ class HiveModel {
   final String id;
   final int? number;
   final String? name;
+
+  /// Die Art: Wirtschaftsvolk, Ableger, MiniPlus – oder was der Imker
+  /// selbst einträgt. `null`, solange nichts gesagt ist; siehe [HiveKinds].
+  final String? kind;
+
   final String qrId;
   final int? queenYear;
   final String? queenOrigin;
@@ -22,6 +27,7 @@ class HiveModel {
     required this.id,
     this.number,
     this.name,
+    this.kind,
     required this.qrId,
     this.queenYear,
     this.queenOrigin,
@@ -75,6 +81,7 @@ class HiveModel {
         'id': id,
         'number': number,
         'name': name,
+        'kind': kind,
         'qr_id': qrId,
         'queen_year': queenYear,
         'queen_origin': queenOrigin,
@@ -90,6 +97,7 @@ class HiveModel {
         id: m['id'] as String,
         number: m['number'] as int?,
         name: m['name'] as String?,
+        kind: HiveKinds.normalize(m['kind'] as String?),
         qrId: m['qr_id'] as String,
         queenYear: m['queen_year'] as int?,
         queenOrigin: m['queen_origin'] as String?,
@@ -107,6 +115,7 @@ class HiveModel {
     String? id,
     int? number,
     String? name,
+    String? kind,
     String? qrId,
     int? queenYear,
     String? queenOrigin,
@@ -121,6 +130,7 @@ class HiveModel {
         id: id ?? this.id,
         number: number ?? this.number,
         name: name ?? this.name,
+        kind: kind ?? this.kind,
         qrId: qrId ?? this.qrId,
         queenYear: queenYear ?? this.queenYear,
         queenOrigin: queenOrigin ?? this.queenOrigin,
@@ -131,4 +141,41 @@ class HiveModel {
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
       );
+}
+
+/// Die Art eines Volkes – Wirtschaftsvolk, Ableger, MiniPlus.
+///
+/// **Freier Text mit drei Vorschlägen**, wie die Mappen in der Ablage: Eine
+/// vierte Art (Begattungskästchen, Kunstschwarm) kostet so keine neue
+/// Fassung der App. Abgekürzt wird nur, was die App kennt – ein selbst
+/// eingetragener Name steht so da, wie er getippt wurde. Geraten wird
+/// nicht.
+class HiveKinds {
+  HiveKinds._();
+
+  static const String production = 'Wirtschaftsvolk';
+  static const String nucleus = 'Ableger';
+  static const String miniplus = 'MiniPlus';
+
+  /// Was zur Auswahl steht, bevor jemand etwas Eigenes einträgt.
+  static const List<String> suggestions = [production, nucleus, miniplus];
+
+  /// Wie die Völker heißen, an denen nichts eingetragen ist. Sie fallen
+  /// nicht unter den Tisch: Sonst stimmte die Summe über der Spalte nicht,
+  /// und man sähe nicht, dass noch etwas einzutragen ist.
+  static const String unset = 'ohne Art';
+
+  /// Leer heißt „nichts gesagt" und nicht „leerer Text".
+  static String? normalize(String? wert) {
+    final text = (wert ?? '').trim();
+    return text.isEmpty ? null : text;
+  }
+
+  /// „WV", „Ableger", „MP" – die Kurzform für die schmale Spalte auf dem
+  /// Start-Bildschirm.
+  static String shortOf(String art) => switch (art) {
+        production => 'WV',
+        miniplus => 'MP',
+        _ => art,
+      };
 }

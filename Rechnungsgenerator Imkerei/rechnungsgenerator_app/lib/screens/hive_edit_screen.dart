@@ -13,6 +13,7 @@ import '../utils/app_utils.dart';
 import '../utils/label_sharing.dart';
 import '../widgets/chip_write_button.dart';
 import '../widgets/scan_codes_card.dart';
+import '../widgets/text_prompt.dart';
 import 'hive_action_edit_screen.dart';
 
 class HiveEditScreen extends StatefulWidget {
@@ -40,6 +41,10 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
   final _queenOrigin = TextEditingController();
   final _notes = TextEditingController();
   String _status = 'aktiv';
+
+  /// Die Art des Volkes – `null`, solange nichts eingetragen ist.
+  String? _kind;
+
   String _qrId = '';
   HiveModel? _current;
   bool _loading = true;
@@ -83,6 +88,7 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
     _queenOrigin.text = h.queenOrigin ?? '';
     _notes.text = h.notes ?? '';
     _status = h.status;
+    _kind = h.kind;
     _qrId = h.qrId;
   }
 
@@ -90,6 +96,7 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
         id: _current?.id ?? const Uuid().v4(),
         number: int.tryParse(_number.text),
         name: _nullable(_name.text),
+        kind: _kind,
         qrId: _qrId,
         queenYear: int.tryParse(_queenYear.text),
         queenOrigin: _nullable(_queenOrigin.text),
@@ -422,6 +429,8 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
             decoration: _deco('Nr.'),
             onChanged: (_) => setState(() {}),
           ),
+          const SizedBox(height: 10),
+          _artZeile(),
           const SizedBox(height: 16),
 
           _section('Ort'),
@@ -558,6 +567,61 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
         ],
       ),
     );
+  }
+
+  /// Die Art des Volkes: drei Vorschläge und ein freies Feld.
+  ///
+  /// Freier Text, damit eine vierte Art (Begattungskästchen,
+  /// Kunstschwarm) keine neue Fassung der App kostet. Eine eigene Art
+  /// steht als eigener Chip daneben, sonst sähe man nicht, was eingetragen
+  /// ist.
+  Widget _artZeile() {
+    final eigene = _kind != null && !HiveKinds.suggestions.contains(_kind);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Art',
+            style: TextStyle(fontSize: 11, color: Color(0xFF8a8a94))),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final art in [
+              ...HiveKinds.suggestions,
+              if (eigene) _kind!,
+            ])
+              ChoiceChip(
+                label: Text(art),
+                selected: _kind == art,
+                selectedColor: _peach.withAlpha(51),
+                // Noch einmal antippen nimmt die Art wieder weg – sonst
+                // bliebe ein Fehlgriff für immer stehen.
+                onSelected: (_) =>
+                    setState(() => _kind = _kind == art ? null : art),
+              ),
+            ActionChip(
+              avatar: const Icon(Icons.edit_outlined, size: 14),
+              label: const Text('Andere'),
+              onPressed: _eigeneArt,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Future<void> _eigeneArt() async {
+    final text = await askForText(
+      context,
+      titel: 'Art des Volkes',
+      hinweis: 'Art',
+      wert: _kind ?? '',
+      satz: 'Steht so da, wie du es einträgst – auf dem Start-Bildschirm '
+          'wird nur abgekürzt, was die App kennt.',
+    );
+    if (text == null || !mounted) return;
+    setState(() => _kind = HiveKinds.normalize(text));
   }
 
   Widget _section(String t) => Padding(

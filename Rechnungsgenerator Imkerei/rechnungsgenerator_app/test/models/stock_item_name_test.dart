@@ -113,7 +113,7 @@ void main() {
           gruppe: StockCategories.honey,
           sorte: HoneyVarieties.summer,
           groesse: 500);
-      expect(posten.subtitleLabel, 'Honig');
+      expect(posten.subtitleLabel(), 'Honig');
     });
 
     test('beim eigenen Namen kommen Größe und Sorte dazu', () {
@@ -123,16 +123,16 @@ void main() {
           gruppe: StockCategories.honey,
           sorte: HoneyVarieties.summer,
           groesse: 500);
-      expect(posten.subtitleLabel, 'Honig · 500 g · Sommerblüte');
+      expect(posten.subtitleLabel(), 'Honig · 500 g · Sommerblüte');
     });
 
     test('was nicht gesetzt ist, steht nicht da', () {
       expect(_posten(name: 'Karton', gruppe: StockCategories.other)
-          .subtitleLabel,
+          .subtitleLabel(),
           'Sonstiges');
       expect(_posten(name: 'Karton', gruppe: StockCategories.other,
               groesse: 500)
-          .subtitleLabel,
+          .subtitleLabel(),
           'Sonstiges · 500 g');
     });
   });

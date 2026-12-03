@@ -218,23 +218,4 @@ class RevenueService {
     );
   }
 
-  /// Der Umsatz über **alle** Jahre – für die Kachel auf dem
-  /// Start-Bildschirm.
-  ///
-  /// Hier, damit die Kachel und die Auswertung dasselbe zählen. Stünde die
-  /// Summe dort noch einmal von Hand, zeigte eine der beiden Seiten nach
-  /// der nächsten Änderung etwas anderes.
-  static double allTime({
-    required List<InvoiceModel> invoices,
-    required List<CashEntryModel> entries,
-  }) {
-    var summe = 0.0;
-    for (final i in onlyInvoices(invoices)) {
-      summe += i.total;
-    }
-    for (final e in entries) {
-      summe += e.amount;
-    }
-    return summe;
-  }
 }

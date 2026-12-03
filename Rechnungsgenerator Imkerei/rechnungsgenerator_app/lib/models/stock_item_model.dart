@@ -112,9 +112,12 @@ class StockItemModel {
   /// stehen schon im Namen, und zweimal dasselbe ist kein Hinweis, sondern
   /// Lärm. Bei einem selbst getippten Namen („Deutsches Einheitsglas
   /// TO82") kommen sie dazu, denn dort steckt sie niemand hinein.
-  String get subtitleLabel {
-    if (!hasCustomName) return categoryLabel;
-    final teile = <String>[categoryLabel];
+  /// [withCategory] `false` lässt die Warengruppe weg – für eine Liste,
+  /// die ohnehin nur eine zeigt. Dort steht sie sonst in jeder Zeile und
+  /// schiebt das, was den Posten unterscheidet, aus dem Bild.
+  String subtitleLabel({bool withCategory = true}) {
+    if (!hasCustomName) return withCategory ? categoryLabel : '';
+    final teile = <String>[if (withCategory) categoryLabel];
     if (jarSizeG != null) teile.add(JarSizes.labelOf(jarSizeG!));
     if (variety != null) teile.add(HoneyVarieties.labelOf(variety!));
     return teile.join(' · ');

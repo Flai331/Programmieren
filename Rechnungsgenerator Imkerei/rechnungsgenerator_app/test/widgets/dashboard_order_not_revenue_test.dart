@@ -1,7 +1,6 @@
 import 'package:beebrain/screens/dashboard_screen.dart';
 import 'package:beebrain/services/database_service.dart';
 import 'package:beebrain/services/personalization_service.dart';
-import 'package:beebrain/utils/app_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -13,9 +12,13 @@ import '../support/invoice_rows.dart';
 /// Bestellungen liegen in derselben Tabelle wie Rechnungen und Angebote. Das
 /// ist billig und richtig – die Felder sind dieselben –, hat aber eine
 /// Gefahr: wer die Rechnungen über „nicht Angebot" aussortiert statt über
-/// „ist Rechnung", zählt Bestellungen plötzlich als Umsatz. Heute hält der
+/// „ist Rechnung", zählt Bestellungen plötzlich mit. Heute hält der
 /// Start-Bildschirm das über `== 'invoice'` ein. Dieser Test hält es fest, und
 /// zwar am wirklichen Bildschirm statt an einer abgeschriebenen Rechnung.
+///
+/// Dass eine Bestellung auch keinen **Umsatz** macht, steht seit dem Umbau
+/// des Start-Bildschirms in `test/services/revenue_service_test.dart`: Der
+/// Umsatz wird hier nicht mehr gezeigt, gerechnet wird er weiter.
 void main() {
   setUpAll(() {
     sqfliteFfiInit();
@@ -66,29 +69,32 @@ void main() {
     fail('nicht aufgetaucht: ${warum ?? finder.toString()}');
   }
 
-  testWidgets('eine Bestellung ist kein Umsatz', (tester) async {
+  testWidgets('eine Bestellung zählt nicht als gestellte Rechnung',
+      (tester) async {
+    // Beide tragen denselben Stand. Wer nach „nicht Angebot" aussortiert,
+    // zählt hier zwei.
     await zeigeStart(tester, [
       dokumentZeile(
           id: 're-1',
           nummer: 'RE-2026-001',
           typ: 'invoice',
-          stand: 'paid',
+          stand: 'sent',
           summe: 119.0),
       dokumentZeile(
           id: 'best-1',
           nummer: 'BE-2026-001',
           typ: 'order',
-          stand: 'open',
+          stand: 'sent',
           summe: 53.5),
     ]);
 
-    // Erst warten, bis der Umsatz dasteht: danach ist der Bildschirm fertig
-    // geladen und eine Abwesenheit unten heißt wirklich „kommt nicht vor".
-    await wartenAuf(tester, find.text(AppUtils.formatCurrency(119.0)),
-        warum: 'die Umsatz-Kachel mit 119 €');
-
-    expect(find.text(AppUtils.formatCurrency(172.5)), findsNothing,
-        reason: 'die Bestellung wurde zum Umsatz addiert');
+    await wartenAuf(tester, find.text('Rechnungen gestellt'),
+        warum: 'die Zeile auf dem Start-Bildschirm');
+    final zeile = find.ancestor(
+        of: find.text('Rechnungen gestellt'), matching: find.byType(Row));
+    expect(find.descendant(of: zeile.first, matching: find.text('1')),
+        findsOneWidget,
+        reason: 'die Bestellung wurde mitgezählt');
   });
 
   testWidgets('eine Bestellung ist keine offene Rechnung', (tester) async {
@@ -104,7 +110,7 @@ void main() {
     await wartenAuf(tester, find.text('Keine offenen Rechnungen'),
         warum: 'der Hinweis, dass keine Rechnung offen ist');
 
-    expect(find.text(AppUtils.formatCurrency(0)), findsWidgets,
-        reason: 'ohne Rechnung ist der Umsatz null');
+    expect(find.textContaining('BE-2026-001'), findsNothing,
+        reason: 'die Bestellung steht in der Belegliste, nicht hier');
   });
 }

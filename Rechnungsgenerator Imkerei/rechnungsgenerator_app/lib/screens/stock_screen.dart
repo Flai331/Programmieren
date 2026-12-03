@@ -325,13 +325,16 @@ class _StockScreenState extends State<StockScreen> {
                               fontSize: 13, fontWeight: FontWeight.w600),
                           overflow: TextOverflow.ellipsis),
                       const SizedBox(height: 2),
+                      // Die Warengruppe nur, solange die Liste mehrere
+                      // zeigt: Steht der Filter auf „Honiggläser", stünde
+                      // sie in jeder Zeile und schöbe die Sorte heraus.
+                      // Die Fehlmenge steht rechts an der Zahl, zu der sie
+                      // gehört – hier wurde sie abgeschnitten.
                       Text(
-                        knapp
-                            ? '${b.item.subtitleLabel} · es fehlen '
-                                '${StockBalance.formatQuantity(b.shortfall, b.unit)}'
-                            : b.item.subtitleLabel,
-                        style: TextStyle(
-                            fontSize: 10, color: knapp ? _red : _muted),
+                        b.item.subtitleLabel(
+                            withCategory: _category == null),
+                        style: const TextStyle(
+                            fontSize: 10, color: _muted),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
@@ -346,7 +349,19 @@ class _StockScreenState extends State<StockScreen> {
                             fontSize: 14,
                             color: farbe,
                             fontWeight: FontWeight.w700)),
-                    if (b.item.hasMinimum)
+                    // Knapp heißt: die Fehlmenge ist die Zahl, die auf
+                    // den Einkaufszettel kommt. Der Mindestbestand ist
+                    // dann bekannt und steht erst wieder da, wenn er
+                    // erreicht ist.
+                    if (knapp)
+                      Text(
+                          'es fehlen '
+                          '${StockBalance.formatQuantity(b.shortfall, b.unit)}',
+                          style: const TextStyle(
+                              fontSize: 9,
+                              color: _red,
+                              fontWeight: FontWeight.w600))
+                    else if (b.item.hasMinimum)
                       Text(
                           'min. '
                           '${StockBalance.formatQuantity(b.item.minQuantity!, b.unit)}',
@@ -375,19 +390,16 @@ class _StockScreenState extends State<StockScreen> {
   /// Steht **unter** dem Bestand und nicht daneben: Der Bestand ist eine
   /// gezählte Zahl, das Freie eine gerechnete. Sie nebeneinander in einer
   /// Spalte zu setzen hieße, sie für gleichwertig auszugeben.
+  /// Ohne Symbol und ohne Kartonzahl am Versprochenen: Beide Zahlen
+  /// müssen nebeneinander ganz dastehen, und abgeschnitten nützt keine.
+  /// Das zweite Warndreieck fiel mit weg – der rote Rahmen und „24 zu
+  /// viel" sagen dasselbe.
   Widget _versprochenZeile(JarPool topf) {
     final farbe = topf.isOversold ? _red : _green;
     return Row(
       children: [
-        Icon(
-            topf.isOversold
-                ? Icons.warning_amber_rounded
-                : Icons.local_shipping_outlined,
-            size: 13,
-            color: farbe),
-        const SizedBox(width: 5),
         Expanded(
-          child: Text('${topf.promisedLabel} versprochen',
+          child: Text(topf.promisedShort,
               style: const TextStyle(fontSize: 10, color: _muted),
               overflow: TextOverflow.ellipsis),
         ),

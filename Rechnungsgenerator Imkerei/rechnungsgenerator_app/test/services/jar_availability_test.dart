@@ -322,7 +322,7 @@ void main() {
       expect(topf.label, 'Sommerblüte 500 g');
       expect(topf.promisedLabel, '48 Gläser · 4 Kartons');
       expect(topf.stockLabel, '60 Gläser · 5 Kartons');
-      expect(topf.freeLabel, '12 Gläser · 1 Karton frei');
+      expect(topf.freeLabel, '12 frei · 1 Karton');
     });
 
     test('Ohne hinterlegte Kartongröße stehen nur Gläser da', () {

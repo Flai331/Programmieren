@@ -14,8 +14,8 @@ import '../support/invoice_rows.dart';
 /// Gezählt und gezeigt werden die **Merkzettel** aus `orders` – wer will was
 /// bis wann. Die Bestell-**Belege** aus `invoices` kommen hier nicht mehr
 /// vor: die haben Preise und eine Nummer und stehen in der Belegliste.
-/// Kachel und Abschnitt zeigen dieselbe Zahl, denn die Kachel öffnet genau
-/// diese Liste.
+/// Die Zeile oben und der Abschnitt darunter zeigen dieselbe Zahl, denn die
+/// Zeile öffnet genau diese Liste.
 void main() {
   setUpAll(() {
     sqfliteFfiInit();
@@ -147,7 +147,7 @@ void main() {
       expect(find.textContaining('06.12.2026'), findsOneWidget,
           reason: 'bis wann der Kunde sie spätestens haben will');
       // Kein Betrag an dieser Zeile: auf dem Merkzettel steht kein Preis.
-      // Nur in der Zeile gesucht – die Umsatz-Kachel zeigt natürlich einen.
+      // Nur in der Zeile gesucht.
       final zeile = find
           .ancestor(
               of: find.text('Hofladen Meyer'), matching: find.byType(InkWell))
@@ -258,7 +258,7 @@ void main() {
     });
   });
 
-  group('Die Kachel „Bestellungen"', () {
+  group('Die Zeile „Bestellungen offen"', () {
     testWidgets('zählt die offenen Merkzettel', (tester) async {
       await zweiMerkzettel(tester, extra: [
         dokumentZeile(
@@ -270,15 +270,16 @@ void main() {
       ]);
       await tester.pumpWidget(const MaterialApp(home: DashboardScreen()));
 
-      await wartenAuf(tester, find.text('Bestellungen'), warum: 'die Kachel');
-      final kachel = find.ancestor(
-          of: find.text('Bestellungen'), matching: find.byType(Column));
+      await wartenAuf(tester, find.text('Bestellungen offen'),
+          warum: 'die Zeile oben');
+      final zeile = find.ancestor(
+          of: find.text('Bestellungen offen'), matching: find.byType(Row));
       // Einer von zwei Merkzetteln ist offen, der alte Beleg zählt nicht
-      // mehr mit. Die Kachel öffnet diese Liste – und was sie zählt, muss
+      // mehr mit. Die Zeile öffnet diese Liste – und was sie zählt, muss
       // dort auch stehen.
-      expect(find.descendant(of: kachel.first, matching: find.text('1')),
+      expect(find.descendant(of: zeile.first, matching: find.text('1')),
           findsOneWidget,
-          reason: 'die Kachel zeigt, was offen ist');
+          reason: 'die Zeile zeigt, was offen ist');
     });
 
     testWidgets('öffnet die Bestellungen', (tester) async {
@@ -287,9 +288,9 @@ void main() {
       await zweiMerkzettel(tester);
       await tester.pumpWidget(const MaterialApp(home: MainNavigationScreen()));
 
-      await wartenAuf(tester, find.text('Bestellungen'),
-          warum: 'die Kachel auf dem Start-Bildschirm');
-      await tester.tap(find.text('Bestellungen').first);
+      await wartenAuf(tester, find.text('Bestellungen offen'),
+          warum: 'die Zeile auf dem Start-Bildschirm');
+      await tester.tap(find.text('Bestellungen offen'));
       await tester.pump(const Duration(milliseconds: 20));
 
       await wartenAuf(tester, find.text('offen (1)'),
@@ -307,9 +308,9 @@ void main() {
       await zweiMerkzettel(tester);
       await tester.pumpWidget(const MaterialApp(home: MainNavigationScreen()));
 
-      await wartenAuf(tester, find.text('Bestellungen'),
-          warum: 'die Kachel auf dem Start-Bildschirm');
-      await tester.tap(find.text('Bestellungen').first);
+      await wartenAuf(tester, find.text('Bestellungen offen'),
+          warum: 'die Zeile auf dem Start-Bildschirm');
+      await tester.tap(find.text('Bestellungen offen'));
       await tester.pump(const Duration(milliseconds: 20));
       await wartenAuf(tester, find.text('offen (1)'),
           warum: 'die Liste der Bestellungen');

@@ -177,7 +177,7 @@ void main() {
       await zeige(tester, const OrdersScreen());
 
       await wartenAuf(tester, find.text('Versprochen und frei'));
-      expect(find.text('12 Gläser · 1 Karton frei'), findsOneWidget);
+      expect(find.text('12 frei · 1 Karton'), findsOneWidget);
       expect(find.textContaining('zu viel'), findsNothing);
     });
 
@@ -220,7 +220,9 @@ void main() {
       await tester.runAsync(seede);
       await zeige(tester, const StockScreen());
 
-      await wartenAuf(tester, find.textContaining('60 Gläser · 5 Kartons versprochen'),
+      // Am Lagerposten steht die kurze Form: Versprochenes und Freies
+      // müssen nebeneinander passen.
+      await wartenAuf(tester, find.text('60 versprochen'),
           warum: 'die Zeile am Lagerposten');
       expect(find.text('36 zu viel'), findsOneWidget);
     });

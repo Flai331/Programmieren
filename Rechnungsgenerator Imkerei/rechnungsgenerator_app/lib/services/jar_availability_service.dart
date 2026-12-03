@@ -67,6 +67,14 @@ class JarPool {
   /// eine hinterlegt ist.
   String get promisedLabel => _mitKartons(promised);
 
+  /// „60 versprochen" – die kurze Form für die Lagerzeile, wo das
+  /// Versprochene und das Freie nebeneinander stehen und beides lesbar
+  /// bleiben muss.
+  ///
+  /// Ohne Kartonzahl mit Absicht: Gepackt wird das Freie, nicht das
+  /// Versprochene.
+  String get promisedShort => '${_ganz(promised)} versprochen';
+
   /// „60 Gläser · 5 Kartons", oder „nicht im Lager geführt".
   String get stockLabel {
     final da = inStock;
@@ -76,13 +84,19 @@ class JarPool {
 
   /// „12 frei · 1 Karton", „20 zu viel" oder „–" ohne Lagerposten.
   ///
+  /// **„Frei" steht an seiner Zahl**, nicht am Ende der Zeile: „12 Gläser ·
+  /// 1 Karton frei" liest sich, als wäre ein Karton frei – frei sind alle
+  /// zwölf.
+  ///
   /// „Zu viel" statt einer Zahl mit Minus: Ein „−20 frei" muss man erst
   /// lesen, ein „20 zu viel" nicht.
   String get freeLabel {
     final rest = free;
     if (rest == null) return '–';
     if (rest < 0) return '${_ganz(-rest)} zu viel';
-    return '${_mitKartons(rest)} frei';
+    final kartons = CartonSizes.label(rest.floor(), jarSizeG);
+    final frei = '${_ganz(rest)} frei';
+    return kartons == null ? frei : '$frei · $kartons';
   }
 
   /// „Nur noch 8 frei – 12 bestellt" / „8 zu viel versprochen".
