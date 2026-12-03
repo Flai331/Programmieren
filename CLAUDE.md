@@ -47,11 +47,40 @@ der Plan hingeschrieben und gewartet.
 4. Jeden Diff selbst lesen.
 5. Die Buildnummer in **beiden** Dateien: `lib/build_info.dart` (`kBuildNumber`)
    und `pubspec.yaml` (`version: 1.0.0+N`). Die CI prüft, dass sie gleich sind.
-6. `docs/BeeBrain-Gerätetest.md` fortschreiben **und** die PDF neu drucken:
-   `node docs/geraetetest-pdf.mjs`. Der Ausdruck ist das, womit am Gerät
-   gearbeitet wird — ein Text ohne Ausdruck hilft dort nicht.
+6. Das Prüfdokument fortschreiben — siehe den eigenen Abschnitt darunter.
+   Das ist keine Nacharbeit, sondern Teil des Builds.
 7. Commit mit den Trailern, pushen, CI beobachten (mit `Monitor`, **nie** mit
    `sleep`), beide APK-Links melden.
+
+## Die Prüf-PDF wächst mit — jedes Mal
+
+`docs/BeeBrain-Gerätetest.md` ist die Liste, mit der Klaas die App am Gerät
+durchgeht. **Jeder Build erweitert sie**, und die PDF wird **jedes Mal** neu
+gedruckt:
+
+```
+node docs/geraetetest-pdf.mjs
+```
+
+Was dabei gilt:
+
+* **Jede neue Funktion bekommt ihre Prüfzeile(n)** — was man tut, was dastehen
+  muss. Nicht „Wärmeschrank prüfen", sondern der Weg: antippen, eingeben, was
+  erscheint.
+* **Ein eigener Block „Ganz neu (Build N)" ganz vorn**, damit er zuerst prüfen
+  kann, was sich geändert hat, ohne das ganze Dokument zu lesen. Der Block des
+  vorigen Builds bleibt stehen, bis Klaas ihn abgehakt hat.
+* **Geänderte Zeilen werden berichtigt**, nicht ergänzt: die Zeile in Teil F mit
+  Buildnummer und Datenbankversion muss nach jedem Build stimmen.
+* **Zahlen, mit denen man nicht prüfen kann, werden ersetzt.** Eine Meldung nach
+  48 Stunden ist keine Prüfung — dann steht dort eine Maßnahme über zwei
+  Minuten.
+* **Was der Build noch nicht kann, steht dabei.** Sonst sucht er am Gerät nach
+  etwas, das es erst im nächsten gibt.
+
+Markdown geändert und PDF nicht gedruckt heißt: **der Build ist nicht fertig.**
+Der Ausdruck ist das, womit am Gerät gearbeitet wird; ein Text ohne Ausdruck
+hilft dort nicht.
 
 ## Git
 
