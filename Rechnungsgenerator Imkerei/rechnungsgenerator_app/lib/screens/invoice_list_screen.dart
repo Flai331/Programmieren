@@ -37,7 +37,6 @@ class InvoiceListScreen extends StatefulWidget {
 
 class _InvoiceListScreenState extends State<InvoiceListScreen> {
   late DatabaseService _dbService;
-  late SyncService _syncService;
   late String _filter;
   late String _docType; // 'invoice' | 'quote'
 
@@ -59,7 +58,6 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
   void initState() {
     super.initState();
     _dbService = DatabaseService();
-    _syncService = SyncService();
     _filter = widget.initialFilter;
     _docType = _bekannterTyp(widget.initialDocType);
     _invoicesFuture =
@@ -346,7 +344,6 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
                     )
                   : RefreshIndicator(
                       onRefresh: () async {
-                        await _syncService.syncInvoicesManual();
                         _reload();
                       },
                       child: filtered.isEmpty

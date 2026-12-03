@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:provider/provider.dart';
+import 'build_info.dart';
 import 'services/services.dart';
 import 'screens/screens.dart';
 import 'utils/feedback_service.dart';
@@ -107,14 +108,14 @@ class _MyAppState extends State<MyApp> {
           ChangeNotifierProvider<ConnectivityService>(
             create: (_) => ConnectivityService(),
           ),
-          ChangeNotifierProvider<SyncService>(
-            create: (_) => SyncService(),
-          ),
         ],
         child: MaterialApp(
           navigatorKey: MyApp._navigatorKey,
           navigatorObservers: [FeedbackService.screenObserver],
-          title: 'BeeBrain',
+          // Was Android im Fenster-Wechsler zeigt. Die Test-App soll
+          // dort ihren eigenen Namen tragen, sonst sind zwei Fenster
+          // nicht zu unterscheiden.
+          title: kAppName,
           theme: ThemeData(
             useMaterial3: true,
             colorScheme: ColorScheme.fromSeed(

@@ -46,6 +46,9 @@ class DatabaseService {
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
   static const int _dbVersion = 24;
 
+  /// Die Fassung des Schemas, die diese App anlegt und auf die sie hochzieht.
+  static int get schemaVersion => _dbVersion;
+
   /// Nur für Tests: das frische Schema anlegen, wie beim ersten Start.
   @visibleForTesting
   Future<void> createSchemaForTests(Database db) => _onCreate(db, _dbVersion);

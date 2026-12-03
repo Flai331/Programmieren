@@ -24,7 +24,6 @@ class DesignCustomizerScreen extends StatefulWidget {
 
 class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
   late DatabaseService _dbService;
-  late SyncService _syncService;
   final ImagePicker _imagePicker = ImagePicker();
 
   late TextEditingController _headerTextColorController;
@@ -41,7 +40,6 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
   void initState() {
     super.initState();
     _dbService = DatabaseService();
-    _syncService = SyncService();
 
     _headerTextColorController = TextEditingController(text: '#000000');
     _headerTextSizeController = TextEditingController(text: '16');
@@ -276,12 +274,6 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
       );
 
       await _dbService.updateDesignSettings(updatedSettings);
-
-      _syncService.addToQueue(
-        operation: 'UPDATE',
-        entityType: 'DESIGN_SETTINGS',
-        data: updatedSettings.toMap(),
-      );
 
       _designSettings = updatedSettings;
       ScaffoldMessenger.of(context).showSnackBar(

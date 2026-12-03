@@ -43,7 +43,6 @@ class InvoiceEditScreen extends StatefulWidget {
 class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     with SingleTickerProviderStateMixin {
   late DatabaseService _dbService;
-  late SyncService _syncService;
   late TabController _tabController;
 
   // ── Live-Vorschau ────────────────────────────────────────────
@@ -148,7 +147,6 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
   void initState() {
     super.initState();
     _dbService = DatabaseService();
-    _syncService = SyncService();
     _tabController = TabController(length: 4, vsync: this);
 
     _companyNameCtrl = TextEditingController();
@@ -354,12 +352,6 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
             : item;
         await _dbService.insertInvoiceItem(itemWithInvoiceId);
       }
-
-      _syncService.addToQueue(
-        operation: _currentInvoice == null ? 'CREATE' : 'UPDATE',
-        entityType: 'INVOICE',
-        data: invoice.toMap(),
-      );
 
       FeedbackService.logUserAction('Rechnung gespeichert',
           context: {'nr': invoice.invoiceNumber});

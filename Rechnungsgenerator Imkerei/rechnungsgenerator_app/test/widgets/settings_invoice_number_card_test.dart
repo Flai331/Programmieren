@@ -2,7 +2,6 @@ import 'package:beebrain/screens/settings_screen.dart';
 import 'package:beebrain/services/connectivity_service.dart';
 import 'package:beebrain/services/database_service.dart';
 import 'package:beebrain/services/personalization_service.dart';
-import 'package:beebrain/services/sync_service.dart';
 import 'package:beebrain/utils/invoice_number_generator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,7 +61,6 @@ void main() {
         providers: [
           ChangeNotifierProvider<ConnectivityService>.value(
               value: ConnectivityService()),
-          ChangeNotifierProvider<SyncService>.value(value: SyncService()),
         ],
         child: const MaterialApp(home: SettingsScreen()),
       ),

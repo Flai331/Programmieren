@@ -14,7 +14,6 @@ class CompanyScreen extends StatefulWidget {
 
 class _CompanyScreenState extends State<CompanyScreen> {
   late DatabaseService _dbService;
-  late SyncService _syncService;
 
   // Form controllers
   late TextEditingController _nameController;
@@ -39,7 +38,6 @@ class _CompanyScreenState extends State<CompanyScreen> {
   void initState() {
     super.initState();
     _dbService = DatabaseService();
-    _syncService = SyncService();
 
     _nameController = TextEditingController();
     _emailController = TextEditingController();
@@ -141,13 +139,6 @@ class _CompanyScreenState extends State<CompanyScreen> {
         );
         await _dbService.insertDesignSettings(defaultDesign);
       }
-
-      // Add to sync queue
-      _syncService.addToQueue(
-        operation: _company == null ? 'CREATE' : 'UPDATE',
-        entityType: 'COMPANY',
-        data: company.toMap(),
-      );
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Firmendaten gespeichert')),

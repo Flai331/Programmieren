@@ -693,100 +693,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         Text(
                           connectivity.isOnline
                               ? 'Die App ist mit dem Internet verbunden'
-                              : 'Die App funktioniert offline. Änderungen werden später synchronisiert.',
+                              : 'Alles liegt auf diesem Gerät. Das Netz braucht BeeBrain nur, um nach einer neuen Fassung zu sehen.',
                           style: const TextStyle(color: Color(0xFF8a8a94)),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-            const SizedBox(height: 32),
-
-            // ── Synchronisierung ──────────────────────────────────
-            const Text(
-              'Synchronisierung',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            Consumer2<ConnectivityService, SyncService>(
-              builder: (context, connectivity, sync, _) {
-                return Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${sync.pendingSyncCount} Einträge warten auf Synchronisierung',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 12),
-                        if (sync.lastSyncTime != null) ...[
-                          Row(
-                            children: [
-                              const Icon(Icons.check_circle,
-                                  color: Color(0xFF4ade80), size: 18),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  'Zuletzt synchronisiert: ${AppUtils.formatDateTime(sync.lastSyncTime!)}',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Color(0xFF8a8a94),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                        ],
-                        if (sync.lastSyncError != null) ...[
-                          Row(
-                            children: [
-                              const Icon(Icons.error,
-                                  color: Color(0xFFff6b7a), size: 18),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  'Fehler: ${sync.lastSyncError}',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Color(0xFFff6b7a),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                        ],
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton.icon(
-                            onPressed: sync.isSyncing
-                                ? null
-                                : () async {
-                                    await sync.syncInvoicesManual();
-                                    if (!mounted) return;
-                                    ScaffoldMessenger.of(context)
-                                        .showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                            'Synchronisierung abgeschlossen'),
-                                      ),
-                                    );
-                                  },
-                            icon: sync.isSyncing
-                                ? const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(
-                                        strokeWidth: 2),
-                                  )
-                                : const Icon(Icons.cloud_upload),
-                            label: const Text('Jetzt synchronisieren'),
-                          ),
                         ),
                       ],
                     ),
@@ -1129,18 +1037,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildInfoRow('Anwendung', AppConstants.appName),
+                    _buildInfoRow('Anwendung', kAppName),
                     const SizedBox(height: 8),
-                    _buildInfoRow('Version', AppConstants.appVersion),
+                    _buildInfoRow('Version', kAppVersion),
                     const SizedBox(height: 8),
                     _buildInfoRow('Build', '#$kBuildNumber'),
                     const SizedBox(height: 8),
                     _buildInfoRow('Datenbankversion',
-                        AppConstants.dbVersion.toString()),
-                    const SizedBox(height: 8),
-                    _buildInfoRow('API-Version', AppConstants.apiVersion),
-                    const SizedBox(height: 8),
-                    _buildInfoRow('Status', '✓ Einsatzbereit'),
+                        DatabaseService.schemaVersion.toString()),
                   ],
                 ),
               ),

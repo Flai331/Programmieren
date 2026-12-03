@@ -1,13 +1,19 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../services/file_picking.dart';
 import '../services/import_service.dart';
 import '../utils/feedback_service.dart';
 
 /// Daten aus dem Rechnungsgenerator (WebApp) übernehmen.
 ///
-/// Die Übergabe läuft über die Zwischenablage statt über eine Dateiauswahl.
-/// Ein Dateiauswahl-Plugin wäre eine native Abhängigkeit allein für diesen
+/// Es gibt zwei Wege: über die Zwischenablage oder über eine Datei, die der
+/// Imker selbst aussucht.
+///
+/// Die Dateiauswahl läuft über eigenes Kotlin (`FileChooser.kt`) statt über
+/// ein Paket. Ein Paket wäre eine native Abhängigkeit allein für diesen
 /// einen Dialog – und file_picker ließ sich mit der hier verwendeten
 /// Android-Gradle-Fassung nicht übersetzen.
 class ImportScreen extends StatefulWidget {
@@ -53,6 +59,25 @@ class _ImportScreenState extends State<ImportScreen> {
       _check();
     } catch (e) {
       setState(() => _error = 'Zwischenablage nicht lesbar: $e');
+    }
+  }
+
+  /// Eine Datei aussuchen und wie die Zwischenablage behandeln.
+  Future<void> _pickFile() async {
+    try {
+      final dateien = await const FilePicking().pick();
+      // Abbrechen liefert eine leere Liste. Das ist keine Meldung wert.
+      if (dateien.isEmpty) return;
+      final text = await File(dateien.first.path).readAsString();
+      // Der Wähler läuft als eigene Activity; der Imker kann in der Zeit
+      // den Bildschirm verlassen, dann darf nichts mehr gesetzt werden.
+      if (!mounted) return;
+      _input.text = text;
+      _check();
+    } on FileInputException catch (e) {
+      setState(() => _error = e.message);
+    } catch (e) {
+      setState(() => _error = 'Die Datei war nicht lesbar: $e');
     }
   }
 
@@ -113,7 +138,8 @@ class _ImportScreenState extends State<ImportScreen> {
                       'Die Vorlage liegt dann in der Zwischenablage.'),
                   _Step(3,
                       'Schick sie dir aufs Handy – etwa per Nachricht an dich '
-                      'selbst – und füge sie hier unten ein.'),
+                      'selbst – und füge sie hier unten ein oder wähle die '
+                      'Datei aus.'),
                 ],
               ),
             ),
@@ -121,9 +147,10 @@ class _ImportScreenState extends State<ImportScreen> {
           const SizedBox(height: 8),
           const Text(
             'Übernommen werden Absenderdaten, Bankverbindung und die Farben '
-            'der Kopfzeile. Logo und Briefkopf sind nicht dabei: Als Text '
-            'wären sie zu umfangreich für die Zwischenablage – die lädst du '
-            'in den Einstellungen unter Design direkt hoch.\n\n'
+            'der Kopfzeile. Logo und Briefkopf kommen nur über eine Datei '
+            'mit – als Text sind sie zu umfangreich für die Zwischenablage. '
+            'Hochladen kannst du sie auch in den Einstellungen unter '
+            'Design.\n\n'
             'Rechnungen gibt es dort ohnehin nicht zu holen; der Generator '
             'legt keine an, er erzeugt nur PDFs.',
             style: TextStyle(fontSize: 12, color: _muted, height: 1.35),
@@ -135,6 +162,17 @@ class _ImportScreenState extends State<ImportScreen> {
             onPressed: _running ? null : _pasteFromClipboard,
             icon: const Icon(Icons.content_paste, color: _peach),
             label: const Text('Aus Zwischenablage einfügen',
+                style: TextStyle(color: _peach)),
+            style: OutlinedButton.styleFrom(
+              side: const BorderSide(color: _peach),
+              minimumSize: const Size.fromHeight(48),
+            ),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _running ? null : _pickFile,
+            icon: const Icon(Icons.folder_open, color: _peach),
+            label: const Text('Datei aussuchen',
                 style: TextStyle(color: _peach)),
             style: OutlinedButton.styleFrom(
               side: const BorderSide(color: _peach),

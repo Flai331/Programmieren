@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 46 · 3. Dezember 2026
+Stand: Build 47 · 3. Dezember 2026
 
 Die Reihenfolge ist die, in der du die App wirklich benutzt: erst
 einrichten, dann Völker, dann Honig, dann verkaufen, dann nachsehen. Wer
@@ -17,7 +17,7 @@ deine echten Daten zu kommen.
 
 ---
 
-## Fang hier an (das Neue aus Build 42–46)
+## Fang hier an (das Neue aus Build 42–47)
 
 Wenn du nur eine halbe Stunde hast, sind das die zwölf Sachen:
 
@@ -79,7 +79,7 @@ Das macht man einmal, bevor die erste Rechnung rausgeht.
 
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
-| Daten aus dem Rechnungsgenerator | Datensatz aus der WebApp in die Zwischenablage → Mehr → „Prüfen" → „Daten übernehmen". | |
+| Daten aus dem Rechnungsgenerator | Zwei Wege: Datensatz in die Zwischenablage, dann Mehr → „Daten übernehmen“ → „Aus Zwischenablage einfügen“. Oder die Datei aufs Handy schicken und dort „Datei aussuchen“ (neu in 47) — nur so kommen **Logo und Briefkopf** mit. Abbrechen im Dateiwähler darf keine Fehlermeldung geben. | |
 | Design anpassen | Vorlagen → Design anpassen: Logo, Kopfbild, Texte, Felder verschieben, „Layout zurücksetzen". | |
 | Vorlage speichern/anwenden | Aktuelles Design als Vorlage sichern, eine andere anwenden, Unterschied im PDF ansehen. | |
 | Artikel | Beschreibung, Menge, Einheit, Preis, MwSt.; suchen; löschen. | |
@@ -274,7 +274,8 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
 | Fehler melden | Wenn etwas schiefgeht: melden, dann Mehr → Abgelegte Berichte → der Bericht muss dastehen; erneut senden, teilen, kopieren, löschen. | |
-| App-Information | Version und Build — muss 1.0.0+46 zeigen. | |
+| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #47 und Datenbankversion 24. Die Zeilen „API-Version“ und „Status“ sind weg. | |
+| Keine Synchronisierung mehr (neu in 47) | In „Mehr“ darf es den Abschnitt „Synchronisierung“ samt Knopf nicht mehr geben; beim Verbindungsstatus steht im Flugmodus „Alles liegt auf diesem Gerät …“ statt des alten Versprechens. | |
 | Aktualisierung | „Nach neuer Fassung sehen" → entweder „alles aktuell" oder „Herunterladen und installieren". | |
 | Verbindungsstatus | Flugmodus an/aus → Punkt und Text schalten um. | |
 | Daten bleiben | App schließen, neu öffnen: alles von oben noch da? | |

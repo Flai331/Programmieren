@@ -35,5 +35,12 @@ void main() {
       reason: 'Androids versionCode kommt aus dem pubspec, Anzeige und '
           'Release-Tag aus kBuildNumber. Beim Erhöhen beide ändern.',
     );
+    expect(
+      zeile.group(1),
+      kAppVersion,
+      reason: 'Die Version in den Einstellungen (kAppVersion) muss die Zahl '
+          'vor dem + im pubspec sein. Sonst zeigt die App eine Version an, '
+          'die nicht die gebaute ist.',
+    );
   });
 }

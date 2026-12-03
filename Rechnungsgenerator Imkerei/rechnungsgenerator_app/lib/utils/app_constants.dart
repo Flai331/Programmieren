@@ -1,10 +1,6 @@
 import 'package:flutter/material.dart';
 
 class AppConstants {
-  // App Info
-  static const String appName = 'Rechnungsgenerator Pro';
-  static const String appVersion = '1.0.0';
-
   // Colors (Material Design inspired + original theme)
   static const int primaryColor = 0xFFfda085; // Peach/Orange
   static const int primaryLightColor = 0xFFf6d365; // Light orange
@@ -32,20 +28,6 @@ class AppConstants {
   static const int defaultPaymentTermsDays = 14;
   static const String defaultInvoiceNumberPrefix = 'RE';
 
-  // Database
-  static const String dbName = 'rechnungsgenerator.db';
-  static const int dbVersion = 1;
-
-  // API
-  static const String apiBaseUrl = 'https://api.example.com';
-  static const String apiVersion = 'v1';
-  static const Duration apiTimeout = Duration(seconds: 30);
-
-  // Sync
-  static const int maxSyncRetries = 5;
-  static const Duration syncRetryDelay = Duration(seconds: 5);
-  static const Duration syncCheckInterval = Duration(minutes: 5);
-
   // Image constraints
   static const int logoMaxWidth = 300;
   static const int logoMaxHeight = 300;
@@ -70,7 +52,6 @@ class AppConstants {
 
   // Error messages
   static const String errorNoInternet = 'Keine Internetverbindung';
-  static const String errorSyncFailed = 'Synchronisierung fehlgeschlagen';
   static const String errorInvalidData = 'Ungültige Daten';
   static const String errorDatabaseError = 'Datenbankfehler';
 }
