@@ -27,8 +27,9 @@ class PlaceChoice {
 
 /// Nach Ort und Platz fragen.
 ///
-/// `null` heißt abgebrochen. Ein Ergebnis ohne Ort heißt „nirgends mehr" –
-/// der Eimer steht dann nirgends, und der Platz geht mit.
+/// `null` heißt abgebrochen. Ein Ergebnis ohne Ort **und** ohne Platz heißt
+/// „nirgends mehr" – der Eimer steht dann nirgends. Einen Platz ohne Ort gibt
+/// der Dialog nicht heraus: dafür ist „Übernehmen" gesperrt.
 Future<PlaceChoice?> askForPlace(
   BuildContext context, {
   String? titel,
@@ -82,6 +83,15 @@ class _PlacePromptState extends State<_PlacePrompt> {
         isDense: true,
       );
 
+  /// Ein Platz steht da, ein Ort nicht.
+  ///
+  /// Der Platz geht mit dem Ort – das sagt schon das Feld selbst („Platz am
+  /// Ort") und so hält es auch das Modell beim Eimer. Ein „Regal 1" ohne Ort
+  /// ließe sich gar nicht speichern; es stillschweigend anzunehmen hieße, den
+  /// Eimer am Ende nirgends stehen zu lassen.
+  bool get _platzOhneOrt =>
+      (_ort ?? '').trim().isEmpty && (_platz ?? '').trim().isNotEmpty;
+
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
@@ -105,6 +115,14 @@ class _PlacePromptState extends State<_PlacePrompt> {
             onChanged: (wert) => setState(() => _platz = wert),
             dienst: widget.dienst,
           ),
+          if (_platzOhneOrt)
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Text(
+                'Zum Platz gehört ein Ort – sonst steht der Eimer nirgends.',
+                style: TextStyle(fontSize: 12, color: Colors.redAccent),
+              ),
+            ),
         ],
       ),
       actions: [
@@ -113,10 +131,14 @@ class _PlacePromptState extends State<_PlacePrompt> {
           child: const Text('Abbrechen'),
         ),
         ElevatedButton(
-          onPressed: () => Navigator.pop(
-            context,
-            PlaceChoice(location: _ort, position: _platz),
-          ),
+          // Gesperrt, solange ein Platz ohne Ort dasteht: ein Knopf, der die
+          // Eingabe stumm wegwirft, wäre schlimmer als ein gesperrter.
+          onPressed: _platzOhneOrt
+              ? null
+              : () => Navigator.pop(
+                    context,
+                    PlaceChoice(location: _ort, position: _platz),
+                  ),
           style: ElevatedButton.styleFrom(
               backgroundColor: _peach, foregroundColor: Colors.white),
           child: const Text('Übernehmen'),

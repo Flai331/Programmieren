@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 47 · 3. Dezember 2026
+Stand: Build 49 · 4. Dezember 2026
 
 Die Reihenfolge ist die, in der du die App wirklich benutzt: erst
 einrichten, dann Völker, dann Honig, dann verkaufen, dann nachsehen. Wer
@@ -38,7 +38,40 @@ Wenn du nur eine halbe Stunde hast, sind das die zwölf Sachen:
 
 ---
 
-## Ganz neu (Build 48) — der Wärmeschrank am Aufkleber
+## Ganz neu (Build 49) — das Melitherm am Aufkleber
+
+Elf Zeilen. Du brauchst einen Eimer mit festem Honig, einen Aufkleber oder
+Chip am Melitherm und vier Minuten für zwei Meldungen.
+
+| # | Was | So prüfst du es | Notiz |
+|---|---|---|---|
+| 1 | **Der Aufkleber bekommt die Rolle „Melitherm"** | Neuen Code am Melitherm scannen → „Wozu gehört diese Nummer?" → Ort → Name („Melitherm") → bei „Was passiert an …?" muss **jetzt neu** neben „Wärmeschrank" auch „Melitherm" stehen → auswählen. | |
+| 2 | **Ein alter Aufkleber lässt sich umstellen** | Klebt dort schon ein Code: Ort-Blatt → Karte „Darauf zeigen" → Schieber-Symbol → „Melitherm". Danach muss die Zeile unter dem Code „führt zu: Melitherm" sagen. | |
+| 3 | **Scannen führt ans Melitherm** | Denselben Code scannen → nicht die Ortsliste und **nicht** der Wärmeschrank, sondern ein Bildschirm „Melitherm" mit dem Ortsnamen und „Es hängt nichts dran." | |
+| 4 | **Beim ersten Mal steht kein Takt da** | „Eimer anhängen" → einen 25er wählen → die Felder „alle wie viele Minuten?" und „wie oft" sind **leer**, und darunter steht „Noch kein Melitherm-Lauf an einem Eimer 25 kg – trag ein, was du brauchst." Solange ein Feld leer ist, ist „Anhängen" grau. | |
+| 5 | **Anhängen mit kurzem Takt** | **1** Minute, wie oft **2** → „Anhängen". Die Rückmeldung muss „Hängt am Melitherm – alle 1 min, 2 ×, durch …" sagen und wie viele Meldungen kommen. Danach steht eine Karte mit dem Eimer-Code und der Restzeit da. | |
+| 6 | **Der Eimer steht am Melitherm** | Am Eimer nachsehen (Karte → „Eimer ansehen"): Lagerort ist der Name des Melitherms, ein Platz („Regal 1") steht nicht mehr dabei. | |
+| 7 | **Die Meldungen kommen im Takt** | Nach 1 und nach 2 Minuten je eine Meldung mit dem Eimer-Code („1 von 2", „2 von 2"). Danach wird die Zeile auf der Karte rot: „Der Takt ist abgelaufen – schließ den Lauf ab, wenn der Honig durch ist." Die Uhr hält den Lauf **nicht** an; sie erinnert nur. | |
+| 8 | **Der Vorschlag kommt vom letzten Lauf** | Noch einen 25er anhängen → in den Feldern stehen jetzt **1** und **2**, darunter „Vom letzten Lauf an einem Eimer 25 kg: alle 1 min, 2 ×." Bei einem Eimer **anderer** Größe (12,5 kg) müssen die Felder wieder leer sein — ein Takt von einer anderen Menge wäre geraten. | |
+| 9 | **„durch" fragt nach dem Platz und löst den Honig** | Auf der Karte „durch" → „Wohin kommt Eimer …?" mit Ort und Platz → „Keller", „Regal 1" → Rückmeldung „Melitherm-Lauf ist zu. Steht jetzt: Keller · Regal 1. Durch das Melitherm – wieder …". Am Eimer: erster Haken wieder frei, die Angabe „kandiert/fest" ist weg, Lagerplatz „Keller · Regal 1". Die Karte ist vom Melitherm-Bildschirm verschwunden. | |
+| 10 | **„Lauf abbrechen" sagt, dass am Honig nichts geschieht** | Neu anhängen → „Lauf abbrechen" → die Frage muss ausdrücklich sagen, dass am Honig nichts geändert wird → „Abbrechen". Danach: Uhr weg, Rückmeldung „Abgebrochen – am Honig ändert sich nichts", Eimer steht weiter am Melitherm, Zustand und „fest" unverändert. **Und ab jetzt kommt keine Meldung mehr** — dafür vor der zweiten Meldung abbrechen. | |
+| 11 | **Platz ohne Ort geht nicht mehr** (gilt auch am Wärmeschrank) | In „Wohin kommt Eimer …?" nur „Regal 1" eintragen und den Ort leer lassen → „Übernehmen" ist grau und es steht da „Zum Platz gehört ein Ort – sonst steht der Eimer nirgends." Ort eintippen → der Knopf geht wieder. Beides leer bleibt erlaubt: das heißt „steht nirgends mehr". | |
+
+Dazu zwei Dinge, die nicht am Melitherm hängen:
+
+| # | Was | So prüfst du es | Notiz |
+|---|---|---|---|
+| 12 | **Ein halbes Paket wird nicht mehr installiert** | Mehr → „Nach neuer Fassung sehen" → „Herunterladen und installieren" → **mitten im Laden** den Flugmodus einschalten. Es muss ein Fehler kommen, und der Installer darf **nicht** aufgehen. Flugmodus aus, noch einmal tippen: es wird wieder von vorn geladen (der Balken fängt bei 0 an), nicht das halbe Paket weitergegeben. Das war der Grund für „App wurde nicht installiert". | |
+| 13 | **„Do 09:00" steht überall gleich** | Am Wärmeschrank und am Melitherm müssen Zeitpunkte dasselbe Format haben: Wochentag und Uhrzeit, kein Datum. | |
+
+Was Build 49 **nicht** kann: Abfüllen am Aufkleber und das Regal mit
+Eingang/Ausgang — das kommt in 50. Ein Melitherm-Lauf hängt immer an
+**einem** Eimer; zwei Eimer gleichzeitig anzuhängen geht nur, indem du es
+zweimal machst (der Takt hängt an der Menge im Eimer).
+
+---
+
+## Build 48 — der Wärmeschrank am Aufkleber
 
 Zehn Zeilen. Dafür brauchst du einen Eimer, einen Aufkleber oder Chip am
 Schrank und ein paar Minuten Geduld für eine Meldung.
@@ -56,9 +89,9 @@ Schrank und ein paar Minuten Geduld für eine Meldung.
 | 9 | **Danach ist Ruhe** | Nach dem Herausnehmen darf **keine** Meldung mehr kommen — auch keine von den Maßnahmen. Dafür in Nr. 5 vor der zweiten Meldung herausnehmen. | |
 | 10 | **Der Stecker** | Mit eingerichtetem Tapo: Hineinstellen schaltet ein und schreibt die Abschaltzeit hinein, Herausnehmen schaltet aus. Ohne Stecker darf der Satz nichts vom Schrank behaupten. | |
 
-Was Build 48 **nicht** kann: Melitherm und Abfüllen am Aufkleber. Die
-kommen in 49 und 50; darum gibt es bis dahin nur die eine Rolle
-„Wärmeschrank" zur Auswahl.
+Das Melitherm am Aufkleber, das hier noch fehlte, steht seit Build 49 —
+siehe den Block darüber. Abfüllen am Aufkleber kommt in 50; darum gibt es
+bis dahin die zwei Rollen „Wärmeschrank" und „Melitherm" zur Auswahl.
 
 ---
 
@@ -187,7 +220,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
 | Zustände durchschalten | „Weiter zu …" bis abfüllfertig; jeder Schritt steht danach im Verlauf. | |
-| Melitherm | „Durch das Melitherm" buchen → der Eimer ist wieder flüssig (Zustand), und die Zeile steht im Verlauf. Zweimal durch: zwei Zeilen. | |
+| Melitherm von Hand | „Durch das Melitherm" buchen → der Eimer ist wieder flüssig (Zustand), und die Zeile steht im Verlauf. Zweimal durch: zwei Zeilen. Das bleibt der kurze Weg ohne Uhr; der Lauf mit Takt und Meldungen geht über den Aufkleber (Build 49). | |
 | Kristallisation | Grob und fest setzen, wieder wegnehmen; der Zustand steht oben am Eimer. | |
 | Wärmeschrank: Uhr starten | „In den Wärmeschrank" → der Satz nennt Stunden und Fertigzeitpunkt mit Wochentag („fertig Do 09:00") und sagt, ob er sich melden kann. | |
 | Wärmeschrank: die Dauer | Beim **ersten** Mal die lange, beim **zweiten** die kurze Dauer (siehe A3). Im Verlauf steht die Dauer an der Zeile („48 h"). | |
@@ -195,7 +228,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Wärmeschrank: zu lange | Steht er über die Grenze aus A3 hinaus drin, wird die Zeit rot und ein Satz über den HMF steht darunter. | |
 | Wärmeschrank: herausnehmen | „Schrank aus" → die Uhr ist weg, der Verlauf hat die Zeile, und es kommt keine Meldung mehr. | |
 | Mit Tapo | Mit eingerichtetem Stecker: Schrank geht mit an und von allein wieder aus — auch wenn das Handy aus ist. Ohne Stecker darf der Satz nichts vom Schrank behaupten. | |
-| Lagerplatz | Ort und Platz setzen → „Keller · Regal 1". | |
+| Lagerplatz | Ort und Platz setzen → „Keller · Regal 1". Ein Platz **ohne** Ort lässt sich seit Build 49 nicht übernehmen. | |
 | Etikett fotografieren | Foto aufnehmen/wählen und wieder ansehen. | |
 | Chip am Eimer | Beschreiben, danach scannen → der Eimer geht auf. | |
 | Eimer löschen | Mit Rückfrage; der Verlauf geht mit. | |
@@ -295,7 +328,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Chip | Chip an die Rückseite halten. | |
 | Unbekannte Nummer | Leeren Chip scannen → „Wozu gehört diese Nummer?" → einmal zuordnen, danach führt er direkt hin. | |
 | Ort-Blatt | Ort scannen → „Was steht hier?" mit Völkern und Eimern an Ort **und** Platz. | |
-| Ort mit Rolle (neu in 48) | Ein Ort-Code mit der Rolle „Wärmeschrank" führt stattdessen in den Schrank-Ablauf; siehe Build 48 Nr. 1–3. | |
+| Ort mit Rolle (48, erweitert in 49) | Ein Ort-Code mit der Rolle „Wärmeschrank" führt in den Schrank-Ablauf, einer mit „Melitherm" ans Melitherm; siehe Build 48 Nr. 1–3 und Build 49 Nr. 1–3. Ohne Rolle bleibt es die Ortsliste. | |
 | Datei hinterlegen | Mehr → Dateien: PDF, Bild, etwas anderes. | |
 | Mappen | „Andere Mappe …" öffnet die Auswahl; wechseln, umbenennen. | |
 | Drucken und teilen | Druckbare Datei → Drucker; nicht druckbare → Satz mit dem Grund und ein anderer Weg. | |
@@ -306,9 +339,9 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
 | Fehler melden | Wenn etwas schiefgeht: melden, dann Mehr → Abgelegte Berichte → der Bericht muss dastehen; erneut senden, teilen, kopieren, löschen. | |
-| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #48 und Datenbankversion 25. Die Zeilen „API-Version“ und „Status“ sind weg. | |
+| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #49 und Datenbankversion 25. Die Zeilen „API-Version“ und „Status“ sind weg. | |
 | Keine Synchronisierung mehr (neu in 47) | In „Mehr“ darf es den Abschnitt „Synchronisierung“ samt Knopf nicht mehr geben; beim Verbindungsstatus steht im Flugmodus „Alles liegt auf diesem Gerät …“ statt des alten Versprechens. | |
-| Aktualisierung | „Nach neuer Fassung sehen" → entweder „alles aktuell" oder „Herunterladen und installieren". | |
+| Aktualisierung | „Nach neuer Fassung sehen" → entweder „alles aktuell" oder „Herunterladen und installieren". Bricht das Laden ab, darf der Installer nicht aufgehen — siehe Build 49 Nr. 12. | |
 | Verbindungsstatus | Flugmodus an/aus → Punkt und Text schalten um. | |
 | Daten bleiben | App schließen, neu öffnen: alles von oben noch da? | |
 | Zurücksetzen | Zum Schluss in der Test-App alles löschen — und prüfen, dass die echte App unberührt ist. | |

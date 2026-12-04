@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../build_info.dart';
@@ -1311,9 +1309,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final fassung = _updateFound;
     if (fassung == null) return;
 
-    // Liegt das Paket vom vorigen Versuch noch da, nicht erneut laden.
+    // Liegt das Paket vom vorigen Versuch **vollständig** da, nicht erneut
+    // laden. Dass es nur daliegt, genügt nicht: ein halbes Paket ginge sonst
+    // bei jedem Tippen wieder an den Installer, und der sagt jedes Mal
+    // dasselbe („App wurde nicht installiert"), ohne den Grund zu nennen.
     final schonDa = _updateFile;
-    if (schonDa != null && await File(schonDa).exists()) {
+    if (schonDa != null && await _updates.fileIsComplete(schonDa, fassung)) {
       if (!mounted) return;
       setState(() {
         _updateBusy = true;

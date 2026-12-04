@@ -57,6 +57,31 @@ void main() {
     test('label: der Wärmeschrank hat seinen Namen', () {
       expect(ScanRoles.label(ScanRoles.warmer), 'Wärmeschrank');
     });
+
+    test('label: das Melitherm hat seinen eigenen Namen', () {
+      // Nicht „Wärmeschrank": am Aufkleber im Keller steht, was dort steht,
+      // und beides nebeneinander zu verwechseln wäre der teure Fehler.
+      expect(ScanRoles.label(ScanRoles.melitherm), 'Melitherm');
+      expect(ScanRoles.label(ScanRoles.melitherm),
+          isNot(ScanRoles.label(ScanRoles.warmer)));
+    });
+
+    test('normalize: das Melitherm ist eine Rolle', () {
+      expect(ScanRoles.normalize(' melitherm '), ScanRoles.melitherm);
+    });
+
+    test('all führt jede Rolle, die es gibt', () {
+      // Aus dieser Liste baut die Auswahl beim Lernen. Fehlt eine Rolle hier,
+      // lässt sich ein Aufkleber gar nicht erst darauf einlernen – die Rolle
+      // wäre im Code vorhanden und am Gerät unerreichbar.
+      expect(ScanRoles.all, contains(ScanRoles.warmer));
+      expect(ScanRoles.all, contains(ScanRoles.melitherm));
+      for (final rolle in ScanRoles.all) {
+        expect(ScanRoles.normalize(rolle), rolle);
+        expect(ScanRoles.label(rolle), isNot('gewöhnlicher Ort'),
+            reason: 'jede Rolle in all braucht ihre eigene Beschriftung');
+      }
+    });
   });
 
   group('ScanCodeModel', () {

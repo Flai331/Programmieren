@@ -50,6 +50,7 @@ export 'camera_scan_screen.dart';
 export 'scan_screen.dart';
 export 'place_screen.dart';
 export 'warmer_screen.dart';
+export 'melitherm_screen.dart';
 
 // Anpassbare Verzeichnisse
 export 'catalog_screen.dart';

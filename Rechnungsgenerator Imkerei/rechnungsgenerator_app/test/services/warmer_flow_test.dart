@@ -8,6 +8,7 @@ import 'package:beebrain/services/honey_service.dart';
 import 'package:beebrain/services/tapo_service.dart';
 import 'package:beebrain/services/warmer_alarms.dart';
 import 'package:beebrain/services/warmer_flow.dart';
+import 'package:beebrain/utils/app_utils.dart';
 
 /// Der Ablauf Hineinstellen und Herausnehmen – gegen eine Datenbank im
 /// Speicher.
@@ -410,6 +411,23 @@ void main() {
       expect(gelesen!.location, 'Keller');
       expect(gelesen.position, 'Regal 1');
     });
+
+    test('ein Platz ohne Ort lässt den Eimer stehen, wo er stand', () async {
+      // „Regal 1" ohne Ort ist kein Platz – der Eimer kann ihn gar nicht
+      // halten. Würde hier trotzdem umgezogen, stünde er danach nirgends,
+      // und der Satz behauptete trotzdem einen Platz.
+      final flow = await ablauf();
+      final bucket = await anlegen(location: 'Wärmeschrank 1');
+      await flow.putIn(bucket, hours: 48, now: jetzt);
+
+      final ergebnis = await flow.takeOut(bucket,
+          position: 'Regal 1', now: jetzt.add(const Duration(hours: 50)));
+
+      expect(ergebnis.place, isEmpty);
+      expect(ergebnis.sentence, isNot(contains('Regal 1')));
+      final gelesen = await DatabaseService().getHoneyBucket('b1');
+      expect(gelesen!.location, 'Wärmeschrank 1');
+    });
   });
 
   group('Die Sätze', () {
@@ -528,8 +546,18 @@ void main() {
   });
 
   group('Zeitpunkte', () {
-    test('zeitpunkt nennt Wochentag und Uhrzeit', () {
-      expect(WarmerFlow.zeitpunkt(DateTime(2026, 12, 5, 9)), 'Sa 09:00');
+    test('weekdayTime nennt Wochentag und Uhrzeit', () {
+      expect(AppUtils.weekdayTime(DateTime(2026, 12, 5, 9)), 'Sa 09:00');
+    });
+
+    test('weekdayTime zählt die Wochentage richtig durch', () {
+      // Mo 30.11.2026 bis So 06.12.2026 – ein voller Durchlauf. Ein
+      // verschobener Index fiele hier auf und nicht erst am Schrank.
+      final erwartet = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+      for (var i = 0; i < 7; i++) {
+        expect(AppUtils.weekdayTime(DateTime(2026, 11, 30 + i, 7, 5)),
+            '${erwartet[i]} 07:05');
+      }
     });
 
     test('fertigText setzt „fertig" davor', () {

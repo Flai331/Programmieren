@@ -25,5 +25,6 @@ export 'name_list_service.dart';
 export 'personalization_service.dart';
 export 'warmer_alarms.dart';
 export 'warmer_flow.dart';
+export 'melitherm_flow.dart';
 export 'tapo_klap.dart';
 export 'tapo_service.dart';

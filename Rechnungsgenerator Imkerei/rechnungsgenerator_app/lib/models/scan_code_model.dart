@@ -113,17 +113,25 @@ class ScanRoles {
   ScanRoles._();
 
   /// Eimer hineinstellen, Uhren sehen, Eimer austragen.
-  ///
-  /// Bis hierher die einzige Rolle. Weitere kommen, wenn ihr Ablauf steht –
-  /// ein Aufkleber, der auf nichts führt, ist ein falsches Versprechen.
   static const String warmer = 'waermeschrank';
 
-  static const List<String> all = [warmer];
+  /// Eimer anhängen, das Intervall laufen sehen, den Lauf abschließen.
+  ///
+  /// Eine eigene Rolle und nicht der Wärmeschrank: Dort zählt eine Dauer in
+  /// Stunden und am Ende kommt der Eimer heraus; hier zählt ein Intervall in
+  /// Minuten und am Ende ist der Honig wieder flüssig. Dass beides auf
+  /// derselben Uhr ([BucketTimerModel]) steht, ändert daran nichts.
+  static const String melitherm = 'melitherm';
+
+  /// Weitere kommen, wenn ihr Ablauf steht – ein Aufkleber, der auf nichts
+  /// führt, ist ein falsches Versprechen.
+  static const List<String> all = [warmer, melitherm];
 
   /// Wie die Rolle auf dem Bildschirm heißt. Ohne Rolle: der gewöhnliche
   /// Ort-Code, und der sagt das auch so.
   static String label(String? role) => switch (role) {
         warmer => 'Wärmeschrank',
+        melitherm => 'Melitherm',
         _ => 'gewöhnlicher Ort',
       };
 

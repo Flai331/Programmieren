@@ -17,6 +17,15 @@
 /// sie stehen von Anfang an fest. Jede hängt an [alarmKindOf], damit das
 /// Abnehmen dieselbe Kennung trifft wie das Setzen.
 class BucketTimerModel {
+  /// Die Beschriftung, unter der ein Melitherm-Lauf läuft.
+  ///
+  /// Eine Konstante, weil zwei Stellen dieselbe Zeile meinen müssen: der
+  /// Ablauf, der sie schreibt ([MelithermFlow]), und die Abfrage, die sie
+  /// sucht. Eine von Hand eingetragene Maßnahme mit genau diesem Namen
+  /// landet mit auf dem Melitherm-Bildschirm – das ist richtig, denn sie
+  /// **ist** ein Melitherm-Lauf.
+  static const String melithermLabel = 'Melitherm';
+
   final String id;
 
   final String bucketId;

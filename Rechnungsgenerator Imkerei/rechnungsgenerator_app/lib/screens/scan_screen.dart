@@ -10,6 +10,7 @@ import '../widgets/name_picker.dart';
 import 'camera_scan_screen.dart';
 import 'hive_edit_screen.dart';
 import 'honey_bucket_screen.dart';
+import 'melitherm_screen.dart';
 import 'place_screen.dart';
 import 'warmer_screen.dart';
 
@@ -283,9 +284,13 @@ class _ScanScreenState extends State<ScanScreen> {
         // Wärmeschrank will man Eimer hineinstellen und nicht lesen, was
         // dort steht.
         await Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => treffer.role == ScanRoles.warmer
-              ? WarmerScreen(place: treffer.place!)
-              : PlaceScreen(name: treffer.place!),
+          builder: (_) => switch (treffer.role) {
+            ScanRoles.warmer => WarmerScreen(place: treffer.place!),
+            ScanRoles.melitherm => MelithermScreen(place: treffer.place!),
+            // Ohne Rolle – und auch bei einer, die diese Fassung nicht kennt:
+            // die Ortsliste führt nirgends ins Leere.
+            _ => PlaceScreen(name: treffer.place!),
+          },
         ));
     }
   }

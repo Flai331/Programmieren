@@ -843,6 +843,28 @@ class HoneyService {
     return laeufe;
   }
 
+  /// Die laufenden Melitherm-Durchgänge.
+  ///
+  /// Erkannt an der Beschriftung ([BucketTimerModel.melithermLabel]) und
+  /// nicht an einer eigenen Spalte: Eine Uhr ist eine Uhr, und was sie
+  /// bedeutet, steht in ihrem Namen. Eine zweite Tabelle für Melitherm-Uhren
+  /// wäre dieselbe Zeile zweimal.
+  Future<List<BucketTimerRun>> melithermRuns() async => [
+        for (final lauf in await runningTimers())
+          if (lauf.timer.label == BucketTimerModel.melithermLabel) lauf,
+      ];
+
+  /// Was beim letzten Melitherm-Lauf eines Eimers **dieser Größe**
+  /// eingetragen war – der Vorschlag für den nächsten.
+  ///
+  /// Null heißt: es gab noch keinen, und dann wird auch nichts
+  /// vorgeschlagen. Eine erfundene Minutenzahl sähe aus wie eine gemessene,
+  /// und wie lange ein Eimer durchs Melitherm braucht, weiß der Imker und
+  /// nicht dieser Quelltext.
+  Future<BucketTimerModel?> lastMelitherm(HoneyBucketModel bucket) =>
+      _db.getLastBucketTimerLabelled(BucketTimerModel.melithermLabel,
+          sizeKg: bucket.bucketSizeKg);
+
   /// Lagerplatz setzen und im Verlauf festhalten.
   ///
   /// Der Platz sind zwei Angaben wie am Volk: Ort „Keller", Platz

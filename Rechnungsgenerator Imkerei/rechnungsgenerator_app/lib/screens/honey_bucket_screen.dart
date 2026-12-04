@@ -2249,9 +2249,9 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
       d.inMinutes < 60 ? '${d.inMinutes} min' : '${d.inHours} h';
 
   /// „Do 09:00". Der Wochentag genügt, weil nie mehr als ein paar Tage
-  /// dazwischenliegen – geschrieben in [WarmerFlow], damit der
-  /// Wärmeschrank-Bildschirm dieselbe Zeit gleich schreibt.
-  String _zeitpunkt(DateTime wann) => WarmerFlow.zeitpunkt(wann);
+  /// dazwischenliegen – geschrieben in [AppUtils.weekdayTime], damit jeder
+  /// Bildschirm dieselbe Zeit gleich schreibt.
+  String _zeitpunkt(DateTime wann) => AppUtils.weekdayTime(wann);
 
   /// „fertig Do 09:00".
   String _fertigText(DateTime wann) => WarmerFlow.fertigText(wann);

@@ -120,8 +120,10 @@ class WarmerFlow {
 
     var stand = bucket;
     final ort = (location ?? '').trim();
-    final platz = (position ?? '').trim();
-    if (ort.isNotEmpty || platz.isNotEmpty) {
+    // Der Platz geht mit dem Ort – siehe [HoneyBucketModel.copyWith]. Ohne
+    // Ort wird nichts gesetzt, sonst stünde der Eimer am Ende nirgends.
+    final platz = ort.isEmpty ? '' : (position ?? '').trim();
+    if (ort.isNotEmpty) {
       stand = await _honey.setLocation(stand, ort, position: platz);
     }
 
@@ -147,19 +149,13 @@ class WarmerFlow {
 
   // ── Die Sätze ──────────────────────────────────────────────────
 
-  static const List<String> _wochentage = [
-    'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So',
-  ];
-
-  /// „Do 09:00" – Wochentag und Uhrzeit.
-  ///
-  /// Eine Uhrzeit allein wäre bei einer 48-Stunden-Uhr eine Falle: „09:00"
-  /// liest sich wie heute.
-  static String zeitpunkt(DateTime wann) =>
-      '${_wochentage[wann.weekday - 1]} ${AppUtils.formatTime(wann)}';
-
   /// „fertig Do 09:00".
-  static String fertigText(DateTime wann) => 'fertig ${zeitpunkt(wann)}';
+  ///
+  /// Den Zeitpunkt selbst schreibt [AppUtils.weekdayTime] – dasselbe Format
+  /// braucht auch das Melitherm, und zweimal geschrieben liefe es
+  /// auseinander.
+  static String fertigText(DateTime wann) =>
+      'fertig ${AppUtils.weekdayTime(wann)}';
 
   /// Was mit dem Stecker geschah – als Satz hinter der Uhr-Meldung.
   ///
@@ -170,7 +166,8 @@ class WarmerFlow {
     if (schrank == null) return '';
     if (!schrank.ok) return ' Schrank nicht geschaltet: ${schrank.message}';
     return schrank.value == true
-        ? ' Schrank ein – er schaltet sich ${zeitpunkt(uhr.dueAt)} selbst ab.'
+        ? ' Schrank ein – er schaltet sich '
+            '${AppUtils.weekdayTime(uhr.dueAt)} selbst ab.'
         : ' Schrank ein – aber er schaltet sich nicht selbst ab.';
   }
 }

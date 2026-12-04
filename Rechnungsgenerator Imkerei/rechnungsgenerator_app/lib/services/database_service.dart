@@ -2831,6 +2831,33 @@ class DatabaseService {
     return reihen.map(BucketTimerModel.fromMap).toList();
   }
 
+  /// Die zuletzt gestartete Uhr mit dieser Beschriftung an einem Eimer
+  /// derselben Größe – null, wenn es noch keine gab.
+  ///
+  /// Daraus kommt der Vorschlag für den nächsten Lauf. **Gespeichert wird
+  /// dafür nichts.** Eine Einstellung „Melitherm-Intervall" wäre eine zweite
+  /// Wahrheit neben den Läufen, die ohnehin dastehen, und müsste gepflegt
+  /// werden, während die Läufe von selbst mitwachsen.
+  ///
+  /// Die Größe trennt: ein 25er braucht länger als ein 12,5er. Eimer **ohne**
+  /// Größenangabe bilden ihre eigene Gruppe, denn eine geratene Größe wäre
+  /// ein geratener Vorschlag.
+  Future<BucketTimerModel?> getLastBucketTimerLabelled(
+    String label, {
+    double? sizeKg,
+  }) async {
+    final db = await database;
+    final reihen = await db.rawQuery(
+      'SELECT t.* FROM bucket_timers t '
+      'JOIN honey_buckets b ON b.id = t.bucket_id '
+      'WHERE t.label = ? AND '
+      '${sizeKg == null ? 'b.bucket_size_kg IS NULL' : 'b.bucket_size_kg = ?'} '
+      'ORDER BY t.started_at DESC LIMIT 1',
+      [label, ?sizeKg],
+    );
+    return reihen.isEmpty ? null : BucketTimerModel.fromMap(reihen.first);
+  }
+
   Future<void> insertBucketTimer(BucketTimerModel timer) async {
     final db = await database;
     await db.insert('bucket_timers', timer.toMap(),

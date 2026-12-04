@@ -19,6 +19,19 @@ class AppUtils {
     return date.toIso8601String();
   }
 
+  static const List<String> _wochentage = [
+    'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So',
+  ];
+
+  /// „Do 09:00" – Wochentag und Uhrzeit.
+  ///
+  /// Für Zeitpunkte, die mehr als einen Tag entfernt liegen können. Eine
+  /// Uhrzeit allein wäre bei einer 48-Stunden-Uhr eine Falle: „09:00" liest
+  /// sich wie heute. Das ganze Datum dagegen ist zu viel – wer am Schrank
+  /// steht, denkt in Wochentagen.
+  static String weekdayTime(DateTime wann) =>
+      '${_wochentage[wann.weekday - 1]} ${formatTime(wann)}';
+
   static DateTime? parseDate(String dateStr) {
     try {
       return DateFormat('dd.MM.yyyy').parse(dateStr);

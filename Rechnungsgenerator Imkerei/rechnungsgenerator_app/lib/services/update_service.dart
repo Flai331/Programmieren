@@ -257,6 +257,30 @@ class UpdateService {
     }
   }
 
+  /// Ist das Paket vollständig?
+  ///
+  /// Das Maß ist die angekündigte Länge. Mehr prüft diese Stelle nicht: die
+  /// Signatur prüft Android selbst, und eine Prüfsumme gibt GitHub nicht
+  /// heraus. Was sie aber sicher erkennt, ist der häufigste Fehlschlag — ein
+  /// Strom, der mitten im Laden abbrach.
+  ///
+  /// [expected] von 0 heißt, dass niemand eine Länge genannt hat. Dann gilt
+  /// das Geladene: eine erfundene Grenze wäre schlimmer als keine.
+  static bool isComplete({required int loaded, required int expected}) =>
+      expected <= 0 || loaded == expected;
+
+  /// Liegt unter [path] ein vollständiges Paket für [info]?
+  ///
+  /// Gebraucht für das Paket vom vorigen Versuch: ein halbes, das liegen
+  /// bleibt, würde sonst bei jedem Tippen erneut an den Installer gehen und
+  /// jedes Mal mit derselben Meldung scheitern.
+  Future<bool> fileIsComplete(String path, UpdateInfo info) async {
+    final datei = File(path);
+    if (!await datei.exists()) return false;
+    return isComplete(
+        loaded: await datei.length(), expected: info.sizeInBytes);
+  }
+
   /// Das Paket in das Zwischenverzeichnis laden. Gibt den Pfad zurück, oder
   /// null, wenn es nicht geklappt hat.
   ///
@@ -265,7 +289,8 @@ class UpdateService {
   /// Hänger zu unterscheiden.
   ///
   /// Eine abgebrochene Datei wird gelöscht. Ein halbes Paket zu installieren
-  /// scheitert nur mit einer Meldung, die niemand deuten kann.
+  /// scheitert nur mit einer Meldung, die niemand deuten kann — wörtlich
+  /// „App wurde nicht installiert", ohne Grund dahinter.
   Future<String?> download(
     UpdateInfo info, {
     void Function(double anteil, int geladen, int gesamt)? onProgress,
@@ -308,6 +333,19 @@ class UpdateService {
       await senke.flush();
       await senke.close();
       senke = null;
+
+      // **Hier wird aus „die Schleife ist zu Ende" erst „die Datei ist
+      // vollständig".** Bricht die Verbindung mitten im Körper ab, endet
+      // `await for` ohne Fehler: ohne diese Prüfung ginge ein halbes Paket an
+      // den Installer, und der sagt dazu nur „App wurde nicht installiert".
+      // Am Bienenstand mit einem Balken Netz ist das der Normalfall, nicht
+      // die Ausnahme.
+      if (!isComplete(loaded: geladen, expected: gesamt)) {
+        throw HttpException(
+          'Abgebrochen bei $geladen von $gesamt Bytes',
+          uri: Uri.parse(info.downloadUrl),
+        );
+      }
 
       FeedbackService.logEvent('Fassung geladen', details: {
         'Tag': info.tag,
