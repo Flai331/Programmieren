@@ -45,6 +45,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// Die Kartongrößen als Text: `250:20, 500:12, 1000:6`.
   late TextEditingController _kartonCtrl;
+  late TextEditingController _zielGewichtCtrl;
   bool _patternSaving = false;
 
   /// Läuft das Zurücksetzen der Test-App gerade?
@@ -114,6 +115,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       text: PersonalizationService()
           .text(AppTexts.cartonSizes, CartonSizes.asText),
     );
+    // Hier **kein** Ausweichen auf eine Vorgabe: Es gibt keine. Ein leeres
+    // Feld heißt, dass kein Zielgewicht eingetragen ist, und genau das soll
+    // dastehen.
+    _zielGewichtCtrl = TextEditingController(
+      text: PersonalizationService().text(AppTexts.hiveTargetWeights, ''),
+    );
     _recomputePreview();
     _patternCtrl.addListener(_updatePreview);
     FeedbackService.logScreenLoad('Settings');
@@ -125,6 +132,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _patternCtrl.removeListener(_updatePreview);
     _patternCtrl.dispose();
     _kartonCtrl.dispose();
+    _zielGewichtCtrl.dispose();
     _tapoHostCtrl.dispose();
     _tapoMailCtrl.dispose();
     _tapoPassCtrl.dispose();
@@ -287,6 +295,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   border: OutlineInputBorder(),
                 ),
                 style: const TextStyle(fontSize: 13),
+                // Der Hinweis darunter sagt, was gelesen wird – also muss
+                // er beim Tippen mitlaufen. Erst beim Speichern wäre er
+                // genau dann falsch, wenn man ihn braucht.
+                onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 8),
               Text(
@@ -327,6 +339,102 @@ class _SettingsScreenState extends State<SettingsScreen> {
         .map((g) => '${JarSizes.labelOf(g)} → ${gelesen[g]}')
         .join(', ');
     return 'Gelesen wird: $teile. Größen ohne Zahl stehen nur in Gläsern.';
+  }
+
+  /// Das Zielgewicht der Völker – was im Herbst auf der Waage stehen soll.
+  ///
+  /// Ein Textfeld und nicht eine Zahlenzeile je Art: Welche Arten es gibt,
+  /// steht nirgends fest ([HiveKinds] ist freier Text). Eine Zahl ohne Art
+  /// gilt für alle Völker, zu deren Art nichts eigenes dasteht – ohne sie
+  /// wäre die Einstellung an jedem Volk wirkungslos, an dem keine Art
+  /// eingetragen ist.
+  Widget _buildHiveWeightCard() => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: _zielGewichtCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Zielgewicht in kg',
+                  hintText: '20, Ableger:12, MiniPlus:6',
+                  helperText: 'Zahl allein gilt für alle · Art, '
+                      'Doppelpunkt, Zahl',
+                  border: OutlineInputBorder(),
+                ),
+                style: const TextStyle(fontSize: 13),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _zielGewichtHinweis(),
+                style: const TextStyle(
+                    fontSize: 11, color: Color(0xFF8a8a94)),
+              ),
+              const SizedBox(height: 10),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton(
+                  onPressed: _zielGewichtSpeichern,
+                  child: const Text('Speichern'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  /// Was aus dem Feld gelesen würde – damit ein Tippfehler auffällt, bevor
+  /// gespeichert wird. Es nennt, was **gerade** durchkommt, nicht, was im
+  /// Feld steht.
+  String _zielGewichtHinweis() {
+    if (_zielGewichtCtrl.text.trim().isEmpty) {
+      return 'Leer heißt: kein Ziel. Am Volk steht dann nur, was gewogen '
+          'wurde – geraten wird nichts.';
+    }
+    final gelesen = HiveTargetWeights.parse(_zielGewichtCtrl.text);
+    if (gelesen.general == null && gelesen.byKind.isEmpty) {
+      return 'Daraus lässt sich kein Zielgewicht lesen – '
+          'erlaubt sind ${AppUtils.formatNumber(HiveTargetWeights.min)} '
+          'bis ${AppUtils.formatNumber(HiveTargetWeights.max)} kg.';
+    }
+    final teile = <String>[
+      if (gelesen.general != null)
+        'alle → ${AppUtils.formatNumber(gelesen.general!)} kg',
+      for (final art in gelesen.byKind.keys.toList()..sort())
+        '$art → ${AppUtils.formatNumber(gelesen.byKind[art]!)} kg',
+    ];
+    final fehlt = gelesen.general == null
+        ? ' Völker anderer Art bekommen kein Ziel.'
+        : '';
+    return 'Gelesen wird: ${teile.join(', ')}.$fehlt';
+  }
+
+  Future<void> _zielGewichtSpeichern() async {
+    final text = _zielGewichtCtrl.text.trim();
+    try {
+      await PersonalizationService()
+          .setText(AppTexts.hiveTargetWeights, text);
+      if (!mounted) return;
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('✓ Zielgewicht gespeichert'),
+          backgroundColor: Color(0xFF4ade80),
+        ),
+      );
+      FeedbackService.logUserAction('Zielgewicht gespeichert',
+          context: {'text': text});
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Fehler: $e'),
+          backgroundColor: const Color(0xFFff6b7a),
+        ),
+      );
+    }
   }
 
   Future<void> _kartonSpeichern() async {
@@ -910,6 +1018,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const SizedBox(height: 32),
 
+            // ── Völker ────────────────────────────────────────────
+            const Text(
+              'Völker',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Wieviel ein Volk im Herbst wiegen soll. Daneben steht am '
+              'Volk, was zuletzt gewogen wurde (Maßnahme „Wiegen") und was '
+              'noch fehlt. Was ein Volk braucht, hängt an Beute und '
+              'Wabenmaß – darum wird die Zahl eingetragen und nicht '
+              'gerechnet.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+            ),
+            const SizedBox(height: 12),
+            _buildHiveWeightCard(),
+            const SizedBox(height: 32),
+
             // ── Wärmeschrank ──────────────────────────────────────
             const Text(
               'Wärmeschrank',
@@ -1237,6 +1363,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!mounted) return;
       _patternCtrl.text = InvoiceNumberGenerator.defaultPattern;
       _kartonCtrl.text = CartonSizes.asText;
+      _zielGewichtCtrl.text = '';
       _tapoHostCtrl.text = '';
       _tapoMailCtrl.text = '';
       _tapoPassCtrl.text = '';

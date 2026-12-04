@@ -484,6 +484,8 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
             onChanged: () => setState(() => _codeStand++),
           ),
 
+          _stockgewicht(h),
+
           _section('Stammdaten'),
           TextField(
             controller: _number,
@@ -706,6 +708,62 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
     setState(() => _kind = HiveKinds.normalize(text));
   }
 
+  /// Was das Volk zuletzt gewogen hat und was noch fehlt.
+  ///
+  /// Steht weder eine Wiegung noch ein Ziel da, bleibt die Karte **weg**:
+  /// Eine Zeile „noch nichts" ist keine Auskunft, und der Weg zum
+  /// Zielgewicht steht in den Einstellungen unter „Völker".
+  ///
+  /// Gerechnet wird in [HiveWeighing] – hier steht nur, wie es aussieht.
+  Widget _stockgewicht(HiveModel h) {
+    final satz = HiveWeighing.line(_actions, kind: h.kind);
+    if (satz.isEmpty) return const SizedBox.shrink();
+
+    final letzte = HiveWeighing.latest(_actions);
+    final fehlt = HiveWeighing.missing(
+        letzte?.amount, HiveTargetWeights.forKind(h.kind));
+    // Rot nur, wenn wirklich etwas fehlt. „Noch nicht gewogen" ist kein
+    // Mangel am Volk, sondern einer an der Eingabe.
+    final farbe = fehlt == null
+        ? _muted
+        : (fehlt > 0 ? const Color(0xFFff6b7a) : const Color(0xFF22c55e));
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Card(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => _addAction(type: HiveActionTypes.weighing),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Icon(Icons.monitor_weight_outlined, size: 20, color: farbe),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Stockgewicht',
+                          style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: _peach)),
+                      const SizedBox(height: 2),
+                      Text(satz,
+                          style: TextStyle(fontSize: 13, color: farbe)),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.add, size: 18, color: _peach),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _section(String t) => Padding(
         padding: const EdgeInsets.only(bottom: 8, top: 4),
         child: Text(t,
@@ -721,6 +779,7 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
         HiveActionTypes.feeding => Icons.water_drop_outlined,
         HiveActionTypes.varroa => Icons.medical_services_outlined,
         HiveActionTypes.harvest => Icons.inventory_2_outlined,
+        HiveActionTypes.weighing => Icons.monitor_weight_outlined,
         HiveActionTypes.swarm => Icons.groups_outlined,
         HiveActionTypes.queen => Icons.star_outline,
         HiveActionTypes.combs => Icons.grid_on_outlined,
@@ -761,6 +820,7 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
               HiveActionTypes.feeding,
               HiveActionTypes.varroa,
               HiveActionTypes.harvest,
+              HiveActionTypes.weighing,
             ])
               ActionChip(
                 avatar: Icon(_actionIcon(t), size: 15, color: _peach),

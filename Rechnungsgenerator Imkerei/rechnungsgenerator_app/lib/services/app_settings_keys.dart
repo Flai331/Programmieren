@@ -61,6 +61,16 @@ class AppTexts {
   /// diese Datei ohne Abhängigkeiten bleibt).
   static const String cartonSizes = 'karton_groessen';
 
+  /// Das Zielgewicht der Völker – was im Herbst draufstehen soll.
+  ///
+  /// Als **ein** Text, zum Beispiel `20, Ableger:12, MiniPlus:6` – eine
+  /// Zahl ohne Art gilt für alle. Nicht als eine Zahl je Art: Welche Arten
+  /// es gibt, steht nirgends fest (`HiveKinds` ist freier Text).
+  ///
+  /// Gelesen wird sie über `HiveTargetWeights.forKind` (hier ohne Verweis,
+  /// damit diese Datei ohne Abhängigkeiten bleibt).
+  static const String hiveTargetWeights = 'stockgewicht_ziel';
+
   /// Die Adresse des Tapo-Steckers am Wärmeschrank, z.B. `192.168.1.42`.
   ///
   /// Von Hand, weil es im Netz keine Suche gibt, die wir nicht auch

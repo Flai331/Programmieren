@@ -121,6 +121,7 @@ class PersonalizationService {
     OrderInvoiceDeadline.apply(_zahlen[AppNumbers.invoiceGraceDays]);
     BucketRemainder.apply(_zahlen[AppNumbers.remainderG]);
     CartonSizes.apply(_texte[AppTexts.cartonSizes]);
+    HiveTargetWeights.apply(_texte[AppTexts.hiveTargetWeights]);
     StockCategories.catalog.apply(entries(Catalogs.stockCategory));
     StockReasons.catalog.apply(entries(Catalogs.stockReason));
     HiveActionTypes.catalog.apply(entries(Catalogs.hiveActionType));
@@ -136,6 +137,7 @@ class PersonalizationService {
     OrderInvoiceDeadline.useDefaults();
     BucketRemainder.useDefaults();
     CartonSizes.useDefaults();
+    HiveTargetWeights.useDefaults();
     StockCategories.catalog.useDefaults();
     StockReasons.catalog.useDefaults();
     HiveActionTypes.catalog.useDefaults();

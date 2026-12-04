@@ -209,6 +209,13 @@ class HiveActionTypes {
   static const String feeding = 'fuetterung';
   static const String varroa = 'varroa';
   static const String harvest = 'honigernte';
+
+  /// Stockwaage von Hand: was die Kofferwaage am Volk zeigt, in kg.
+  ///
+  /// Eine eigene Art und keine Notiz an der Durchsicht: Aus einer Notiz
+  /// lässt sich nicht rechnen, und genau das ist der Zweck – siehe
+  /// [HiveWeighing].
+  static const String weighing = 'wiegen';
   static const String swarm = 'schwarmkontrolle';
   static const String queen = 'koenigin';
   static const String combs = 'wabenerneuerung';
@@ -220,6 +227,7 @@ class HiveActionTypes {
     feeding,
     varroa,
     harvest,
+    weighing,
     swarm,
     queen,
     combs,
@@ -231,6 +239,7 @@ class HiveActionTypes {
     feeding: 'Fütterung',
     varroa: 'Varroabehandlung',
     harvest: 'Honigernte',
+    weighing: 'Wiegen',
     swarm: 'Schwarmkontrolle',
     queen: 'Königin',
     combs: 'Wabenerneuerung',
@@ -256,6 +265,7 @@ class HiveActionTypes {
   static String defaultUnitOf(String type) => switch (type) {
         feeding => 'kg',
         harvest => 'kg',
+        weighing => 'kg',
         varroa => 'ml',
         _ => '',
       };
@@ -266,7 +276,8 @@ class HiveActionTypes {
 
   /// Typen mit Mengenangabe.
   static bool hasAmount(String type) =>
-      type == feeding || type == harvest || type == varroa;
+      type == feeding || type == harvest || type == varroa ||
+      type == weighing;
 
   /// Typen mit Angabe des eingesetzten Mittels.
   static bool hasTreatment(String type) => type == varroa;

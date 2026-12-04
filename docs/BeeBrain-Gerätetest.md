@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 60 · 4. Dezember 2026
+Stand: Build 61 · 4. Dezember 2026
 
 Die Reihenfolge ist die, in der du die App wirklich benutzt: erst
 einrichten, dann Völker, dann Honig, dann verkaufen, dann nachsehen. Wer
@@ -35,6 +35,44 @@ Wenn du nur eine halbe Stunde hast, sind das die zwölf Sachen:
 | 10 | **Die Nummer zählt je Stand (neu in 46)** | Völker → neues Volk → Standort „Zuhause", Aufstellungsort „Wirtschaftsstand": im Feld „Nr." muss die nächste freie Nummer **an diesem Stand** stehen. Aufstellungsort wechseln → die Nummer zählt neu von 1. Eine selbst getippte Zahl bleibt stehen. | |
 | 11 | **Name „1 WS Zuhause" (neu in 46)** | Am Volk ins Feld „Kürzel" „WS" tippen → unter dem Namensfeld steht `Heißt „1 WS Zuhause"`. Ohne Kürzel steht der Aufstellungsort ausgeschrieben da. Das Kürzel gilt für **alle** Völker an diesem Aufstellungsort — prüf das an einem zweiten Volk dort. | |
 | 12 | **Jede Auswahl zeigt nur ihre eigenen Orte (neu in 46)** | Am Volk darf unter „Standort" kein Lagerort („Keller") auftauchen und unter „Aufstellungsort" kein Standort; am Eimer unter „Lagerort" kein Stand. Vier getrennte Listen: Standort · Aufstellungsort · Lagerort · Platz am Ort. | |
+
+---
+
+## Ganz neu (Build 61) — das Stockgewicht: was draufsteht und was fehlt
+
+Im Herbst ist die Frage am Stand immer dieselbe: Hat das Volk genug drauf?
+Dafür gibt es jetzt zwei Sachen. Die Maßnahme **„Wiegen"** (in kg) hält
+fest, was die Kofferwaage zeigt. Und in den Einstellungen steht unter dem
+neuen Abschnitt **„Völker"** das **Zielgewicht**. Am Volk rechnet die App
+daraus die Zeile: „Zuletzt 17,5 kg am 12.09.2026 · Ziel 20 kg · 2,5 kg
+fehlen".
+
+Das Zielgewicht ist **ein** Feld, kein Feld je Art: `20, Ableger:12,
+MiniPlus:6`. Die Zahl **ohne** Art gilt für jedes Volk, zu dessen Art
+nichts eigenes dasteht — auch für Völker ohne eingetragene Art. Werkseitig
+steht dort **nichts**: was ein Volk braucht, hängt an Beute und Wabenmaß,
+und eine erfundene Zahl sähe aus wie deine.
+
+| # | Was | So prüfst du es | Notiz |
+|---|---|---|---|
+| 1 | **Ohne Ziel und ohne Wiegung steht keine Karte da** | Test-App: ein Volk anlegen und aufmachen → über „Stammdaten" darf **keine** Karte „Stockgewicht" stehen. (Eine Zeile „noch nichts" wäre keine Auskunft.) | |
+| 2 | **Das Zielgewicht eintragen** | Mehr → Einstellungen → runter zu **„Völker"** → ins Feld `20` tippen. **Noch während du tippst** muss darunter stehen: „Gelesen wird: alle → 20 kg." → Speichern, Meldung „✓ Zielgewicht gespeichert". | |
+| 3 | **Jetzt sagt das Volk, dass noch nicht gewogen wurde** | Zurück zum Volk → die Karte „Stockgewicht" steht da: **„Ziel 20 kg · noch nicht gewogen"**, in Grau. | |
+| 4 | **Wiegen eintragen** | Am Volk unten bei den Maßnahmen der neue Chip **„Wiegen"** (Waage-Symbol) → Menge `17,5`, die Einheit muss schon **kg** sein → speichern. Die Karte oben: **„Zuletzt 17,5 kg am <heute> · Ziel 20 kg · 2,5 kg fehlen"**, in Rot. | |
+| 5 | **Die Karte ist der kurze Weg zum Wiegen** | Die Karte „Stockgewicht" antippen → es geht direkt eine neue Maßnahme „Wiegen" auf. | |
+| 6 | **Erreicht ist grün** | Noch eine Wiegung, `21` kg, Datum **nach** der ersten → die Karte: „Zuletzt 21 kg … · Ziel 20 kg · **erreicht**", in Grün. Die 17,5 darf nicht mehr in der Karte stehen (nur noch im Verlauf). | |
+| 7 | **Nachgetragen zählt der Wiegetag** | Eine dritte Wiegung mit `10` kg und einem Datum **vor** der 21er → die Karte muss weiter die **21** zeigen. (Wer die Wiegung von letzter Woche heute nachträgt, hat nicht heute gewogen.) | |
+| 8 | **Ein eigenes Ziel je Art** | Einstellungen → Feld auf `20, Ableger:12` → speichern. Ein Volk mit Art **„Ableger"** anlegen und `12,5` kg wiegen → „Ziel 12 kg · erreicht". Beim Volk ohne Art bleibt es bei 20. | |
+| 9 | **Ohne allgemeine Zahl sagt es das** | Feld auf **nur** `Ableger:12` → unter dem Feld muss stehen: „Völker anderer Art bekommen kein Ziel." Am Volk ohne Art steht dann nur die Wiegung, ohne Ziel. | |
+| 10 | **Ein Tippfehler wird benannt** | Ins Feld `ziemlich schwer` tippen → darunter: „Daraus lässt sich kein Zielgewicht lesen – erlaubt sind 0,5 bis 100 kg." Nichts wird stillschweigend gelesen. | |
+| 11 | **Leeren heißt: kein Ziel** | Feld leeren und speichern → darunter: „Leer heißt: kein Ziel." Am Volk steht dann nur noch, was gewogen wurde — und am Volk ohne Wiegung wieder **keine** Karte. | |
+| 12 | **Eine Wiegung bewegt kein Lager** | Nach dem Wiegen ins Lager sehen: es darf **keine** Buchung dazugekommen sein und keine Rückfrage „Posten anlegen" gekommen sein. Eine Wiegung verbraucht nichts. | |
+
+**Was dieser Build noch nicht kann:** Kein **Vergleich mit den Vorjahren** —
+„im letzten Jahr war es am 20. September 19 kg" kommt im nächsten Build. Kein
+eigenes Ziel für ein **einzelnes** Volk (nur allgemein und je Art). Und
+**keine Meldung**, wenn ein Volk unter dem Ziel bleibt: du siehst es an der
+Karte, das Handy sagt nichts.
 
 ---
 
@@ -490,6 +528,7 @@ Das macht man einmal, bevor die erste Rechnung rausgeht.
 | Wann ein Eimer leer ist | Restmenge setzen (z.B. 0,3 kg) — wird beim Abfüllen geprüft. | |
 | Bestellungen: Frist | Frist setzen, nach der „Rechnung fehlt" rot wird. | |
 | Gläser je Karton | Je Glasgröße die Kartongröße; eine Größe ohne Zahl zeigt später nur Gläser. | |
+| Zielgewicht der Völker (neu in 61) | Abschnitt „Völker": `20, Ableger:12` eintragen. Der Hinweis darunter muss beim Tippen mitlaufen. Leer heißt: kein Ziel, und am Volk steht dann nur, was gewogen wurde. | |
 
 ## A4 · Daten übernehmen, Design, Stammdaten
 
@@ -549,6 +588,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Zustand | Aktiv / Abgegeben / Eingegangen — fällt das Volk aus den Zahlen am Start-Bildschirm? | |
 | Stockkarte als PDF | Teilen-Knopf am Volk → PDF mit Volk und seinen Maßnahmen. | |
 | Schild und Chip | QR-Schild drucken oder teilen, Chip beschreiben — beides führt später zum selben Volk. | |
+| Stockgewicht (neu in 61) | Über „Stammdaten": „Zuletzt … kg am … · Ziel … kg · … fehlen". Rot heißt, es fehlt etwas; grün heißt erreicht; grau heißt, es ist noch nicht gewogen. Ohne Ziel und ohne Wiegung steht die Karte nicht da. Antippen legt eine Wiegung an. | |
 | Volk löschen | Mit Rückfrage; die Maßnahmen gehen mit. | |
 
 ## B2 · Maßnahmen und Saison
@@ -556,6 +596,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
 | Maßnahme erfassen | Art, Datum, Notiz; Haken „Königin gesehen" und „Schwarmzellen gefunden". | |
+| Wiegen (neu in 61) | Eigene Art, Menge in **kg** vorbelegt, keine Wabenzählung, kein Präparat, keine Lagerbuchung. Steht auch als Chip im Schnellzugriff an den Maßnahmen. | |
 | Fotos | Foto aufnehmen **und** aus der Galerie wählen, danach wieder ansehen. | |
 | Präparat und Menge | Präparat über die Auswahl (nicht mehr frei tippen). | |
 | Lagerbuchung aus der Regel | Maßnahme mit Regel speichern → Rückfrage mit den Buchungen: einmal buchen, einmal „Nicht buchen", danach im Lager nachsehen. | |
@@ -704,7 +745,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 |---|---|---|
 | Fehler melden | Wenn etwas schiefgeht: melden, dann Mehr → Abgelegte Berichte → der Bericht muss dastehen; erneut senden, teilen, kopieren, löschen. | |
 | Lesefehler sichtbar (neu in 58) | Beim Lesen aus der Datenbank schiefgegangen → roter Streifen oben auf dem Start-Bildschirm, antippen führt auf „Beim Lesen schiefgegangen" mit Tabelle, Zeilenkennung und Meldung; „Abhaken" nimmt den Streifen weg. In der Test-App auslösbar über „Lesefehler vortäuschen". Siehe Build 58 Nr. 1–10. | |
-| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #60 und Datenbankversion 26. Die Zeilen „API-Version“ und „Status“ sind weg. | |
+| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #61 und Datenbankversion 26. Die Zeilen „API-Version“ und „Status“ sind weg. | |
 | Keine Synchronisierung mehr (neu in 47) | In „Mehr“ darf es den Abschnitt „Synchronisierung“ samt Knopf nicht mehr geben; beim Verbindungsstatus steht im Flugmodus „Alles liegt auf diesem Gerät …“ statt des alten Versprechens. | |
 | Aktualisierung | „Nach neuer Fassung sehen" → entweder „alles aktuell" oder „Herunterladen und installieren". Bricht das Laden ab, darf der Installer nicht aufgehen — siehe Build 49 Nr. 12. | |
 | Verbindungsstatus | Flugmodus an/aus → Punkt und Text schalten um. | |
