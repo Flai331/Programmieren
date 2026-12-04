@@ -425,11 +425,13 @@ class _MelithermStartSheetState extends State<MelithermStartSheet> {
     setState(() {
       _gewaehlt = bucket.id;
       final letzter = _letzter(bucket);
-      // **Nur der letzte Lauf füllt die Felder.** Gab es keinen, bleiben sie
-      // leer: eine erfundene Minutenzahl sähe aus wie eine gemessene.
+      // Der letzte Lauf dieser Größe geht vor; gab es keinen, steht der
+      // übliche Takt aus dem Betrieb da (siehe
+      // [BucketTimerModel.melithermStartMinutes]). Dass es ein Startwert und
+      // keine gemessene Zahl ist, sagt [_herkunft] darunter.
       if (letzter == null) {
-        _minuten.clear();
-        _wieOft.clear();
+        _minuten.text = '${BucketTimerModel.melithermStartMinutes}';
+        _wieOft.text = '${BucketTimerModel.melithermStartRepeats}';
         return;
       }
       _minuten.text = '${letzter.intervalMinutes}';
@@ -445,8 +447,12 @@ class _MelithermStartSheetState extends State<MelithermStartSheet> {
         ? 'ohne Größenangabe'
         : '${AppUtils.formatNumber(bucket.bucketSizeKg!)} kg';
     if (letzter == null) {
-      return 'Noch kein Melitherm-Lauf an einem Eimer $groesse – trag ein, '
-          'was du brauchst. Das nächste Mal steht es hier.';
+      final start = BucketTimerModel.readableMinutes(
+          BucketTimerModel.melithermStartMinutes);
+      return 'Noch kein Melitherm-Lauf an einem Eimer $groesse – darum steht '
+          'hier der übliche Takt: alle $start, '
+          '${BucketTimerModel.melithermStartRepeats} ×. Ändere ihn, wenn du '
+          'anders arbeitest; ab dem nächsten Mal steht hier dein letzter Lauf.';
     }
     return 'Vom letzten Lauf an einem Eimer $groesse: '
         '${letzter.readableSchedule}.';
@@ -491,9 +497,8 @@ class _MelithermStartSheetState extends State<MelithermStartSheet> {
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
               const SizedBox(height: 4),
               const Text(
-                'Der Takt sagt, wann die App dich zum Nachsehen ruft – '
-                '„alle 30 min, 7 ×". Er hält den Lauf nicht an; er erinnert '
-                'nur.',
+                'Der Takt sagt, wann die App dich zum Nachsehen ruft. Er '
+                'hält den Lauf nicht an; er erinnert nur.',
                 style: TextStyle(fontSize: 12, color: _muted),
               ),
               const SizedBox(height: 12),

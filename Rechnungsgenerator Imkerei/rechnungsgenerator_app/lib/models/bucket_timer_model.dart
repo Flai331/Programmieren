@@ -26,6 +26,20 @@ class BucketTimerModel {
   /// **ist** ein Melitherm-Lauf.
   static const String melithermLabel = 'Melitherm';
 
+  /// Der Takt, mit dem ein Melitherm-Lauf anfängt, wenn es noch keinen
+  /// früheren gibt: **alle 30 Minuten, 7 ×**.
+  ///
+  /// Das ist keine gerechnete Zahl, sondern der Takt aus dem Betrieb – damit
+  /// wird am Melitherm gearbeitet. Vorher standen die Felder beim ersten Lauf
+  /// leer, und wer das Gerät zum ersten Mal mit der App bedient, muss dann
+  /// raten. Ein Startwert, der sich mit einem Griff ändern lässt, ist besser
+  /// als ein leeres Feld.
+  ///
+  /// Sobald an einem Eimer dieser Größe einmal gelaufen wurde, zählt der
+  /// letzte Lauf und nicht mehr dieser Wert.
+  static const int melithermStartMinutes = 30;
+  static const int melithermStartRepeats = 7;
+
   final String id;
 
   final String bucketId;

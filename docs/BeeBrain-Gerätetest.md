@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 58 · 4. Dezember 2026
+Stand: Build 59 · 4. Dezember 2026
 
 Die Reihenfolge ist die, in der du die App wirklich benutzt: erst
 einrichten, dann Völker, dann Honig, dann verkaufen, dann nachsehen. Wer
@@ -35,6 +35,31 @@ Wenn du nur eine halbe Stunde hast, sind das die zwölf Sachen:
 | 10 | **Die Nummer zählt je Stand (neu in 46)** | Völker → neues Volk → Standort „Zuhause", Aufstellungsort „Wirtschaftsstand": im Feld „Nr." muss die nächste freie Nummer **an diesem Stand** stehen. Aufstellungsort wechseln → die Nummer zählt neu von 1. Eine selbst getippte Zahl bleibt stehen. | |
 | 11 | **Name „1 WS Zuhause" (neu in 46)** | Am Volk ins Feld „Kürzel" „WS" tippen → unter dem Namensfeld steht `Heißt „1 WS Zuhause"`. Ohne Kürzel steht der Aufstellungsort ausgeschrieben da. Das Kürzel gilt für **alle** Völker an diesem Aufstellungsort — prüf das an einem zweiten Volk dort. | |
 | 12 | **Jede Auswahl zeigt nur ihre eigenen Orte (neu in 46)** | Am Volk darf unter „Standort" kein Lagerort („Keller") auftauchen und unter „Aufstellungsort" kein Standort; am Eimer unter „Lagerort" kein Stand. Vier getrennte Listen: Standort · Aufstellungsort · Lagerort · Platz am Ort. | |
+
+---
+
+## Ganz neu (Build 59) — am Melitherm steht der Takt schon da
+
+Beim ersten Melitherm-Lauf waren die beiden Felder leer, und „Anhängen" blieb
+grau, bis du zwei Zahlen eingetippt hattest. Jetzt steht der übliche Takt
+schon drin: **alle 30 min, 7 ×**. Darunter steht, dass das der übliche Takt
+ist und keine gemessene Zahl — und ab dem zweiten Lauf an einem Eimer dieser
+Größe steht dort wieder dein eigener letzter Lauf.
+
+| # | Was | So prüfst du es | Notiz |
+|---|---|---|---|
+| 1 | **Beim ersten Mal stehen 30 und 7 da** | Den Melitherm-Code scannen → „Eimer anhängen" → einen **25er** wählen, an dem noch kein Lauf war: „alle wie viele Minuten?" muss **30** zeigen, „wie oft" **7**. | |
+| 2 | **Dabei steht, woher die Zahlen kommen** | Unter den Feldern: „Noch kein Melitherm-Lauf an einem Eimer 25 kg – darum steht hier der übliche Takt: alle 30 min, 7 ×. Ändere ihn, wenn du anders arbeitest; ab dem nächsten Mal steht hier dein letzter Lauf." | |
+| 3 | **„Anhängen" ist gleich schwarz** | Du musst nichts eintippen — der Knopf ist von Anfang an drückbar und nicht grau. | |
+| 4 | **Ändern geht trotzdem** | Die 30 durch **1** ersetzen, „wie oft" auf **2** → „Anhängen". Die Rückmeldung muss „alle 1 min, 2 ×" sagen, nicht 30/7. (Kurzer Takt, damit du die Meldungen gleich siehst.) | |
+| 5 | **Ab dem zweiten Mal zählt dein Lauf** | Den Lauf abschließen („durch", Platz eintragen) → wieder „Eimer anhängen" → einen **anderen 25er** wählen: jetzt müssen **1** und **2** dastehen, und darunter „Vom letzten Lauf an einem Eimer 25 kg: alle 1 min, 2 ×." Der Satz über den üblichen Takt darf **nicht** mehr kommen. | |
+| 6 | **Je Größe eigen** | Einen **12,5er** wählen, an dem noch nichts lief → dort stehen wieder **30** und **7**, nicht die 1/2 vom 25er. | |
+| 7 | **Eimer ohne Größenangabe** | Einen Eimer ohne Gebindegröße wählen → auch dort 30 und 7, und der Satz sagt „an einem Eimer ohne Größenangabe". | |
+
+**Was dieser Build noch nicht kann:** Die 30 und die 7 stehen fest im
+Programm — es gibt keine Stelle in den Einstellungen, an der du sie änderst.
+Arbeitest du dauerhaft anders, zählt ab dem zweiten Lauf ohnehin dein eigener
+letzter; sag Bescheid, wenn der Startwert selbst ein anderer sein soll.
 
 ---
 
@@ -350,7 +375,7 @@ Chip am Melitherm und vier Minuten für zwei Meldungen.
 | 1 | **Der Aufkleber bekommt die Rolle „Melitherm"** | Neuen Code am Melitherm scannen → „Wozu gehört diese Nummer?" → Ort → Name („Melitherm") → bei „Was passiert an …?" muss **jetzt neu** neben „Wärmeschrank" auch „Melitherm" stehen → auswählen. | |
 | 2 | **Ein alter Aufkleber lässt sich umstellen** | Klebt dort schon ein Code: Ort-Blatt → Karte „Darauf zeigen" → Schieber-Symbol → „Melitherm". Danach muss die Zeile unter dem Code „führt zu: Melitherm" sagen. | |
 | 3 | **Scannen führt ans Melitherm** | Denselben Code scannen → nicht die Ortsliste und **nicht** der Wärmeschrank, sondern ein Bildschirm „Melitherm" mit dem Ortsnamen und „Es hängt nichts dran." | |
-| 4 | **Beim ersten Mal steht kein Takt da** | „Eimer anhängen" → einen 25er wählen → die Felder „alle wie viele Minuten?" und „wie oft" sind **leer**, und darunter steht „Noch kein Melitherm-Lauf an einem Eimer 25 kg – trag ein, was du brauchst." Solange ein Feld leer ist, ist „Anhängen" grau. | |
+| 4 | **Beim ersten Mal steht der übliche Takt da** (berichtigt in 59) | „Eimer anhängen" → einen 25er wählen → in den Feldern „alle wie viele Minuten?" und „wie oft" stehen **30** und **7**, darunter der Satz über den üblichen Takt. Siehe Build 59 Nr. 1–3. Leerst du ein Feld von Hand, wird „Anhängen" grau. | |
 | 5 | **Anhängen mit kurzem Takt** | **1** Minute, wie oft **2** → „Anhängen". Die Rückmeldung muss „Hängt am Melitherm – alle 1 min, 2 ×, durch …" sagen und wie viele Meldungen kommen. Danach steht eine Karte mit dem Eimer-Code und der Restzeit da. | |
 | 6 | **Der Eimer steht am Melitherm** | Am Eimer nachsehen (Karte → „Eimer ansehen"): Lagerort ist der Name des Melitherms, ein Platz („Regal 1") steht nicht mehr dabei. | |
 | 7 | **Die Meldungen kommen im Takt** | Nach 1 und nach 2 Minuten je eine Meldung mit dem Eimer-Code („1 von 2", „2 von 2"). Danach wird die Zeile auf der Karte rot: „Der Takt ist abgelaufen – schließ den Lauf ab, wenn der Honig durch ist." Die Uhr hält den Lauf **nicht** an; sie erinnert nur. | |
@@ -527,6 +552,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 |---|---|---|
 | Zustände durchschalten | „Weiter zu …" bis abfüllfertig; jeder Schritt steht danach im Verlauf. | |
 | Melitherm von Hand | „Durch das Melitherm" buchen → der Eimer ist wieder flüssig (Zustand), und die Zeile steht im Verlauf. Zweimal durch: zwei Zeilen. Das bleibt der kurze Weg ohne Uhr; der Lauf mit Takt und Meldungen geht über den Aufkleber (Build 49). | |
+| Melitherm-Takt vorbelegt (neu in 59) | Am Melitherm-Aufkleber „Eimer anhängen": War an einem Eimer dieser Größe noch kein Lauf, stehen 30 und 7 da; war schon einer, seine Zahlen. Siehe Build 59 Nr. 1–7. | |
 | Kristallisation | Grob und fest setzen, wieder wegnehmen; der Zustand steht oben am Eimer. | |
 | Wärmeschrank: Uhr starten | „In den Wärmeschrank" → der Satz nennt Stunden und Fertigzeitpunkt mit Wochentag („fertig Do 09:00") und sagt, ob er sich melden kann. | |
 | Wärmeschrank: die Dauer | Beim **ersten** Mal die lange, beim **zweiten** die kurze Dauer (siehe A3). Im Verlauf steht die Dauer an der Zeile („48 h"). | |
@@ -648,7 +674,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 |---|---|---|
 | Fehler melden | Wenn etwas schiefgeht: melden, dann Mehr → Abgelegte Berichte → der Bericht muss dastehen; erneut senden, teilen, kopieren, löschen. | |
 | Lesefehler sichtbar (neu in 58) | Beim Lesen aus der Datenbank schiefgegangen → roter Streifen oben auf dem Start-Bildschirm, antippen führt auf „Beim Lesen schiefgegangen" mit Tabelle, Zeilenkennung und Meldung; „Abhaken" nimmt den Streifen weg. In der Test-App auslösbar über „Lesefehler vortäuschen". Siehe Build 58 Nr. 1–10. | |
-| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #58 und Datenbankversion 26. Die Zeilen „API-Version“ und „Status“ sind weg. | |
+| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #59 und Datenbankversion 26. Die Zeilen „API-Version“ und „Status“ sind weg. | |
 | Keine Synchronisierung mehr (neu in 47) | In „Mehr“ darf es den Abschnitt „Synchronisierung“ samt Knopf nicht mehr geben; beim Verbindungsstatus steht im Flugmodus „Alles liegt auf diesem Gerät …“ statt des alten Versprechens. | |
 | Aktualisierung | „Nach neuer Fassung sehen" → entweder „alles aktuell" oder „Herunterladen und installieren". Bricht das Laden ab, darf der Installer nicht aufgehen — siehe Build 49 Nr. 12. | |
 | Verbindungsstatus | Flugmodus an/aus → Punkt und Text schalten um. | |
