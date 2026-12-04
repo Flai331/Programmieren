@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 59 · 4. Dezember 2026
+Stand: Build 60 · 4. Dezember 2026
 
 Die Reihenfolge ist die, in der du die App wirklich benutzt: erst
 einrichten, dann Völker, dann Honig, dann verkaufen, dann nachsehen. Wer
@@ -35,6 +35,35 @@ Wenn du nur eine halbe Stunde hast, sind das die zwölf Sachen:
 | 10 | **Die Nummer zählt je Stand (neu in 46)** | Völker → neues Volk → Standort „Zuhause", Aufstellungsort „Wirtschaftsstand": im Feld „Nr." muss die nächste freie Nummer **an diesem Stand** stehen. Aufstellungsort wechseln → die Nummer zählt neu von 1. Eine selbst getippte Zahl bleibt stehen. | |
 | 11 | **Name „1 WS Zuhause" (neu in 46)** | Am Volk ins Feld „Kürzel" „WS" tippen → unter dem Namensfeld steht `Heißt „1 WS Zuhause"`. Ohne Kürzel steht der Aufstellungsort ausgeschrieben da. Das Kürzel gilt für **alle** Völker an diesem Aufstellungsort — prüf das an einem zweiten Volk dort. | |
 | 12 | **Jede Auswahl zeigt nur ihre eigenen Orte (neu in 46)** | Am Volk darf unter „Standort" kein Lagerort („Keller") auftauchen und unter „Aufstellungsort" kein Standort; am Eimer unter „Lagerort" kein Stand. Vier getrennte Listen: Standort · Aufstellungsort · Lagerort · Platz am Ort. | |
+
+---
+
+## Ganz neu (Build 60) — ein leerer Eimer steht nicht mehr im Wärmeschrank
+
+Gemeldet aus Build 59: Auf dem Start-Bildschirm stand „Wärmeschrank: 1 Eimer
+drin, FR-26-005 ist durch" — für einen Eimer, der längst abgefüllt war. Die
+Uhr lief weiter, weil nur „Schrank aus" sie beendete. Jetzt endet sie, sobald
+der Eimer leer wird, egal auf welchem Weg: abgefüllt, entnommen, Rest
+gebucht oder von Hand auf „leer" gesetzt. Im Verlauf steht dann die Zeile
+„aus dem Wärmeschrank" mit der Notiz **„Eimer ist leer"**, und die Weckzeiten
+sind vom Handy weg.
+
+| # | Was | So prüfst du es | Notiz |
+|---|---|---|---|
+| 1 | **Die alte Zeile ist weg** | In der **echten** App (nicht der Test-App) den Start-Bildschirm ansehen: Die Zeile zu **FR-26-005** darf nicht mehr dastehen. Steht sie noch da, prüf am Eimer, ob wirklich 0 kg drin sind. | |
+| 2 | **Abgefüllt heißt aus dem Schrank** | Test-App: Eimer anlegen (25 kg) → „In den Wärmeschrank", Dauer übernehmen → Start-Bildschirm: „1 Eimer drin, … durch". Zurück zum Eimer → abfüllen, alles (50 Gläser à 500 g) → Start-Bildschirm: **die Zeile ist weg**. | |
+| 3 | **Und es steht im Verlauf, warum** | Am selben Eimer der Verlauf: unter der Abfüllung die Zeile „aus dem Wärmeschrank" mit **„Eimer ist leer"**. Oben am Eimer darf nicht mehr stehen, dass er im Schrank ist. | |
+| 4 | **Entnehmen genauso** | Zweiter Eimer → in den Schrank → „Honig entnehmen" über die ganze Einwaage → Zeile weg, „Eimer ist leer" im Verlauf. | |
+| 5 | **Rest buchen genauso** | Dritter Eimer → in den Schrank → etwas abfüllen, dann „Leer buchen" → Zeile weg. | |
+| 6 | **Teilweise ist nicht leer** | Vierter Eimer → in den Schrank → nur 5 kg entnehmen → die Zeile am Start-Bildschirm muss **bleiben**, und am Eimer läuft die Uhr weiter. | |
+| 7 | **Keine Meldung mehr** (zwei Minuten) | Eimer in den Schrank → am Eimer eine Maßnahmen-Uhr „umrühren" über **2 Minuten** anhängen → sofort den Eimer leer buchen → in den nächsten zwei Minuten darf **keine** Meldung kommen. (Zum Gegenprobe: dasselbe ohne Leerbuchen — dann kommt sie.) | |
+| 8 | **Rückgängig stellt die Uhr nicht wieder her** | Am leer gebuchten Eimer im Verlauf die Abfüllung rückgängig machen → der Honig ist wieder drin und der Zustand ist nicht mehr „leer", aber die Wärmeschrank-Zeile bleibt **weg**. Steht er wirklich wieder im Schrank, drück „In den Wärmeschrank". | |
+
+**Was dieser Build noch nicht kann:** Der **Stecker** geht beim Leerwerden
+nicht von allein aus — das macht nur „Schrank aus" am Eimer. Wird also ein
+Eimer im laufenden Schrank leer gebucht, heizt der Schrank weiter; schalt ihn
+über „Schrank aus" oder Mehr → Stecker ab. Und Rückgängig öffnet die Uhr mit
+Absicht nicht wieder: wo der Eimer danach steht, weiß die App nicht.
 
 ---
 
@@ -559,6 +588,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Wärmeschrank: Meldung | Zum Ausprobieren in A3 die Dauer auf 1 h stellen und warten — oder in Build 48 eine Maßnahme über 2 Minuten nehmen. Die Meldung muss den Eimer-Code nennen. | |
 | Wärmeschrank: zu lange | Steht er über die Grenze aus A3 hinaus drin, wird die Zeit rot und ein Satz über den HMF steht darunter. | |
 | Wärmeschrank: herausnehmen | „Schrank aus" → die Uhr ist weg, der Verlauf hat die Zeile, und es kommt keine Meldung mehr. | |
+| Wärmeschrank: leer endet die Uhr (neu in 60) | Eimer im Schrank ganz abfüllen, entnehmen oder leer buchen → die Zeile am Start-Bildschirm ist weg, im Verlauf steht „aus dem Wärmeschrank · Eimer ist leer", und es kommt keine Meldung mehr. Siehe Build 60 Nr. 2–7. | |
 | Mit Tapo | Mit eingerichtetem Stecker: Schrank geht mit an und von allein wieder aus — auch wenn das Handy aus ist. Ohne Stecker darf der Satz nichts vom Schrank behaupten. | |
 | Lagerplatz | Ort und Platz setzen → „Keller · Regal 1". Ein Platz **ohne** Ort lässt sich seit Build 49 nicht übernehmen. | |
 | Etikett fotografieren | Foto aufnehmen/wählen und wieder ansehen. | |
@@ -674,7 +704,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 |---|---|---|
 | Fehler melden | Wenn etwas schiefgeht: melden, dann Mehr → Abgelegte Berichte → der Bericht muss dastehen; erneut senden, teilen, kopieren, löschen. | |
 | Lesefehler sichtbar (neu in 58) | Beim Lesen aus der Datenbank schiefgegangen → roter Streifen oben auf dem Start-Bildschirm, antippen führt auf „Beim Lesen schiefgegangen" mit Tabelle, Zeilenkennung und Meldung; „Abhaken" nimmt den Streifen weg. In der Test-App auslösbar über „Lesefehler vortäuschen". Siehe Build 58 Nr. 1–10. | |
-| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #59 und Datenbankversion 26. Die Zeilen „API-Version“ und „Status“ sind weg. | |
+| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #60 und Datenbankversion 26. Die Zeilen „API-Version“ und „Status“ sind weg. | |
 | Keine Synchronisierung mehr (neu in 47) | In „Mehr“ darf es den Abschnitt „Synchronisierung“ samt Knopf nicht mehr geben; beim Verbindungsstatus steht im Flugmodus „Alles liegt auf diesem Gerät …“ statt des alten Versprechens. | |
 | Aktualisierung | „Nach neuer Fassung sehen" → entweder „alles aktuell" oder „Herunterladen und installieren". Bricht das Laden ab, darf der Installer nicht aufgehen — siehe Build 49 Nr. 12. | |
 | Verbindungsstatus | Flugmodus an/aus → Punkt und Text schalten um. | |

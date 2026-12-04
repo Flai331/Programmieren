@@ -155,6 +155,38 @@ class WarmerAlarms {
   Future<void> cancelTimer(String bucketId, BucketTimerModel timer) =>
       cancel(bucketId, kinds: timer.alarmKinds);
 
+  /// Nach einer Buchung: Ist der Eimer jetzt leer, kommen seine Weckzeiten
+  /// weg.
+  ///
+  /// Die Uhren hat der Dienst schon beendet
+  /// ([HoneyService.closeClocksOfEmptied]) – die Weckzeiten stehen aber auf
+  /// dem Gerät, und dorthin kommt nur die Oberfläche. Ohne das meldete sich
+  /// das Handy für einen Eimer, in dem nichts mehr ist.
+  ///
+  /// Abgenommen werden die Wärmeschrank-Meldungen und die Weckzeiten aller
+  /// Uhren des Eimers, auch der schon abgeschlossenen: Eine Weckzeit, die
+  /// nicht steht, abzunehmen tut nichts; eine stehende zu übersehen meldet
+  /// sich.
+  ///
+  /// Gibt zurück, ob abgenommen wurde.
+  Future<bool> cancelIfEmptied(String bucketId, {HoneyService? honey}) async {
+    if (!available) return false;
+    try {
+      final dienst = honey ?? HoneyService();
+      final eimer = await dienst.bucketById(bucketId);
+      if (eimer == null || !eimer.isEmpty) return false;
+      final uhren = await dienst.timersOf(eimer, onlyRunning: false);
+      await cancel(bucketId, kinds: [
+        for (final art in WarmerAlarmKind.values) art.name,
+        for (final uhr in uhren) ...uhr.alarmKinds,
+      ]);
+      return true;
+    } catch (e) {
+      FeedbackService.log('⚠️ Weckzeit nicht abgenommen: $e');
+      return false;
+    }
+  }
+
   /// Beide Weckzeiten setzen. Gibt zurück, wie viele davon stehen – null
   /// heißt: keine, meist weil der Eimer schon über beide Zeiten hinaus ist.
   Future<int> scheduleAll({
@@ -205,10 +237,10 @@ class WarmerAlarms {
     if (!available) return 0;
     try {
       final dienst = honey ?? HoneyService();
-      final kennungen = <String>{
-        for (final uhr in await dienst.runningWarmers()) uhr.bucket.id,
-        for (final lauf in await dienst.runningTimers()) lauf.bucket.id,
-      };
+      // Die weitere Liste, nicht die laufenden Uhren: Was abzunehmen ist,
+      // richtet sich nach dem, was stehen könnte – siehe
+      // [HoneyService.bucketIdsWithClocks].
+      final kennungen = await dienst.bucketIdsWithClocks();
       for (final kennung in kennungen) {
         await cancel(kennung);
       }

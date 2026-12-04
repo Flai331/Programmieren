@@ -2,8 +2,10 @@ import 'package:beebrain/models/models.dart';
 import 'package:beebrain/services/booking_service.dart';
 import 'package:beebrain/services/database_service.dart';
 import 'package:beebrain/services/honey_service.dart';
+import 'package:beebrain/services/warmer_alarms.dart';
 import 'package:beebrain/widgets/bottling_prompt.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -314,6 +316,65 @@ void main() {
       final glaeser = await tester
           .runAsync(() => DatabaseService().getStockMovements('p-glas'));
       expect(glaeser!, isEmpty);
+    });
+
+    // Gemeldet aus Build 59: Auf dem Start-Bildschirm stand „1 Eimer drin,
+    // FR-26-005 ist durch" für einen Eimer, der längst abgefüllt war. Der
+    // Dialog ist der Weg, auf dem fast jeder Eimer leer wird – darum hängt
+    // die Abnahme hier und nicht in einem der Bildschirme.
+    testWidgets('abgefüllt und leer: der Wärmeschrank ist aus dem Spiel',
+        (tester) async {
+      final gerufen = <MethodCall>[];
+      WarmerAlarms().available = true;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(WarmerAlarms.channel, (ruf) async {
+        gerufen.add(ruf);
+        return true;
+      });
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(WarmerAlarms.channel, null);
+        WarmerAlarms().available = false;
+      });
+
+      await tester.runAsync(seede);
+      await tester.runAsync(() async {
+        final honig = HoneyService(datenbank);
+        await honig.startWarmer(_eimer(),
+            hours: 48, at: DateTime(2026, 11, 20, 8));
+        expect(await honig.runningWarmers(), hasLength(1));
+      });
+      gerufen.clear();
+
+      await oeffne(tester);
+      await tester.tap(find.text('50 Gläser'));
+      await warten(tester);
+
+      // Die Buchung läuft noch, wenn der Dialog schon zu ist: Rest buchen,
+      // Zustand nachziehen und die Uhren schließen sind weitere Runden an
+      // die Datenbank, und die brauchen echte Zeitscheiben.
+      final honig = HoneyService(datenbank);
+      for (var i = 0; i < 80; i++) {
+        final fertig = await tester.runAsync(() async {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          return gerufen.any((r) => r.method == 'cancel');
+        });
+        await tester.pump(const Duration(milliseconds: 20));
+        if (fertig == true) break;
+      }
+
+      await tester.runAsync(() async {
+        expect((await honig.bucketById('b1'))!.isEmpty, isTrue,
+            reason: 'alles abgefüllt heißt leer');
+        expect(await honig.runningWarmers(), isEmpty,
+            reason: 'der Eimer ist leer, also steht er nicht im Schrank');
+        final raus = (await datenbank.getHoneyEvents('b1'))
+            .where((e) => e.kind == HoneyEventKinds.warmerOut);
+        expect(raus, hasLength(1));
+        expect(raus.single.note, 'Eimer ist leer');
+      });
+      expect(gerufen.map((r) => r.method), contains('cancel'),
+          reason: 'die Weckzeiten müssen vom Gerät weg');
     });
   });
 }

@@ -6,6 +6,7 @@ import '../screens/stock_item_screen.dart';
 import '../services/booking_service.dart';
 import '../services/database_service.dart';
 import '../services/honey_service.dart';
+import '../services/warmer_alarms.dart';
 import '../utils/app_utils.dart';
 
 const _peach = Color(0xFFfda085);
@@ -410,6 +411,10 @@ Future<BottlingOutcome?> askForBottling(
         bookings: liste,
         date: datum,
         emptyBucket: leer);
+    // Ist der Eimer damit leer, hat der Dienst seine Uhren beendet. Die
+    // Weckzeiten stehen auf dem Gerät – hier ist die Stelle, an der jeder
+    // Abfüllweg vorbeikommt, egal von welchem Bildschirm aus.
+    await WarmerAlarms().cancelIfEmptied(bucket.id, honey: dienst);
     return BottlingOutcome(plan: plan, bookings: liste, emptied: leer);
   } finally {
     // Erst hier: bis zur letzten Rechnung stehen die Zahlen in den Feldern.

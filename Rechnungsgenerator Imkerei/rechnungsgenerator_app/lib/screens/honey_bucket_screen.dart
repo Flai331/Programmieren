@@ -222,6 +222,7 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
     if (bucket == null || neuer == bucket.state) return;
     try {
       await _honey.setState(bucket, neuer, note: note);
+      await _alarms.cancelIfEmptied(bucket.id, honey: _honey);
       _dirty = true;
       await _load();
       if (!mounted) return;
@@ -380,6 +381,7 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
         kg: kg,
         note: notiz.isEmpty ? null : notiz,
       );
+      await _alarms.cancelIfEmptied(bucket.id, honey: _honey);
       _dirty = true;
       await _load();
       if (!mounted) return;
@@ -1307,6 +1309,7 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
 
     try {
       final gebucht = await _honey.bookRemainder(bucket);
+      await _alarms.cancelIfEmptied(bucket.id, honey: _honey);
       _dirty = true;
       await _load();
       if (!mounted) return;

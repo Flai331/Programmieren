@@ -578,6 +578,12 @@ class HoneyService {
   }
 
   /// Zustand setzen und im Verlauf festhalten.
+  ///
+  /// Wird der Eimer dabei **leer**, hören seine Uhren auf – siehe
+  /// [closeClocksOfEmptied]. Hier und nicht in den Bildschirmen, weil es
+  /// vier Wege gibt, einen Eimer zu leeren (abfüllen, entnehmen, Rest
+  /// buchen, den Zustand von Hand setzen), und die Regel an einer Stelle
+  /// stehen soll.
   Future<HoneyBucketModel> setState(
     HoneyBucketModel bucket,
     String newState, {
@@ -594,7 +600,55 @@ class HoneyService {
       state: newState,
       note: note,
     );
+    if (HoneyStates.normalize(newState) == HoneyStates.empty) {
+      await closeClocksOfEmptied(geaendert, at: date);
+    }
     return geaendert;
+  }
+
+  /// Ein leerer Eimer steht nicht mehr im Wärmeschrank.
+  ///
+  /// **Warum es das gibt:** Ein Eimer wurde abgefüllt und war leer, aber die
+  /// Wärmeschrank-Uhr lief weiter. Auf dem Start-Bildschirm stand noch
+  /// Wochen später „1 Eimer drin, FR-26-005 ist durch" – für einen Eimer,
+  /// in dem nichts mehr war. Wer das liest, geht zum Schrank und findet
+  /// nichts. Das ist genau die Art falsches Versprechen, die schlimmer ist
+  /// als eine fehlende Stelle.
+  ///
+  /// Geschrieben wird dasselbe wie beim Herausnehmen von Hand: eine
+  /// „herausgenommen"-Zeile im Verlauf, und die Uhren am Eimer werden
+  /// geschlossen. Nichts wird gelöscht und nichts erfunden – es steht da,
+  /// wann es passiert ist.
+  ///
+  /// Zurück kommen die Uhren, die dabei geschlossen wurden: Ihre Weckzeiten
+  /// muss die Oberfläche abnehmen, der Dienst hat kein Gerät – über
+  /// [WarmerAlarms.cancelTimer] und [WarmerAlarms.cancel].
+  ///
+  /// Wird eine Buchung rückgängig gemacht und ist wieder Honig im Eimer,
+  /// bleibt die Uhr **zu**: Dass der Eimer danach wieder im Schrank steht,
+  /// weiß niemand, und eine Uhr, die von allein wieder anläuft, wäre eine
+  /// Behauptung über die Wirklichkeit.
+  Future<List<BucketTimerModel>> closeClocksOfEmptied(
+    HoneyBucketModel bucket, {
+    DateTime? at,
+  }) async {
+    final jetzt = at ?? DateTime.now();
+
+    final uhr = HoneyWarmer.fromEvents(await _db.getHoneyEvents(bucket.id));
+    if (uhr != null) {
+      // Eine Buchung darf ein Datum in der Vergangenheit tragen. Vor dem
+      // Hineinstellen kann der Eimer aber nicht leer gewesen sein – dann
+      // zählt der Start, sonst bliebe die Uhr trotz der Zeile offen.
+      final ende = jetzt.isBefore(uhr.startedAt) ? uhr.startedAt : jetzt;
+      // Dasselbe wie der Knopf „herausgenommen": eine Regel, eine Stelle.
+      return stopWarmer(bucket, at: ende, note: 'Eimer ist leer');
+    }
+
+    // Kein Wärmeschrank, aber vielleicht eine Maßnahme mit Zeit („nach 6 h
+    // drehen"). Die meint den Eimer, und in dem ist nichts mehr.
+    final offen = await _db.getBucketTimers(bucket.id, onlyRunning: true);
+    if (offen.isNotEmpty) await _db.finishBucketTimersOf(bucket.id, jetzt);
+    return offen;
   }
 
   /// Einen Schritt weiter in der Kette. Gibt den Eimer unverändert zurück,
@@ -705,6 +759,12 @@ class HoneyService {
   /// Beim Start gebraucht: Weckzeiten überleben keinen Neustart des Handys,
   /// die Zeilen im Verlauf schon. Also werden die offenen Uhren daraus neu
   /// angemeldet.
+  ///
+  /// Ein **leerer** Eimer zählt nicht mit. Seit [closeClocksOfEmptied] wird
+  /// die Uhr beim Leerwerden beendet; aus älteren Fassungen stehen aber
+  /// Eimer in der Datenbank, die leer sind und deren Uhr offen blieb. Die
+  /// verschwinden damit beim nächsten Öffnen von selbst aus dem Streifen,
+  /// ohne dass jemand Zeilen aufräumen muss.
   Future<List<WarmerTimer>> runningWarmers() async {
     final buckets = await _db.getAllHoneyBuckets();
     final zeilen = await _db.getHoneyEventsOfKinds(
@@ -717,10 +777,36 @@ class HoneyService {
 
     final offen = <WarmerTimer>[];
     for (final bucket in buckets) {
+      if (bucket.isEmpty) continue;
       final uhr = HoneyWarmer.fromEvents(jeEimer[bucket.id] ?? const []);
       if (uhr != null) offen.add(WarmerTimer(bucket: bucket, warmer: uhr));
     }
     return offen;
+  }
+
+  /// Ein Eimer an seiner Kennung, oder null.
+  Future<HoneyBucketModel?> bucketById(String id) => _db.getHoneyBucket(id);
+
+  /// Die Kennungen aller Eimer, für die noch eine Weckzeit stehen **könnte**
+  /// – auch die leeren und die gelöschten.
+  ///
+  /// Nicht dasselbe wie [runningWarmers] und [runningTimers]: Die beiden
+  /// sagen, was gerade wirklich läuft, und lassen leere Eimer weg. Zum
+  /// Abnehmen ist genau die weitere Liste richtig. Eine Weckzeit, die aus
+  /// einer älteren Fassung noch für einen leeren Eimer steht, muss weg –
+  /// wer die Liste zum Anmelden nimmt, fände sie nie wieder.
+  Future<Set<String>> bucketIdsWithClocks() async {
+    final zeilen = await _db.getHoneyEventsOfKinds(
+        [HoneyEventKinds.warmerIn, HoneyEventKinds.warmerOut]);
+    final jeEimer = <String, List<HoneyBucketEventModel>>{};
+    for (final zeile in zeilen) {
+      (jeEimer[zeile.bucketId] ??= []).add(zeile);
+    }
+    return {
+      for (final eintrag in jeEimer.entries)
+        if (HoneyWarmer.fromEvents(eintrag.value) != null) eintrag.key,
+      for (final uhr in await _db.getRunningBucketTimers()) uhr.bucketId,
+    };
   }
 
   /// „2 Eimer drin, der nächste um 14:30 durch" – eine Zeile für den
@@ -766,13 +852,18 @@ class HoneyService {
   /// Gibt die Uhren zurück, die dabei geschlossen wurden: Ihre Weckzeiten
   /// muss noch jemand abnehmen, und das kann nur die Oberfläche
   /// ([WarmerAlarms]). Der Dienst rührt das Gerät nicht an – er hat keine.
+  ///
+  /// [note] steht hinterher im Verlauf. Von Hand herausgenommen braucht es
+  /// keine – das ist der Normalfall; kam die Zeile von allein, weil der
+  /// Eimer leer wurde, muss dort stehen, warum.
   Future<List<BucketTimerModel>> stopWarmer(HoneyBucketModel bucket,
-      {DateTime? at}) async {
+      {DateTime? at, String? note}) async {
     final jetzt = at ?? DateTime.now();
     await _logEvent(
       bucketId: bucket.id,
       date: jetzt,
       kind: HoneyEventKinds.warmerOut,
+      note: note,
     );
     // „Nach 6 h drehen" meint den Eimer im Schrank. Ist er heraus, meint es
     // nichts mehr – eine Meldung danach wäre eine Lüge.
@@ -836,7 +927,10 @@ class HoneyService {
       // seine Uhren mit – von allein tut die Datenbank das nicht, denn
       // `PRAGMA foreign_keys` ist aus. Diese Zeile ist die Vorsicht für
       // Reihen, die aus einer älteren Fassung übrig sind.
-      if (zuEimer != null) {
+      //
+      // Ein leerer Eimer zählt genauso nicht mit: „nach 6 h drehen" meint
+      // Honig, der da ist. Siehe [closeClocksOfEmptied].
+      if (zuEimer != null && !zuEimer.isEmpty) {
         laeufe.add(BucketTimerRun(bucket: zuEimer, timer: uhr));
       }
     }
