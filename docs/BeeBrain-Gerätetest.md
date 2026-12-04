@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 56 · 4. Dezember 2026
+Stand: Build 57 · 4. Dezember 2026
 
 Die Reihenfolge ist die, in der du die App wirklich benutzt: erst
 einrichten, dann Völker, dann Honig, dann verkaufen, dann nachsehen. Wer
@@ -35,6 +35,35 @@ Wenn du nur eine halbe Stunde hast, sind das die zwölf Sachen:
 | 10 | **Die Nummer zählt je Stand (neu in 46)** | Völker → neues Volk → Standort „Zuhause", Aufstellungsort „Wirtschaftsstand": im Feld „Nr." muss die nächste freie Nummer **an diesem Stand** stehen. Aufstellungsort wechseln → die Nummer zählt neu von 1. Eine selbst getippte Zahl bleibt stehen. | |
 | 11 | **Name „1 WS Zuhause" (neu in 46)** | Am Volk ins Feld „Kürzel" „WS" tippen → unter dem Namensfeld steht `Heißt „1 WS Zuhause"`. Ohne Kürzel steht der Aufstellungsort ausgeschrieben da. Das Kürzel gilt für **alle** Völker an diesem Aufstellungsort — prüf das an einem zweiten Volk dort. | |
 | 12 | **Jede Auswahl zeigt nur ihre eigenen Orte (neu in 46)** | Am Volk darf unter „Standort" kein Lagerort („Keller") auftauchen und unter „Aufstellungsort" kein Standort; am Eimer unter „Lagerort" kein Stand. Vier getrennte Listen: Standort · Aufstellungsort · Lagerort · Platz am Ort. | |
+
+---
+
+## Ganz neu (Build 57) — Aufkleber selbst machen
+
+Bisher gab es den Aufkleber für den Wärmeschrank nur auf dem Ort-Blatt zu
+drucken — und aufs Ort-Blatt kam man nur, indem man einen Code **scannte**.
+Wer noch keinen hatte, kam nicht los. Jetzt gibt es in **Mehr → Aufkleber
+machen** einen Weg ohne Kamera: Name sagen, Rolle wählen, drucken.
+
+| # | Was | So prüfst du es | Notiz |
+|---|---|---|---|
+| 1 | **Der Weg ist da** | Mehr → runter zum Abschnitt „Scannen" → unter „Scannen" steht der Knopf **„Aufkleber machen"**. Antippen. | |
+| 2 | **Leer sagt, was zu tun ist** | Hast du noch keinen Ort-Aufkleber, steht dort „Noch kein Aufkleber. Mit ‚Neuer Aufkleber' unten entsteht der erste — du brauchst dafür nichts zu scannen." | |
+| 3 | **Einen anlegen** | Unten **„Neuer Aufkleber"** → Namen eintippen oder aus der Liste wählen, z. B. „Wärmeschrank" → dann die Frage „Was passiert an ‚Wärmeschrank'?" mit **fünf** Wahlmöglichkeiten: gewöhnlicher Ort, Wärmeschrank, Melitherm, Abfüllplatz, Regal — jede mit einem Satz darunter, was sie tut. **Wärmeschrank** wählen. | |
+| 4 | **Nummer von Hand** | Danach kommt „Nummer von Hand?". **Leer lassen** und „Weiter" → der Druck-Dialog geht auf, auf dem Etikett steht ein QR-Code und darunter „Wärmeschrank". Drucken oder abbrechen. | |
+| 5 | **Der Aufkleber steht in der Liste** | Zurück auf der Seite steht die Zeile „Wärmeschrank", darunter „Wärmeschrank · ort-…" und links der Thermostat als Symbol. | |
+| 6 | **Und er funktioniert** | Das gedruckte Etikett (oder den Bildschirm mit dem QR darauf) mit Start → Scannen scannen: Es muss **direkt der Wärmeschrank-Ablauf** aufgehen, nicht die Rückfrage „Was ist das?". | |
+| 7 | **Eine vorhandene Nummer übernehmen** | Noch einen anlegen, Name „Keller", Rolle „Regal", und bei „Nummer von Hand?" eine eigene eintippen (z. B. `REGAL-1`). Danach muss in der Liste `Regal · REGAL-1` stehen. | |
+| 8 | **Eine Nummer wird nicht gestohlen** | Dasselbe noch einmal mit einer Nummer, die schon auf **einen Eimer** zeigt (nimm den Code eines Eimers, z. B. `SO-26-042`). Es muss die Meldung kommen „Die Nummer … zeigt schon auf etwas anderes" — und der Eimer darf seinen Aufkleber behalten. | |
+| 9 | **Mehrere auf ein Blatt** | Bei zwei Zeilen beide Haken setzen → **„Ausgewählte drucken"**: Auf dem Bogen müssen **beide** Etiketten stehen, nicht zwei Blätter mit je einem. Ohne Haken muss „Hak erst an, welche Aufkleber auf den Bogen sollen" kommen. | |
+| 10 | **Rolle nachträglich ändern** | An einer Zeile das Schieber-Symbol → Rolle auf „Abfüllplatz" ändern. In der Zeile muss jetzt „Abfüllplatz" stehen, und ein Scan desselben Codes muss den Abfüllplatz öffnen. | |
+| 11 | **Lösen nimmt den Ort nicht mit** | An einer Zeile das Kettensymbol → „Lösen". Der Aufkleber ist weg, aber der **Ort** bleibt: Steht dort ein Eimer, ist er weiter unter diesem Platz zu finden. | |
+| 12 | **Antippen führt aufs Ort-Blatt** | Auf den Namen einer Zeile tippen → das Blatt „Was hier steht" mit Etikett drucken, Teilen und „Chip beschreiben". | |
+
+**Was dieser Build noch nicht kann:** Aufkleber gibt es nur für **Orte**. Für
+Eimer und Völker druckst du weiter an dem Eimer bzw. am Volk — die tragen
+ihre Kennung selbst. Und einen NFC-Chip beschreibt man nach wie vor auf dem
+Ort-Blatt, nicht hier.
 
 ---
 
@@ -574,6 +603,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Unbekannte Nummer | Leeren Chip scannen → „Wozu gehört diese Nummer?" → einmal zuordnen, danach führt er direkt hin. | |
 | Ort-Blatt | Ort scannen → „Was steht hier?" mit Völkern und Eimern an Ort **und** Platz. | |
 | Ort mit Rolle (48, erweitert in 49, 50 und 52) | Ein Ort-Code mit der Rolle „Wärmeschrank" führt in den Schrank-Ablauf, einer mit „Melitherm" ans Melitherm, einer mit „Abfüllplatz" zum Abfüllen, einer mit „Regal" ans Regal; siehe Build 48 Nr. 1–3, Build 49 Nr. 1–3, Build 50 Nr. 1–3 und Build 52 Nr. 1–7. Ohne Rolle bleibt es die Ortsliste. | |
+| Aufkleber machen (neu in 57) | Mehr → „Aufkleber machen" → „Neuer Aufkleber": Name, Rolle, Nummer leer lassen → der Bogen geht zum Drucker. Der Aufkleber steht danach in der Liste, der Scan führt in seinen Ablauf. Zwei Haken setzen → ein Bogen mit beiden. Siehe Build 57 Nr. 1–12. | |
 | Datei hinterlegen | Mehr → Dateien: PDF, Bild, etwas anderes. | |
 | Mappen | „Andere Mappe …" öffnet die Auswahl; wechseln, umbenennen. | |
 | Drucken und teilen | Druckbare Datei → Drucker; nicht druckbare → Satz mit dem Grund und ein anderer Weg. | |
@@ -584,7 +614,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
 | Fehler melden | Wenn etwas schiefgeht: melden, dann Mehr → Abgelegte Berichte → der Bericht muss dastehen; erneut senden, teilen, kopieren, löschen. | |
-| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #56 und Datenbankversion 26. Die Zeilen „API-Version“ und „Status“ sind weg. | |
+| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #57 und Datenbankversion 26. Die Zeilen „API-Version“ und „Status“ sind weg. | |
 | Keine Synchronisierung mehr (neu in 47) | In „Mehr“ darf es den Abschnitt „Synchronisierung“ samt Knopf nicht mehr geben; beim Verbindungsstatus steht im Flugmodus „Alles liegt auf diesem Gerät …“ statt des alten Versprechens. | |
 | Aktualisierung | „Nach neuer Fassung sehen" → entweder „alles aktuell" oder „Herunterladen und installieren". Bricht das Laden ab, darf der Installer nicht aufgehen — siehe Build 49 Nr. 12. | |
 | Verbindungsstatus | Flugmodus an/aus → Punkt und Text schalten um. | |

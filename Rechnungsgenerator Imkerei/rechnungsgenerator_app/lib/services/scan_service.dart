@@ -155,6 +155,69 @@ class ScanService {
   Future<List<ScanCodeModel>> codesFor(String kind, String target) =>
       _db.getScanCodesForTarget(kind, target.trim());
 
+  /// Alle Ort-Codes — die Aufkleber, die es gibt.
+  Future<List<ScanCodeModel>> allPlaceCodes() =>
+      _db.getScanCodesByKind(ScanKinds.place);
+
+  /// Einen Aufkleber anlegen, ohne vorher einen zu scannen.
+  ///
+  /// Der Weg zum ersten Aufkleber: Bisher entstand ein Ort-Code nur beim
+  /// Scannen eines fremden Codes oder beim Drucken auf dem Ort-Blatt — und
+  /// auf das Blatt kam man nur über einen Scan. Wer noch keinen Aufkleber
+  /// hat, kann keinen scannen.
+  ///
+  /// [value] ist die von Hand eingetippte Nummer eines Aufklebers, der
+  /// schon auf der Kiste klebt. Ohne Angabe wird eine erzeugt — dieselbe
+  /// Form wie in [placeValue], damit ein von Hand angelegter und ein
+  /// gedruckter Aufkleber nicht zu unterscheiden sind.
+  ///
+  /// Gibt null zurück, wenn [value] schon auf etwas **anderes** zeigt. Still
+  /// zu ersetzen hieße, einen Aufkleber vom Eimer zu nehmen, ohne dass es
+  /// jemand merkt; der Bildschirm fragt dann nach. Zeigt der Wert schon auf
+  /// genau diesen Ort, ist es derselbe Aufkleber und die Rolle wird
+  /// aufgefrischt.
+  ///
+  /// Gefragt wird über [resolve] und nicht in `scan_codes`: Volk und Eimer
+  /// tragen ihre Kennung selbst und stehen dort gar nicht. Ein Ort-Code auf
+  /// die Nummer eines Eimers wäre angelegt und beim Scannen nie gefunden —
+  /// der Eimer kommt vorher. Ein Aufkleber, der ins Leere führt, ist
+  /// schlimmer als eine fehlende Stelle, also entscheidet dieselbe
+  /// Reihenfolge, die auch der Scan nimmt. Auch ein nachgebesserter
+  /// Eimer-Treffer zählt: Er legt den Eimer vor, und damit führt der
+  /// Aufkleber nicht an seinen Platz.
+  Future<ScanCodeModel?> createPlaceCode({
+    required String name,
+    String? role,
+    String? value,
+  }) async {
+    final ort = name.trim();
+    if (ort.isEmpty) return null;
+
+    final gewuenscht = (value ?? '').trim();
+    if (gewuenscht.isNotEmpty) {
+      final treffer = await resolve(gewuenscht, source: ScanSources.qr);
+      final frei = treffer.isUnknown ||
+          (treffer.kind == ScanKinds.place &&
+              (treffer.place ?? '').trim() == ort);
+      if (!frei) return null;
+    }
+
+    return learn(
+      value: gewuenscht.isEmpty ? _neuerOrtwert() : gewuenscht,
+      source: ScanSources.qr,
+      kind: ScanKinds.place,
+      target: ort,
+      role: role,
+    );
+  }
+
+  /// Ein frischer Wert für einen Ort-Aufkleber.
+  ///
+  /// Die Form steht an einer Stelle: Ein von Hand angelegter, ein beim
+  /// Drucken erzeugter und ein auf einen Chip geschriebener Aufkleber sollen
+  /// sich nicht daran unterscheiden lassen, woher sie kamen.
+  String _neuerOrtwert() => 'ort-${const Uuid().v4().substring(0, 8)}';
+
   /// Der Wert, den ein Etikett für diesen Ort trägt — vorhanden oder neu.
   ///
   /// Volk und Eimer tragen ihre Kennung selbst; ein Ort hat keine, weil es
@@ -167,7 +230,7 @@ class ScanService {
   Future<String> placeValue(String name) async {
     final vorhanden = await codesFor(ScanKinds.place, name);
     if (vorhanden.isNotEmpty) return vorhanden.first.value;
-    final wert = 'ort-${const Uuid().v4().substring(0, 8)}';
+    final wert = _neuerOrtwert();
     await learn(
       value: wert,
       source: ScanSources.qr,

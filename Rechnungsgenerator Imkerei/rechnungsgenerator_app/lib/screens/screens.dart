@@ -49,6 +49,7 @@ export 'run_action_screen.dart';
 // Imkerei: Scannen (QR und NFC)
 export 'camera_scan_screen.dart';
 export 'scan_screen.dart';
+export 'label_maker_screen.dart';
 export 'place_screen.dart';
 export 'warmer_screen.dart';
 export 'melitherm_screen.dart';

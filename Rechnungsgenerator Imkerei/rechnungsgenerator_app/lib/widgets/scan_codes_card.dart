@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/models.dart';
 import '../services/scan_service.dart';
+import 'role_picker.dart';
 
 /// Welche Aufkleber und Chips auf dieses Ding zeigen — und wie man sie
 /// wieder löst.
@@ -67,30 +68,13 @@ class _ScanCodesCardState extends State<ScanCodesCard> {
   }
 
   /// „Wohin führt dieser Code?" — nur am Ort.
+  ///
+  /// Dieselbe Wahl wie beim ersten Scan und beim Anlegen eines Aufklebers
+  /// (siehe [askForRole]), damit eine neue Rolle nicht an einer Stelle
+  /// fehlt.
   Future<void> _rolle(ScanCodeModel code) async {
-    final wahl = await showDialog<String>(
-      context: context,
-      builder: (dialog) => SimpleDialog(
-        title: Text('Wohin führt „${code.value}"?'),
-        children: [
-          SimpleDialogOption(
-            onPressed: () => Navigator.of(dialog).pop(''),
-            child: Text(ScanRoles.label(null),
-                style: const TextStyle(fontSize: 15)),
-          ),
-          for (final rolle in ScanRoles.all)
-            SimpleDialogOption(
-              onPressed: () => Navigator.of(dialog).pop(rolle),
-              child: Text(ScanRoles.label(rolle),
-                  style: const TextStyle(fontSize: 15)),
-            ),
-          SimpleDialogOption(
-            onPressed: () => Navigator.of(dialog).pop(),
-            child: const Text('Abbrechen'),
-          ),
-        ],
-      ),
-    );
+    final wahl =
+        await askForRole(context, titel: 'Wohin führt „${code.value}"?');
     if (wahl == null) return;
     await _scan.setRole(code.value, wahl.isEmpty ? null : wahl);
     if (!mounted) return;

@@ -12,6 +12,7 @@ import 'company_screen.dart';
 import 'honey_stock_screen.dart';
 import 'report_list_screen.dart';
 import 'import_screen.dart';
+import 'label_maker_screen.dart';
 import 'backup_screen.dart';
 import 'purchase_list_screen.dart';
 import 'scan_screen.dart';
@@ -1036,6 +1037,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 },
                 icon: const Icon(Icons.qr_code_scanner),
                 label: const Text('Scannen'),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Noch kein Aufkleber am Wärmeschrank? Hier entsteht einer – '
+              'Name, was dort getan wird, drucken. Scannen musst du dafür '
+              'nichts.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const LabelMakerScreen()),
+                  );
+                },
+                icon: const Icon(Icons.qr_code_2),
+                label: const Text('Aufkleber machen'),
               ),
             ),
             const SizedBox(height: 32),

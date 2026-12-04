@@ -2803,6 +2803,19 @@ class DatabaseService {
     return reihen.map(ScanCodeModel.fromMap).toList();
   }
 
+  /// Alle Codes einer Art — für die Aufkleber-Seite.
+  ///
+  /// Dort steht, welche Aufkleber es überhaupt gibt, samt ihrer Rolle. Ohne
+  /// diese Liste käme man an das Blatt eines Ortes nur über einen Scan, und
+  /// an das erste Etikett gar nicht: Wer noch keinen Aufkleber hat, kann
+  /// keinen scannen.
+  Future<List<ScanCodeModel>> getScanCodesByKind(String kind) async {
+    final db = await database;
+    final reihen = await db.query('scan_codes',
+        where: 'kind = ?', whereArgs: [kind], orderBy: 'target, created_at');
+    return reihen.map(ScanCodeModel.fromMap).toList();
+  }
+
   /// Einen Code lernen. Ein zweites Lernen desselben Werts **ersetzt** die
   /// alte Zuordnung — `value` ist eindeutig, und `replace` heißt genau das.
   Future<void> upsertScanCode(ScanCodeModel code) async {

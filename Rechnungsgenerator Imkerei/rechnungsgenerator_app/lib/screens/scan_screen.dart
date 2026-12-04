@@ -7,6 +7,7 @@ import '../services/database_service.dart';
 import '../services/nfc_service.dart';
 import '../services/scan_service.dart';
 import '../widgets/name_picker.dart';
+import '../widgets/role_picker.dart';
 import 'bottling_screen.dart';
 import 'camera_scan_screen.dart';
 import 'hive_edit_screen.dart';
@@ -368,7 +369,8 @@ class _ScanScreenState extends State<ScanScreen> {
       case ScanKinds.place:
         final ort = await _waehleOrt();
         if (ort == null) return null;
-        final rolle = await _waehleRolle(ort);
+        if (!mounted) return null;
+        final rolle = await askForRole(context, titel: 'Was passiert an „$ort"?');
         // Abgebrochen heißt abgebrochen – auch hier, sonst klebte der
         // Aufkleber an einem Ort, den niemand bestätigt hat.
         if (rolle == null) return null;
@@ -441,73 +443,6 @@ class _ScanScreenState extends State<ScanScreen> {
     final getrimmt = (name ?? '').trim();
     return getrimmt.isEmpty ? null : getrimmt;
   }
-
-  /// „Was passiert an diesem Platz?"
-  ///
-  /// Ein leerer Text heißt „gewöhnlicher Ort", null heißt abgebrochen. Die
-  /// Unterscheidung zählt: Das eine ist eine Antwort, das andere keine.
-  Future<String?> _waehleRolle(String ort) async {
-    if (!mounted) return null;
-    return showDialog<String>(
-      context: context,
-      builder: (dialog) => SimpleDialog(
-        title: Text('Was passiert an „$ort"?'),
-        children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(24, 0, 24, 12),
-            child: Text(
-              'Unter jeder Wahl steht, was der Aufkleber dann tut. Ändern '
-              'lässt es sich später in der Karte „Aufkleber und Chips".',
-              style: TextStyle(fontSize: 12, color: _grau),
-            ),
-          ),
-          _rollenWahl(dialog, null),
-          for (final rolle in ScanRoles.all) _rollenWahl(dialog, rolle),
-          SimpleDialogOption(
-            onPressed: () => Navigator.of(dialog).pop(),
-            child: const Text('Abbrechen'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Eine Zeile der Rollenwahl. `null` ist der gewöhnliche Ort; der gibt
-  /// einen leeren Text zurück, weil null schon „abgebrochen" heißt.
-  Widget _rollenWahl(BuildContext dialog, String? rolle) => SimpleDialogOption(
-        onPressed: () => Navigator.of(dialog).pop(rolle ?? ''),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Icon(_symbolFuerRolle(rolle), size: 18, color: _peach),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(ScanRoles.label(rolle),
-                      style: const TextStyle(fontSize: 15)),
-                  Text(ScanRoles.hint(rolle),
-                      style: const TextStyle(fontSize: 11, color: _grau)),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-
-  /// Jede Rolle ihr eigenes Sinnbild. Vorher trugen alle den Thermostat —
-  /// am Regal wäre das schlicht falsch.
-  static IconData _symbolFuerRolle(String? rolle) => switch (rolle) {
-        ScanRoles.warmer => Icons.thermostat,
-        ScanRoles.melitherm => Icons.sync,
-        ScanRoles.bottling => Icons.local_drink_outlined,
-        ScanRoles.shelf => Icons.shelves,
-        _ => Icons.place_outlined,
-      };
 
   Future<T?> _waehleAus<T>({
     required String titel,
