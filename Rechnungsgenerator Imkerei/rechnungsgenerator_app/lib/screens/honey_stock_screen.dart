@@ -45,6 +45,27 @@ class HoneyStockScreen extends StatefulWidget {
         'Eimer-Code.';
   }
 
+  /// Warum gerade kein Eimer dasteht, obwohl es Eimer gibt.
+  ///
+  /// Drei Lagen, und die dritte ist der Grund, warum das hier eigen
+  /// dasteht: Sind **alle** Eimer leer und die leeren ausgeblendet, stand
+  /// hier bis Build 51 „Kein Eimer in diesem Zustand" — obwohl gar kein
+  /// Zustand gewählt war. Wer das liest, sucht den Fehler bei sich und
+  /// findet den Chip nicht, der ihm die Eimer zurückholt.
+  ///
+  /// Die ersten zwei Lagen stehen für die Filter, die der Bildschirm
+  /// setzen kann. Heute führt keiner von beiden auf eine leere Auswahl –
+  /// die Chips zeigen nur Zustände, in denen ein Eimer steht, und was
+  /// wartet, ist nie leer. Sie bleiben trotzdem stehen: Ändert sich ein
+  /// Filter, soll der Satz mitkommen und nicht zur Lüge werden.
+  @visibleForTesting
+  static String noMatchesText({required bool onlyOpen, String? state}) {
+    if (onlyOpen) return 'Nichts zu tun – alle Eimer ruhen';
+    if (state != null) return 'Kein Eimer in diesem Zustand';
+    return 'Alle Eimer sind leer. Sie stehen als Nachweis weiter da – '
+        '„Leere zeigen" holt sie auf den Schirm.';
+  }
+
   @override
   State<HoneyStockScreen> createState() => _HoneyStockScreenState();
 }
@@ -91,8 +112,15 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
     super.dispose();
   }
 
-  Future<void> _load() async {
-    setState(() => _loading = true);
+  /// Die Eimer neu lesen.
+  ///
+  /// [spinner] nur beim ersten Mal: Beim Ziehen am Finger hängt schon ein
+  /// Ring in der Hand. Würde hier auch noch `_loading` gesetzt, nähme der
+  /// Vollbild-Spinner die Liste samt Ring mitten in der Bewegung vom
+  /// Schirm — und der Imker hätte das Gefühl, der Bildschirm sei
+  /// abgestürzt.
+  Future<void> _load({bool spinner = true}) async {
+    if (spinner) setState(() => _loading = true);
     final list = await _honey.loadBuckets();
     final abfuellungen = await _honey.bottlingEvents();
     if (!mounted) return;
@@ -708,7 +736,7 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
-              onRefresh: _load,
+              onRefresh: () => _load(spinner: false),
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
                 children: [
@@ -756,7 +784,11 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
                 Expanded(
                     child: _metric(
                         'Honig', '${AppUtils.formatNumber(kg)} kg', _peach)),
-                Expanded(child: _metric('Eimer', '$voll', _muted)),
+                // „mit Inhalt" steht dabei, weil die Zahl das zählt und
+                // nicht die Zeilen darunter: Mit „Leere zeigen" stehen
+                // dort mehr Eimer, als hier eine Zahl namens „Eimer"
+                // versprechen würde.
+                Expanded(child: _metric('Eimer mit Inhalt', '$voll', _muted)),
                 Expanded(
                   child: _metric('wartet auf dich', '$offeneAnzahl',
                       offeneAnzahl > 0 ? _red : const Color(0xFF22c55e)),
@@ -1000,17 +1032,32 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
     );
   }
 
-  Widget _noMatches() => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 40),
-        child: Center(
-          child: Text(
-            _onlyOpen
-                ? 'Nichts zu tun – alle Eimer ruhen'
-                : 'Kein Eimer in diesem Zustand',
+  Widget _noMatches() {
+    final satz =
+        HoneyStockScreen.noMatchesText(onlyOpen: _onlyOpen, state: _state);
+    // Der Knopf hängt an dem Satz, der ihn nennt, und nicht an einer
+    // zweiten Bedingung daneben: Die beiden könnten auseinanderlaufen,
+    // und dann stünde entweder ein Knopf ohne Grund oder ein Satz, der
+    // auf etwas zeigt, was nicht da ist.
+    final mitKnopf = satz.contains('Leere zeigen');
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 40),
+      child: Column(
+        children: [
+          Text(
+            satz,
+            textAlign: TextAlign.center,
             style: const TextStyle(color: _muted, fontSize: 13),
           ),
-        ),
-      );
+          if (mitKnopf)
+            TextButton(
+              onPressed: () => setState(() => _hideEmpty = false),
+              child: const Text('Leere zeigen'),
+            ),
+        ],
+      ),
+    );
+  }
 
   Widget _emptyState() => Padding(
         padding: const EdgeInsets.symmetric(vertical: 40),

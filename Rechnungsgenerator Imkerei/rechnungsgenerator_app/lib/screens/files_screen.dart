@@ -123,8 +123,8 @@ class _FilesScreenState extends State<FilesScreen> {
     final inhalt = await FileStorage.read(datei.fileName);
     if (inhalt == null) {
       _snack(
-          'Die Datei ist nicht mehr da. Kopien liegen nur in der App – eine '
-          'Neuinstallation nimmt sie mit.',
+          'Die Datei ist nicht mehr da. Hinterlegte Dateien liegen nur in '
+          'der App – ${FileStorage.lossNote}.',
           err: true);
     }
     return inhalt;
@@ -311,7 +311,7 @@ class _FilesScreenState extends State<FilesScreen> {
             'Druckvorlagen, Bescheinigungen, was sonst aufbewahrt werden '
             'soll. Die Datei wird kopiert – das Original bleibt, wo es '
             'ist. Die Kopie liegt in der App: Kein anderes Programm kommt '
-            'an sie, und eine Neuinstallation nimmt sie mit.',
+            'an sie – ${FileStorage.lossNote}.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: _muted, height: 1.4),
           ),

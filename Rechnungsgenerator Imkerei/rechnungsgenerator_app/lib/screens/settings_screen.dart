@@ -5,6 +5,7 @@ import '../services/services.dart';
 import '../models/models.dart';
 import '../utils/utils.dart';
 import '../utils/feedback_service.dart';
+import '../utils/file_storage.dart';
 import 'catalog_screen.dart';
 import 'files_screen.dart';
 import 'company_screen.dart';
@@ -844,7 +845,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'werden soll – in Mappen, zum Ansehen und Drucken. Die '
               'Datei wird kopiert; das Original bleibt, wo es ist. Die '
               'Kopie liegt in der App: Kein anderes Programm kommt an '
-              'sie, und eine Neuinstallation nimmt sie mit.',
+              'sie – ${FileStorage.lossNote}.',
               style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
             ),
             const SizedBox(height: 12),

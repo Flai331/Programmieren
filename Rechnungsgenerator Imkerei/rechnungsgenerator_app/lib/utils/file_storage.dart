@@ -28,6 +28,17 @@ class FileStorage {
 
   static const String folder = 'app_files';
 
+  /// Der Nachsatz, der überall dabeistehen muss, wo von hinterlegten
+  /// Dateien die Rede ist.
+  ///
+  /// Er steht hier und nicht in den Bildschirmen, weil er dort dreimal
+  /// hingeschrieben war und darum dreimal dasselbe Falsche sagte: „eine
+  /// Neuinstallation nimmt sie mit" — was sich wie „behält sie" liest,
+  /// während das Gegenteil gemeint war. Ein Satz an einer Stelle kann nur
+  /// einmal falsch werden, und ein Test, der ihn sieht, sieht ihn überall.
+  static const String lossNote =
+      'wird die App gelöscht und neu installiert, sind die Kopien weg';
+
   /// Nur für Tests: der Ordner, in dem die Ablage liegt.
   ///
   /// Ohne diesen Sitz wäre die Ablage ungeprüft — `path_provider` hat im

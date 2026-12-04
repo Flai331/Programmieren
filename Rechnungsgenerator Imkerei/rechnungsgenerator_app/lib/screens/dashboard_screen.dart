@@ -156,14 +156,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _statsFuture = FeedbackService.measure('Dashboard laden', _load);
   }
 
-  /// Neu laden. Eigene Methode statt `setState(() => _statsFuture = _load())`:
-  /// eine Arrow-Funktion liefert die zugewiesene Future zurück, und `setState`
-  /// bricht bei einem Future-Rückgabewert mit einer Assertion ab.
-  void _reload() {
+  /// Neu laden.
+  ///
+  /// Zurück kommt eine Future, die erst fällt, wenn die Zahlen da sind.
+  /// Daran hängt der Ring am Finger: Schnappt er sofort zurück, sagt er
+  /// „fertig", während noch gerechnet wird.
+  Future<void> _reload() async {
     if (!mounted) return;
+    final laden = FeedbackService.measure('Dashboard laden', _load);
+    // Block und keine Pfeil-Funktion: Eine Pfeil-Funktion liefert die
+    // zugewiesene Future zurück, und `setState` bricht bei einem
+    // Future-Rückgabewert mit einer Assertion ab.
     setState(() {
-      _statsFuture = FeedbackService.measure('Dashboard laden', _load);
+      _statsFuture = laden;
     });
+    try {
+      await laden;
+    } catch (_) {
+      // Der Fehler steht im [FutureBuilder] darunter – hier noch einmal
+      // geworfen wäre er zweimal gemeldet und einmal unbehandelt.
+    }
   }
 
   Future<_DashboardStats> _load() async {
@@ -1023,7 +1035,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         label: const Text('Scannen'),
       ),
       body: RefreshIndicator(
-        onRefresh: () async => _reload(),
+        onRefresh: _reload,
         child: FutureBuilder<_DashboardStats>(
           future: _statsFuture,
           builder: (context, snapshot) {

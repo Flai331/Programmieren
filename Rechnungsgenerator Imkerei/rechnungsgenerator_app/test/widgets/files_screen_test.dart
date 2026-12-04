@@ -125,6 +125,13 @@ void main() {
     await oeffne(tester);
 
     expect(find.text('Noch nichts hinterlegt.'), findsOneWidget);
+    // Der Satz über die Haltbarkeit der Kopien muss sagen, was wirklich
+    // passiert. Bis Build 51 stand hier „eine Neuinstallation nimmt sie
+    // mit" — das liest sich wie „behält sie", gemeint war das Gegenteil.
+    expect(find.textContaining('sind die Kopien weg'), findsOneWidget,
+        reason: 'die Kopien liegen in der App und sind nirgends gesichert');
+    expect(find.textContaining('nimmt sie mit'), findsNothing,
+        reason: 'ein Satz, der beides heißen kann, ist keine Auskunft');
 
     await tester.tap(find.text('Erste Datei hinterlegen'));
     await wartenAuf(tester, find.text('In welche Mappe?'),

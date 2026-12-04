@@ -101,8 +101,26 @@ class _ChipWriteButtonState extends State<ChipWriteButton> {
         break;
     }
 
-    final wert = await widget.resolveValue();
+    // Beim Ort **entsteht** der Wert hier erst, und dafür wird in die
+    // Datenbank geschrieben. Geht das schief, darf das nicht als „nichts
+    // passiert" enden: Ein Knopf, der still zurückfällt, ist schlimmer
+    // als einer, der sagt, was war.
+    final String wert;
+    try {
+      wert = await widget.resolveValue();
+    } catch (fehler) {
+      if (mounted) _sag('Die Kennung ließ sich nicht anlegen: $fehler');
+      return;
+    }
     if (!mounted) return;
+    if (wert.trim().isEmpty) {
+      // Ohne Kennung gibt es nichts zu schreiben. [NfcService.writeOnce]
+      // wirft hier — und das wäre ein stiller Fehlschlag, weil niemand
+      // ihn fängt.
+      _sag('Für ${widget.label} gibt es keine Kennung, die auf einen Chip '
+          'könnte.');
+      return;
+    }
     // Der Wert kann gerade erst entstanden sein (beim Ort). Dann zeigt
     // auch die Liste „Darauf zeigen" schon etwas Neues.
     widget.onChanged?.call();
@@ -110,9 +128,22 @@ class _ChipWriteButtonState extends State<ChipWriteButton> {
     if (!await _bestaetigen(wert)) return;
 
     setState(() => _laeuft = true);
-    NfcWriteResult ergebnis;
+    final NfcWriteResult ergebnis;
     try {
       ergebnis = await NfcService.writeOnce(wert);
+    } catch (fehler) {
+      // Dasselbe wie oben: lieber der Satz als ein Knopf, der aufhört zu
+      // drehen und nichts gesagt hat.
+      //
+      // Dass dieser Fang heute zuschlägt, ist nicht zu erzwingen:
+      // [NfcService.writeOnce] fängt Sitzung, Schreiben und Zeitablauf
+      // selbst und gibt ein [NfcWriteResult] zurück; sein einziger Wurf
+      // ist der leere Text, und der ist oben schon abgefangen. Ungefangen
+      // bleibt allein das Bauen der NDEF-Nachricht im Paket. Der Fang
+      // steht trotzdem hier und nicht als geprüfte Regel: Er ist die
+      // letzte Lage, damit der Ring nie stumm stehen bleibt.
+      if (mounted) _sag('Das Beschreiben ging nicht: $fehler');
+      return;
     } finally {
       if (mounted) setState(() => _laeuft = false);
     }

@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 50 · 4. Dezember 2026
+Stand: Build 51 · 4. Dezember 2026
 
 Die Reihenfolge ist die, in der du die App wirklich benutzt: erst
 einrichten, dann Völker, dann Honig, dann verkaufen, dann nachsehen. Wer
@@ -35,6 +35,52 @@ Wenn du nur eine halbe Stunde hast, sind das die zwölf Sachen:
 | 10 | **Die Nummer zählt je Stand (neu in 46)** | Völker → neues Volk → Standort „Zuhause", Aufstellungsort „Wirtschaftsstand": im Feld „Nr." muss die nächste freie Nummer **an diesem Stand** stehen. Aufstellungsort wechseln → die Nummer zählt neu von 1. Eine selbst getippte Zahl bleibt stehen. | |
 | 11 | **Name „1 WS Zuhause" (neu in 46)** | Am Volk ins Feld „Kürzel" „WS" tippen → unter dem Namensfeld steht `Heißt „1 WS Zuhause"`. Ohne Kürzel steht der Aufstellungsort ausgeschrieben da. Das Kürzel gilt für **alle** Völker an diesem Aufstellungsort — prüf das an einem zweiten Volk dort. | |
 | 12 | **Jede Auswahl zeigt nur ihre eigenen Orte (neu in 46)** | Am Volk darf unter „Standort" kein Lagerort („Keller") auftauchen und unter „Aufstellungsort" kein Standort; am Eimer unter „Lagerort" kein Stand. Vier getrennte Listen: Standort · Aufstellungsort · Lagerort · Platz am Ort. | |
+
+---
+
+## Ganz neu (Build 51) — die fünf Stellen aus deinen Rückmeldungen
+
+Das ist kein neues Stück App, sondern ein Durchgang durch die fünf Stellen,
+die du nach 42–47 genannt hast: **Dateiauswahl, Drucken, Start-Bildschirm,
+leere Eimer im Honiglager, Chip beschreiben.** Vier Sachen waren objektiv
+falsch — die sind berichtigt. Bei den anderen stand die Mechanik schon, und
+was dich daran gestört hat, weiß ich nicht. Darum steht hier jetzt für jede
+Stelle der **Weg**: Wenn etwas klemmt, schreib in die Notizspalte einen
+Satz, was du getan hast und was passiert ist. Daraus wird dann ein gezielter
+Build statt einer Suche.
+
+Acht Zeilen, eine Viertelstunde.
+
+| # | Was | So prüfst du es | Notiz |
+|---|---|---|---|
+| 1 | **Leere Eimer: der Satz nennt jetzt den Grund** | Honiglager → buche jeden Eimer leer (Test-App!), bis keiner mehr Inhalt hat. Die Liste steht leer, und es muss dort stehen: „Alle Eimer sind leer. Sie stehen als Nachweis weiter da – ‚Leere zeigen‘ holt sie auf den Schirm." Darunter ein Knopf **„Leere zeigen"** → antippen → die Eimer sind wieder da. Vorher stand da „Kein Eimer in diesem Zustand", obwohl gar kein Zustand gewählt war. | |
+| 2 | **Die Zahl heißt jetzt „Eimer mit Inhalt"** | Oben im Honiglager, erste Karte, mittlere Zahl. Mit „Leere zeigen" an stehen mehr Zeilen in der Liste als die Zahl sagt — und darum steht jetzt dabei, was sie zählt. | |
+| 3 | **Ziehen zum Neuladen: Honiglager** | Die Liste von oben nach unten ziehen und loslassen → der Ring dreht, **die Liste bleibt stehen**. Vorher nahm ein Spinner den ganzen Bildschirm weg, und es sah aus wie ein Absturz. | |
+| 4 | **Ziehen zum Neuladen: Start-Bildschirm** | Hak eine Bestellung ab, geh zurück auf Start, zieh von oben nach unten → der Ring bleibt, **bis** die neuen Zahlen da sind, und „Bestellungen offen" ist danach eine kleiner. Vorher schnappte der Ring sofort zurück, während noch gerechnet wurde. | |
+| 5 | **Der Satz über hinterlegte Dateien sagt jetzt die Wahrheit** | Mehr → beim Abschnitt „Ablage" und in „Dateien" selbst (wenn noch nichts drin liegt): Es muss dort stehen „… wird die App gelöscht und neu installiert, sind die Kopien weg." Vorher stand „eine Neuinstallation nimmt sie mit" — das liest sich wie das Gegenteil. **Das heißt auch:** hinterlegte Dateien sind nirgends gesichert. | |
+| 6 | **Dateiauswahl** | Mehr → Dateien → Knopf „Datei" → der Wähler von Android geht auf. Nimm **zwei** Sachen auf einmal (ein PDF und ein Foto) → Mappe wählen → Rückmeldung „✓ 2 Dateien in ‚…' hinterlegt", beide stehen in der Liste. **Und:** Im Wähler auf Zurück → es darf **keine** Meldung kommen, Abbrechen ist kein Fehler. | |
+| 7 | **Drucken** | Am PDF „Drucken" → der Druck-Dialog von Android (dort ist auch „Als PDF speichern" ein Ziel). Am Foto dasselbe → es kommt mittig und unverzerrt auf eine A4-Seite. An einer Datei, die keines von beiden ist (etwa .docx): Es gibt **keinen** Drucken-Knopf, sondern den Satz „Eine DOCX-Datei kann diese App nicht drucken …" und „Öffnen / Teilen". | |
+| 8 | **Chip beschreiben an allen drei Stellen** | Je einen Chip am **Eimer**, am **Volk** und auf dem **Ort-Blatt** beschreiben, dann jeden wieder scannen → er muss dorthin führen. Beim Ort gilt: Der Chip geht auch dann, wenn es für den Ort noch keinen Code gab — er entsteht beim Antippen. Lässt sich ein Chip nicht beschreiben → „Nummer merken" → danach führt derselbe Chip genauso zum Ziel. | |
+
+**Was du am Gerät nicht erzwingen kannst** — und wo darum nichts zu tun ist:
+der Satz „Die Kennung ließ sich nicht anlegen" am Chip-Knopf. Er kommt nur,
+wenn die Datenbank beim Anlegen des Codes klemmt. Vorher blieb es in diesem
+Fall **still**: Der Knopf hörte auf zu drehen und sagte nichts. Jetzt steht
+da ein Satz. Siehst du ihn doch einmal, schreib ihn ab und melde ihn.
+
+**Was auf dem Start-Bildschirm noch fehlt** — damit du am Gerät nicht danach
+suchst: Klemmt das Neuladen, stehen weiter die alten Zahlen da, und **nichts**
+sagt es dir. Berichtigt ist nur der Ring (Zeile 4). Eine Meldung wäre hier ein
+leeres Versprechen, denn die App verschluckt jeden Lesefehler an rund 65
+Stellen und liefert still eine 0 oder eine leere Liste — eine falsche Zahl
+sieht genauso aus wie eine richtige. Das sauber zu machen ist ein eigener
+Build; ich lege ihn dir vor.
+
+Was Build 51 **nicht** anfasst: die Dateiauswahl und das Drucken selbst waren
+in Ordnung — dort ist nur der Prüfweg dazugekommen. Und es gibt noch **keine
+Datensicherung**: Zeile 5 sagt, dass eine Neuinstallation die hinterlegten
+Dateien löscht, und für die Daten gilt dasselbe. Das wäre der nächste Build,
+wenn du ihn willst.
 
 ---
 
@@ -369,7 +415,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
 | Fehler melden | Wenn etwas schiefgeht: melden, dann Mehr → Abgelegte Berichte → der Bericht muss dastehen; erneut senden, teilen, kopieren, löschen. | |
-| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #50 und Datenbankversion 25. Die Zeilen „API-Version“ und „Status“ sind weg. | |
+| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #51 und Datenbankversion 25. Die Zeilen „API-Version“ und „Status“ sind weg. | |
 | Keine Synchronisierung mehr (neu in 47) | In „Mehr“ darf es den Abschnitt „Synchronisierung“ samt Knopf nicht mehr geben; beim Verbindungsstatus steht im Flugmodus „Alles liegt auf diesem Gerät …“ statt des alten Versprechens. | |
 | Aktualisierung | „Nach neuer Fassung sehen" → entweder „alles aktuell" oder „Herunterladen und installieren". Bricht das Laden ab, darf der Installer nicht aufgehen — siehe Build 49 Nr. 12. | |
 | Verbindungsstatus | Flugmodus an/aus → Punkt und Text schalten um. | |

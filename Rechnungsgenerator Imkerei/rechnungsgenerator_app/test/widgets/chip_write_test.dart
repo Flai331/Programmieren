@@ -80,13 +80,17 @@ void main() {
     fail('nicht aufgetaucht: ${warum ?? finder.toString()}');
   }
 
-  Future<void> oeffne(WidgetTester tester, {int Function()? zaehler}) async {
+  Future<void> oeffne(
+    WidgetTester tester, {
+    int Function()? zaehler,
+    Future<String> Function()? wert,
+  }) async {
     var gemeldet = 0;
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: Center(
           child: ChipWriteButton(
-            resolveValue: () async => 'SO-26-042',
+            resolveValue: wert ?? () async => 'SO-26-042',
             kind: ScanKinds.bucket,
             target: 'b1',
             label: 'Eimer SO-26-042',
@@ -190,6 +194,41 @@ void main() {
           warum: 'die Meldung, dass nichts angelegt wurde');
       // Kein „✓" und kein „ging nicht": nur nochmal.
       expect(find.textContaining('✓'), findsNothing);
+    });
+  });
+
+  group('Was schiefgeht, bevor ein Chip anliegt', () {
+    // Beides endete bis Build 51 in einer geworfenen Ausnahme, die
+    // niemand fing: Der Knopf hörte auf zu drehen, und es stand nichts
+    // da. Ein Knopf, der still zurückfällt, ist schlimmer als einer, der
+    // sagt, was war.
+
+    testWidgets('ohne Kennung wird nicht gefragt, sondern gesagt',
+        (tester) async {
+      NfcService.stateOverride = NfcState.bereit;
+      NfcService.writeOverride = NfcWriteResult.geschrieben;
+      // Ein Ort ohne Namen gibt keine Kennung her.
+      await oeffne(tester, wert: () async => '   ');
+
+      await tippeKnopf(tester);
+
+      expect(find.textContaining('keine Kennung'), findsOneWidget);
+      expect(find.text('Chip beschreiben?'), findsNothing,
+          reason: 'Ohne Kennung gibt es nichts zu bestätigen.');
+    });
+
+    testWidgets('scheitert das Anlegen der Kennung, steht der Grund da',
+        (tester) async {
+      NfcService.stateOverride = NfcState.bereit;
+      await oeffne(tester,
+          wert: () async => throw Exception('Datenbank zu'));
+
+      await tippeKnopf(tester);
+
+      expect(find.textContaining('ließ sich nicht anlegen'), findsOneWidget);
+      expect(find.textContaining('Datenbank zu'), findsOneWidget,
+          reason: 'Der Grund gehört dazu – sonst ist es eine Klage.');
+      expect(find.text('Chip beschreiben?'), findsNothing);
     });
   });
 
