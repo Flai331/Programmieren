@@ -176,6 +176,78 @@ void main() {
     expect(gespeichert.single.source, CashSources.cash);
   });
 
+  /// Ein Volk mit einer Wiegung in diesem und einer im letzten Jahr.
+  Future<void> seedeVolk({double kg = 17}) async {
+    HiveTargetWeights.apply('20');
+    addTearDown(HiveTargetWeights.useDefaults);
+    await datenbank.insertHive(HiveModel(
+      id: 'v1',
+      number: 7,
+      qrId: 'hive-abc',
+      location: 'Hausstand',
+      createdAt: DateTime(jahr, 1, 1),
+    ));
+    await datenbank.insertHiveAction(HiveActionModel(
+      id: 'w1',
+      hiveId: 'v1',
+      date: DateTime(jahr, 9, 20),
+      type: HiveActionTypes.weighing,
+      amount: kg,
+      unit: 'kg',
+      createdAt: DateTime(jahr, 9, 20),
+    ));
+  }
+
+  testWidgets('das Stockgewicht des Jahres steht in der Auswertung',
+      (tester) async {
+    await tester.runAsync(() async {
+      await seede();
+      await seedeVolk();
+    });
+    await oeffne(tester);
+
+    expect(find.text('Stockgewicht'), findsOneWidget);
+    expect(find.text('1 Volk gewogen'), findsOneWidget);
+    expect(find.text('17 kg im Schnitt'), findsOneWidget);
+    expect(find.text('unter dem Ziel'), findsOneWidget);
+    // Je Volk: die Zahl, das Ziel und was fehlt – dieselbe Regel wie an
+    // der Stockkarte.
+    expect(find.text('17 kg · Ziel 20 kg · 3 kg fehlen'), findsOneWidget);
+  });
+
+  testWidgets('ein Jahr, in dem nur gewogen wurde, steht in der Leiste',
+      (tester) async {
+    await tester.runAsync(() async {
+      await seede();
+      await seedeVolk();
+      // Drei Jahre zurück: keine Rechnung, keine Kasse, kein Eimer, kein
+      // Einkauf – nur diese Wiegung. Ohne die Wiegejahre fehlte das Jahr.
+      await datenbank.insertHiveAction(HiveActionModel(
+        id: 'w-alt',
+        hiveId: 'v1',
+        date: DateTime(jahr - 3, 9, 20),
+        type: HiveActionTypes.weighing,
+        amount: 15,
+        unit: 'kg',
+        createdAt: DateTime(jahr - 3, 9, 20),
+      ));
+    });
+    await oeffne(tester);
+
+    expect(find.widgetWithText(ChoiceChip, '${jahr - 3}'), findsOneWidget);
+  });
+
+  testWidgets('ohne Wiegung sagt der Abschnitt das und rechnet nichts',
+      (tester) async {
+    await tester.runAsync(seede);
+    await oeffne(tester);
+
+    expect(find.text('Stockgewicht'), findsOneWidget);
+    expect(find.text('In diesem Jahr ist kein Volk gewogen.'),
+        findsOneWidget);
+    expect(find.text('am Ziel'), findsNothing);
+  });
+
   testWidgets('ein Betrag, der nicht geht, lässt das Blatt offen',
       (tester) async {
     await tester.runAsync(seede);

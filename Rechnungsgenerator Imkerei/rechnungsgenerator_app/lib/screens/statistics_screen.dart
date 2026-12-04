@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../services/cash_service.dart';
 import '../services/database_service.dart';
+import '../services/hive_weight_year_service.dart';
 import '../services/honey_service.dart';
 import '../services/honey_year_service.dart';
 import '../services/purchase_service.dart';
@@ -48,6 +49,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   List<CashEntryModel> _einnahmen = const [];
   List<HoneyBucketStatus> _eimer = const [];
   List<PurchaseModel> _einkaeufe = const [];
+  List<HiveModel> _voelker = const [];
+  List<HiveActionModel> _massnahmen = const [];
   Map<String, String> _kunden = const {};
   List<int> _jahre = const [];
   late int _jahr = DateTime.now().year;
@@ -70,20 +73,25 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
       final kunden = await _db.getAllCustomers();
       final eimer = await _honey.loadBuckets();
       final einkaeufe = await _db.getAllPurchases();
+      final voelker = await _db.getAllHives();
+      final massnahmen = await _db.getAllHiveActions();
       if (!mounted) return;
       setState(() {
         _belege = belege;
         _einnahmen = einnahmen;
         _eimer = eimer;
         _einkaeufe = einkaeufe;
+        _voelker = voelker;
+        _massnahmen = massnahmen;
         _kunden = {for (final k in kunden) k.id: k.name};
-        // Die Jahre aus Belegen, Kasse, Eimern **und** Einkäufen: Ein Jahr,
-        // in dem nur geschleudert oder nur eingekauft wurde, fehlte sonst
-        // in der Leiste.
+        // Die Jahre aus Belegen, Kasse, Eimern, Einkäufen **und**
+        // Wiegungen: Ein Jahr, in dem nur geschleudert, nur eingekauft
+        // oder nur gewogen wurde, fehlte sonst in der Leiste.
         _jahre = {
           ...RevenueService.years(invoices: belege, entries: einnahmen),
           ...HoneyYearService.years([for (final e in eimer) e.bucket]),
           ...PurchaseService.years(einkaeufe),
+          ...HiveWeightYearService.years(massnahmen),
         }.toList()
           ..sort((a, b) => b.compareTo(a));
         // Ein Jahr, das es nicht mehr gibt, wäre eine leere Seite ohne
@@ -103,6 +111,12 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
   HoneyYear get _honigJahr =>
       HoneyYearService.of(buckets: _eimer, year: _jahr);
+
+  HiveWeightYear get _gewichtsJahr => HiveWeightYearService.of(
+        hives: _voelker,
+        actions: _massnahmen,
+        year: _jahr,
+      );
 
   YearRevenue get _jahresZahlen => RevenueService.of(
         year: _jahr,
@@ -208,6 +222,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             _topKunden(j),
             const SizedBox(height: 16),
             _honig(_honigJahr),
+            const SizedBox(height: 16),
+            _stockgewicht(_gewichtsJahr),
             const SizedBox(height: 16),
             _ausgaben(),
             const SizedBox(height: 16),
@@ -587,6 +603,121 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
           ),
         ),
       );
+
+  /// Was die Völker im Jahr auf der Waage hatten.
+  ///
+  /// Gerechnet wird in [HiveWeightYearService]; hier steht nur, wie es
+  /// aussieht. Je Volk zählt die **jüngste Wiegung des Jahres** – in der
+  /// Auswertung interessiert der Stand am Ende der Saison.
+  Widget _stockgewicht(HiveWeightYear g) => Card(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Stockgewicht',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 10),
+              if (g.isEmpty)
+                const Text('In diesem Jahr ist kein Volk gewogen.',
+                    style: TextStyle(fontSize: 11.5, color: _muted))
+              else ...[
+                _zahlZeile(
+                  g.weighedCount == 1
+                      ? '1 Volk gewogen'
+                      : '${g.weighedCount} Völker gewogen',
+                  '${AppUtils.formatNumber(g.averageKg!)} kg im Schnitt',
+                  _gold,
+                ),
+                const SizedBox(height: 6),
+                Padding(
+                  padding: const EdgeInsets.only(left: 12),
+                  child: Text(
+                    'von ${AppUtils.formatNumber(g.lightestKg!)} kg bis '
+                    '${AppUtils.formatNumber(g.heaviestKg!)} kg',
+                    style: const TextStyle(fontSize: 11, color: _muted),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                _zahlZeile('am Ziel', '${g.reachedCount}', _ok),
+                const SizedBox(height: 6),
+                _zahlZeile('unter dem Ziel', '${g.belowCount}', _warn),
+                // Ohne Ziel ist kein verfehltes Ziel: Ohne diese Zeile
+                // sähe die Rechnung „am Ziel + darunter" nach einem Fehler
+                // aus, sobald für eine Art kein Ziel dasteht.
+                if (g.withoutTargetCount > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 12, top: 4),
+                    child: Text(
+                      g.withoutTargetCount == 1
+                          ? 'Für 1 gewogenes Volk steht kein Ziel.'
+                          : 'Für ${g.withoutTargetCount} gewogene Völker '
+                              'steht kein Ziel.',
+                      style: const TextStyle(fontSize: 11, color: _gold),
+                    ),
+                  ),
+                if (g.notWeighedCount > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 12, top: 4),
+                    child: Text(
+                      g.notWeighedCount == 1
+                          ? '1 Volk kam in diesem Jahr nicht auf die Waage.'
+                          : '${g.notWeighedCount} Völker kamen in diesem '
+                              'Jahr nicht auf die Waage.',
+                      style: const TextStyle(fontSize: 11, color: _muted),
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                const Text('Je Volk',
+                    style:
+                        TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 4),
+                for (final zeile in g.rows)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(zeile.hive.displayLabel,
+                              style: const TextStyle(fontSize: 12),
+                              overflow: TextOverflow.ellipsis),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          _gewichtsWert(zeile),
+                          style: TextStyle(
+                            fontSize: 11,
+                            // Rot nur, wo wirklich etwas fehlt: ein
+                            // fehlendes Ziel ist kein verfehltes.
+                            color:
+                                zeile.reached == false ? _warn : _muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      );
+
+  /// Was rechts neben dem Volk steht: „19 kg · Ziel 20 kg · 1 kg fehlen".
+  ///
+  /// Gerechnet wird mit [HiveWeighing.missing] – dieselbe Regel wie am
+  /// Volk selbst, nicht eine zweite hier.
+  String _gewichtsWert(HiveWeightRow zeile) {
+    if (zeile.kg == null) return 'nicht gewogen';
+    final teile = <String>['${AppUtils.formatNumber(zeile.kg!)} kg'];
+    if (zeile.targetKg != null) {
+      teile.add('Ziel ${AppUtils.formatNumber(zeile.targetKg!)} kg');
+      final fehlt = HiveWeighing.missing(zeile.kg, zeile.targetKg);
+      teile.add(fehlt! <= 0
+          ? 'erreicht'
+          : '${AppUtils.formatNumber(fehlt)} kg fehlen');
+    }
+    return teile.join(' · ');
+  }
 
   /// Was das Jahr gekostet hat – aus den Einkäufen, nichts neu gerechnet.
   ///

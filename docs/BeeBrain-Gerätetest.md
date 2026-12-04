@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 61 · 4. Dezember 2026
+Stand: Build 62 · 4. Dezember 2026
 
 Die Reihenfolge ist die, in der du die App wirklich benutzt: erst
 einrichten, dann Völker, dann Honig, dann verkaufen, dann nachsehen. Wer
@@ -35,6 +35,50 @@ Wenn du nur eine halbe Stunde hast, sind das die zwölf Sachen:
 | 10 | **Die Nummer zählt je Stand (neu in 46)** | Völker → neues Volk → Standort „Zuhause", Aufstellungsort „Wirtschaftsstand": im Feld „Nr." muss die nächste freie Nummer **an diesem Stand** stehen. Aufstellungsort wechseln → die Nummer zählt neu von 1. Eine selbst getippte Zahl bleibt stehen. | |
 | 11 | **Name „1 WS Zuhause" (neu in 46)** | Am Volk ins Feld „Kürzel" „WS" tippen → unter dem Namensfeld steht `Heißt „1 WS Zuhause"`. Ohne Kürzel steht der Aufstellungsort ausgeschrieben da. Das Kürzel gilt für **alle** Völker an diesem Aufstellungsort — prüf das an einem zweiten Volk dort. | |
 | 12 | **Jede Auswahl zeigt nur ihre eigenen Orte (neu in 46)** | Am Volk darf unter „Standort" kein Lagerort („Keller") auftauchen und unter „Aufstellungsort" kein Standort; am Eimer unter „Lagerort" kein Stand. Vier getrennte Listen: Standort · Aufstellungsort · Lagerort · Platz am Ort. | |
+
+---
+
+## Ganz neu (Build 62) — was das Volk vor einem Jahr wog
+
+Build 61 hat das Stockgewicht eingeführt; jetzt sagt es auch, **wie es
+damals war**. Am Volk steht unter der Zeile eine zweite, grau: „Vor einem
+Jahr am 18.09.2025 waren es 19 kg · 2 kg mehr". Und die Auswertung hat
+einen eigenen Abschnitt „Stockgewicht" je Jahr: wieviele Völker gewogen
+wurden, das mittlere Gewicht, wieviele am Ziel und wieviele darunter waren,
+und darunter jedes Volk einzeln.
+
+Verglichen wird **nicht** über das Kalenderdatum, sondern über den Tag, der
+der letzten Wiegung minus ein Jahr am nächsten liegt — niemand wiegt zwei
+Jahre lang am gleichen Datum. Liegt die nächste Wiegung mehr als **45 Tage**
+daneben, steht keine Vergleichszeile da: eine Maiwiegung gegen eine vom
+September wäre kein Vergleich, sondern ein Zufall. Und die Vergleichswiegung
+muss aus einem **früheren Jahr** sein — wer am 20.12. wiegt, bekommt nicht
+den 15.01. desselben Jahres als „vor einem Jahr" vorgesetzt.
+
+Gespeichert wird dafür **nichts** — kein neues Feld, keine neue
+Datenbankversion. Alles kommt aus den Wiegungen, die schon dastehen.
+
+| # | Was | So prüfst du es | Notiz |
+|---|---|---|---|
+| 1 | **Vorbereiten** | Einstellungen → „Völker" → Zielgewicht `20` → speichern. Ein Volk aufmachen. | |
+| 2 | **Eine Wiegung aus dem Vorjahr nachtragen** | Maßnahme „Wiegen", Menge `19`, Datum **18.09.2025** (im Datumsfeld das Jahr zurückstellen) → speichern. Die Karte oben zeigt „Zuletzt 19 kg am 18.09.2025 …". Eine zweite Zeile darf **noch nicht** dastehen — es gibt noch kein Vorjahr dazu. | |
+| 3 | **Die Wiegung von heute dazu** | Noch eine Wiegung, `21` kg, Datum **20.09.2026**. Jetzt steht unter der ersten Zeile grau: **„Vor einem Jahr am 18.09.2025 waren es 19 kg · 2 kg mehr"**. | |
+| 4 | **Weniger wird als weniger benannt** | Die 21er-Wiegung öffnen und auf `17` ändern → die Zeile muss **„2 kg weniger"** sagen. Nicht „-2 kg". | |
+| 5 | **Gleich schwer steht auch da** | Auf `19` ändern → **„gleich schwer"**. (Eine leere Stelle sähe wie ein Fehler aus.) | |
+| 6 | **Zu weit weg heißt: kein Vergleich** | Eine dritte Wiegung, `14` kg, Datum **10.05.2026** → sie ist jetzt die jüngste, und zum 10.05.2025 gibt es keine Wiegung. Die zweite Zeile muss **weg** sein. Die 19er vom September ist über 45 Tage entfernt und wird nicht herangezogen. | |
+| 7 | **Der Abschnitt in der Auswertung** | Die 10.05.-Wiegung wieder löschen. Auswertung → Jahr **2026** → Abschnitt **„Stockgewicht"**: „1 Volk gewogen" und „19 kg im Schnitt", darunter „von 19 kg bis 19 kg", „am Ziel 0", „unter dem Ziel 1". | |
+| 8 | **Je Volk steht die Zahl mit Ziel** | Im selben Abschnitt unten: **„19 kg · Ziel 20 kg · 1 kg fehlen"** neben dem Namen des Volkes, in Rot. | |
+| 9 | **Das Vorjahr hat seinen eigenen Stand** | In der Jahresleiste oben auf **2025** → derselbe Abschnitt zeigt jetzt die 19 kg vom 18.09.2025. Das Jahr **muss in der Leiste stehen**, auch wenn 2025 keine Rechnung und keinen Eimer hat. | |
+| 10 | **Ein zweites Volk ohne Wiegung** | Zweites Volk anlegen, nicht wiegen → Auswertung: unter den Zahlen steht **„1 Volk kam in diesem Jahr nicht auf die Waage."**, und in „Je Volk" steht bei ihm **„nicht gewogen"**. Das mittlere Gewicht darf sich **nicht** geändert haben. | |
+| 11 | **Die schwersten zuerst** | Das zweite Volk mit `25` kg wiegen → es steht in „Je Volk" **über** dem ersten. Ungewogene stehen immer ganz unten. | |
+| 12 | **Ohne Ziel wird kein Ziel verfehlt** | Einstellungen → Zielgewicht **leeren** → speichern → Auswertung: „am Ziel 0", „unter dem Ziel 0", und dazu der Satz **„Für 2 gewogene Völker steht kein Ziel."** Neben den Völkern steht nur noch die Zahl in kg. | |
+| 13 | **Ein Jahr ohne Wiegung sagt das** | In der Jahresleiste ein Jahr wählen, in dem nichts gewogen wurde → **„In diesem Jahr ist kein Volk gewogen."** Keine Nullen, kein leerer Kasten. | |
+
+**Was dieser Build noch nicht kann:** Kein Vergleich über **zwei** Jahre
+zurück (nur das direkte Vorjahr) und keine Kurve über die Saison. Kein
+eigenes Ziel für ein **einzelnes** Volk (weiter nur allgemein und je Art).
+Und **keine Meldung**, wenn ein Volk unter dem Ziel bleibt: du siehst es an
+der Karte und in der Auswertung, das Handy sagt nichts.
 
 ---
 
@@ -589,6 +633,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Stockkarte als PDF | Teilen-Knopf am Volk → PDF mit Volk und seinen Maßnahmen. | |
 | Schild und Chip | QR-Schild drucken oder teilen, Chip beschreiben — beides führt später zum selben Volk. | |
 | Stockgewicht (neu in 61) | Über „Stammdaten": „Zuletzt … kg am … · Ziel … kg · … fehlen". Rot heißt, es fehlt etwas; grün heißt erreicht; grau heißt, es ist noch nicht gewogen. Ohne Ziel und ohne Wiegung steht die Karte nicht da. Antippen legt eine Wiegung an. | |
+| Vorjahresvergleich (neu in 62) | Grau unter der Gewichtszeile: „Vor einem Jahr am … waren es … kg · … mehr/weniger" oder „gleich schwer". Liegt die nächste Wiegung aus dem Vorjahr mehr als 45 Tage von der Jahreszeit weg, steht die Zeile **nicht** da. | |
 | Volk löschen | Mit Rückfrage; die Maßnahmen gehen mit. | |
 
 ## B2 · Maßnahmen und Saison
@@ -720,6 +765,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Monatsbalken | Balken je Monat. | |
 | Top Kunden | Fünf größte aus den Rechnungen; Direktverkäufe stehen dort nicht. | |
 | Honig | kg zusammen, je Herkunft, je Sorte, abgefüllt, noch im Eimer, „neben den Gläsern weg", Zukauf in Euro und je Imker. | |
+| Stockgewicht (neu in 62) | Je Jahr: wieviele Völker gewogen, mittleres Gewicht, von/bis, am Ziel, unter dem Ziel, dazu jedes Volk mit Zahl und Ziel (schwerste zuerst, ungewogene zuletzt). Ohne Wiegung: „In diesem Jahr ist kein Volk gewogen." Ein Jahr, in dem nur gewogen wurde, steht trotzdem in der Jahresleiste. | |
 | Ausgaben (neu in 45) | Eingekauft, darin Vorsteuer, noch offen, dazu je Lieferant mit Anzahl Rechnungen. Der Honigzukauf steht **nicht** in der Summe, sondern als Hinweiszeile — sonst zählte er doppelt. Der Knopf „Einkäufe" führt in die Liste. | |
 | Kasse | Einnahme mit Datum, Betrag, Quelle (Chips) und Notiz (Auswahl) eintragen, ändern, löschen. | |
 
@@ -745,7 +791,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 |---|---|---|
 | Fehler melden | Wenn etwas schiefgeht: melden, dann Mehr → Abgelegte Berichte → der Bericht muss dastehen; erneut senden, teilen, kopieren, löschen. | |
 | Lesefehler sichtbar (neu in 58) | Beim Lesen aus der Datenbank schiefgegangen → roter Streifen oben auf dem Start-Bildschirm, antippen führt auf „Beim Lesen schiefgegangen" mit Tabelle, Zeilenkennung und Meldung; „Abhaken" nimmt den Streifen weg. In der Test-App auslösbar über „Lesefehler vortäuschen". Siehe Build 58 Nr. 1–10. | |
-| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #61 und Datenbankversion 26. Die Zeilen „API-Version“ und „Status“ sind weg. | |
+| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #62 und Datenbankversion 26. Die Zeilen „API-Version“ und „Status“ sind weg. | |
 | Keine Synchronisierung mehr (neu in 47) | In „Mehr“ darf es den Abschnitt „Synchronisierung“ samt Knopf nicht mehr geben; beim Verbindungsstatus steht im Flugmodus „Alles liegt auf diesem Gerät …“ statt des alten Versprechens. | |
 | Aktualisierung | „Nach neuer Fassung sehen" → entweder „alles aktuell" oder „Herunterladen und installieren". Bricht das Laden ab, darf der Installer nicht aufgehen — siehe Build 49 Nr. 12. | |
 | Verbindungsstatus | Flugmodus an/aus → Punkt und Text schalten um. | |

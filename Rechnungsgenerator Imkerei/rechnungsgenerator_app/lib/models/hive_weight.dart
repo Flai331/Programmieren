@@ -155,6 +155,89 @@ class HiveWeighing {
     return neueste;
   }
 
+  /// Die jüngste Wiegung **im** Jahr – null, wenn in dem Jahr keine war.
+  ///
+  /// Für die Auswertung: dort zählt je Volk der Stand am Ende der Saison,
+  /// nicht der von heute. Ein Volk, das im Jahr nie auf die Waage kam,
+  /// bekommt keine erfundene Zahl.
+  static HiveActionModel? latestIn(List<HiveActionModel> actions, int year) =>
+      latest([
+        for (final a in actions)
+          if (a.date.year == year) a,
+      ]);
+
+  /// Wie weit eine Wiegung von der Jahreszeit der anderen abweichen darf,
+  /// damit der Vergleich noch etwas sagt.
+  ///
+  /// Anderthalb Monate: Wer im September wiegt, wiegt im Vorjahr auch im
+  /// September, und eine Woche früher oder später ist dieselbe Jahreszeit.
+  /// Eine Wiegung vom Mai gegen eine vom September zu stellen wäre kein
+  /// Vergleich, sondern ein Zufall – der eine Stand ist vor der
+  /// Einfütterung, der andere danach.
+  static const int seasonWindowDays = 45;
+
+  /// Die Wiegung aus dem Vorjahr, die zur jüngsten passt – null, wenn es
+  /// keine gibt oder die nächste zu weit von der Jahreszeit weg liegt.
+  ///
+  /// Verglichen wird gegen **die jüngste Wiegung minus ein Jahr**, nicht
+  /// gegen heute: Die Karte sagt „zuletzt am 12.09.", also gehört der
+  /// 12.09. des Vorjahres daneben. Gesucht wird die Wiegung mit dem
+  /// kleinsten Abstand dazu; bei gleichem Abstand die **ältere**, damit
+  /// dieselbe Liste immer dasselbe ergibt.
+  ///
+  /// Die Wiegung muss in einem **früheren Kalenderjahr** liegen, auch wenn
+  /// das Fenster weiter reicht: Wer am 20.12. wiegt, hätte sonst den 15.01.
+  /// desselben Jahres als „vor einem Jahr" dastehen – elf Monate, und der
+  /// Satz wäre schlicht falsch.
+  static HiveActionModel? yearAgo(List<HiveActionModel> actions) {
+    final letzte = latest(actions);
+    if (letzte == null) return null;
+    final ziel = DateTime(
+        letzte.date.year - 1, letzte.date.month, letzte.date.day);
+
+    HiveActionModel? beste;
+    var besterAbstand = 0;
+    for (final a in actions) {
+      if (a.type != HiveActionTypes.weighing) continue;
+      if (a.amount == null) continue;
+      if (a.date.year >= letzte.date.year) continue;
+      final abstand = a.date.difference(ziel).inDays.abs();
+      if (abstand > seasonWindowDays) continue;
+      if (beste == null ||
+          abstand < besterAbstand ||
+          (abstand == besterAbstand && a.date.isBefore(beste.date))) {
+        beste = a;
+        besterAbstand = abstand;
+      }
+    }
+    return beste;
+  }
+
+  /// Die Zeile unter dem Stockgewicht: „Vor einem Jahr am 22.09.2025 waren
+  /// es 19 kg · 1,5 kg weniger".
+  ///
+  /// Leer heißt: Es gibt keine passende Wiegung aus dem Vorjahr. Dann steht
+  /// da nichts – ein „kein Vergleich möglich" wäre eine Zeile, die nur sich
+  /// selbst erklärt.
+  static String yearAgoLine(List<HiveActionModel> actions) {
+    final letzte = latest(actions);
+    final damals = yearAgo(actions);
+    if (letzte == null || damals == null) return '';
+
+    final unterschied = letzte.amount! - damals.amount!;
+    final teile = <String>[
+      'Vor einem Jahr am ${AppUtils.formatDate(damals.date)} waren es '
+          '${AppUtils.formatNumber(damals.amount!)} kg',
+      // Gleich schwer ist eine Auskunft und kein fehlender Unterschied.
+      if (unterschied == 0)
+        'gleich schwer'
+      else
+        '${AppUtils.formatNumber(unterschied.abs())} kg '
+            '${unterschied > 0 ? 'mehr' : 'weniger'}',
+    ];
+    return teile.join(' · ');
+  }
+
   /// Wieviel noch fehlt – null, wenn eine der beiden Zahlen fehlt, und 0,
   /// wenn das Ziel erreicht ist.
   ///

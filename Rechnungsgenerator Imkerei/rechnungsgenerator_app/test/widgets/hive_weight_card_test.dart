@@ -141,6 +141,32 @@ void main() {
     expect(find.textContaining('15 kg am 30.08.2026'), findsNothing);
   });
 
+  testWidgets('der Vorjahresvergleich steht unter der Zeile',
+      (tester) async {
+    await tester.runAsync(() async {
+      await seede(ziel: '20');
+      await wiegung(DateTime(2025, 9, 18), 19);
+      await wiegung(DateTime(2026, 9, 20), 21);
+    });
+    await oeffne(tester);
+
+    expect(find.textContaining('Zuletzt 21 kg am 20.09.2026'), findsOneWidget);
+    expect(find.text('Vor einem Jahr am 18.09.2025 waren es 19 kg · 2 kg mehr'),
+        findsOneWidget);
+  });
+
+  testWidgets('ohne Wiegung im Vorjahr steht keine zweite Zeile da',
+      (tester) async {
+    await tester.runAsync(() async {
+      await seede(ziel: '20');
+      await wiegung(DateTime(2026, 9, 20), 21);
+    });
+    await oeffne(tester);
+
+    expect(find.text('Stockgewicht'), findsOneWidget);
+    expect(find.textContaining('Vor einem Jahr'), findsNothing);
+  });
+
   testWidgets('„Wiegen" steht als Schnellzugriff an den Maßnahmen',
       (tester) async {
     await tester.runAsync(() => seede());

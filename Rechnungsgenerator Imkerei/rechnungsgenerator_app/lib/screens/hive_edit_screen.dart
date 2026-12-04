@@ -719,6 +719,7 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
     final satz = HiveWeighing.line(_actions, kind: h.kind);
     if (satz.isEmpty) return const SizedBox.shrink();
 
+    final vorjahr = HiveWeighing.yearAgoLine(_actions);
     final letzte = HiveWeighing.latest(_actions);
     final fehlt = HiveWeighing.missing(
         letzte?.amount, HiveTargetWeights.forKind(h.kind));
@@ -752,6 +753,14 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
                       const SizedBox(height: 2),
                       Text(satz,
                           style: TextStyle(fontSize: 13, color: farbe)),
+                      // Der Vorjahresvergleich steht grau darunter: er sagt,
+                      // wie es damals war, und nicht, ob heute etwas fehlt.
+                      if (vorjahr.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(vorjahr,
+                            style: const TextStyle(
+                                fontSize: 11, color: _muted)),
+                      ],
                     ],
                   ),
                 ),
