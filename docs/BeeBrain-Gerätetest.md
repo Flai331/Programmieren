@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 54 · 4. Dezember 2026
+Stand: Build 55 · 4. Dezember 2026
 
 Die Reihenfolge ist die, in der du die App wirklich benutzt: erst
 einrichten, dann Völker, dann Honig, dann verkaufen, dann nachsehen. Wer
@@ -35,6 +35,35 @@ Wenn du nur eine halbe Stunde hast, sind das die zwölf Sachen:
 | 10 | **Die Nummer zählt je Stand (neu in 46)** | Völker → neues Volk → Standort „Zuhause", Aufstellungsort „Wirtschaftsstand": im Feld „Nr." muss die nächste freie Nummer **an diesem Stand** stehen. Aufstellungsort wechseln → die Nummer zählt neu von 1. Eine selbst getippte Zahl bleibt stehen. | |
 | 11 | **Name „1 WS Zuhause" (neu in 46)** | Am Volk ins Feld „Kürzel" „WS" tippen → unter dem Namensfeld steht `Heißt „1 WS Zuhause"`. Ohne Kürzel steht der Aufstellungsort ausgeschrieben da. Das Kürzel gilt für **alle** Völker an diesem Aufstellungsort — prüf das an einem zweiten Volk dort. | |
 | 12 | **Jede Auswahl zeigt nur ihre eigenen Orte (neu in 46)** | Am Volk darf unter „Standort" kein Lagerort („Keller") auftauchen und unter „Aufstellungsort" kein Standort; am Eimer unter „Lagerort" kein Stand. Vier getrennte Listen: Standort · Aufstellungsort · Lagerort · Platz am Ort. | |
+
+---
+
+## Ganz neu (Build 55) — der Posten-Bildschirm bei großer Schrift
+
+Build 53 hat sieben Bildschirme für die vergrößerte Systemschrift umgebaut;
+der Posten im Lager war nicht dabei. Dort stand die Herkunft einer Buchung
+nach drei Wörtern abgeschnitten da („aus Maßnahme · Direktv…"), die drei
+Knöpfe über den Buchungen drückten sich gegenseitig aus der Zeile, und der
+Schwebeknopf „Speichern" deckte die unterste Buchung zu.
+
+**Stell dazu die Schrift am Handy groß** (Einstellungen → Anzeige →
+Schriftgröße, auf die größte Stufe) und geh in **Lager → ein Posten mit
+Buchungen** (z. B. „Glas 500 g").
+
+| # | Was | So prüfst du es | Notiz |
+|---|---|---|---|
+| 1 | **Die Herkunft steht ganz da** | Unter „Buchungen" bei einer Zeile, die aus einer Maßnahme oder einem Verkauf kommt: Da muss der **ganze** Satz stehen — Datum, „aus Maßnahme" und die Notiz —, notfalls über zwei oder drei Zeilen. Nirgends ein „…" am Ende. | |
+| 2 | **Menge und Knopf rutschen mit** | Wird die Zeile gestapelt, steht die Menge („−24 Stk") links unter dem Text und das Symbol rechts daneben — nicht übereinander und nicht am Rand abgeschnitten. | |
+| 3 | **Die drei Knöpfe stapeln sich** | Über den Buchungen stehen „Zugang", „Abgang" und die Inventur. Bei großer Schrift untereinander, jeder über die volle Breite — und die **Inventur hat jetzt ihre Beschriftung**, nicht nur das Symbol. Bei gewöhnlicher Schrift stehen sie weiter nebeneinander. | |
+| 4 | **„es fehlen …" wird nicht gedrückt** | Bei einem Posten unter seinem Mindestbestand steht die rote Zeile „es fehlen N Stk" bei großer Schrift **unter** der großen Zahl, nicht gequetscht daneben. | |
+| 5 | **„Speichern" deckt nichts zu** | Bis ganz nach unten scrollen: die unterste Buchung muss vollständig zu sehen sein, auch mit dem Schwebeknopf im Bild. | |
+| 6 | **Bei gewöhnlicher Schrift bleibt alles, wie es war** | Schrift zurückstellen: Die Buchungszeilen stehen wieder einzeilig nebeneinander, die drei Knöpfe in einer Reihe. | |
+
+**Was dieser Build noch nicht kann:** Dieselbe Falle steht noch auf anderen
+Bildschirmen — am dichtesten im **Start-Bildschirm**, dazu Lager,
+Auswertung, Bestellungen und Buchungsregeln. Die kommen im nächsten Build.
+Findest du bei großer Schrift anderswo etwas Abgeschnittenes, schreib
+daneben, wo.
 
 ---
 
@@ -338,6 +367,7 @@ Das macht man einmal, bevor die erste Rechnung rausgeht.
 | Glasgröße | Bei Gläsern das Füllgewicht wählen, „andere Größe…" für das 80-g-Glas. | |
 | Zugang buchen | Erstbestand buchen — der Bestand ist die Summe der Buchungen, kein Feld. | |
 | Inventur | Zählstand eintragen; die Differenz wird als Buchung sichtbar. | |
+| Posten bei großer Schrift (neu in 55) | Am Posten mit Buchungen: Die Herkunft einer Buchung steht ganz da (kein „…"), die drei Knöpfe stapeln sich untereinander, die Inventur hat dabei ihre Beschriftung, und „Speichern" deckt die unterste Buchung nicht zu. | |
 | Kennzahlen | Oben: Anzahl Posten, knappe Posten, Lagerwert — stimmen sie? | |
 | Buchungsregeln | Mehr → Lager → Regeln: was bei einer Handlung herausgeht und hereinkommt, je Glasgröße. | |
 
@@ -526,7 +556,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
 | Fehler melden | Wenn etwas schiefgeht: melden, dann Mehr → Abgelegte Berichte → der Bericht muss dastehen; erneut senden, teilen, kopieren, löschen. | |
-| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #54 und Datenbankversion 25. Die Zeilen „API-Version“ und „Status“ sind weg. | |
+| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #55 und Datenbankversion 25. Die Zeilen „API-Version“ und „Status“ sind weg. | |
 | Keine Synchronisierung mehr (neu in 47) | In „Mehr“ darf es den Abschnitt „Synchronisierung“ samt Knopf nicht mehr geben; beim Verbindungsstatus steht im Flugmodus „Alles liegt auf diesem Gerät …“ statt des alten Versprechens. | |
 | Aktualisierung | „Nach neuer Fassung sehen" → entweder „alles aktuell" oder „Herunterladen und installieren". Bricht das Laden ab, darf der Installer nicht aufgehen — siehe Build 49 Nr. 12. | |
 | Verbindungsstatus | Flugmodus an/aus → Punkt und Text schalten um. | |

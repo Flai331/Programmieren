@@ -686,7 +686,11 @@ class _StockItemScreenState extends State<StockItemScreen> {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+        // Das Polster unten wächst mit der Schrift: Der Schwebeknopf
+        // „Speichern" wird mit ihr größer, und bei fester Höhe deckte er
+        // die unterste Buchung zu.
+        padding: EdgeInsets.fromLTRB(
+            16, 16, 16, MediaQuery.textScalerOf(context).scale(96)),
         children: [
           if (!neu) _balanceCard(),
           if (!neu) const SizedBox(height: 18),
@@ -945,105 +949,190 @@ class _StockItemScreenState extends State<StockItemScreen> {
   }
 
   // ── Bestand und Buchungsknöpfe ─────────────────────────────────
+
+  /// Ab dieser Breite stehen Bestand und Hinweis — und die drei Knöpfe —
+  /// nebeneinander.
+  static const double _balanceSideBySide = 260;
+
   Widget _balanceCard() {
     final item = _current!;
     final stand = StockBalance(item: item, quantity: _balance);
     final farbe = stand.isBelowMinimum
         ? _red
         : (stand.isEmpty ? _muted : _green);
+    final skala = MediaQuery.textScalerOf(context);
+
+    final zahl = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Bestand',
+            style: TextStyle(
+                fontSize: 10, color: _muted, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 2),
+        Text(stand.quantityLabel,
+            style: TextStyle(
+                fontSize: 26, color: farbe, fontWeight: FontWeight.w700)),
+      ],
+    );
+
+    // Der Hinweis rechts: entweder was fehlt oder was der Bestand wert
+    // ist. Beides ist eine Zahl, die man ganz lesen können muss.
+    final Widget? hinweis = stand.isBelowMinimum
+        ? Text(
+            'es fehlen '
+            '${StockBalance.formatQuantity(stand.shortfall, item.unit)}',
+            style: const TextStyle(
+                fontSize: 11, color: _red, fontWeight: FontWeight.w600),
+          )
+        : (stand.value != null
+            ? Text(AppUtils.formatCurrency(stand.value!),
+                style: const TextStyle(fontSize: 12, color: _muted))
+            : null);
+
+    final zugangKnopf = OutlinedButton.icon(
+      onPressed: () => _book(inbound: true),
+      icon: const Icon(Icons.add, size: 16, color: _green),
+      label: const Text('Zugang',
+          style: TextStyle(color: _green, fontSize: 12)),
+      style: OutlinedButton.styleFrom(side: const BorderSide(color: _green)),
+    );
+
+    final abgangKnopf = OutlinedButton.icon(
+      onPressed: () => _book(inbound: false),
+      icon: const Icon(Icons.remove, size: 16, color: _peach),
+      label: const Text('Abgang',
+          style: TextStyle(color: _peach, fontSize: 12)),
+      style: OutlinedButton.styleFrom(side: const BorderSide(color: _peach)),
+    );
 
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+        child: LayoutBuilder(
+          builder: (context, raum) {
+            final nebeneinander =
+                raum.maxWidth >= skala.scale(_balanceSideBySide);
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                if (nebeneinander)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      const Text('Bestand',
-                          style: TextStyle(
-                              fontSize: 10,
-                              color: _muted,
-                              fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 2),
-                      Text(stand.quantityLabel,
-                          style: TextStyle(
-                              fontSize: 26,
-                              color: farbe,
-                              fontWeight: FontWeight.w700)),
+                      Expanded(child: zahl),
+                      if (hinweis != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: hinweis,
+                        ),
                     ],
-                  ),
-                ),
-                if (stand.isBelowMinimum)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Text(
-                      'es fehlen '
-                      '${StockBalance.formatQuantity(stand.shortfall, item.unit)}',
-                      style: const TextStyle(
-                          fontSize: 11,
-                          color: _red,
-                          fontWeight: FontWeight.w600),
-                    ),
                   )
-                else if (stand.value != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Text(AppUtils.formatCurrency(stand.value!),
-                        style:
-                            const TextStyle(fontSize: 12, color: _muted)),
+                else ...[
+                  zahl,
+                  if (hinweis != null) ...[
+                    const SizedBox(height: 4),
+                    hinweis,
+                  ],
+                ],
+                const SizedBox(height: 12),
+                if (nebeneinander)
+                  Row(
+                    children: [
+                      Expanded(child: zugangKnopf),
+                      const SizedBox(width: 8),
+                      Expanded(child: abgangKnopf),
+                      const SizedBox(width: 8),
+                      IconButton(
+                        onPressed: _inventory,
+                        icon: const Icon(Icons.fact_check_outlined,
+                            size: 20, color: _muted),
+                        tooltip: 'Inventur',
+                      ),
+                    ],
+                  )
+                else ...[
+                  // Untereinander ist Platz für die volle Breite — und
+                  // die Inventur bekommt ihre Beschriftung dazu. Ein
+                  // Symbol allein sagt nicht, was passiert, wenn man es
+                  // drückt.
+                  SizedBox(width: double.infinity, child: zugangKnopf),
+                  const SizedBox(height: 8),
+                  SizedBox(width: double.infinity, child: abgangKnopf),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _inventory,
+                      icon: const Icon(Icons.fact_check_outlined,
+                          size: 16, color: _muted),
+                      label: const Text('Inventur',
+                          style: TextStyle(color: _muted, fontSize: 12)),
+                    ),
                   ),
+                ],
               ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _book(inbound: true),
-                    icon: const Icon(Icons.add, size: 16, color: _green),
-                    label: const Text('Zugang',
-                        style: TextStyle(color: _green, fontSize: 12)),
-                    style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: _green)),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _book(inbound: false),
-                    icon: const Icon(Icons.remove, size: 16, color: _peach),
-                    label: const Text('Abgang',
-                        style: TextStyle(color: _peach, fontSize: 12)),
-                    style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: _peach)),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                IconButton(
-                  onPressed: _inventory,
-                  icon: const Icon(Icons.fact_check_outlined,
-                      size: 20, color: _muted),
-                  tooltip: 'Inventur',
-                ),
-              ],
-            ),
-          ],
+            );
+          },
         ),
       ),
     );
   }
 
   // ── Eine Buchung ───────────────────────────────────────────────
+
+  /// Ab dieser Breite stehen Grund, Herkunft, Menge und Knopf
+  /// nebeneinander. Gemessen wird gegen die Schriftskala: Was bei
+  /// gewöhnlicher Schrift reicht, reicht bei doppelter nicht.
+  static const double _movementSideBySide = 250;
+
   Widget _movementRow(StockMovementModel m) {
     final zugang = m.isInbound;
     final farbe = zugang ? _green : _peach;
     final einheit = _current?.unit ?? '';
+    final skala = MediaQuery.textScalerOf(context);
+
+    // Die Bausteine stehen einmal da und werden nur anders angeordnet.
+    // Zweimal hingeschrieben liefen die beiden Fassungen auseinander,
+    // sobald eine von ihnen etwas dazubekommt.
+    final pfeil = Icon(zugang ? Icons.north_east : Icons.south_west,
+        size: 15, color: farbe);
+
+    final grund = Text(m.reasonLabel,
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600));
+
+    // `zeilen` ist null, wo der Text umbrechen darf: gestapelt ist Platz
+    // nach unten, nebeneinander nicht. Hier steht, woher die Buchung
+    // kommt — „aus Maßnahme · Direktverkauf" halb abgeschnitten sagt
+    // nicht, welcher Verkauf es war.
+    Widget herkunft(int? zeilen) => Text(
+          [
+            AppUtils.formatDate(m.date),
+            if (m.isLinked) 'aus Maßnahme',
+            if (m.note != null) m.note!,
+          ].join(' · '),
+          style: const TextStyle(fontSize: 10, color: _muted),
+          maxLines: zeilen,
+          overflow: zeilen == null ? null : TextOverflow.ellipsis,
+        );
+
+    final menge = Text(
+      '${zugang ? '+' : ''}'
+      '${StockBalance.formatQuantity(m.quantity, einheit)}',
+      style: TextStyle(
+          fontSize: 13, color: farbe, fontWeight: FontWeight.w700),
+    );
+
+    final knopf = IconButton(
+      onPressed: () => _deleteMovement(m),
+      icon: Icon(
+        m.isLinked ? Icons.link : Icons.close,
+        size: 15,
+        color: _muted,
+      ),
+      visualDensity: VisualDensity.compact,
+      tooltip: m.isLinked ? 'Stammt aus einer Maßnahme' : 'Löschen',
+    );
 
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
@@ -1053,49 +1142,56 @@ class _StockItemScreenState extends State<StockItemScreen> {
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: const Color(0x14ffffff)),
       ),
-      child: Row(
-        children: [
-          Icon(zugang ? Icons.north_east : Icons.south_west,
-              size: 15, color: farbe),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      // Der Baumeister steht innerhalb des Rahmens: gemessen wird der
+      // Platz, den die Zeile wirklich hat, nicht der vor dem Polster.
+      child: LayoutBuilder(
+        builder: (context, raum) {
+          if (raum.maxWidth >= skala.scale(_movementSideBySide)) {
+            return Row(
               children: [
-                Text(m.reasonLabel,
-                    style: const TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 1),
-                Text(
-                  [
-                    AppUtils.formatDate(m.date),
-                    if (m.isLinked) 'aus Maßnahme',
-                    if (m.note != null) m.note!,
-                  ].join(' · '),
-                  style: const TextStyle(fontSize: 10, color: _muted),
-                  overflow: TextOverflow.ellipsis,
+                pfeil,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      grund,
+                      const SizedBox(height: 1),
+                      herkunft(1),
+                    ],
+                  ),
                 ),
+                const SizedBox(width: 8),
+                menge,
+                knopf,
               ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            '${zugang ? '+' : ''}'
-            '${StockBalance.formatQuantity(m.quantity, einheit)}',
-            style: TextStyle(
-                fontSize: 13, color: farbe, fontWeight: FontWeight.w700),
-          ),
-          IconButton(
-            onPressed: () => _deleteMovement(m),
-            icon: Icon(
-              m.isLinked ? Icons.link : Icons.close,
-              size: 15,
-              color: _muted,
-            ),
-            visualDensity: VisualDensity.compact,
-            tooltip: m.isLinked ? 'Stammt aus einer Maßnahme' : 'Löschen',
-          ),
-        ],
+            );
+          }
+
+          // Zu eng für eine Zeile: gestapelt steht alles vollständig da.
+          // Lieber eine höhere Karte als eine halbe Herkunft.
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  pfeil,
+                  const SizedBox(width: 10),
+                  Expanded(child: grund),
+                ],
+              ),
+              const SizedBox(height: 2),
+              herkunft(null),
+              Row(
+                children: [
+                  menge,
+                  const Spacer(),
+                  knopf,
+                ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }
