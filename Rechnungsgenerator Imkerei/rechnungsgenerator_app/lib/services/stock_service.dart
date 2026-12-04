@@ -532,6 +532,37 @@ class StockService {
     }
   }
 
+  /// Entnahme am Regal: Material geht heraus, nie herein.
+  ///
+  /// Die Richtung steht **hier** und nicht am Bildschirm. Am Regal wird
+  /// entnommen; der Zugang läuft über die Lieferung, mit Beleg und Preis.
+  /// Würde er auch hier gebucht, stünde derselbe Karton zweimal im Bestand —
+  /// und dagegen hilft keine Sorgfalt am Gerät, nur eine Regel an einer
+  /// Stelle.
+  ///
+  /// Eine Menge von 0 oder weniger wird abgewiesen statt gebucht: Eine
+  /// Buchung über nichts steht später im Verlauf und sagt nichts, und eine
+  /// negative Zahl wäre eine Rückgabe — die führt die App nicht.
+  ///
+  /// `async`, damit die Abweisung als gescheiterte Future kommt und nicht
+  /// schon beim Aufruf fliegt: Ein Rückgabewert `Future` und ein Wurf davor
+  /// sind zwei Wege für denselben Fehler.
+  Future<StockMovementModel> bookShelfWithdrawal({
+    required String itemId,
+    required double quantity,
+    required String place,
+  }) async {
+    if (quantity <= 0) {
+      throw ArgumentError('Eine Entnahme über 0 ist keine Entnahme.');
+    }
+    return book(
+      itemId: itemId,
+      quantity: -quantity,
+      reason: StockReasons.consumption,
+      note: 'Entnahme am Regal $place',
+    );
+  }
+
   /// Buchung einer Maßnahme übernehmen.
   Future<void> bookFromAction({
     required HiveActionModel action,

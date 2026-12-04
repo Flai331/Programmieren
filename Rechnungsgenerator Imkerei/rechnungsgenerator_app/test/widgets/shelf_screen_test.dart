@@ -1,0 +1,317 @@
+import 'package:beebrain/models/models.dart';
+import 'package:beebrain/screens/shelf_screen.dart';
+import 'package:beebrain/services/database_service.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+/// Das Regal am Aufkleber.
+///
+/// Hier steht, was am Regal sichtbar ist: welche Eimer dort stehen, welches
+/// Material da ist – und vor allem, dass Material am Regal nur entnommen,
+/// nie zugebucht wird. Der Zugang läuft über die Lieferung, sonst steht die
+/// Ware doppelt im Bestand.
+void main() {
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+
+  final datenbank = DatabaseService();
+  final jetzt = DateTime(2026, 8, 1, 10);
+
+  HoneyBucketModel eimer({
+    required String id,
+    required String code,
+    required int number,
+    String? location,
+    String? position,
+  }) =>
+      HoneyBucketModel(
+        id: id,
+        code: code,
+        number: number,
+        variety: HoneyVarieties.summer,
+        harvestDate: DateTime(2026, 7, 14),
+        bucketSizeKg: 25,
+        filledKg: 25,
+        state: HoneyStates.readyToBottle,
+        location: location,
+        position: position,
+        createdAt: DateTime(2026, 7, 14, 18),
+      );
+
+  Future<void> seede({bool mitEimern = true}) async {
+    final db = await databaseFactory.openDatabase(inMemoryDatabasePath,
+        options: OpenDatabaseOptions(version: 25));
+    addTearDown(() async {
+      datenbank.databaseForTests = null;
+      await db.close();
+    });
+    await datenbank.createSchemaForTests(db);
+    datenbank.databaseForTests = db;
+
+    if (mitEimern) {
+      // Steht am Regal 2 im Keller.
+      await datenbank.insertHoneyBucket(eimer(
+          id: 'b1',
+          code: 'SO-26-042',
+          number: 42,
+          location: 'Regal 2'));
+      // Steht im Keller, der Platz ist Regal 2: der Aufkleber darf am Platz
+      // hängen, nicht nur am Raum.
+      await datenbank.insertHoneyBucket(eimer(
+          id: 'b2',
+          code: 'RA-26-041',
+          number: 41,
+          location: 'Keller',
+          position: 'Regal 2'));
+      // Steht am Regal 1 – nicht hier.
+      await datenbank.insertHoneyBucket(eimer(
+          id: 'b3',
+          code: 'LI-26-040',
+          number: 40,
+          location: 'Keller',
+          position: 'Regal 1'));
+    }
+
+    // Ein Posten mit Bestand über eine Lagerbewegung …
+    await datenbank.insertStockItem(StockItemModel(
+      id: 'lager-1',
+      name: 'Gläser 500 g',
+      category: StockCategories.jars,
+      unit: 'Stk',
+      createdAt: jetzt,
+    ));
+    await datenbank.insertStockMovement(StockMovementModel(
+      id: 'bew-1',
+      itemId: 'lager-1',
+      date: jetzt,
+      quantity: 40,
+      reason: StockReasons.purchase,
+      createdAt: jetzt,
+    ));
+    // … und ein zweiter ohne Bewegung.
+    await datenbank.insertStockItem(StockItemModel(
+      id: 'lager-2',
+      name: 'Etiketten',
+      category: StockCategories.labels,
+      unit: 'Stk',
+      createdAt: jetzt,
+    ));
+  }
+
+  Future<void> oeffne(WidgetTester tester, {String place = 'Regal 2'}) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(700, 1800);
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+        MaterialApp(home: ShelfScreen(place: place)));
+    // Der Bildschirm liest erst Eimer und Lager – das braucht echte
+    // Zeitscheiben.
+    for (var i = 0; i < 80; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 20));
+      if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+    }
+    await tester.pump(const Duration(milliseconds: 400));
+  }
+
+  testWidgets('nur die Eimer, die hier stehen, werden gelistet',
+      (tester) async {
+    await tester.runAsync(seede);
+    await oeffne(tester);
+
+    expect(find.text('Eimer (2)'), findsOneWidget);
+    expect(find.textContaining('SO-26-042'), findsOneWidget,
+        reason: 'steht am Regal 2');
+    expect(find.textContaining('RA-26-041'), findsOneWidget,
+        reason: 'steht im Keller am Regal 2 – der Platz zählt');
+    expect(find.textContaining('LI-26-040'), findsNothing,
+        reason: 'steht am Regal 1, nicht hier');
+  });
+
+  testWidgets('ohne Eimer hier steht der Satz dazu', (tester) async {
+    await tester.runAsync(seede);
+    await oeffne(tester, place: 'Dachboden');
+
+    expect(find.textContaining('Hier steht gerade kein Eimer.'),
+        findsOneWidget);
+    expect(find.textContaining('SO-26-042'), findsNothing);
+    expect(find.textContaining('RA-26-041'), findsNothing);
+  });
+
+  testWidgets('der Posten mit Bestand steht mit seiner Menge da',
+      (tester) async {
+    await tester.runAsync(seede);
+    await oeffne(tester);
+
+    expect(find.text('Material (2)'), findsOneWidget,
+        reason: 'zwei Posten im Lager, auch der ohne Bestand');
+    expect(find.text('Gläser 500 g'), findsOneWidget);
+    expect(find.text('40 Stk'), findsOneWidget);
+  });
+
+  testWidgets('Material wird ohne Zugang gebucht – nur die Lieferung führt hin',
+      (tester) async {
+    await tester.runAsync(seede);
+    await oeffne(tester);
+
+    expect(find.textContaining('Lieferung eintragen'), findsOneWidget,
+        reason: 'der Weg zum Zugang ist die Lieferung');
+    expect(find.textContaining('Zugang läuft über die Lieferung'),
+        findsOneWidget,
+        reason: 'der Satz sagt, warum es hier keinen Zugang gibt');
+    // Kein Knopf mit „Zugang" – nur der Hinweistext darf das Wort tragen.
+    expect(
+      find.ancestor(
+          of: find.textContaining('Zugang'),
+          matching: find.byType(ButtonStyleButton)),
+      findsNothing,
+      reason: 'am Regal wird Material nur entnommen, nie zugebucht',
+    );
+  });
+
+  testWidgets('das Lager zählt je Posten, nicht je Regal', (tester) async {
+    await tester.runAsync(seede);
+    await oeffne(tester);
+
+    expect(find.textContaining('je Posten'), findsOneWidget);
+  });
+
+  /// Nach einem Antippen muss die Datenbank antworten können – das geht nur
+  /// mit echten Zeitscheiben, nicht mit der virtuellen Uhr allein.
+  Future<void> ruhen(WidgetTester tester) async {
+    for (var i = 0; i < 40; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+  }
+
+  testWidgets('hinstellen zieht den Lagerplatz des Eimers mit',
+      (tester) async {
+    await tester.runAsync(seede);
+    await oeffne(tester);
+
+    await tester.tap(find.text('Eimer hierher stellen'));
+    await ruhen(tester);
+
+    // Zur Wahl steht nur, was nicht schon hier steht – und daneben, wo es
+    // gerade steht, sonst wählt man blind.
+    expect(find.textContaining('steht: Keller · Regal 1'), findsOneWidget);
+    expect(find.textContaining('SO-26-042'), findsOneWidget,
+        reason: 'der Eimer von hier steht in der Liste, nicht in der Auswahl');
+
+    await tester.tap(find.textContaining('LI-26-040').last);
+    await ruhen(tester);
+
+    final eimer = await tester.runAsync(() => datenbank.getHoneyBucket('b3'));
+    expect(eimer!.location, 'Regal 2',
+        reason: 'der Aufkleber ist der Ort, und der Eimer steht jetzt dort');
+    expect(eimer.position, isNull,
+        reason: 'der Aufkleber kennt einen Namen, keinen zweiten darunter – '
+            '„Regal 1" im Keller gilt nicht weiter');
+    expect(find.text('Eimer (3)'), findsOneWidget);
+  });
+
+  testWidgets('wegnehmen lässt den Eimer nirgends stehen', (tester) async {
+    await tester.runAsync(seede);
+    await oeffne(tester);
+
+    await tester.tap(find.textContaining('SO-26-042'));
+    await ruhen(tester);
+    expect(find.textContaining('wegnehmen?'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Wegnehmen'));
+    await ruhen(tester);
+
+    final eimer = await tester.runAsync(() => datenbank.getHoneyBucket('b1'));
+    expect(eimer!.location, isNull);
+    expect(eimer.position, isNull);
+    expect(find.text('Eimer (1)'), findsOneWidget);
+    // Aus der Liste ist er raus. In der Meldung darüber steht sein Name
+    // weiterhin – die sagt ja gerade, was mit ihm geschehen ist.
+    expect(
+      find.descendant(
+          of: find.byType(Card), matching: find.textContaining('SO-26-042')),
+      findsNothing,
+    );
+    expect(find.text('SO-26-042 steht jetzt nirgends.'), findsOneWidget);
+  });
+
+  testWidgets('abgebrochen heißt abgebrochen', (tester) async {
+    await tester.runAsync(seede);
+    await oeffne(tester);
+
+    await tester.tap(find.textContaining('SO-26-042'));
+    await ruhen(tester);
+    await tester.tap(find.widgetWithText(TextButton, 'Abbrechen'));
+    await ruhen(tester);
+
+    final eimer = await tester.runAsync(() => datenbank.getHoneyBucket('b1'));
+    expect(eimer!.location, 'Regal 2',
+        reason: 'ein Abbruch darf den Eimer nicht wegstellen');
+    expect(find.text('Eimer (2)'), findsOneWidget);
+  });
+
+  /// Den Entnahme-Dialog aufmachen und eine Menge eintippen.
+  Future<void> entnimm(WidgetTester tester, String menge) async {
+    await tester.tap(find.text('Gläser 500 g'));
+    await ruhen(tester);
+    await tester.enterText(find.byType(TextField), menge);
+    await tester.tap(find.widgetWithText(TextButton, 'Entnehmen'));
+    await ruhen(tester);
+  }
+
+  testWidgets('die Entnahme bucht ab und sagt, was weg ist', (tester) async {
+    await tester.runAsync(seede);
+    await oeffne(tester);
+
+    expect(find.text('40 Stk'), findsOneWidget);
+    await entnimm(tester, '12');
+
+    expect(find.text('12 Stk Gläser 500 g entnommen.'), findsOneWidget);
+    expect(find.text('28 Stk'), findsOneWidget,
+        reason: 'die Zeile zeigt den neuen Bestand sofort');
+
+    final buchungen =
+        await tester.runAsync(() => datenbank.getStockMovements('lager-1'));
+    expect(buchungen!, hasLength(2));
+    final entnahme = buchungen.firstWhere((b) => b.id != 'bew-1');
+    expect(entnahme.quantity, -12, reason: 'entnommen, nicht zugebucht');
+    expect(entnahme.reason, StockReasons.consumption);
+    expect(entnahme.note, 'Entnahme am Regal Regal 2');
+  });
+
+  testWidgets('eine Entnahme über 0 wird abgewiesen', (tester) async {
+    await tester.runAsync(seede);
+    await oeffne(tester);
+    await entnimm(tester, '0');
+
+    expect(find.text('Eine Entnahme über 0 ist keine Entnahme.'),
+        findsOneWidget);
+    expect(find.text('40 Stk'), findsOneWidget, reason: 'nichts gebucht');
+    expect(await tester.runAsync(() => datenbank.getStockMovements('lager-1')),
+        hasLength(1));
+  });
+
+  testWidgets('was keine Zahl ist, wird nicht stillschweigend verworfen',
+      (tester) async {
+    await tester.runAsync(seede);
+    await oeffne(tester);
+    await entnimm(tester, 'abc');
+
+    // Der Knopf darf nicht aussehen wie „abgebrochen": Wer tippt und drückt,
+    // bekommt zu hören, warum nichts passiert ist.
+    expect(find.text('„abc" ist keine Menge.'), findsOneWidget);
+    expect(find.text('40 Stk'), findsOneWidget);
+    expect(await tester.runAsync(() => datenbank.getStockMovements('lager-1')),
+        hasLength(1));
+  });
+}

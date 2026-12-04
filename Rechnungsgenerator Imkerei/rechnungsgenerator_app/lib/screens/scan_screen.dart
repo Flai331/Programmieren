@@ -13,6 +13,7 @@ import 'hive_edit_screen.dart';
 import 'honey_bucket_screen.dart';
 import 'melitherm_screen.dart';
 import 'place_screen.dart';
+import 'shelf_screen.dart';
 import 'warmer_screen.dart';
 
 /// Scannen: einen Code lesen und dorthin gehen, wo er hingehört.
@@ -289,6 +290,7 @@ class _ScanScreenState extends State<ScanScreen> {
             ScanRoles.warmer => WarmerScreen(place: treffer.place!),
             ScanRoles.melitherm => MelithermScreen(place: treffer.place!),
             ScanRoles.bottling => BottlingScreen(place: treffer.place!),
+            ScanRoles.shelf => ShelfScreen(place: treffer.place!),
             // Ohne Rolle – und auch bei einer, die diese Fassung nicht kennt:
             // die Ortsliste führt nirgends ins Leere.
             _ => PlaceScreen(name: treffer.place!),
@@ -454,34 +456,13 @@ class _ScanScreenState extends State<ScanScreen> {
           const Padding(
             padding: EdgeInsets.fromLTRB(24, 0, 24, 12),
             child: Text(
-              'Ein gewöhnlicher Ort-Code zeigt, was dort steht. Am '
-              'Wärmeschrank fragt er stattdessen, welche Eimer hineinkommen '
-              'und wie lange.',
+              'Unter jeder Wahl steht, was der Aufkleber dann tut. Ändern '
+              'lässt es sich später in der Karte „Aufkleber und Chips".',
               style: TextStyle(fontSize: 12, color: _grau),
             ),
           ),
-          SimpleDialogOption(
-            onPressed: () => Navigator.of(dialog).pop(''),
-            child: const Row(
-              children: [
-                Icon(Icons.place_outlined, size: 18, color: _peach),
-                SizedBox(width: 12),
-                Text('gewöhnlicher Ort', style: TextStyle(fontSize: 15)),
-              ],
-            ),
-          ),
-          for (final rolle in ScanRoles.all)
-            SimpleDialogOption(
-              onPressed: () => Navigator.of(dialog).pop(rolle),
-              child: Row(
-                children: [
-                  const Icon(Icons.thermostat, size: 18, color: _peach),
-                  const SizedBox(width: 12),
-                  Text(ScanRoles.label(rolle),
-                      style: const TextStyle(fontSize: 15)),
-                ],
-              ),
-            ),
+          _rollenWahl(dialog, null),
+          for (final rolle in ScanRoles.all) _rollenWahl(dialog, rolle),
           SimpleDialogOption(
             onPressed: () => Navigator.of(dialog).pop(),
             child: const Text('Abbrechen'),
@@ -490,6 +471,43 @@ class _ScanScreenState extends State<ScanScreen> {
       ),
     );
   }
+
+  /// Eine Zeile der Rollenwahl. `null` ist der gewöhnliche Ort; der gibt
+  /// einen leeren Text zurück, weil null schon „abgebrochen" heißt.
+  Widget _rollenWahl(BuildContext dialog, String? rolle) => SimpleDialogOption(
+        onPressed: () => Navigator.of(dialog).pop(rolle ?? ''),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icon(_symbolFuerRolle(rolle), size: 18, color: _peach),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(ScanRoles.label(rolle),
+                      style: const TextStyle(fontSize: 15)),
+                  Text(ScanRoles.hint(rolle),
+                      style: const TextStyle(fontSize: 11, color: _grau)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+
+  /// Jede Rolle ihr eigenes Sinnbild. Vorher trugen alle den Thermostat —
+  /// am Regal wäre das schlicht falsch.
+  static IconData _symbolFuerRolle(String? rolle) => switch (rolle) {
+        ScanRoles.warmer => Icons.thermostat,
+        ScanRoles.melitherm => Icons.sync,
+        ScanRoles.bottling => Icons.local_drink_outlined,
+        ScanRoles.shelf => Icons.shelves,
+        _ => Icons.place_outlined,
+      };
 
   Future<T?> _waehleAus<T>({
     required String titel,

@@ -131,9 +131,16 @@ class ScanRoles {
   /// noch Inhalt hat, und was hier steht, steht oben.
   static const String bottling = 'abfuellen';
 
+  /// Regal: Eimer hinstellen und wegnehmen, Material entnehmen.
+  ///
+  /// Eine eigene Rolle, weil hier nichts läuft und nichts wartet: Am Regal
+  /// wird nur bewegt. Der gewöhnliche Ort-Code **zeigt**, was dort steht;
+  /// dieser hier **ändert** es, ohne dass man erst den Eimer suchen muss.
+  static const String shelf = 'regal';
+
   /// Weitere kommen, wenn ihr Ablauf steht – ein Aufkleber, der auf nichts
   /// führt, ist ein falsches Versprechen.
-  static const List<String> all = [warmer, melitherm, bottling];
+  static const List<String> all = [warmer, melitherm, bottling, shelf];
 
   /// Wie die Rolle auf dem Bildschirm heißt. Ohne Rolle: der gewöhnliche
   /// Ort-Code, und der sagt das auch so.
@@ -141,7 +148,21 @@ class ScanRoles {
         warmer => 'Wärmeschrank',
         melitherm => 'Melitherm',
         bottling => 'Abfüllplatz',
+        shelf => 'Regal',
         _ => 'gewöhnlicher Ort',
+      };
+
+  /// Ein Satz über das, was der Aufkleber tut — für die Rollenwahl.
+  ///
+  /// Er steht hier und nicht im Dialog, weil die Rollen an zwei Stellen zur
+  /// Wahl stehen (beim ersten Scan und nachträglich in der Karte „Aufkleber
+  /// und Chips"); zweimal hingeschrieben würde er zweimal altern.
+  static String hint(String? role) => switch (role) {
+        warmer => 'fragt, welche Eimer hineinkommen und wie lange',
+        melitherm => 'hängt einen Eimer an und lässt das Intervall laufen',
+        bottling => 'wählt einen Eimer und bucht ihn in Gläser',
+        shelf => 'stellt Eimer hin oder nimmt sie weg, bucht Material heraus',
+        _ => 'zeigt, was dort steht',
       };
 
   /// Leeres und Unbekanntes ist keine Rolle.

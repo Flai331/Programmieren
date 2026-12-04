@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 51 · 4. Dezember 2026
+Stand: Build 52 · 4. Dezember 2026
 
 Die Reihenfolge ist die, in der du die App wirklich benutzt: erst
 einrichten, dann Völker, dann Honig, dann verkaufen, dann nachsehen. Wer
@@ -35,6 +35,43 @@ Wenn du nur eine halbe Stunde hast, sind das die zwölf Sachen:
 | 10 | **Die Nummer zählt je Stand (neu in 46)** | Völker → neues Volk → Standort „Zuhause", Aufstellungsort „Wirtschaftsstand": im Feld „Nr." muss die nächste freie Nummer **an diesem Stand** stehen. Aufstellungsort wechseln → die Nummer zählt neu von 1. Eine selbst getippte Zahl bleibt stehen. | |
 | 11 | **Name „1 WS Zuhause" (neu in 46)** | Am Volk ins Feld „Kürzel" „WS" tippen → unter dem Namensfeld steht `Heißt „1 WS Zuhause"`. Ohne Kürzel steht der Aufstellungsort ausgeschrieben da. Das Kürzel gilt für **alle** Völker an diesem Aufstellungsort — prüf das an einem zweiten Volk dort. | |
 | 12 | **Jede Auswahl zeigt nur ihre eigenen Orte (neu in 46)** | Am Volk darf unter „Standort" kein Lagerort („Keller") auftauchen und unter „Aufstellungsort" kein Standort; am Eimer unter „Lagerort" kein Stand. Vier getrennte Listen: Standort · Aufstellungsort · Lagerort · Platz am Ort. | |
+
+---
+
+## Ganz neu (Build 52) — das Regal am Aufkleber
+
+Ein Aufkleber am Regal, und du musst den Eimer nicht mehr suchen: antippen,
+und er steht dort. Dasselbe rückwärts, wenn er wieder herausgeht. Material
+(Gläser, Deckel, Etiketten) wird hier **entnommen** — hereingekommen ist es
+über „Lieferung eintragen", mit Beleg und Preis.
+
+**Zum Kleben:** Das Blatt mit den sechs fertigen Codes (Melitherm,
+Wärmeschrank, Abfüllplatz, Regal 1, Regal 2, Keller) hast du im Chat als PDF
+bekommen. Ausdrucken, ausschneiden, in eine Klarsichthülle.
+
+Sieben Zeilen, eine Viertelstunde.
+
+| # | Was | So prüfst du es | Notiz |
+|---|---|---|---|
+| 1 | **Unter jeder Rolle steht jetzt, was sie tut** | Scannen → einen neuen Aufkleber („ort-regal-1") → „Wozu gehört diese Nummer?" → **Ort** → Name „Regal 2" → im Dialog „Was passiert an ‚Regal 2'?" muss unter **jeder** Wahl ein kleiner Satz stehen: beim gewöhnlichen Ort „zeigt, was dort steht", beim Regal „stellt Eimer hin oder nimmt sie weg, bucht Material heraus". Und jede Rolle hat ihr eigenes Sinnbild — vorher trugen alle den Thermostat. Wähle **Regal**. | |
+| 2 | **Der Regal-Bildschirm** | Denselben Aufkleber noch einmal scannen → oben steht „Regal", darunter der Name „Regal 2", darunter „Hinstellen, wegnehmen, Material entnehmen — ohne den Eimer erst zu suchen." Zwei Abschnitte: **Eimer (n)** und **Material (n)**. | |
+| 3 | **Eimer hierher stellen** | Knopf „Eimer hierher stellen" → die Auswahl zeigt **alle** Eimer, die nicht hier stehen, und neben jedem, wo er gerade steht („steht: Keller · Regal 1" oder „steht nirgends"). Einen wählen → Meldung `SO-26-042: Keller · Regal 1 → Regal 2`. Danach steht er oben in der Liste. **Dann den Eimer selbst aufmachen:** Als Lagerplatz muss „Regal 2" dastehen — und der frühere Platz („Regal 1") ist **weg**, nicht daneben. Der Aufkleber kennt einen Namen, keinen zweiten darunter. Im Verlauf des Eimers steht eine Zeile „Lagerplatz". | |
+| 4 | **Eimer wegnehmen** | Einen Eimer in der Liste antippen → Rückfrage „… wegnehmen?" mit dem Satz, dass er danach nirgends steht → **Wegnehmen** → Meldung „… steht jetzt nirgends." Er ist aus der Liste raus. Am Eimer selbst darf kein Lagerplatz mehr stehen. **Der Pfeil rechts** an der Zeile öffnet dagegen den Eimer, ohne ihn wegzunehmen — prüf beides. | |
+| 5 | **Material entnehmen** | Im Abschnitt „Material" einen Posten antippen (z. B. „Glas 500 g") → der Dialog zeigt „Im Lager: 120 Stk" und ein Feld mit vorbelegter **1** → auf 12 ändern → „Entnehmen" → Meldung „12 Stk Glas 500 g entnommen", und die Zeile zeigt sofort 108. Dann Lager → derselbe Posten → im Verlauf eine Buchung **Verbrauch** mit der Notiz „Entnahme am Regal Regal 2". **Und zweimal das, was nicht geht:** Feld auf **0** → „Eine Entnahme über 0 ist keine Entnahme."; Feld auf **abc** → „‚abc' ist keine Menge." Beide Male darf **nichts** gebucht werden. | |
+| 6 | **Kein Zugang am Regal** | Unter dem Material steht genau **ein** Knopf: „Lieferung eintragen" — und darunter der Satz, warum: hier noch einmal gebucht, stünde die Ware doppelt im Bestand. Es darf **keinen** Knopf „Zugang" geben. Den Knopf antippen → die Lieferung geht auf, dieselbe wie aus dem Lager. | |
+| 7 | **Rolle nachträglich setzen** | Scann einen Ort-Code **ohne** Rolle → Ortsseite → Karte „Aufkleber und Chips" → den Code antippen → „Wohin führt …?" → in der Liste muss jetzt **Regal** stehen → wählen → denselben Code noch einmal scannen → er führt ans Regal. Zurückstellen auf „gewöhnlicher Ort" muss genauso gehen. | |
+
+**Was dieser Build noch nicht kann** — damit du am Gerät nicht danach
+suchst:
+
+* **Das Lager zählt je Posten, nicht je Regal.** Eine Entnahme hier mindert
+  den Gesamtbestand; einen eigenen Bestand „12 Gläser im Regal 2" führt die
+  App nicht. Der Satz steht auch so auf dem Bildschirm.
+* **Die App druckt für einen Ort mit Rolle kein Etikett.** „Etikett drucken"
+  und „Chip beschreiben" sitzen nur auf der Ortsseite, und dorthin kommst du
+  nur über einen Code **ohne** Rolle. Darum das Blatt aus dem Chat. Der Weg
+  über Nr. 7 (Code erst ohne Rolle anlegen, Etikett drucken, dann die Rolle
+  setzen) funktioniert — er ist nur umständlich.
 
 ---
 
@@ -404,7 +441,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Chip | Chip an die Rückseite halten. | |
 | Unbekannte Nummer | Leeren Chip scannen → „Wozu gehört diese Nummer?" → einmal zuordnen, danach führt er direkt hin. | |
 | Ort-Blatt | Ort scannen → „Was steht hier?" mit Völkern und Eimern an Ort **und** Platz. | |
-| Ort mit Rolle (48, erweitert in 49 und 50) | Ein Ort-Code mit der Rolle „Wärmeschrank" führt in den Schrank-Ablauf, einer mit „Melitherm" ans Melitherm, einer mit „Abfüllplatz" zum Abfüllen; siehe Build 48 Nr. 1–3, Build 49 Nr. 1–3 und Build 50 Nr. 1–3. Ohne Rolle bleibt es die Ortsliste. | |
+| Ort mit Rolle (48, erweitert in 49, 50 und 52) | Ein Ort-Code mit der Rolle „Wärmeschrank" führt in den Schrank-Ablauf, einer mit „Melitherm" ans Melitherm, einer mit „Abfüllplatz" zum Abfüllen, einer mit „Regal" ans Regal; siehe Build 48 Nr. 1–3, Build 49 Nr. 1–3, Build 50 Nr. 1–3 und Build 52 Nr. 1–7. Ohne Rolle bleibt es die Ortsliste. | |
 | Datei hinterlegen | Mehr → Dateien: PDF, Bild, etwas anderes. | |
 | Mappen | „Andere Mappe …" öffnet die Auswahl; wechseln, umbenennen. | |
 | Drucken und teilen | Druckbare Datei → Drucker; nicht druckbare → Satz mit dem Grund und ein anderer Weg. | |
@@ -415,7 +452,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
 | Fehler melden | Wenn etwas schiefgeht: melden, dann Mehr → Abgelegte Berichte → der Bericht muss dastehen; erneut senden, teilen, kopieren, löschen. | |
-| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #51 und Datenbankversion 25. Die Zeilen „API-Version“ und „Status“ sind weg. | |
+| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #52 und Datenbankversion 25. Die Zeilen „API-Version“ und „Status“ sind weg. | |
 | Keine Synchronisierung mehr (neu in 47) | In „Mehr“ darf es den Abschnitt „Synchronisierung“ samt Knopf nicht mehr geben; beim Verbindungsstatus steht im Flugmodus „Alles liegt auf diesem Gerät …“ statt des alten Versprechens. | |
 | Aktualisierung | „Nach neuer Fassung sehen" → entweder „alles aktuell" oder „Herunterladen und installieren". Bricht das Laden ab, darf der Installer nicht aufgehen — siehe Build 49 Nr. 12. | |
 | Verbindungsstatus | Flugmodus an/aus → Punkt und Text schalten um. | |
