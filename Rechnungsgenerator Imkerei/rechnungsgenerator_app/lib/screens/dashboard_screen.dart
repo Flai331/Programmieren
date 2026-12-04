@@ -4,6 +4,7 @@ import '../services/document_service.dart';
 import '../services/season_service.dart';
 import '../build_info.dart';
 import '../models/models.dart';
+import '../utils/db_read_issues.dart';
 import '../utils/feedback_service.dart';
 import '../utils/utils.dart';
 import '../services/honey_overview_service.dart';
@@ -11,6 +12,7 @@ import '../services/honey_service.dart';
 import '../services/stock_service.dart';
 import '../services/order_service.dart';
 import '../services/jar_availability_service.dart';
+import 'db_issues_screen.dart';
 import 'honey_bucket_screen.dart';
 import 'honey_stock_screen.dart';
 import 'invoice_edit_screen.dart';
@@ -648,6 +650,63 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  /// Der Streifen „beim Lesen schiefgegangen" — nur, wenn etwas vermerkt
+  /// ist.
+  ///
+  /// Hängt an [DbReadIssues.count] und nicht am Ladevorgang: Ein Lesefehler
+  /// kann auch auftreten, während dieser Bildschirm längst steht, und soll
+  /// dann sofort dastehen und nicht erst beim nächsten Neuladen.
+  Widget _leseFehlerStreifen() => ValueListenableBuilder<int>(
+        valueListenable: DbReadIssues.count,
+        builder: (context, anzahl, _) {
+          if (anzahl == 0) return const SizedBox.shrink();
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(8),
+              // Danach wird **nicht** neu geladen: Die kaputte Zeile ist
+              // noch dieselbe, also würde das Lesen den Vermerk sofort
+              // wieder anlegen und der Streifen stünde gleich wieder da.
+              // Abgehakt heißt „gesehen"; beim nächsten Laden — Ziehen,
+              // Bildschirmwechsel — meldet er sich von selbst wieder.
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const DbIssuesScreen())),
+              child: Container(
+                width: double.infinity,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0x22ff6b7a),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.warning_amber_rounded,
+                        size: 16, color: Color(0xFFff6b7a)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        anzahl == 1
+                            ? 'Beim Lesen aus der Datenbank ist etwas '
+                                'schiefgegangen. Eine Liste ist darum '
+                                'vielleicht nicht vollständig.'
+                            : 'Beim Lesen aus der Datenbank ist $anzahl Mal '
+                                'etwas schiefgegangen. Listen sind darum '
+                                'vielleicht nicht vollständig.',
+                        style: const TextStyle(
+                            fontSize: 11, color: Color(0xFFff6b7a)),
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right,
+                        size: 14, color: Color(0xFFff6b7a)),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      );
+
   Widget _sectionHeader(String title, int count) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
@@ -1104,6 +1163,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ),
                       ),
                     ],
+
+                    // Beim Lesen aus der Datenbank etwas schiefgegangen?
+                    // Dann stand hier bisher nur eine leere Liste, und das
+                    // sah aus wie „es ist nichts da". Der Streifen sagt den
+                    // Unterschied und führt zu den Einzelheiten.
+                    _leseFehlerStreifen(),
+
                     _board(stats, wide: wide),
 
                     if (stats.seasonOpen.isNotEmpty) ...[

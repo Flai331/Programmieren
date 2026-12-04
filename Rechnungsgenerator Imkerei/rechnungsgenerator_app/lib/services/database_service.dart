@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 import '../models/models.dart';
+import '../utils/db_read_issues.dart';
 import '../utils/feedback_service.dart';
 import '../utils/file_storage.dart';
 import '../utils/invoice_number_generator.dart';
@@ -29,6 +30,76 @@ class DatabaseService {
   /// `null` gibt den Platz wieder frei.
   @visibleForTesting
   set databaseForTests(Database? db) => _database = db;
+
+  // ============ LESEN ============
+
+  /// Eine Liste lesen, ohne dass eine kaputte Zeile alle mitnimmt.
+  ///
+  /// Vorher stand an jeder Lesestelle `try { … } catch (e) { return []; }`.
+  /// Das hatte zwei Folgen, die beide schlimmer sind als ein Fehler:
+  ///
+  /// 1. **Eine einzige unleserliche Zeile verschluckte die ganze Liste.**
+  ///    `fromMap` wirft, wenn einer Zeile ein Pflichtfeld fehlt — dann war
+  ///    nicht ein Eimer weg, sondern das ganze Honiglager leer.
+  /// 2. **Niemand erfuhr davon.** „Leer" und „nicht gelesen" sehen am Gerät
+  ///    gleich aus, und der Vermerk im Protokoll ist erst in einem
+  ///    Fehlerbericht zu sehen.
+  ///
+  /// Jetzt wird jede Zeile einzeln gebaut: Was sich lesen lässt, kommt
+  /// durch, und was nicht, wird in [DbReadIssues] vermerkt — mit seiner
+  /// Kennung, damit die Zeile zu finden ist. Fällt die Abfrage selbst aus,
+  /// kommt wie bisher eine leere Liste zurück, aber nicht mehr still: Der
+  /// Start-Bildschirm zeigt dann einen Streifen.
+  ///
+  /// [operation] ist der Name der rufenden Funktion — er steht im Vermerk
+  /// und im Fehlerbericht, und ohne ihn wäre nicht zu sehen, welche Liste
+  /// betroffen war.
+  Future<List<T>> readList<T>({
+    required String operation,
+    required String table,
+    required Future<List<Map<String, Object?>>> Function(Database db) query,
+    required T Function(Map<String, Object?> row) build,
+  }) async {
+    try {
+      final db = await database;
+      final reihen = await query(db);
+      final fertig = <T>[];
+      for (final reihe in reihen) {
+        try {
+          fertig.add(build(reihe));
+        } catch (e) {
+          DbReadIssues.note(
+            operation: operation,
+            table: table,
+            message: 'Zeile unleserlich: $e',
+            // Ohne Kennung ist die Zeile nicht zu finden; `?` statt eines
+            // erfundenen Werts, damit nicht nach einer falschen gesucht wird.
+            rowId: '${reihe['id'] ?? '?'}',
+          );
+          FeedbackService.logError('$operation: Zeile unleserlich: $e',
+              context: table);
+        }
+      }
+      return fertig;
+    } catch (e) {
+      DbReadIssues.note(
+          operation: operation, table: table, message: e.toString());
+      FeedbackService.logError('$operation: $e', context: table);
+      return [];
+    }
+  }
+
+  /// Einen Lesefehler vermerken, wo [readList] nicht passt — etwa bei einer
+  /// Abfrage, die eine Zuordnung oder eine Zahl liefert.
+  ///
+  /// Steht hier und nicht an jeder Fundstelle, damit der Vermerk und der
+  /// Protokolleintrag zusammenbleiben: Die beiden einzeln hinzuschreiben
+  /// heißt, dass irgendwann einer von beiden fehlt.
+  void noteReadFailure(String operation, String table, Object fehler) {
+    DbReadIssues.note(
+        operation: operation, table: table, message: fehler.toString());
+    FeedbackService.logError('$operation: $fehler', context: table);
+  }
 
   Future<Database> _initDatabase() async {
     final dbPath = await getDatabasesPath();
@@ -1422,16 +1493,12 @@ class DatabaseService {
     return result.isNotEmpty ? CompanyModel.fromMap(result.first) : null;
   }
 
-  Future<List<CompanyModel>> getAllCompanies() async {
-    try {
-      final db = await database;
-      final result = await db.query('companies');
-      return result.map((map) => CompanyModel.fromMap(map)).toList();
-    } catch (e) {
-      FeedbackService.logApiCall('/companies', 'GET', error: e.toString());
-      return [];
-    }
-  }
+  Future<List<CompanyModel>> getAllCompanies() => readList(
+        operation: 'getAllCompanies',
+        table: 'companies',
+        query: (db) => db.query('companies'),
+        build: CompanyModel.fromMap,
+      );
 
   Future<void> updateCompany(CompanyModel company) async {
     try {
@@ -1477,6 +1544,13 @@ class DatabaseService {
     }
   }
 
+  /// Die nächste freie Kundennummer.
+  ///
+  /// Der Rückfall auf 1 ist der schlimmste von allen: Lässt sich die höchste
+  /// Nummer nicht lesen, bekommt der neue Kunde die **1**, die es längst
+  /// gibt — zwei Kunden mit derselben Nummer, und das fällt erst auf der
+  /// Rechnung auf. Darum wird der Fehler vermerkt und der Streifen auf dem
+  /// Start-Bildschirm geht an.
   Future<int> getNextCustomerNumber() async {
     try {
       final db = await database;
@@ -1484,7 +1558,8 @@ class DatabaseService {
           'SELECT MAX(customer_number) as max_num FROM customers');
       final current = result.first['max_num'] as int?;
       return (current ?? 0) + 1;
-    } catch (_) {
+    } catch (e) {
+      noteReadFailure('getNextCustomerNumber', 'customers', e);
       return 1;
     }
   }
@@ -1495,16 +1570,12 @@ class DatabaseService {
     return result.isNotEmpty ? CustomerModel.fromMap(result.first) : null;
   }
 
-  Future<List<CustomerModel>> getAllCustomers() async {
-    try {
-      final db = await database;
-      final result = await db.query('customers');
-      return result.map((map) => CustomerModel.fromMap(map)).toList();
-    } catch (e) {
-      FeedbackService.logApiCall('/customers', 'GET', error: e.toString());
-      return [];
-    }
-  }
+  Future<List<CustomerModel>> getAllCustomers() => readList(
+        operation: 'getAllCustomers',
+        table: 'customers',
+        query: (db) => db.query('customers'),
+        build: CustomerModel.fromMap,
+      );
 
   Future<void> updateCustomer(CustomerModel customer) async {
     final db = await database;
@@ -1567,16 +1638,12 @@ class DatabaseService {
     return result.map((map) => InvoiceModel.fromMap(map)).toList();
   }
 
-  Future<List<InvoiceModel>> getAllInvoices() async {
-    try {
-      final db = await database;
-      final result = await db.query('invoices', orderBy: 'date DESC');
-      return result.map((map) => InvoiceModel.fromMap(map)).toList();
-    } catch (e) {
-      FeedbackService.logApiCall('/invoices', 'GET', error: e.toString());
-      return [];
-    }
-  }
+  Future<List<InvoiceModel>> getAllInvoices() => readList(
+        operation: 'getAllInvoices',
+        table: 'invoices',
+        query: (db) => db.query('invoices', orderBy: 'date DESC'),
+        build: InvoiceModel.fromMap,
+      );
 
   /// Offline-only → immer leer.
   Future<List<InvoiceModel>> getUnsyncedInvoices() async => [];
@@ -1810,16 +1877,12 @@ class DatabaseService {
 
   // ============ LETTER OPERATIONS ============
 
-  Future<List<LetterModel>> getAllLetters() async {
-    try {
-      final db = await database;
-      final result = await db.query('letters', orderBy: 'created_at DESC');
-      return result.map((map) => LetterModel.fromMap(map)).toList();
-    } catch (e) {
-      FeedbackService.logError('getAllLetters: $e', context: 'letters');
-      return [];
-    }
-  }
+  Future<List<LetterModel>> getAllLetters() => readList(
+        operation: 'getAllLetters',
+        table: 'letters',
+        query: (db) => db.query('letters', orderBy: 'created_at DESC'),
+        build: LetterModel.fromMap,
+      );
 
   Future<LetterModel?> getLetter(String id) async {
     final db = await database;
@@ -1866,16 +1929,12 @@ class DatabaseService {
 
   // ============ HIVE OPERATIONS (Imkerei) ============
 
-  Future<List<HiveModel>> getAllHives() async {
-    try {
-      final db = await database;
-      final result = await db.query('hives', orderBy: 'number ASC');
-      return result.map((m) => HiveModel.fromMap(m)).toList();
-    } catch (e) {
-      FeedbackService.logError('getAllHives: $e', context: 'hives');
-      return [];
-    }
-  }
+  Future<List<HiveModel>> getAllHives() => readList(
+        operation: 'getAllHives',
+        table: 'hives',
+        query: (db) => db.query('hives', orderBy: 'number ASC'),
+        build: HiveModel.fromMap,
+      );
 
   Future<HiveModel?> getHive(String id) async {
     final db = await database;
@@ -1940,7 +1999,11 @@ class DatabaseService {
       );
       final current = result.first['max_num'] as int?;
       return (current ?? 0) + 1;
-    } catch (_) {
+    } catch (e) {
+      // Wie bei der Kundennummer: Die 1 ist am Stand längst vergeben, und
+      // zwei Völker mit derselben Nummer sind am Stand nicht auseinander
+      // zu halten. Also vermerken.
+      noteReadFailure('getNextHiveNumber', 'hives', e);
       return 1;
     }
   }
@@ -1948,37 +2011,29 @@ class DatabaseService {
   // ============ HIVE ACTION OPERATIONS (Maßnahmen) ============
 
   /// Maßnahmen eines Volkes, neueste zuerst.
-  Future<List<HiveActionModel>> getHiveActions(String hiveId) async {
-    try {
-      final db = await database;
-      final result = await db.query(
-        'hive_actions',
-        where: 'hive_id = ?',
-        whereArgs: [hiveId],
-        orderBy: 'date DESC, created_at DESC',
+  Future<List<HiveActionModel>> getHiveActions(String hiveId) => readList(
+        operation: 'getHiveActions',
+        table: 'hive_actions',
+        query: (db) => db.query(
+          'hive_actions',
+          where: 'hive_id = ?',
+          whereArgs: [hiveId],
+          orderBy: 'date DESC, created_at DESC',
+        ),
+        build: HiveActionModel.fromMap,
       );
-      return result.map((m) => HiveActionModel.fromMap(m)).toList();
-    } catch (e) {
-      FeedbackService.logError('getHiveActions: $e', context: 'hive_actions');
-      return [];
-    }
-  }
 
   /// Alle Maßnahmen über alle Völker, neueste zuerst.
-  Future<List<HiveActionModel>> getAllHiveActions({int? limit}) async {
-    try {
-      final db = await database;
-      final result = await db.query(
-        'hive_actions',
-        orderBy: 'date DESC, created_at DESC',
-        limit: limit,
+  Future<List<HiveActionModel>> getAllHiveActions({int? limit}) => readList(
+        operation: 'getAllHiveActions',
+        table: 'hive_actions',
+        query: (db) => db.query(
+          'hive_actions',
+          orderBy: 'date DESC, created_at DESC',
+          limit: limit,
+        ),
+        build: HiveActionModel.fromMap,
       );
-      return result.map((m) => HiveActionModel.fromMap(m)).toList();
-    } catch (e) {
-      FeedbackService.logError('getAllHiveActions: $e', context: 'hive_actions');
-      return [];
-    }
-  }
 
   /// Jeweils jüngste Maßnahme je Volk – für die Völker-Übersicht.
   Future<Map<String, HiveActionModel>> getLatestActionPerHive() async {
@@ -2004,8 +2059,7 @@ class DatabaseService {
       }
       return map;
     } catch (e) {
-      FeedbackService.logError('getLatestActionPerHive: $e',
-          context: 'hive_actions');
+      noteReadFailure('getLatestActionPerHive', 'hive_actions', e);
       return {};
     }
   }
@@ -2056,24 +2110,20 @@ class DatabaseService {
           r['type'] as String: (r['anzahl'] as num).toInt(),
       };
     } catch (e) {
-      FeedbackService.logError('countActionsByType: $e',
-          context: 'hive_actions');
+      noteReadFailure('countActionsByType', 'hive_actions', e);
       return {};
     }
   }
 
   // ============ STOCK OPERATIONS (Lager) ============
 
-  Future<List<StockItemModel>> getAllStockItems() async {
-    try {
-      final db = await database;
-      final result = await db.query('stock_items', orderBy: 'name COLLATE NOCASE ASC');
-      return result.map((m) => StockItemModel.fromMap(m)).toList();
-    } catch (e) {
-      FeedbackService.logError('getAllStockItems: $e', context: 'stock_items');
-      return [];
-    }
-  }
+  Future<List<StockItemModel>> getAllStockItems() => readList(
+        operation: 'getAllStockItems',
+        table: 'stock_items',
+        query: (db) =>
+            db.query('stock_items', orderBy: 'name COLLATE NOCASE ASC'),
+        build: StockItemModel.fromMap,
+      );
 
   Future<StockItemModel?> getStockItem(String id) async {
     final db = await database;
@@ -2132,31 +2182,25 @@ class DatabaseService {
           r['item_id'] as String: (r['bestand'] as num?)?.toDouble() ?? 0,
       };
     } catch (e) {
-      FeedbackService.logError('getStockBalances: $e',
-          context: 'stock_movements');
+      noteReadFailure('getStockBalances', 'stock_movements', e);
       return {};
     }
   }
 
   /// Bewegungen eines Postens, neueste zuerst.
   Future<List<StockMovementModel>> getStockMovements(String itemId,
-      {int? limit}) async {
-    try {
-      final db = await database;
-      final result = await db.query(
-        'stock_movements',
-        where: 'item_id = ?',
-        whereArgs: [itemId],
-        orderBy: 'date DESC, created_at DESC',
-        limit: limit,
+      {int? limit}) => readList(
+        operation: 'getStockMovements',
+        table: 'stock_movements',
+        query: (db) => db.query(
+          'stock_movements',
+          where: 'item_id = ?',
+          whereArgs: [itemId],
+          orderBy: 'date DESC, created_at DESC',
+          limit: limit,
+        ),
+        build: StockMovementModel.fromMap,
       );
-      return result.map((m) => StockMovementModel.fromMap(m)).toList();
-    } catch (e) {
-      FeedbackService.logError('getStockMovements: $e',
-          context: 'stock_movements');
-      return [];
-    }
-  }
 
   Future<void> insertStockMovement(StockMovementModel movement) async {
     final db = await database;
@@ -2178,21 +2222,16 @@ class DatabaseService {
   /// Bewegungen einer Maßnahme – damit eine geänderte oder gelöschte
   /// Maßnahme ihre Buchung nicht im Lager zurücklässt.
   Future<List<StockMovementModel>> getStockMovementsForAction(
-      String hiveActionId) async {
-    try {
-      final db = await database;
-      final result = await db.query(
-        'stock_movements',
-        where: 'hive_action_id = ?',
-        whereArgs: [hiveActionId],
+      String hiveActionId) => readList(
+        operation: 'getStockMovementsForAction',
+        table: 'stock_movements',
+        query: (db) => db.query(
+          'stock_movements',
+          where: 'hive_action_id = ?',
+          whereArgs: [hiveActionId],
+        ),
+        build: StockMovementModel.fromMap,
       );
-      return result.map((m) => StockMovementModel.fromMap(m)).toList();
-    } catch (e) {
-      FeedbackService.logError('getStockMovementsForAction: $e',
-          context: 'stock_movements');
-      return [];
-    }
-  }
 
   Future<void> deleteStockMovementsForAction(String hiveActionId) async {
     final db = await database;
@@ -2203,21 +2242,16 @@ class DatabaseService {
   /// Bewegungen, die zu einer Rechnung gehören. Grundlage dafür, dass eine
   /// zweimal gespeicherte Rechnung den Bestand nicht zweimal mindert.
   Future<List<StockMovementModel>> getStockMovementsForInvoice(
-      String invoiceId) async {
-    try {
-      final db = await database;
-      final result = await db.query(
-        'stock_movements',
-        where: 'invoice_id = ?',
-        whereArgs: [invoiceId],
+      String invoiceId) => readList(
+        operation: 'getStockMovementsForInvoice',
+        table: 'stock_movements',
+        query: (db) => db.query(
+          'stock_movements',
+          where: 'invoice_id = ?',
+          whereArgs: [invoiceId],
+        ),
+        build: StockMovementModel.fromMap,
       );
-      return result.map((m) => StockMovementModel.fromMap(m)).toList();
-    } catch (e) {
-      FeedbackService.logError('getStockMovementsForInvoice: $e',
-          context: 'stock_movements');
-      return [];
-    }
-  }
 
   /// Die Lagerzeilen eines ohne Rechnung abgehakten Merkzettels.
   ///
@@ -2225,41 +2259,33 @@ class DatabaseService {
   /// keinen Beleg, auf den die Buchung zeigen könnte – sie zeigt auf die
   /// Bestellung.
   Future<List<StockMovementModel>> getStockMovementsForOrder(
-      String orderId) async {
-    try {
-      final db = await database;
-      final result = await db.query(
-        'stock_movements',
-        where: 'order_id = ?',
-        whereArgs: [orderId],
+      String orderId) => readList(
+        operation: 'getStockMovementsForOrder',
+        table: 'stock_movements',
+        query: (db) => db.query(
+          'stock_movements',
+          where: 'order_id = ?',
+          whereArgs: [orderId],
+        ),
+        build: StockMovementModel.fromMap,
       );
-      return result.map((m) => StockMovementModel.fromMap(m)).toList();
-    } catch (e) {
-      FeedbackService.logError('getStockMovementsForOrder: $e',
-          context: 'stock_movements');
-      return [];
-    }
-  }
 
   /// Die Lagerzeilen einer Abfüllung – nur die, die ihre Kennung tragen.
   ///
   /// Zeilen aus der Zeit vor Schema v18 haben keine; die sucht `HoneyService`
   /// über Notiz und Datum und legt sie dem Imker zur Bestätigung vor.
   Future<List<StockMovementModel>> getStockMovementsForHoneyEvent(
-      String honeyEventId) async {
-    try {
-      final db = await database;
-      final result = await db.query('stock_movements',
+      String honeyEventId) => readList(
+        operation: 'getStockMovementsForHoneyEvent',
+        table: 'stock_movements',
+        query: (db) => db.query(
+          'stock_movements',
           where: 'honey_event_id = ?',
           whereArgs: [honeyEventId],
-          orderBy: 'created_at');
-      return result.map((m) => StockMovementModel.fromMap(m)).toList();
-    } catch (e) {
-      FeedbackService.logError('getStockMovementsForHoneyEvent: $e',
-          context: 'stock_movements');
-      return [];
-    }
-  }
+          orderBy: 'created_at',
+        ),
+        build: StockMovementModel.fromMap,
+      );
 
   /// Lagerzeilen ohne Verknüpfung, die nach Notiz und Datum zu einer
   /// Abfüllung passen könnten.
@@ -2272,23 +2298,20 @@ class DatabaseService {
     required DateTime date,
   }) async {
     if (notes.isEmpty) return [];
-    try {
-      final db = await database;
-      final tag = date.toIso8601String().substring(0, 10);
-      final platzhalter = List.filled(notes.length, '?').join(', ');
-      final result = await db.query(
+    final tag = date.toIso8601String().substring(0, 10);
+    final platzhalter = List.filled(notes.length, '?').join(', ');
+    return readList(
+      operation: 'findUnlinkedHoneyMovements',
+      table: 'stock_movements',
+      query: (db) => db.query(
         'stock_movements',
         where: 'honey_event_id IS NULL AND note IN ($platzhalter) '
             'AND date LIKE ?',
         whereArgs: [...notes, '$tag%'],
         orderBy: 'created_at',
-      );
-      return result.map((m) => StockMovementModel.fromMap(m)).toList();
-    } catch (e) {
-      FeedbackService.logError('findUnlinkedHoneyMovements: $e',
-          context: 'stock_movements');
-      return [];
-    }
+      ),
+      build: StockMovementModel.fromMap,
+    );
   }
 
   Future<void> deleteStockMovementsForInvoice(String invoiceId) async {
@@ -2308,22 +2331,17 @@ class DatabaseService {
   /// Die Posten eines Einkaufs. Grundlage dafür, dass ein zweimal
   /// gespeicherter Einkauf den Bestand nicht zweimal erhöht.
   Future<List<StockMovementModel>> getStockMovementsForPurchase(
-      String purchaseId) async {
-    try {
-      final db = await database;
-      final result = await db.query(
-        'stock_movements',
-        where: 'purchase_id = ?',
-        whereArgs: [purchaseId],
-        orderBy: 'created_at',
+      String purchaseId) => readList(
+        operation: 'getStockMovementsForPurchase',
+        table: 'stock_movements',
+        query: (db) => db.query(
+          'stock_movements',
+          where: 'purchase_id = ?',
+          whereArgs: [purchaseId],
+          orderBy: 'created_at',
+        ),
+        build: StockMovementModel.fromMap,
       );
-      return result.map((m) => StockMovementModel.fromMap(m)).toList();
-    } catch (e) {
-      FeedbackService.logError('getStockMovementsForPurchase: $e',
-          context: 'stock_movements');
-      return [];
-    }
-  }
 
   Future<void> deleteStockMovementsForPurchase(String purchaseId) async {
     final db = await database;
@@ -2334,17 +2352,13 @@ class DatabaseService {
   // ============ PURCHASE OPERATIONS (Einkäufe) ============
 
   /// Alle Einkäufe, der neueste zuerst.
-  Future<List<PurchaseModel>> getAllPurchases() async {
-    try {
-      final db = await database;
-      final result =
-          await db.query('purchases', orderBy: 'date DESC, created_at DESC');
-      return result.map((m) => PurchaseModel.fromMap(m)).toList();
-    } catch (e) {
-      FeedbackService.logError('getAllPurchases: $e', context: 'purchases');
-      return [];
-    }
-  }
+  Future<List<PurchaseModel>> getAllPurchases() => readList(
+        operation: 'getAllPurchases',
+        table: 'purchases',
+        query: (db) =>
+            db.query('purchases', orderBy: 'date DESC, created_at DESC'),
+        build: PurchaseModel.fromMap,
+      );
 
   Future<PurchaseModel?> getPurchase(String id) async {
     final db = await database;
@@ -2390,16 +2404,12 @@ class DatabaseService {
   /// Alle Merkzettel. Sortiert wird nicht hier, sondern in
   /// [OrderService.sorted]: die Reihenfolge hängt am Termin und daran, ob
   /// schon eine Rechnung dazu existiert – und das weiß die Tabelle nicht.
-  Future<List<OrderModel>> getAllOrders() async {
-    try {
-      final db = await database;
-      final reihen = await db.query('orders', orderBy: 'created_at DESC');
-      return reihen.map((m) => OrderModel.fromMap(m)).toList();
-    } catch (e) {
-      FeedbackService.logError('getAllOrders: $e', context: 'orders');
-      return [];
-    }
-  }
+  Future<List<OrderModel>> getAllOrders() => readList(
+        operation: 'getAllOrders',
+        table: 'orders',
+        query: (db) => db.query('orders', orderBy: 'created_at DESC'),
+        build: OrderModel.fromMap,
+      );
 
   Future<OrderModel?> getOrder(String id) async {
     final db = await database;
@@ -2456,17 +2466,12 @@ class DatabaseService {
 
   /// Alle Zeilen aller Merkzettel – für die Liste, die zu jedem die
   /// Zusammenfassung zeigt. Eine Abfrage statt einer je Karte.
-  Future<List<OrderItemModel>> getAllOrderItems() async {
-    try {
-      final db = await database;
-      final reihen =
-          await db.query('order_items', orderBy: 'order_id, sort_order');
-      return reihen.map((m) => OrderItemModel.fromMap(m)).toList();
-    } catch (e) {
-      FeedbackService.logError('getAllOrderItems: $e', context: 'orders');
-      return [];
-    }
-  }
+  Future<List<OrderItemModel>> getAllOrderItems() => readList(
+        operation: 'getAllOrderItems',
+        table: 'order_items',
+        query: (db) => db.query('order_items', orderBy: 'order_id, sort_order'),
+        build: OrderItemModel.fromMap,
+      );
 
   /// Setzt die Zeilen eines Merkzettels neu: erst weg, dann hin.
   ///
@@ -2492,18 +2497,13 @@ class DatabaseService {
   // ============ BOOKING RULES (Buchungsregeln) ============
 
   /// Alle Zeilen aller Handlungen, nach Handlung, Größe und Reihenfolge.
-  Future<List<BookingRuleModel>> getAllBookingRules() async {
-    try {
-      final db = await database;
-      final result = await db.query('booking_rules',
-          orderBy: 'action, scope_size_g, sort_order');
-      return result.map((m) => BookingRuleModel.fromMap(m)).toList();
-    } catch (e) {
-      FeedbackService.logError('getAllBookingRules: $e',
-          context: 'booking_rules');
-      return [];
-    }
-  }
+  Future<List<BookingRuleModel>> getAllBookingRules() => readList(
+        operation: 'getAllBookingRules',
+        table: 'booking_rules',
+        query: (db) => db.query('booking_rules',
+            orderBy: 'action, scope_size_g, sort_order'),
+        build: BookingRuleModel.fromMap,
+      );
 
   /// Die Zeilen einer Handlung – mit [sizeG] nur die, die für diese Größe
   /// gelten.
@@ -2513,24 +2513,19 @@ class DatabaseService {
   /// etwas einmal festzulegen statt je Größe. Ohne [sizeG] kommt alles,
   /// was zur Handlung gehört – das braucht der Regel-Bildschirm.
   Future<List<BookingRuleModel>> getBookingRules(String action,
-      {int? sizeG}) async {
-    try {
-      final db = await database;
-      final result = await db.query(
-        'booking_rules',
-        where: sizeG == null
-            ? 'action = ?'
-            : 'action = ? AND (scope_size_g IS NULL OR scope_size_g = ?)',
-        whereArgs: sizeG == null ? [action] : [action, sizeG],
-        orderBy: 'sort_order',
+      {int? sizeG}) => readList(
+        operation: 'getBookingRules',
+        table: 'booking_rules',
+        query: (db) => db.query(
+          'booking_rules',
+          where: sizeG == null
+              ? 'action = ?'
+              : 'action = ? AND (scope_size_g IS NULL OR scope_size_g = ?)',
+          whereArgs: sizeG == null ? [action] : [action, sizeG],
+          orderBy: 'sort_order',
+        ),
+        build: BookingRuleModel.fromMap,
       );
-      return result.map((m) => BookingRuleModel.fromMap(m)).toList();
-    } catch (e) {
-      FeedbackService.logError('getBookingRules: $e',
-          context: 'booking_rules');
-      return [];
-    }
-  }
 
   /// Die Zeilen einer Handlung in **einem** Größen-Abschnitt ersetzen –
   /// alte weg, neue hinein. [scopeSizeG] `null` meint den Abschnitt „gilt
@@ -2582,18 +2577,13 @@ class DatabaseService {
   // ============ HONEY BUCKET OPERATIONS (Eimer) ============
 
   /// Alle Eimer, neueste Ernte zuerst.
-  Future<List<HoneyBucketModel>> getAllHoneyBuckets() async {
-    try {
-      final db = await database;
-      final result = await db.query('honey_buckets',
-          orderBy: 'harvest_date DESC, number DESC');
-      return result.map((m) => HoneyBucketModel.fromMap(m)).toList();
-    } catch (e) {
-      FeedbackService.logError('getAllHoneyBuckets: $e',
-          context: 'honey_buckets');
-      return [];
-    }
-  }
+  Future<List<HoneyBucketModel>> getAllHoneyBuckets() => readList(
+        operation: 'getAllHoneyBuckets',
+        table: 'honey_buckets',
+        query: (db) => db.query('honey_buckets',
+            orderBy: 'harvest_date DESC, number DESC'),
+        build: HoneyBucketModel.fromMap,
+      );
 
   Future<HoneyBucketModel?> getHoneyBucket(String id) async {
     final db = await database;
@@ -2653,25 +2643,23 @@ class DatabaseService {
       final result = await db
           .rawQuery('SELECT MAX(number) AS max_num FROM honey_buckets');
       return (result.first['max_num'] as num?)?.toInt() ?? 0;
-    } catch (_) {
+    } catch (e) {
+      // 0 heißt „noch kein Eimer", und der nächste bekäme die 1 — die auf
+      // einem Eimer im Keller schon steht. Darum vermerken.
+      noteReadFailure('getHighestBucketNumber', 'honey_buckets', e);
       return 0;
     }
   }
 
   /// Alle vergebenen Codes – Grundlage für den Abgleich einer Kamera-Lesung.
   Future<List<String>> getAllBucketCodes() async {
-    try {
-      final db = await database;
-      final result = await db.query('honey_buckets', columns: ['code']);
-      return result
-          .map((r) => (r['code'] as String?) ?? '')
-          .where((c) => c.isNotEmpty)
-          .toList();
-    } catch (e) {
-      FeedbackService.logError('getAllBucketCodes: $e',
-          context: 'honey_buckets');
-      return [];
-    }
+    final zeilen = await readList<String>(
+      operation: 'getAllBucketCodes',
+      table: 'honey_buckets',
+      query: (db) => db.query('honey_buckets', columns: ['code']),
+      build: (r) => (r['code'] as String?) ?? '',
+    );
+    return zeilen.where((c) => c.isNotEmpty).toList();
   }
 
   /// Verlauf eines Eimers, neuestes Ereignis zuerst.
@@ -2682,39 +2670,32 @@ class DatabaseService {
   Future<List<HoneyBucketEventModel>> getHoneyEventsOfKinds(
       List<String> kinds) async {
     if (kinds.isEmpty) return const [];
-    try {
-      final db = await database;
-      final platzhalter = List.filled(kinds.length, '?').join(', ');
-      final result = await db.query(
+    final platzhalter = List.filled(kinds.length, '?').join(', ');
+    return readList(
+      operation: 'getHoneyEventsOfKinds',
+      table: 'honey_bucket_events',
+      query: (db) => db.query(
         'honey_bucket_events',
         where: 'kind IN ($platzhalter)',
         whereArgs: kinds,
         orderBy: 'date DESC, created_at DESC',
-      );
-      return result.map((m) => HoneyBucketEventModel.fromMap(m)).toList();
-    } catch (e) {
-      FeedbackService.logError('getHoneyEventsOfKinds: $e',
-          context: 'honey_bucket_events');
-      return [];
-    }
+      ),
+      build: HoneyBucketEventModel.fromMap,
+    );
   }
 
-  Future<List<HoneyBucketEventModel>> getHoneyEvents(String bucketId) async {
-    try {
-      final db = await database;
-      final result = await db.query(
-        'honey_bucket_events',
-        where: 'bucket_id = ?',
-        whereArgs: [bucketId],
-        orderBy: 'date DESC, created_at DESC',
+  Future<List<HoneyBucketEventModel>> getHoneyEvents(String bucketId) =>
+      readList(
+        operation: 'getHoneyEvents',
+        table: 'honey_bucket_events',
+        query: (db) => db.query(
+          'honey_bucket_events',
+          where: 'bucket_id = ?',
+          whereArgs: [bucketId],
+          orderBy: 'date DESC, created_at DESC',
+        ),
+        build: HoneyBucketEventModel.fromMap,
       );
-      return result.map((m) => HoneyBucketEventModel.fromMap(m)).toList();
-    } catch (e) {
-      FeedbackService.logError('getHoneyEvents: $e',
-          context: 'honey_bucket_events');
-      return [];
-    }
-  }
 
   /// Abfrage hinter [getBottledKgPerBucket] und
   /// [getWithdrawnKgPerBucket]. Erwartet die Ereignisart als Parameter: Beide
@@ -2756,8 +2737,7 @@ class DatabaseService {
               (r['entnommen'] as num?)?.toDouble() ?? 0,
       };
     } catch (e) {
-      FeedbackService.logError('_removedKgPerBucket($kind): $e',
-          context: 'honey_bucket_events');
+      noteReadFailure('_removedKgPerBucket($kind)', 'honey_bucket_events', e);
       return {};
     }
   }
@@ -2921,17 +2901,12 @@ class DatabaseService {
   // ============ CASH ENTRY OPERATIONS ============
 
   /// Alle Einnahmen ohne Rechnung, die jüngste zuerst.
-  Future<List<CashEntryModel>> getAllCashEntries() async {
-    try {
-      final db = await database;
-      final reihen = await db.query('cash_entries', orderBy: 'date DESC');
-      return reihen.map((m) => CashEntryModel.fromMap(m)).toList();
-    } catch (e) {
-      FeedbackService.logError('getAllCashEntries: $e',
-          context: 'cash_entries');
-      return [];
-    }
-  }
+  Future<List<CashEntryModel>> getAllCashEntries() => readList(
+        operation: 'getAllCashEntries',
+        table: 'cash_entries',
+        query: (db) => db.query('cash_entries', orderBy: 'date DESC'),
+        build: CashEntryModel.fromMap,
+      );
 
   Future<void> insertCashEntry(CashEntryModel eintrag) async {
     final db = await database;
@@ -2955,17 +2930,12 @@ class DatabaseService {
   // ============ STORED FILE OPERATIONS ============
 
   /// Alle hinterlegten Dateien, die jüngste zuerst.
-  Future<List<StoredFileModel>> getAllStoredFiles() async {
-    try {
-      final db = await database;
-      final reihen = await db.query('stored_files', orderBy: 'created_at DESC');
-      return reihen.map((m) => StoredFileModel.fromMap(m)).toList();
-    } catch (e) {
-      FeedbackService.logError('getAllStoredFiles: $e',
-          context: 'stored_files');
-      return [];
-    }
-  }
+  Future<List<StoredFileModel>> getAllStoredFiles() => readList(
+        operation: 'getAllStoredFiles',
+        table: 'stored_files',
+        query: (db) => db.query('stored_files', orderBy: 'created_at DESC'),
+        build: StoredFileModel.fromMap,
+      );
 
   Future<void> insertStoredFile(StoredFileModel datei) async {
     final db = await database;

@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 57 · 4. Dezember 2026
+Stand: Build 58 · 4. Dezember 2026
 
 Die Reihenfolge ist die, in der du die App wirklich benutzt: erst
 einrichten, dann Völker, dann Honig, dann verkaufen, dann nachsehen. Wer
@@ -35,6 +35,39 @@ Wenn du nur eine halbe Stunde hast, sind das die zwölf Sachen:
 | 10 | **Die Nummer zählt je Stand (neu in 46)** | Völker → neues Volk → Standort „Zuhause", Aufstellungsort „Wirtschaftsstand": im Feld „Nr." muss die nächste freie Nummer **an diesem Stand** stehen. Aufstellungsort wechseln → die Nummer zählt neu von 1. Eine selbst getippte Zahl bleibt stehen. | |
 | 11 | **Name „1 WS Zuhause" (neu in 46)** | Am Volk ins Feld „Kürzel" „WS" tippen → unter dem Namensfeld steht `Heißt „1 WS Zuhause"`. Ohne Kürzel steht der Aufstellungsort ausgeschrieben da. Das Kürzel gilt für **alle** Völker an diesem Aufstellungsort — prüf das an einem zweiten Volk dort. | |
 | 12 | **Jede Auswahl zeigt nur ihre eigenen Orte (neu in 46)** | Am Volk darf unter „Standort" kein Lagerort („Keller") auftauchen und unter „Aufstellungsort" kein Standort; am Eimer unter „Lagerort" kein Stand. Vier getrennte Listen: Standort · Aufstellungsort · Lagerort · Platz am Ort. | |
+
+---
+
+## Ganz neu (Build 58) — eine leere Liste sagt jetzt, ob sie wirklich leer ist
+
+Bisher gab die App bei einem Lesefehler eine **leere Liste** zurück — und
+„leer" sah am Gerät genauso aus wie „es ist nichts da". Hatte eine einzige
+Eimerzeile einen Schaden, war das **ganze** Honiglager leer, und nirgends
+stand, warum. Jetzt gilt: Was sich lesen lässt, kommt durch; was nicht, wird
+vermerkt, und auf dem Start-Bildschirm steht ein Streifen.
+
+Einen echten Lesefehler kannst du am Handy nicht herbeiführen. Darum hat die
+**Test-App** einen Knopf dafür: Mehr → ganz oben die Karte „Test-App" →
+**„Lesefehler vortäuschen"**. Er legt einen Vermerk an, so wie ein echter
+Fehler es täte, und ändert an den Daten nichts.
+
+| # | Was | So prüfst du es | Notiz |
+|---|---|---|---|
+| 1 | **Ohne Fehler kein Streifen** | Start-Bildschirm ansehen, bevor du etwas antippst: Oben darf **kein** roter Streifen stehen. (Ein Streifen ohne Anlass ist ein falscher Alarm — danach glaubt man ihm nicht mehr.) | |
+| 2 | **Der Knopf ist da** | Mehr → Karte „Test-App" → unter „Alles löschen" steht der Satz über den vorgetäuschten Lesefehler und darunter **„Lesefehler vortäuschen"**. Antippen → unten die Meldung „Vermerkt. Auf dem Start-Bildschirm steht jetzt der Streifen." | |
+| 3 | **Der Streifen steht da** | Zurück auf Start: Oben ein roter Streifen „Beim Lesen aus der Datenbank ist etwas schiefgegangen. Eine Liste ist darum vielleicht nicht vollständig." | |
+| 4 | **Zweimal zählt** | Noch einmal „Lesefehler vortäuschen" (er erzeugt jedes Mal eine andere Zeile) → der Streifen sagt jetzt „ist **2 Mal** etwas schiefgegangen". | |
+| 5 | **Die Einzelheiten** | Den Streifen antippen → Seite „Beim Lesen schiefgegangen". Je Vermerk muss dastehen: „Eine Zeile in ‚honey_buckets'", die **Kennung der Zeile**, „Beim Lesen in: getAllHoneyBuckets", die Uhrzeit und der Meldungstext. | |
+| 6 | **Fehler melden von dort** | Auf derselben Seite unten **„Fehler melden"** → der gewohnte Berichtsdialog geht auf. Abbrechen genügt. | |
+| 7 | **Abhaken** | Oben rechts **„Abhaken"** → zurück auf Start, der Streifen ist weg. Er darf **nicht** sofort wieder auftauchen. | |
+| 8 | **Nichts mehr vermerkt** | Noch einmal den Weg über den Streifen gibt es jetzt nicht (er ist weg) — das ist richtig. Prüf dafür: „Lesefehler vortäuschen", Streifen antippen, **ohne** abzuhaken zurück → der Streifen steht weiter da. | |
+| 9 | **Eine kaputte Zeile nimmt nicht alles mit** | Das kannst du nur indirekt prüfen: Leg zwei Eimer an, geh ins Honiglager — beide müssen dastehen. (Dass bei **einer** kaputten Zeile die anderen durchkommen, prüfen die Tests; am Gerät gibt es keine kaputte Zeile zu erzeugen.) | |
+| 10 | **Die Nummernvergabe** | Neues Volk anlegen: Die vorgeschlagene Nummer muss die nächste freie am Stand sein, wie bisher. Dasselbe beim Eimer. (Neu ist nur: Könnte die App die höchste Nummer nicht lesen, würde sie das jetzt melden statt stillschweigend wieder bei 1 anzufangen.) | |
+
+**Was dieser Build noch nicht kann:** Er *behebt* keine kaputte Zeile — er
+sagt nur, dass es eine gibt, und welche. Repariert wird sie, wenn wir wissen,
+woran es liegt; dafür ist der Knopf „Fehler melden" auf der Seite da. Der
+Streifen steht nur auf dem **Start-Bildschirm**, nicht auf jeder Liste.
 
 ---
 
@@ -614,7 +647,8 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
 | Fehler melden | Wenn etwas schiefgeht: melden, dann Mehr → Abgelegte Berichte → der Bericht muss dastehen; erneut senden, teilen, kopieren, löschen. | |
-| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #57 und Datenbankversion 26. Die Zeilen „API-Version“ und „Status“ sind weg. | |
+| Lesefehler sichtbar (neu in 58) | Beim Lesen aus der Datenbank schiefgegangen → roter Streifen oben auf dem Start-Bildschirm, antippen führt auf „Beim Lesen schiefgegangen" mit Tabelle, Zeilenkennung und Meldung; „Abhaken" nimmt den Streifen weg. In der Test-App auslösbar über „Lesefehler vortäuschen". Siehe Build 58 Nr. 1–10. | |
+| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #58 und Datenbankversion 26. Die Zeilen „API-Version“ und „Status“ sind weg. | |
 | Keine Synchronisierung mehr (neu in 47) | In „Mehr“ darf es den Abschnitt „Synchronisierung“ samt Knopf nicht mehr geben; beim Verbindungsstatus steht im Flugmodus „Alles liegt auf diesem Gerät …“ statt des alten Versprechens. | |
 | Aktualisierung | „Nach neuer Fassung sehen" → entweder „alles aktuell" oder „Herunterladen und installieren". Bricht das Laden ab, darf der Installer nicht aufgehen — siehe Build 49 Nr. 12. | |
 | Verbindungsstatus | Flugmodus an/aus → Punkt und Text schalten um. | |

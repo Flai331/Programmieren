@@ -4,6 +4,7 @@ import '../build_info.dart';
 import '../services/services.dart';
 import '../models/models.dart';
 import '../utils/utils.dart';
+import '../utils/db_read_issues.dart';
 import '../utils/feedback_service.dart';
 import '../utils/file_storage.dart';
 import 'catalog_screen.dart';
@@ -1156,10 +1157,48 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       foregroundColor: Colors.white),
                 ),
               ),
+              const SizedBox(height: 12),
+              const Text(
+                'Ein Lesefehler in der Datenbank lässt sich am Gerät nicht '
+                'herbeiführen — und ohne einen ist nicht zu sehen, ob der '
+                'Streifen auf dem Start-Bildschirm tut, was er soll. Darum '
+                'dieser Knopf: Er legt einen Vermerk an, so wie ein echter '
+                'Lesefehler es täte. An den Daten ändert er nichts.',
+                style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _leseFehlerVortaeuschen,
+                  icon: const Icon(Icons.warning_amber_rounded, size: 18),
+                  label: const Text('Lesefehler vortäuschen'),
+                ),
+              ),
             ],
           ),
         ),
       );
+
+  /// Einen Lesefehler vortäuschen — nur in der Test-App.
+  ///
+  /// Der Vermerk sieht aus wie einer von [DatabaseService.readList]: eine
+  /// Zeile im Honiglager, die sich nicht lesen ließ. Damit sind Streifen,
+  /// Seite und Abhaken am Gerät zu prüfen, ohne die Datenbank zu beschädigen.
+  void _leseFehlerVortaeuschen() {
+    DbReadIssues.note(
+      operation: 'getAllHoneyBuckets',
+      table: 'honey_buckets',
+      message: 'Vorgetäuscht über den Knopf in der Test-App — '
+          'an den Daten ist nichts verändert.',
+      rowId: 'test-${DateTime.now().millisecondsSinceEpoch}',
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      content: Text('Vermerkt. Auf dem Start-Bildschirm steht jetzt der '
+          'Streifen.'),
+    ));
+  }
 
   /// Zurück auf Werkseinstellung: alles weg, Vorgaben neu.
   Future<void> _zuruecksetzen() async {
