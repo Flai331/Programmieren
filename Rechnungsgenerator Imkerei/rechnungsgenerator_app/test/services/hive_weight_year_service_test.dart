@@ -207,6 +207,19 @@ void main() {
       expect(g.withoutTargetCount, 1);
     });
 
+    test('ein ungewogenes Volk zaehlt nicht als eines ohne Ziel', () {
+      // Ohne eingestelltes Ziel hat keines ein Ziel – aber „ohne Ziel"
+      // meint die gewogenen: Bei einem ungewogenen fehlt die Wiegung,
+      // nicht das Ziel.
+      final g = HiveWeightYearService.of(
+        hives: [volk('v1', nummer: 1), volk('v2', nummer: 2)],
+        actions: [wiegung('v1', '2026-09-20', 17)],
+        year: 2026,
+      );
+      expect(g.withoutTargetCount, 1);
+      expect(g.notWeighedCount, 1);
+    });
+
     test('genau am Ziel ist erreicht', () {
       HiveTargetWeights.apply('20');
       final g = HiveWeightYearService.of(

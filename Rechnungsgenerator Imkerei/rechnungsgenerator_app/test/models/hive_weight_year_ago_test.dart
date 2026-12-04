@@ -152,6 +152,25 @@ void main() {
       expect(HiveWeighing.yearAgo(liste)?.amount, 13);
     });
 
+    test('eine Fuetterung aus dem Vorjahr ist kein Vergleich', () {
+      // `andere` traegt eine Menge – ohne den Art-Filter saehe sie wie
+      // eine Wiegung aus.
+      final liste = [
+        wiegung('2026-09-20', 21),
+        andere('2025-09-18', HiveActionTypes.feeding),
+      ];
+      expect(HiveWeighing.yearAgo(liste), isNull);
+    });
+
+    test('eine naeher liegende Fuetterung verdraengt die Wiegung nicht', () {
+      final liste = [
+        wiegung('2026-09-20', 21),
+        andere('2025-09-19', HiveActionTypes.feeding),
+        wiegung('2025-09-10', 15),
+      ];
+      expect(HiveWeighing.yearAgo(liste)?.amount, 15);
+    });
+
     test('eine Wiegung ohne Menge wird uebergangen', () {
       final ohne = HiveActionModel(
         id: 'leer',

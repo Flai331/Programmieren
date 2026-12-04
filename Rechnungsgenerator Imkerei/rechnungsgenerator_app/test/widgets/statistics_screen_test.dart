@@ -215,6 +215,30 @@ void main() {
     expect(find.text('17 kg · Ziel 20 kg · 3 kg fehlen'), findsOneWidget);
   });
 
+  testWidgets('ein ungewogenes Volk steht mit „nicht gewogen" da',
+      (tester) async {
+    await tester.runAsync(() async {
+      await seede();
+      await seedeVolk();
+      await datenbank.insertHive(HiveModel(
+        id: 'v2',
+        number: 8,
+        qrId: 'hive-def',
+        location: 'Hausstand',
+        createdAt: DateTime(jahr, 1, 1),
+      ));
+    });
+    await oeffne(tester);
+
+    // Eine leere Stelle sähe aus wie ein Volk ohne Gewicht statt wie
+    // eines, das nicht auf der Waage war.
+    expect(find.text('nicht gewogen'), findsOneWidget);
+    expect(find.text('1 Volk kam in diesem Jahr nicht auf die Waage.'),
+        findsOneWidget);
+    // Das Mittel bleibt beim gewogenen Volk.
+    expect(find.text('17 kg im Schnitt'), findsOneWidget);
+  });
+
   testWidgets('ein Jahr, in dem nur gewogen wurde, steht in der Leiste',
       (tester) async {
     await tester.runAsync(() async {
