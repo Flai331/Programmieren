@@ -12,6 +12,20 @@ pluginManagement {
 
     repositories {
         google()
+        // Googles Spiegel von Maven Central, und zwar **vor** der
+        // Zentrale selbst.
+        //
+        // Build 51 ist zweimal daran gescheitert, dass
+        // `repo.maven.apache.org` mit „429 Too Many Requests" antwortete,
+        // als Gradle `kotlin-gradle-plugins-bom` holen wollte. Die
+        // Zentrale drosselt die Bau-Rechner von GitHub, und kein
+        // Wiederholversuch hilft dagegen — die Antwort heißt ja „komm
+        // später". Der Spiegel liefert dieselben Dateien und wird nicht
+        // gedrosselt. Die Zentrale bleibt darunter stehen: Fehlt im
+        // Spiegel einmal etwas, wird es dort gefunden.
+        maven {
+            url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+        }
         mavenCentral()
         gradlePluginPortal()
     }

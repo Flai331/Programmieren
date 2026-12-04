@@ -1,6 +1,11 @@
 allprojects {
     repositories {
         google()
+        // Derselbe Spiegel wie in `settings.gradle.kts`, aus demselben
+        // Grund — die Begründung steht dort.
+        maven {
+            url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+        }
         mavenCentral()
     }
 }
