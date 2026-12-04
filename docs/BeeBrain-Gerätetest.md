@@ -44,14 +44,14 @@ Du hast die Schrift am Handy größer gestellt, und das Honiglager hat damit
 nicht mitgespielt: Der Eimercode brach mitten durch („SO-26-01" und darunter
 eine einsame „1"), der Zustand daneben war nach drei Wörtern abgeschnitten,
 und die Zustands-Chips liefen rechts aus dem Bild. Das ist repariert — im
-Honiglager und an fünf weiteren Filterleisten.
+Honiglager und an sechs weiteren Chip-Leisten.
 
 **Stell dafür am Handy die Schrift groß:** Einstellungen → Anzeige →
 Schriftgröße auf die größte oder vorletzte Stufe. Danach die App aufmachen
 und die Zeilen unten durchgehen. Zum Schluss wieder zurückstellen, wenn du
 magst — die App muss beides können.
 
-Sechs Zeilen, zehn Minuten.
+Sieben Zeilen, zehn Minuten.
 
 | # | Was | So prüfst du es | Notiz |
 |---|---|---|---|
@@ -60,7 +60,8 @@ Sechs Zeilen, zehn Minuten.
 | 3 | **Alle Zustands-Chips sind im Bild** | Im Honiglager die Chipleiste über der Liste: „Zu tun", „Leere zeigen", „Alle" und **jeder** vorkommende Zustand müssen zu sehen sein — notfalls in zwei oder drei Zeilen untereinander. Vorher musste man seitwärts wischen, und was rechts lag, hat man nicht gefunden. Tipp einen Zustand aus der **zweiten** Zeile an: er muss filtern. | |
 | 4 | **Der Knopf „Eimer" deckt nichts zu** | Im Honiglager ganz nach unten scrollen. Der letzte Eimer der Liste muss vollständig lesbar sein — der runde Knopf „+ Eimer" darf nicht darauf liegen. | |
 | 5 | **Der Titel ist nicht mehr abgeschnitten** | Oben muss **„Honiglager"** stehen, nicht „Honigl…". Die vier Sinnbilder daneben (Sucher, Kamera, Tastatur, Etikett) bleiben alle da. | |
-| 6 | **Dieselben fünf Leisten anderswo** | Je einmal antippen und nachsehen, dass nichts rechts aus dem Bild läuft: **Lager** (Kategorien), **Völker** (aktiv/alle/abgegeben/eingegangen), **Rechnungen** (Status), **Volk bearbeiten** (Schnellzugriff auf Arbeiten), **Auswertung** (Jahreszahlen), **Einkäufe** (Jahreszahlen). | |
+| 6 | **Dieselben Leisten anderswo** | Je einmal antippen und nachsehen, dass nichts rechts aus dem Bild läuft: **Lager** (Kategorien — der senkrechte Strich hinter „Knapp" ist absichtlich weg), **Völker** (aktiv/alle/abgegeben/eingegangen), **Rechnungen** (Status), **Volk bearbeiten** (Schnellzugriff auf Arbeiten), **Auswertung** (Jahreszahlen), **Einkäufe** (Jahreszahlen). | |
+| 7 | **Sanftmut 1–5** | Volk → Maßnahme eintragen → bis „Sanftmut". Die fünf Zahlen müssen alle zu sehen und antippbar sein, notfalls in zwei Zeilen. Der Satz „1 = stechlustig · 5 = sanft" steht jetzt **darunter** (rechtsbündig), nicht mehr daneben — nebeneinander haben sich Zahlen und Satz gegenseitig verdrängt. | |
 
 **Was dieser Build noch nicht kann:** Umgestellt sind das Honiglager und die
 sechs Filterleisten. Andere Bildschirme — Volkdetails, Rechnung schreiben,

@@ -621,29 +621,32 @@ class _HiveActionEditScreenState extends State<HiveActionEditScreen> {
             const Text('Sanftmut',
                 style: TextStyle(fontSize: 12, color: _muted)),
             const SizedBox(height: 4),
-            Row(
+            // Die fünf Stufen brechen um, und die Erklärung steht darunter
+            // statt daneben: In einer Zeile verdrängten sich Chips und
+            // Satz gegenseitig, sobald die Systemschrift größer wurde.
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 for (var i = 1; i <= 5; i++)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text('$i'),
-                      selected: _temper == i,
-                      onSelected: (sel) =>
-                          setState(() => _temper = sel ? i : null),
-                      selectedColor: _peach,
-                      labelStyle: TextStyle(
-                        color: _temper == i ? Colors.white : null,
-                        fontWeight: _temper == i ? FontWeight.w600 : null,
-                      ),
+                  ChoiceChip(
+                    label: Text('$i'),
+                    selected: _temper == i,
+                    onSelected: (sel) =>
+                        setState(() => _temper = sel ? i : null),
+                    selectedColor: _peach,
+                    labelStyle: TextStyle(
+                      color: _temper == i ? Colors.white : null,
+                      fontWeight: _temper == i ? FontWeight.w600 : null,
                     ),
                   ),
-                const Expanded(
-                  child: Text('1 = stechlustig · 5 = sanft',
-                      style: TextStyle(fontSize: 10, color: _muted),
-                      textAlign: TextAlign.end),
-                ),
               ],
+            ),
+            const SizedBox(height: 4),
+            const Align(
+              alignment: Alignment.centerRight,
+              child: Text('1 = stechlustig · 5 = sanft',
+                  style: TextStyle(fontSize: 10, color: _muted)),
             ),
             const SizedBox(height: 4),
             CheckboxListTile(

@@ -73,11 +73,17 @@ void main() {
 
         final bis = i + 20 > zeilen.length ? zeilen.length : i + 20;
         final rumpf = zeilen.sublist(i + 1, bis).join('\n');
-        // Eine neue `Row` oder ein `Wrap` darunter beendet die Betrachtung
-        // nicht sauber — darum zählt nur, was dicht beieinander steht.
-        final schleife = RegExp(r'\n\s*for \(').hasMatch(rumpf);
-        final chip = RegExp(r'\b(Choice|Filter|Action)Chip\(').hasMatch(rumpf);
-        if (schleife && chip) treffer.add('${datei.path}:${i + 1}');
+        final schleife = RegExp(r'\n?\s*for \(').firstMatch(rumpf);
+        if (schleife == null) continue;
+        if (!RegExp(r'\b(Choice|Filter|Action)Chip\(').hasMatch(rumpf)) {
+          continue;
+        }
+        // Steht zwischen der `Row` und der Schleife schon ein `Wrap`, dann
+        // bricht die Leiste bereits um und die `Row` hält nur etwas
+        // daneben — das ist in Ordnung und kein Treffer.
+        if (rumpf.substring(0, schleife.start).contains('Wrap(')) continue;
+
+        treffer.add('${datei.path}:${i + 1}');
       }
     }
 
