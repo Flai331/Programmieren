@@ -73,6 +73,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          # Gradles Abhängigkeiten über Läufe hinweg behalten.
+          #
+          # Ohne das holt jeder Lauf die Kotlin-Pakete neu bei Maven
+          # Central, und wenn die Zentrale gerade dicht macht, stirbt der
+          # Bau an einem „429 Too Many Requests", bevor er anfängt —
+          # genau so ist Build 51 gescheitert. Flutters eigener Versuch
+          # wartet dabei 100 Millisekunden, was gegen eine Drosselung
+          # nichts hilft. Aus dem Zwischenspeicher gelesen entsteht die
+          # Anfrage gar nicht erst.
+          cache: gradle
 
       - name: Flutter einrichten
         uses: subosito/flutter-action@v2
