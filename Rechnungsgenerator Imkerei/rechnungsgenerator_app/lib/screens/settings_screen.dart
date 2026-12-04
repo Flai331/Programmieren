@@ -12,6 +12,7 @@ import 'company_screen.dart';
 import 'honey_stock_screen.dart';
 import 'report_list_screen.dart';
 import 'import_screen.dart';
+import 'backup_screen.dart';
 import 'purchase_list_screen.dart';
 import 'scan_screen.dart';
 import 'stock_screen.dart';
@@ -768,6 +769,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 icon: const Icon(Icons.download_outlined),
                 label: const Text('Daten aus dem Rechnungsgenerator '
                     'übernehmen'),
+              ),
+            ),
+            const SizedBox(height: 12),
+            // Die Sicherung steht neben dem Übernehmen, nicht neben dem
+            // Löschen: Beides bringt Daten in die App oder aus ihr heraus.
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const BackupScreen()),
+                  );
+                },
+                icon: const Icon(Icons.backup_outlined),
+                label: const Text('Sichern und zurücklesen'),
               ),
             ),
             const SizedBox(height: 32),

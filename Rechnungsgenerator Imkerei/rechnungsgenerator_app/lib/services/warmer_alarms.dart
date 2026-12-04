@@ -190,6 +190,40 @@ class WarmerAlarms {
     }
   }
 
+  /// Alle Weckzeiten abnehmen, die gerade stehen.
+  ///
+  /// Das Gegenstück zu [reregister], und aus demselben Grund nötig: Wird
+  /// der Bestand gelöscht oder durch eine Sicherung ersetzt, gehören die
+  /// stehenden Weckzeiten zu Eimern, die es danach nicht mehr gibt. Eine
+  /// Meldung über einen Eimer, den die App nicht kennt, ist schlimmer als
+  /// keine Meldung.
+  ///
+  /// [cancel] braucht die Kennung, und die ist hinterher nicht mehr zu
+  /// holen — also wird **vor** dem Löschen abgenommen. Gibt zurück, für
+  /// wie viele Eimer abgenommen wurde.
+  Future<int> cancelAll({HoneyService? honey}) async {
+    if (!available) return 0;
+    try {
+      final dienst = honey ?? HoneyService();
+      final kennungen = <String>{
+        for (final uhr in await dienst.runningWarmers()) uhr.bucket.id,
+        for (final lauf in await dienst.runningTimers()) lauf.bucket.id,
+      };
+      for (final kennung in kennungen) {
+        await cancel(kennung);
+      }
+      if (kennungen.isNotEmpty) {
+        FeedbackService.log(
+            '⏱️ Wärmeschrank: Weckzeiten von ${kennungen.length} Eimern '
+            'abgenommen');
+      }
+      return kennungen.length;
+    } catch (e) {
+      FeedbackService.log('⚠️ Weckzeiten nicht abgenommen: $e');
+      return 0;
+    }
+  }
+
   /// Die offenen Uhren neu anmelden – beim Start der App.
   ///
   /// Ein Neustart des Handys löscht alle Weckzeiten. Die Uhren selbst stehen

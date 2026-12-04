@@ -1,11 +1,15 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'package:beebrain/models/honey_bucket_model.dart';
 import 'package:beebrain/services/database_service.dart';
 import 'package:beebrain/services/factory_reset_service.dart';
+import 'package:beebrain/services/honey_service.dart';
 import 'package:beebrain/services/personalization_service.dart';
+import 'package:beebrain/services/warmer_alarms.dart';
 import 'package:beebrain/utils/feedback_report.dart';
 import 'package:beebrain/utils/file_storage.dart';
 import 'package:beebrain/utils/photo_storage.dart';
@@ -19,6 +23,10 @@ import 'package:beebrain/utils/report_store.dart';
 /// Test-App nach dem Zurücksetzen nicht „wie frisch installiert", sondern
 /// ein Gerät mit Daten, die kein Bildschirm mehr zeigt.
 void main() {
+  // Für den gefälschten Weckzeit-Kanal: Ohne Binding gibt es keinen
+  // `messenger`.
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   setUpAll(() {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
@@ -82,6 +90,10 @@ void main() {
       'harvest_date': '2026-06-20T00:00:00.000',
       'filled_kg': 25.0,
       'state': 'ready',
+      // Ohne das liest die App diese Zeile nicht: `created_at` ist beim
+      // Eimer Pflicht. Eine Zeile, die kein Bildschirm zeigt, wäre keine
+      // Prüfung.
+      'created_at': '2026-06-20T18:00:00.000',
     });
     await db.insert('customers', {'id': 'k-1', 'name': 'Hofladen Meier'});
     await db.insert('purchases', {
@@ -209,6 +221,46 @@ void main() {
 
     final regeln = await db.query('booking_rules', where: 'is_target = 1');
     expect(regeln, hasLength(1));
+  });
+
+  test('die Weckzeiten des Wärmeschranks gehen mit', () async {
+    // Weckzeiten liegen bei Android, nicht in der Datenbank. Werden sie
+    // nicht abgenommen, meldet sich der Wärmeschrank nach dem
+    // Zurücksetzen für einen Eimer, von dem keine Zeile mehr dasteht —
+    // und am Aufkleber in der Meldung hängt nichts mehr.
+    final db = await frischeDb();
+    await fuellen(db);
+
+    final alarme = WarmerAlarms()..available = true;
+    final gerufen = <MethodCall>[];
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(WarmerAlarms.channel, (ruf) async {
+      gerufen.add(ruf);
+      return true;
+    });
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(WarmerAlarms.channel, null);
+      alarme.available = false;
+    });
+
+    final eimer = HoneyBucketModel(
+      id: 'e-1',
+      code: 'E-2026-001',
+      number: 1,
+      variety: HoneyVarieties.spring,
+      harvestDate: DateTime(2026, 6, 20),
+      filledKg: 25,
+      state: HoneyStates.readyToBottle,
+      createdAt: DateTime(2026, 6, 20, 18),
+    );
+    await HoneyService(datenbank).startWarmer(eimer, at: DateTime.now());
+    gerufen.clear();
+
+    await FactoryReset(db: datenbank, vorgaben: PersonalizationService()).run();
+
+    expect(gerufen.map((r) => r.method), contains('cancel'));
+    expect((gerufen.first.arguments as Map)['bucketId'], 'e-1');
   });
 
   test('zweimal zurücksetzen geht genauso gut', () async {

@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 53 · 4. Dezember 2026
+Stand: Build 54 · 4. Dezember 2026
 
 Die Reihenfolge ist die, in der du die App wirklich benutzt: erst
 einrichten, dann Völker, dann Honig, dann verkaufen, dann nachsehen. Wer
@@ -35,6 +35,46 @@ Wenn du nur eine halbe Stunde hast, sind das die zwölf Sachen:
 | 10 | **Die Nummer zählt je Stand (neu in 46)** | Völker → neues Volk → Standort „Zuhause", Aufstellungsort „Wirtschaftsstand": im Feld „Nr." muss die nächste freie Nummer **an diesem Stand** stehen. Aufstellungsort wechseln → die Nummer zählt neu von 1. Eine selbst getippte Zahl bleibt stehen. | |
 | 11 | **Name „1 WS Zuhause" (neu in 46)** | Am Volk ins Feld „Kürzel" „WS" tippen → unter dem Namensfeld steht `Heißt „1 WS Zuhause"`. Ohne Kürzel steht der Aufstellungsort ausgeschrieben da. Das Kürzel gilt für **alle** Völker an diesem Aufstellungsort — prüf das an einem zweiten Volk dort. | |
 | 12 | **Jede Auswahl zeigt nur ihre eigenen Orte (neu in 46)** | Am Volk darf unter „Standort" kein Lagerort („Keller") auftauchen und unter „Aufstellungsort" kein Standort; am Eimer unter „Lagerort" kein Stand. Vier getrennte Listen: Standort · Aufstellungsort · Lagerort · Platz am Ort. | |
+
+---
+
+## Ganz neu (Build 54) — eine Datei, die den ganzen Betrieb sichert
+
+Bisher liegen alle Daten an einer einzigen Stelle: auf diesem Handy. Fällt
+es im Schleuderraum herunter oder geht es verloren, ist die Saison weg —
+Völker, Maßnahmen, Eimer, Rechnungen, alles. Eine Sicherung gab es nicht.
+
+Jetzt gibt es einen Knopf, der alles in **eine** Datei schreibt. Die Datei
+ist wenige hundert Kilobyte groß und geht durch jedes Mailfach. Ein zweiter
+Knopf liest sie wieder ein. Nach dem Schleudertag die Datei an dich selbst
+mailen, dann hast du den Stand gesichert.
+
+**Prüfe das in der Test-App („BeeBrain Test"), nicht in der echten.**
+Zurücklesen ersetzt, was gerade in der App steht. In der echten App würde
+der Stand von heute durch den aus der Datei ersetzt.
+
+Zehn Zeilen, fünfzehn Minuten.
+
+| # | Was | So prüfst du es | Notiz |
+|---|---|---|---|
+| 1 | **Der Weg dorthin** | Mehr (Einstellungen) → Knopf „Sichern und zurücklesen", direkt unter „Daten aus dem Rechnungsgenerator übernehmen". Oben steht „Sicherung", darunter zwei Karten: „Daten sichern" und „Sicherung zurücklesen". | |
+| 2 | **Die Zahlen stimmen** | Auf der Karte „Daten sichern" steht „Jetzt in der App: …" mit Völkern, Eimern, Rechnungen und so weiter. Zähle deine Völker in der Völkerliste nach: die Zahl muss stimmen. Steht da „1 Volk" (nicht „1 Völker"), ist die Einzahl richtig. | |
+| 3 | **Sichern** | Knopf „Daten sichern und weitergeben" → der Teilen-Dialog von Android geht auf. Schick die Datei an dich selbst per Mail oder leg sie in Drive. Danach steht auf dem Bildschirm grün: „Sicherung geschrieben · N KB. Leg sie an einen Ort, der nicht dieses Handy ist." | |
+| 4 | **Der Dateiname trägt das Datum** | Die Datei heißt `BeeBrain-Sicherung-2026-12-04.json`, mit dem heutigen Datum. So liegen im Mailfach nicht zehnmal dieselbe. | |
+| 5 | **Die Rückfrage nennt beide Seiten** | „Datei aussuchen" → die gerade gesicherte Datei. Es kommt die Rückfrage „Bestand ersetzen?". Darin müssen **zwei** Zahlenzeilen stehen: „Jetzt in der App: …" und „In der Sicherung (vom …, Build #54): …". Weil du gerade gesichert hast, müssen beide gleich sein. Erst auf **Abbrechen** tippen: danach darf sich nichts geändert haben. | |
+| 6 | **Zurücklesen bringt es wieder** | Jetzt etwas kaputt machen: ein Volk löschen (oder einen Kunden anlegen). Dann wieder „Datei aussuchen" → dieselbe Datei → diesmal „Ersetzen". Es muss dastehen „N Zeilen eingespielt." und das gelöschte Volk muss wieder in der Liste sein. Der angelegte Kunde muss weg sein — zurückgelesen wird **ersetzt**, nicht zusammengeführt. | |
+| 7 | **Eine fremde Datei wird abgewiesen** | „Datei aussuchen" → irgendein PDF oder Foto. Es muss rot dastehen „Diese Datei ist keine BeeBrain-Sicherung." und **keine** Rückfrage kommen. Nichts darf sich geändert haben. | |
+| 8 | **Der Stecker bleibt verbunden** | Der Zugang zum Tapo-Stecker am Wärmeschrank ist mit Absicht **nicht** in der Datei: Eine Sicherung geht per Mail, und dorthin gehört er nicht. Nach dem Zurücklesen muss der Stecker trotzdem noch gehen: Mehr → Stecker → Verbindung prüfen. In der Rückfrage (Nr. 5) steht der Satz dazu auch. | |
+| 9 | **Die Wärmeschrank-Uhr kommt mit** | Einen Eimer in den Wärmeschrank stellen. Auf dem Start-Bildschirm steht jetzt „1 Eimer drin, … durch". Sichern. Dann den Eimer herausnehmen — die Zeile ist weg. Jetzt zurücklesen: die Zeile muss **wieder** dastehen, und am Eimer steht wieder, dass er im Schrank ist. Umgekehrt muss nach dem Zurücklesen einer Sicherung **ohne** laufende Uhr die Zeile verschwinden. (Die Meldung selbst kommt erst, wenn die Uhr durch ist — die ist hier nicht in zwei Minuten zu prüfen. Prüfbar ist die Zeile.) | |
+| 10 | **Fotos fehlen — und das steht dabei** | Ein Volk mit Foto: sichern, das Volk löschen, zurücklesen. Die Zeile ist wieder da, das **Foto nicht**. Das ist beabsichtigt, und nach dem Einspielen steht es auch da: „Fotos sind in dieser Sicherung nicht enthalten — Bilder zu eingespielten Zeilen können fehlen." | |
+
+**Was dieser Build noch nicht kann:** Fotos und hinterlegte Dateien gehen
+nicht mit. Eine Sicherung **mit** Bildern kann hunderte Megabyte groß werden
+und braucht ein anderes Dateiformat; das wird ein eigener Build. Zusammenführen
+gibt es nicht, nur Ersetzen. Die Sicherung läuft nicht von selbst — du musst
+den Knopf drücken, am besten nach jedem Schleudertag. Eine Sicherung aus einer
+**neueren** App-Fassung wird abgewiesen (erst die App aktualisieren). Eine
+**ältere** wird eingespielt; Felder, die es damals nicht gab, bleiben leer.
 
 ---
 
@@ -284,6 +324,7 @@ Das macht man einmal, bevor die erste Rechnung rausgeht.
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
 | Daten aus dem Rechnungsgenerator | Zwei Wege: Datensatz in die Zwischenablage, dann Mehr → „Daten übernehmen“ → „Aus Zwischenablage einfügen“. Oder die Datei aufs Handy schicken und dort „Datei aussuchen“ (neu in 47) — nur so kommen **Logo und Briefkopf** mit. Abbrechen im Dateiwähler darf keine Fehlermeldung geben. | |
+| Sichern und zurücklesen (neu in 54) | Mehr → „Sichern und zurücklesen“; eine Datei schreiben und weitergeben, eine Datei zurücklesen. Fotos gehen nicht mit. Abbrechen im Dateiwähler darf keine Fehlermeldung geben. | |
 | Design anpassen | Vorlagen → Design anpassen: Logo, Kopfbild, Texte, Felder verschieben, „Layout zurücksetzen". | |
 | Vorlage speichern/anwenden | Aktuelles Design als Vorlage sichern, eine andere anwenden, Unterschied im PDF ansehen. | |
 | Artikel | Beschreibung, Menge, Einheit, Preis, MwSt.; suchen; löschen. | |
@@ -485,7 +526,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
 | Fehler melden | Wenn etwas schiefgeht: melden, dann Mehr → Abgelegte Berichte → der Bericht muss dastehen; erneut senden, teilen, kopieren, löschen. | |
-| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #53 und Datenbankversion 25. Die Zeilen „API-Version“ und „Status“ sind weg. | |
+| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #54 und Datenbankversion 25. Die Zeilen „API-Version“ und „Status“ sind weg. | |
 | Keine Synchronisierung mehr (neu in 47) | In „Mehr“ darf es den Abschnitt „Synchronisierung“ samt Knopf nicht mehr geben; beim Verbindungsstatus steht im Flugmodus „Alles liegt auf diesem Gerät …“ statt des alten Versprechens. | |
 | Aktualisierung | „Nach neuer Fassung sehen" → entweder „alles aktuell" oder „Herunterladen und installieren". Bricht das Laden ab, darf der Installer nicht aufgehen — siehe Build 49 Nr. 12. | |
 | Verbindungsstatus | Flugmodus an/aus → Punkt und Text schalten um. | |

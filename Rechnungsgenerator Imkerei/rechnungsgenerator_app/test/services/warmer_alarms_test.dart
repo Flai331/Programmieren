@@ -199,31 +199,33 @@ void main() {
     });
   });
 
+  // Das Gerüst für die beiden Gruppen, die echte Eimer mit Uhren brauchen:
+  // das Wiederanmelden beim Start und das Abnehmen davor.
+  Future<HoneyService> dienst() async {
+    final db = await databaseFactory.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(version: 7),
+    );
+    await DatabaseService.createStockTables(db);
+    // Die Uhren am Eimer stehen in einer eigenen Tabelle, und der Dienst
+    // sieht beim Herausnehmen dort nach.
+    await DatabaseService.createBucketTimers(db);
+    final datenbank = DatabaseService();
+    datenbank.databaseForTests = db;
+    addTearDown(() async {
+      datenbank.databaseForTests = null;
+      await db.close();
+    });
+    return HoneyService(datenbank);
+  }
+
+  Future<HoneyBucketModel> anlegen(String id, String code) async {
+    final bucket = eimer(id: id, code: code);
+    await DatabaseService().insertHoneyBucket(bucket);
+    return bucket;
+  }
+
   group('Beim Start wiederanmelden', () {
-    Future<HoneyService> dienst() async {
-      final db = await databaseFactory.openDatabase(
-        inMemoryDatabasePath,
-        options: OpenDatabaseOptions(version: 7),
-      );
-      await DatabaseService.createStockTables(db);
-      // Die Uhren am Eimer stehen in einer eigenen Tabelle, und der Dienst
-      // sieht beim Herausnehmen dort nach.
-      await DatabaseService.createBucketTimers(db);
-      final datenbank = DatabaseService();
-      datenbank.databaseForTests = db;
-      addTearDown(() async {
-        datenbank.databaseForTests = null;
-        await db.close();
-      });
-      return HoneyService(datenbank);
-    }
-
-    Future<HoneyBucketModel> anlegen(String id, String code) async {
-      final bucket = eimer(id: id, code: code);
-      await DatabaseService().insertHoneyBucket(bucket);
-      return bucket;
-    }
-
     test('nur die Eimer mit laufender Uhr', () async {
       final service = await dienst();
       final a = await anlegen('b1', 'SO-001');
@@ -269,6 +271,55 @@ void main() {
     test('ohne Eimer passiert nichts', () async {
       final service = await dienst();
       expect(await alarme.reregister(honey: service), 0);
+      expect(gerufen, isEmpty);
+    });
+  });
+
+  group('Alle Weckzeiten abnehmen', () {
+    // Das Gegenstück zum Wiederanmelden: vor dem Zurücklesen einer
+    // Sicherung und vor dem Zurücksetzen der Test-App. Was danach noch
+    // steht, meldet sich für einen Eimer, den die App nicht mehr kennt.
+
+    test('nur die Eimer mit laufender Uhr, jeder einmal', () async {
+      final service = await dienst();
+      final a = await anlegen('b1', 'SO-001');
+      final b = await anlegen('b2', 'SO-002');
+      await anlegen('b3', 'SO-003'); // war nie im Schrank
+
+      await service.startWarmer(a, at: DateTime(2026, 11, 24, 9));
+      await service.startWarmer(b, at: DateTime(2026, 11, 24, 9));
+      await service.stopWarmer(b, at: DateTime(2026, 11, 25, 9));
+      // Derselbe Eimer hat zusätzlich eine Maßnahmen-Uhr. Abgenommen wird
+      // er trotzdem nur einmal: ein Aufruf nimmt alle Arten mit.
+      await service.startTimer(a, label: 'Rühren', intervalMinutes: 30);
+
+      gerufen.clear();
+      final abgenommen = await alarme.cancelAll(honey: service);
+
+      expect(abgenommen, 1);
+      expect(gerufen.map((r) => r.method), ['cancel']);
+      expect((gerufen.single.arguments as Map)['bucketId'], 'b1');
+    });
+
+    test('ohne laufende Uhr wird nichts gerufen', () async {
+      final service = await dienst();
+      await anlegen('b1', 'SO-001');
+
+      expect(await alarme.cancelAll(honey: service), 0);
+      expect(gerufen, isEmpty,
+          reason: 'kein Aufruf ins Leere – sonst stünde im Protokoll, es '
+              'seien Weckzeiten abgenommen worden, die es nie gab');
+    });
+
+    test('ohne Android wird gar nicht gerufen', () async {
+      final service = await dienst();
+      final a = await anlegen('b1', 'SO-001');
+      await service.startWarmer(a, at: DateTime(2026, 11, 24, 9));
+
+      alarme.available = false;
+      gerufen.clear();
+
+      expect(await alarme.cancelAll(honey: service), 0);
       expect(gerufen, isEmpty);
     });
   });

@@ -4,6 +4,7 @@ import '../utils/report_store.dart';
 import 'database_service.dart';
 import 'personalization_service.dart';
 import 'place_short_service.dart';
+import 'warmer_alarms.dart';
 
 /// Alles löschen: die App steht danach da wie frisch installiert.
 ///
@@ -41,6 +42,12 @@ class FactoryReset {
   /// laufenden App noch die alte Liste im Speicher, obwohl die Tabelle
   /// längst leer ist.
   Future<void> run() async {
+    // Zuerst die Weckzeiten, solange die Eimer noch dastehen, zu denen sie
+    // gehören: `cancel` braucht die Kennung, und nachher ist sie nicht
+    // mehr zu holen. Ohne das meldete sich der Wärmeschrank nach dem
+    // Zurücksetzen noch für Eimer, die es nicht mehr gibt.
+    await WarmerAlarms().cancelAll();
+
     await _db.clearAllData();
 
     final db = await _db.database;
