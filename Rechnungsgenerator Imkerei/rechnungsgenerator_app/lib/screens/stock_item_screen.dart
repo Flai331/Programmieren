@@ -6,6 +6,7 @@ import '../services/database_service.dart';
 import '../services/stock_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
+import '../widgets/customer_picker.dart';
 
 /// Ein Lagerposten: Stammdaten, Bestand und seine Bewegungen.
 ///
@@ -62,6 +63,10 @@ class _StockItemScreenState extends State<StockItemScreen> {
   StockItemModel? _current;
   double _balance = 0;
   List<StockMovementModel> _movements = [];
+
+  /// Kennung → Name, für die Kunden an den Abgängen. Nur geladen, wenn
+  /// überhaupt ein Abgang einen Kunden trägt.
+  Map<String, String> _customerNames = const {};
 
   bool _loading = true;
   bool _isSaving = false;
@@ -162,10 +167,19 @@ class _StockItemScreenState extends State<StockItemScreen> {
     if (id == null) return;
     final bewegungen = await _db.getStockMovements(id, limit: 50);
     final bestaende = await _db.getStockBalances();
+    // Die Namen stehen in `customers`; an der Buchung steht nur die
+    // Kennung. Umbenannt wird damit an einer Stelle, und die Buchung
+    // zieht mit.
+    final kunden = bewegungen.any((b) => b.customerId != null)
+        ? {
+            for (final k in await _db.getAllCustomers()) k.id: k.name,
+          }
+        : const <String, String>{};
     if (!mounted) return;
     setState(() {
       _movements = bewegungen;
       _balance = bestaende[id] ?? 0;
+      _customerNames = kunden;
     });
   }
 
@@ -425,6 +439,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
     final notizCtrl = TextEditingController();
     var grund = inbound ? StockReasons.purchase : StockReasons.consumption;
     var datum = DateTime.now();
+    CustomerModel? kunde;
 
     final gebucht = await showDialog<bool>(
       context: context,
@@ -483,6 +498,37 @@ class _StockItemScreenState extends State<StockItemScreen> {
                       side: const BorderSide(color: _peach),
                       minimumSize: const Size.fromHeight(40)),
                 ),
+                // Nur beim Abgang: Ein Zugang kommt von einem Lieferanten,
+                // und der steht am Einkauf, nicht hier.
+                if (!inbound) ...[
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final gewaehlt = await showDialog<CustomerModel>(
+                        context: ctx,
+                        builder: (_) => const CustomerPicker(),
+                      );
+                      if (gewaehlt != null) setLocal(() => kunde = gewaehlt);
+                    },
+                    icon: const Icon(Icons.person_outline,
+                        size: 15, color: _peach),
+                    label: Text(kunde?.name ?? 'Kunde (optional)',
+                        style: const TextStyle(color: _peach, fontSize: 12),
+                        overflow: TextOverflow.ellipsis),
+                    style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: _peach),
+                        minimumSize: const Size.fromHeight(40)),
+                  ),
+                  if (kunde != null)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => setLocal(() => kunde = null),
+                        child: const Text('Kunde entfernen',
+                            style: TextStyle(fontSize: 11, color: _muted)),
+                      ),
+                    ),
+                ],
                 const SizedBox(height: 10),
                 TextField(
                   controller: notizCtrl,
@@ -527,6 +573,10 @@ class _StockItemScreenState extends State<StockItemScreen> {
         reason: grund,
         date: datum,
         note: _nullable(notizCtrl.text),
+        // Beim Zugang bleibt das leer, weil es dort keine Kundenwahl gibt;
+        // eine zweite Abfrage auf `inbound` wäre dieselbe Regel zum
+        // zweiten Mal.
+        customerId: kunde?.id,
       );
       _dirty = true;
       await _loadMovements();
@@ -1105,10 +1155,16 @@ class _StockItemScreenState extends State<StockItemScreen> {
     // nach unten, nebeneinander nicht. Hier steht, woher die Buchung
     // kommt — „aus Maßnahme · Direktverkauf" halb abgeschnitten sagt
     // nicht, welcher Verkauf es war.
+    // Ein Kunde, den es nicht mehr gibt, wird nicht erfunden: dann steht
+    // dort nichts, statt einer Kennung, die niemandem etwas sagt.
+    final kundenName =
+        m.customerId == null ? null : _customerNames[m.customerId];
+
     Widget herkunft(int? zeilen) => Text(
           [
             AppUtils.formatDate(m.date),
             if (m.isLinked) 'aus Maßnahme',
+            if (kundenName != null) 'an $kundenName',
             if (m.note != null) m.note!,
           ].join(' · '),
           style: const TextStyle(fontSize: 10, color: _muted),

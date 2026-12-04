@@ -48,6 +48,18 @@ class StockMovementModel {
   /// Merkzettel kommt.
   final String? orderId;
 
+  /// Kunde, an den die Ware abgegeben wurde.
+  ///
+  /// Für den Abgang ohne Beleg: ein Kasten Gläser an den Hofladen, zwei
+  /// Eimer an den Kollegen. Ohne das stünde der Name in der Notiz, und
+  /// beim Umbenennen des Kunden liefe er auseinander.
+  ///
+  /// Null bei allem, was nicht an jemanden ging — Schwund, Eigenbedarf,
+  /// Verbrauch — und bei Abgängen, die vor Schema v26 gebucht wurden. Wer
+  /// über eine Rechnung oder einen Merkzettel abgeht, hat seinen Kunden
+  /// dort stehen: siehe [invoiceId] und [orderId].
+  final String? customerId;
+
   /// Preis je Einheit, brutto, wie auf der Rechnung des Händlers. Nur bei
   /// einem Einkauf gesetzt: eine Ernte hat keinen Einkaufspreis.
   final double? unitCost;
@@ -66,6 +78,7 @@ class StockMovementModel {
     this.purchaseId,
     this.honeyEventId,
     this.orderId,
+    this.customerId,
     this.unitCost,
     required this.createdAt,
   });
@@ -106,6 +119,7 @@ class StockMovementModel {
         'purchase_id': purchaseId,
         'honey_event_id': honeyEventId,
         'order_id': orderId,
+        'customer_id': customerId,
         'unit_cost': unitCost,
         'created_at': createdAt.toIso8601String(),
       };
@@ -123,6 +137,7 @@ class StockMovementModel {
         purchaseId: m['purchase_id'] as String?,
         honeyEventId: m['honey_event_id'] as String?,
         orderId: m['order_id'] as String?,
+        customerId: m['customer_id'] as String?,
         unitCost: (m['unit_cost'] as num?)?.toDouble(),
         createdAt: DateTime.parse(m['created_at'] as String),
       );
@@ -139,6 +154,7 @@ class StockMovementModel {
     String? purchaseId,
     String? honeyEventId,
     String? orderId,
+    String? customerId,
     double? unitCost,
     DateTime? createdAt,
   }) =>
@@ -154,6 +170,7 @@ class StockMovementModel {
         purchaseId: purchaseId ?? this.purchaseId,
         honeyEventId: honeyEventId ?? this.honeyEventId,
         orderId: orderId ?? this.orderId,
+        customerId: customerId ?? this.customerId,
         unitCost: unitCost ?? this.unitCost,
         createdAt: createdAt ?? this.createdAt,
       );

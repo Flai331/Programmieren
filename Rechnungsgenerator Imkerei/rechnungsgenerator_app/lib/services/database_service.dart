@@ -44,7 +44,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 25;
+  static const int _dbVersion = 26;
 
   /// Die Fassung des Schemas, die diese App anlegt und auf die sie hochzieht.
   static int get schemaVersion => _dbVersion;
@@ -144,6 +144,19 @@ class DatabaseService {
       await addScanCodeRole(db);
       await createBucketTimers(db);
     }
+    if (oldVersion < 26) {
+      await addMovementCustomer(db);
+    }
+  }
+
+  /// Schritt auf v26: an wen ein Abgang ging.
+  ///
+  /// Eine Spalte, kein `UPDATE`: Was vorher gebucht wurde, hatte diese
+  /// Angabe nie, und einen Kunden aus der Notiz zu raten hieße, aus „für
+  /// Meier" einen Eintrag zu machen, den niemand so eingetragen hat.
+  @visibleForTesting
+  static Future<void> addMovementCustomer(Database db) async {
+    await addColumnIfMissing(db, 'stock_movements', 'customer_id', 'TEXT');
   }
 
   /// Schritt auf v25: die Rolle am gelernten Code.
@@ -943,6 +956,7 @@ class DatabaseService {
         purchase_id TEXT,
         honey_event_id TEXT,
         order_id TEXT,
+        customer_id TEXT,
         unit_cost REAL,
         created_at TEXT,
         FOREIGN KEY (item_id) REFERENCES stock_items (id) ON DELETE CASCADE

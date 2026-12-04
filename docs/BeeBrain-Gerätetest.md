@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 55 · 4. Dezember 2026
+Stand: Build 56 · 4. Dezember 2026
 
 Die Reihenfolge ist die, in der du die App wirklich benutzt: erst
 einrichten, dann Völker, dann Honig, dann verkaufen, dann nachsehen. Wer
@@ -35,6 +35,33 @@ Wenn du nur eine halbe Stunde hast, sind das die zwölf Sachen:
 | 10 | **Die Nummer zählt je Stand (neu in 46)** | Völker → neues Volk → Standort „Zuhause", Aufstellungsort „Wirtschaftsstand": im Feld „Nr." muss die nächste freie Nummer **an diesem Stand** stehen. Aufstellungsort wechseln → die Nummer zählt neu von 1. Eine selbst getippte Zahl bleibt stehen. | |
 | 11 | **Name „1 WS Zuhause" (neu in 46)** | Am Volk ins Feld „Kürzel" „WS" tippen → unter dem Namensfeld steht `Heißt „1 WS Zuhause"`. Ohne Kürzel steht der Aufstellungsort ausgeschrieben da. Das Kürzel gilt für **alle** Völker an diesem Aufstellungsort — prüf das an einem zweiten Volk dort. | |
 | 12 | **Jede Auswahl zeigt nur ihre eigenen Orte (neu in 46)** | Am Volk darf unter „Standort" kein Lagerort („Keller") auftauchen und unter „Aufstellungsort" kein Standort; am Eimer unter „Lagerort" kein Stand. Vier getrennte Listen: Standort · Aufstellungsort · Lagerort · Platz am Ort. | |
+
+---
+
+## Ganz neu (Build 56) — beim Abgang steht, an wen die Ware geht
+
+Ein Kasten Gläser an den Hofladen, zwei Eimer an den Kollegen: Bisher ging
+das nur als Abgang ohne Beleg, und wer es war, musste in die Notiz. Jetzt
+steht im Abgang ein Knopf für den Kunden, und die Buchung zeigt hinterher
+„an Hofladen Meier". Der **Name** wird nicht mitgespeichert, nur der Kunde
+selbst — benennst du ihn um, zieht die Buchung mit.
+
+Geh in **Lager → ein Posten mit Bestand** (z. B. „Glas 500 g").
+
+| # | Was | So prüfst du es | Notiz |
+|---|---|---|---|
+| 1 | **Der Knopf ist im Abgang** | Auf „Abgang" tippen. Im Dialog muss unter Grund und Menge ein Knopf **„Kunde (optional)"** stehen. | |
+| 2 | **Im Zugang gibt es ihn nicht** | Abbrechen, dann auf „Zugang" tippen: Dort darf **kein** Kundenknopf sein (ein Zugang kommt von einem Lieferanten, und der steht am Einkauf). | |
+| 3 | **Kunde wählen und wieder loswerden** | „Abgang" → „Kunde (optional)" → einen Kunden antippen. Auf dem Knopf muss jetzt sein **Name** stehen, darunter erscheint „Kunde entfernen". Darauf tippen → der Knopf heißt wieder „Kunde (optional)". | |
+| 4 | **Die Buchung sagt es** | Kunde wieder wählen, Menge 6, speichern. In der Liste „Buchungen" muss bei der neuen Zeile **„an <Name>"** stehen — in derselben Zeile wie Datum und Grund. | |
+| 5 | **Umbenennen zieht mit** | Unten im Reiter **„Kunden"** diesen Kunden aufmachen und umbenennen (z. B. „Hofladen Meier" → „Hofladen Meier GmbH"), speichern. Zurück zum Posten: In der Buchung muss der **neue** Name stehen. | |
+| 6 | **Kunde löschen lässt nichts Krummes stehen** | Im Reiter „Kunden" einen eigens dafür angelegten Kunden an einen Abgang hängen und ihn dann löschen. Zurück zum Posten: Bei der Buchung darf **nichts** mehr stehen, wo vorher „an …" war — kein Rest, keine Kennung, kein leeres „an". | |
+| 7 | **Ohne Kunde bleibt es wie vorher** | Noch einen Abgang buchen, Grund „Schwund", keinen Kunden wählen: Die Zeile sieht aus wie immer, ohne „an …". | |
+
+**Was dieser Build noch nicht kann:** Der Kunde steht nur am Abgang und
+wird nirgends ausgewertet — es gibt noch keine Liste „was ging dieses Jahr
+an wen". Und beim **Zugang** gibt es keine Lieferantenwahl; dafür ist die
+Lieferung (der Lastwagen oben im Lager) da.
 
 ---
 
@@ -367,6 +394,7 @@ Das macht man einmal, bevor die erste Rechnung rausgeht.
 | Glasgröße | Bei Gläsern das Füllgewicht wählen, „andere Größe…" für das 80-g-Glas. | |
 | Zugang buchen | Erstbestand buchen — der Bestand ist die Summe der Buchungen, kein Feld. | |
 | Inventur | Zählstand eintragen; die Differenz wird als Buchung sichtbar. | |
+| Kunde am Abgang (neu in 56) | Am Posten „Abgang" → Knopf „Kunde (optional)" → Kunden wählen → speichern. In der Buchung muss „an <Name>" stehen. Im **Zugang** darf der Knopf nicht sein. | |
 | Posten bei großer Schrift (neu in 55) | Am Posten mit Buchungen: Die Herkunft einer Buchung steht ganz da (kein „…"), die drei Knöpfe stapeln sich untereinander, die Inventur hat dabei ihre Beschriftung, und „Speichern" deckt die unterste Buchung nicht zu. | |
 | Kennzahlen | Oben: Anzahl Posten, knappe Posten, Lagerwert — stimmen sie? | |
 | Buchungsregeln | Mehr → Lager → Regeln: was bei einer Handlung herausgeht und hereinkommt, je Glasgröße. | |
@@ -556,7 +584,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
 | Fehler melden | Wenn etwas schiefgeht: melden, dann Mehr → Abgelegte Berichte → der Bericht muss dastehen; erneut senden, teilen, kopieren, löschen. | |
-| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #55 und Datenbankversion 25. Die Zeilen „API-Version“ und „Status“ sind weg. | |
+| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #56 und Datenbankversion 26. Die Zeilen „API-Version“ und „Status“ sind weg. | |
 | Keine Synchronisierung mehr (neu in 47) | In „Mehr“ darf es den Abschnitt „Synchronisierung“ samt Knopf nicht mehr geben; beim Verbindungsstatus steht im Flugmodus „Alles liegt auf diesem Gerät …“ statt des alten Versprechens. | |
 | Aktualisierung | „Nach neuer Fassung sehen" → entweder „alles aktuell" oder „Herunterladen und installieren". Bricht das Laden ab, darf der Installer nicht aufgehen — siehe Build 49 Nr. 12. | |
 | Verbindungsstatus | Flugmodus an/aus → Punkt und Text schalten um. | |
