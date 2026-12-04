@@ -700,7 +700,14 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Honiglager'),
+        // Neben vier Sinnbildern bleibt für den Titel wenig Platz, und bei
+        // großer Systemschrift stand dort nur noch „Honigl…". Verkleinert
+        // wird erst, wenn es sonst nicht passt — nie vergrößert.
+        title: const FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text('Honiglager'),
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.center_focus_strong_outlined),
@@ -738,7 +745,11 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
           : RefreshIndicator(
               onRefresh: () => _load(spinner: false),
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+                // Der Platz unten wächst mit der Schrift: Der Knopf
+                // „Eimer" wird mit ihr größer, und sonst legt er sich auf
+                // den letzten Eimer der Liste.
+                padding: EdgeInsets.fromLTRB(
+                    16, 12, 16, MediaQuery.textScalerOf(context).scale(96)),
                 children: [
                   if (_all.isNotEmpty) ...[
                     _summary(offen.length),
@@ -842,33 +853,37 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
     final sortiert = jeSorte.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (final e in sortiert)
-            Container(
-              margin: const EdgeInsets.only(right: 6),
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: const Color(0xFF18181c),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0x14ffffff)),
-              ),
-              child: Row(
-                children: [
-                  Text(HoneyVarieties.labelOf(e.key),
-                      style: const TextStyle(fontSize: 11, color: _muted)),
-                  const SizedBox(width: 6),
-                  Text('${AppUtils.formatNumber(e.value)} kg',
-                      style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w700)),
-                ],
-              ),
+    // Auch hier wird umgebrochen und nicht seitwärts geschoben: Eine
+    // Sorte, die aus dem Bild läuft, fehlt für den, der hinsieht.
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final e in sortiert)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xFF18181c),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: const Color(0x14ffffff)),
             ),
-        ],
-      ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Nachgiebig, damit ein langer Sortenname bei großer
+                // Schrift umbricht statt über den Rand zu laufen.
+                Flexible(
+                  child: Text(HoneyVarieties.labelOf(e.key),
+                      style: const TextStyle(fontSize: 11, color: _muted)),
+                ),
+                const SizedBox(width: 6),
+                Text('${AppUtils.formatNumber(e.value)} kg',
+                    style: const TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.w700)),
+              ],
+            ),
+          ),
+      ],
     );
   }
 
@@ -880,60 +895,71 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
         .toList(growable: false);
     final hatLeere = _all.any((s) => s.bucket.isEmpty);
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          if (offeneAnzahl > 0) ...[
-            FilterChip(
-              label: Text('Zu tun ($offeneAnzahl)'),
-              selected: _onlyOpen,
-              onSelected: (v) => setState(() {
-                _onlyOpen = v;
-                if (v) _state = null;
-              }),
-              selectedColor: _red.withAlpha(51),
-              checkmarkColor: _red,
-            ),
-            const SizedBox(width: 6),
-          ],
-          if (hatLeere) ...[
-            FilterChip(
-              label: const Text('Leere zeigen'),
-              selected: !_hideEmpty,
-              onSelected: (v) => setState(() => _hideEmpty = !v),
-              selectedColor: _muted.withAlpha(51),
-              checkmarkColor: _muted,
-            ),
-            const SizedBox(width: 6),
-          ],
-          ChoiceChip(
-            label: const Text('Alle'),
-            selected: _state == null,
-            onSelected: (_) => setState(() => _state = null),
-            selectedColor: _peach.withAlpha(51),
+    // Umgebrochen statt seitwärts gescrollt: Ein Zustand, der rechts aus
+    // dem Bild läuft, ist einer, den der Imker nicht findet — es sieht
+    // aus, als gäbe es ihn nicht. Hier stehen alle untereinander.
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        if (offeneAnzahl > 0)
+          FilterChip(
+            label: Text('Zu tun ($offeneAnzahl)'),
+            selected: _onlyOpen,
+            onSelected: (v) => setState(() {
+              _onlyOpen = v;
+              if (v) _state = null;
+            }),
+            selectedColor: _red.withAlpha(51),
+            checkmarkColor: _red,
           ),
-          for (final z in vorhanden) ...[
-            const SizedBox(width: 6),
-            ChoiceChip(
-              label: Text(HoneyStates.labelOf(z),
-                  style: const TextStyle(fontSize: 11)),
-              selected: _state == z,
-              onSelected: (_) => setState(() {
-                _state = z;
-                _onlyOpen = false;
-                // Wer nach „leer" filtert, will die leeren auch sehen.
-                if (z == HoneyStates.empty) _hideEmpty = false;
-              }),
-              selectedColor: Color(HoneyStates.colorOf(z)).withAlpha(51),
-            ),
-          ],
-        ],
-      ),
+        if (hatLeere)
+          FilterChip(
+            label: const Text('Leere zeigen'),
+            selected: !_hideEmpty,
+            onSelected: (v) => setState(() => _hideEmpty = !v),
+            selectedColor: _muted.withAlpha(51),
+            checkmarkColor: _muted,
+          ),
+        ChoiceChip(
+          label: const Text('Alle'),
+          selected: _state == null,
+          onSelected: (_) => setState(() => _state = null),
+          selectedColor: _peach.withAlpha(51),
+        ),
+        for (final z in vorhanden)
+          ChoiceChip(
+            label: Text(HoneyStates.labelOf(z),
+                style: const TextStyle(fontSize: 11)),
+            selected: _state == z,
+            onSelected: (_) => setState(() {
+              _state = z;
+              _onlyOpen = false;
+              // Wer nach „leer" filtert, will die leeren auch sehen.
+              if (z == HoneyStates.empty) _hideEmpty = false;
+            }),
+            selectedColor: Color(HoneyStates.colorOf(z)).withAlpha(51),
+          ),
+      ],
     );
   }
 
   // ── Eine Zeile ─────────────────────────────────────────────────
+  /// Innenbreite, ab der Code, Sorte und Menge nebeneinander Platz haben –
+  /// bei gewöhnlicher Schriftgröße.
+  ///
+  /// Die Schwelle wird mit der Systemschrift hochgerechnet: Wer sie
+  /// vergrößert, braucht für dieselben drei Spalten mehr Platz. Vorher
+  /// stand hier eine feste Breite von 74 für den Code; bei großer Schrift
+  /// brach „SO-26-011" darin um, und der Zustand daneben wurde
+  /// abgeschnitten. Gemessen wird der Platz, nicht die Schriftgröße
+  /// allein — auf einem breiten Schirm passt auch große Schrift noch
+  /// nebeneinander.
+  static const double _sideBySideWidth = 260;
+
+  /// Breite der Code-Spalte bei gewöhnlicher Schrift. Wächst mit.
+  static const double _codeWidth = 84;
+
   Widget _row(HoneyBucketStatus s) {
     final bucket = s.bucket;
     final farbe = Color(HoneyStates.colorOf(bucket.state));
@@ -944,6 +970,81 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
     final hinweisFarbe = markierung == null
         ? farbe
         : Color(HoneyCrystallization.colorOf(markierung));
+    final zustandsatz = [
+      bucket.stateLabel,
+      if (markierung != null) HoneyCrystallization.labelOf(markierung),
+      if (bucket.placeLabel.isNotEmpty) bucket.placeLabel,
+    ].join(' · ');
+    final skala = MediaQuery.textScalerOf(context);
+
+    // Die Bausteine stehen einmal da und werden nur anders angeordnet.
+    // Zweimal hingeschrieben liefen die beiden Fassungen auseinander,
+    // sobald eine von ihnen etwas dazubekommt.
+
+    // Der Code, wie er auf dem Eimer steht – samt Strichkästchen.
+    final codeSpalte = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Der Code wird nie umgebrochen und nie gekürzt: Er ist die
+        // Kennung des Eimers, und ein halber Code ist keiner. Passt er
+        // einmal nicht, wird er kleiner statt zweizeilig — „SO-26-01"
+        // mit einer einsamen „1" darunter war nicht zu lesen.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(bucket.code,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.5,
+                color: bucket.isEmpty ? _muted : null,
+              )),
+        ),
+        if (striche.isNotEmpty)
+          Text(striche,
+              style: TextStyle(
+                  fontSize: 11,
+                  color: farbe,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1)),
+      ],
+    );
+
+    // `zeilen` ist null, wo der Text umbrechen darf: gestapelt ist Platz
+    // nach unten, nebeneinander nicht.
+    Widget sorte(int? zeilen) => Text(
+          bucket.varietyLabel,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          maxLines: zeilen,
+          overflow: zeilen == null ? null : TextOverflow.ellipsis,
+        );
+
+    Widget zustand(int? zeilen) => Text(
+          zustandsatz,
+          style: TextStyle(fontSize: 10, color: hinweisFarbe),
+          maxLines: zeilen,
+          overflow: zeilen == null ? null : TextOverflow.ellipsis,
+        );
+
+    final mengeSpalte = Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text(s.currentLabel,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: bucket.isEmpty ? _muted : null,
+            )),
+        Text(AppUtils.formatDate(bucket.harvestDate),
+            style: const TextStyle(fontSize: 9, color: _muted)),
+      ],
+    );
+
+    final ruf = s.needsAttention
+        ? Icon(Icons.priority_high, size: 15, color: hinweisFarbe)
+        : null;
 
     return InkWell(
       onTap: () => _openBucket(bucket.id),
@@ -960,73 +1061,54 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
                 : const Color(0x14ffffff),
           ),
         ),
-        child: Row(
-          children: [
-            // Der Code, wie er auf dem Eimer steht – samt Strichkästchen.
-            SizedBox(
-              width: 74,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        // Der Baumeister steht innerhalb des Rahmens: gemessen wird der
+        // Platz, den die Zeile wirklich hat, nicht der vor dem Polster.
+        child: LayoutBuilder(
+          builder: (context, raum) {
+            if (raum.maxWidth >= skala.scale(_sideBySideWidth)) {
+              return Row(
                 children: [
-                  Text(bucket.code,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.5,
-                        color: bucket.isEmpty ? _muted : null,
-                      )),
-                  if (striche.isNotEmpty)
-                    Text(striche,
-                        style: TextStyle(
-                            fontSize: 11,
-                            color: farbe,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1)),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(bucket.varietyLabel,
-                      style: const TextStyle(
-                          fontSize: 13, fontWeight: FontWeight.w600),
-                      overflow: TextOverflow.ellipsis),
-                  const SizedBox(height: 2),
-                  Text(
-                    [
-                      bucket.stateLabel,
-                      if (markierung != null)
-                        HoneyCrystallization.labelOf(markierung),
-                      if (bucket.placeLabel.isNotEmpty) bucket.placeLabel,
-                    ].join(' · '),
-                    style: TextStyle(fontSize: 10, color: hinweisFarbe),
-                    overflow: TextOverflow.ellipsis,
+                  SizedBox(
+                      width: skala.scale(_codeWidth), child: codeSpalte),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        sorte(1),
+                        const SizedBox(height: 2),
+                        zustand(1),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
+                  mengeSpalte,
+                  if (ruf != null) ...[const SizedBox(width: 6), ruf],
                 ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
+              );
+            }
+
+            // Zu eng für drei Spalten: gestapelt steht alles vollständig
+            // da. Lieber eine höhere Karte als ein halber Zustand.
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(s.currentLabel,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: bucket.isEmpty ? _muted : null,
-                    )),
-                Text(AppUtils.formatDate(bucket.harvestDate),
-                    style: const TextStyle(fontSize: 9, color: _muted)),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: codeSpalte),
+                    const SizedBox(width: 8),
+                    Flexible(child: mengeSpalte),
+                    if (ruf != null) ...[const SizedBox(width: 6), ruf],
+                  ],
+                ),
+                const SizedBox(height: 6),
+                sorte(null),
+                const SizedBox(height: 2),
+                zustand(null),
               ],
-            ),
-            if (s.needsAttention) ...[
-              const SizedBox(width: 6),
-              Icon(Icons.priority_high, size: 15, color: hinweisFarbe),
-            ],
-          ],
+            );
+          },
         ),
       ),
     );

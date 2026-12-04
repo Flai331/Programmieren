@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 52 · 4. Dezember 2026
+Stand: Build 53 · 4. Dezember 2026
 
 Die Reihenfolge ist die, in der du die App wirklich benutzt: erst
 einrichten, dann Völker, dann Honig, dann verkaufen, dann nachsehen. Wer
@@ -35,6 +35,38 @@ Wenn du nur eine halbe Stunde hast, sind das die zwölf Sachen:
 | 10 | **Die Nummer zählt je Stand (neu in 46)** | Völker → neues Volk → Standort „Zuhause", Aufstellungsort „Wirtschaftsstand": im Feld „Nr." muss die nächste freie Nummer **an diesem Stand** stehen. Aufstellungsort wechseln → die Nummer zählt neu von 1. Eine selbst getippte Zahl bleibt stehen. | |
 | 11 | **Name „1 WS Zuhause" (neu in 46)** | Am Volk ins Feld „Kürzel" „WS" tippen → unter dem Namensfeld steht `Heißt „1 WS Zuhause"`. Ohne Kürzel steht der Aufstellungsort ausgeschrieben da. Das Kürzel gilt für **alle** Völker an diesem Aufstellungsort — prüf das an einem zweiten Volk dort. | |
 | 12 | **Jede Auswahl zeigt nur ihre eigenen Orte (neu in 46)** | Am Volk darf unter „Standort" kein Lagerort („Keller") auftauchen und unter „Aufstellungsort" kein Standort; am Eimer unter „Lagerort" kein Stand. Vier getrennte Listen: Standort · Aufstellungsort · Lagerort · Platz am Ort. | |
+
+---
+
+## Ganz neu (Build 53) — große Schrift, und trotzdem alles zu sehen
+
+Du hast die Schrift am Handy größer gestellt, und das Honiglager hat damit
+nicht mitgespielt: Der Eimercode brach mitten durch („SO-26-01" und darunter
+eine einsame „1"), der Zustand daneben war nach drei Wörtern abgeschnitten,
+und die Zustands-Chips liefen rechts aus dem Bild. Das ist repariert — im
+Honiglager und an fünf weiteren Filterleisten.
+
+**Stell dafür am Handy die Schrift groß:** Einstellungen → Anzeige →
+Schriftgröße auf die größte oder vorletzte Stufe. Danach die App aufmachen
+und die Zeilen unten durchgehen. Zum Schluss wieder zurückstellen, wenn du
+magst — die App muss beides können.
+
+Sechs Zeilen, zehn Minuten.
+
+| # | Was | So prüfst du es | Notiz |
+|---|---|---|---|
+| 1 | **Der Eimercode steht auf einer Zeile** | Honiglager aufmachen. Bei jedem Eimer muss der Code (`SO-26-011`) **ganz** auf einer Zeile stehen. Keine abgebrochene Ziffer darunter. Bei sehr großer Schrift darf er einen Hauch kleiner gesetzt sein als der Rest — abgeschnitten oder umgebrochen darf er nie sein. | |
+| 2 | **Der Zustand steht vollständig da** | Bei großer Schrift ordnet sich jede Zeile um: Code und Kilo oben, darunter die Sorte, darunter der Zustand — und der Zustand steht **ganz** da, mit Ort: „geschleudert / Melitherm · Keller 3". Kein „…" mehr am Ende. Bei kleiner Schrift steht wieder alles nebeneinander wie bisher. | |
+| 3 | **Alle Zustands-Chips sind im Bild** | Im Honiglager die Chipleiste über der Liste: „Zu tun", „Leere zeigen", „Alle" und **jeder** vorkommende Zustand müssen zu sehen sein — notfalls in zwei oder drei Zeilen untereinander. Vorher musste man seitwärts wischen, und was rechts lag, hat man nicht gefunden. Tipp einen Zustand aus der **zweiten** Zeile an: er muss filtern. | |
+| 4 | **Der Knopf „Eimer" deckt nichts zu** | Im Honiglager ganz nach unten scrollen. Der letzte Eimer der Liste muss vollständig lesbar sein — der runde Knopf „+ Eimer" darf nicht darauf liegen. | |
+| 5 | **Der Titel ist nicht mehr abgeschnitten** | Oben muss **„Honiglager"** stehen, nicht „Honigl…". Die vier Sinnbilder daneben (Sucher, Kamera, Tastatur, Etikett) bleiben alle da. | |
+| 6 | **Dieselben fünf Leisten anderswo** | Je einmal antippen und nachsehen, dass nichts rechts aus dem Bild läuft: **Lager** (Kategorien), **Völker** (aktiv/alle/abgegeben/eingegangen), **Rechnungen** (Status), **Volk bearbeiten** (Schnellzugriff auf Arbeiten), **Auswertung** (Jahreszahlen), **Einkäufe** (Jahreszahlen). | |
+
+**Was dieser Build noch nicht kann:** Umgestellt sind das Honiglager und die
+sechs Filterleisten. Andere Bildschirme — Volkdetails, Rechnung schreiben,
+Einstellungen — sind bei sehr großer Schrift noch nicht durchgesehen. Wenn
+dir dort etwas abgeschnitten auffällt, schreib mir **welcher Bildschirm**;
+das kommt dann in einen eigenen Block.
 
 ---
 
@@ -452,7 +484,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
 | Fehler melden | Wenn etwas schiefgeht: melden, dann Mehr → Abgelegte Berichte → der Bericht muss dastehen; erneut senden, teilen, kopieren, löschen. | |
-| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #52 und Datenbankversion 25. Die Zeilen „API-Version“ und „Status“ sind weg. | |
+| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #53 und Datenbankversion 25. Die Zeilen „API-Version“ und „Status“ sind weg. | |
 | Keine Synchronisierung mehr (neu in 47) | In „Mehr“ darf es den Abschnitt „Synchronisierung“ samt Knopf nicht mehr geben; beim Verbindungsstatus steht im Flugmodus „Alles liegt auf diesem Gerät …“ statt des alten Versprechens. | |
 | Aktualisierung | „Nach neuer Fassung sehen" → entweder „alles aktuell" oder „Herunterladen und installieren". Bricht das Laden ab, darf der Installer nicht aufgehen — siehe Build 49 Nr. 12. | |
 | Verbindungsstatus | Flugmodus an/aus → Punkt und Text schalten um. | |

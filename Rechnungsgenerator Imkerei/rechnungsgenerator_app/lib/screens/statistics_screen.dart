@@ -218,26 +218,24 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     );
   }
 
-  Widget _jahrZeile() => SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (final jahr in _jahre)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  label: Text('$jahr', style: const TextStyle(fontSize: 11)),
-                  selected: jahr == _jahr,
-                  selectedColor: _peach,
-                  onSelected: (_) => setState(() => _jahr = jahr),
-                  labelStyle: TextStyle(
-                    color: jahr == _jahr ? Colors.white : null,
-                    fontWeight: jahr == _jahr ? FontWeight.w600 : null,
-                  ),
-                ),
+  // Umbruch statt Seitwärtsscrollen: Bei großer Schrift blieben sonst die
+  // hinteren Jahre außerhalb des Bildes und ließen sich nicht antippen.
+  Widget _jahrZeile() => Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final jahr in _jahre)
+            ChoiceChip(
+              label: Text('$jahr', style: const TextStyle(fontSize: 11)),
+              selected: jahr == _jahr,
+              selectedColor: _peach,
+              onSelected: (_) => setState(() => _jahr = jahr),
+              labelStyle: TextStyle(
+                color: jahr == _jahr ? Colors.white : null,
+                fontWeight: jahr == _jahr ? FontWeight.w600 : null,
               ),
-          ],
-        ),
+            ),
+        ],
       );
 
   /// Drei Zahlen: Rechnungen, Kasse & PayPal, und beides zusammen.

@@ -750,27 +750,25 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
         ),
 
         // Schnellzugriff auf die häufigsten Arbeiten
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final t in const [
-                HiveActionTypes.inspection,
-                HiveActionTypes.feeding,
-                HiveActionTypes.varroa,
-                HiveActionTypes.harvest,
-              ])
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ActionChip(
-                    avatar: Icon(_actionIcon(t), size: 15, color: _peach),
-                    label: Text(HiveActionTypes.labelOf(t),
-                        style: const TextStyle(fontSize: 12)),
-                    onPressed: () => _addAction(type: t),
-                  ),
-                ),
-            ],
-          ),
+        // Umbruch statt Seitwärtsscrollen: Die Schnellzugriffe sollen auch bei
+        // großer Systemschrift alle sichtbar bleiben, nicht hinter dem Rand.
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final t in const [
+              HiveActionTypes.inspection,
+              HiveActionTypes.feeding,
+              HiveActionTypes.varroa,
+              HiveActionTypes.harvest,
+            ])
+              ActionChip(
+                avatar: Icon(_actionIcon(t), size: 15, color: _peach),
+                label: Text(HiveActionTypes.labelOf(t),
+                    style: const TextStyle(fontSize: 12)),
+                onPressed: () => _addAction(type: t),
+              ),
+          ],
         ),
         const SizedBox(height: 10),
 

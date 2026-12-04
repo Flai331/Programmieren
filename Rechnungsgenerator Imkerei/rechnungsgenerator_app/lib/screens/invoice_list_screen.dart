@@ -278,27 +278,27 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
             ),
 
             // ── Filter-Tabs (Status) ──
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
+            // Umbruch statt Seitwärtsscrollen: Bei großer Schrift würden die
+            // hinteren Statusfilter sonst am rechten Rand verschwinden.
+            Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              child: Row(
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
                   for (final f in ['all', ..._statusOrder])
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        label: Text(f == 'all'
-                            ? 'Alle (${typeInvoices.length})'
-                            : '${_statusLabel(f)} (${typeInvoices.where((i) => i.normalizedStatus == f).length})'),
-                        selected: _filter == f,
-                        onSelected: (_) => setState(() => _filter = f),
-                        selectedColor: f == 'all'
-                            ? const Color(0xFFfda085)
-                            : StatusStyle.color(f).withOpacity(0.8),
-                        labelStyle: TextStyle(
-                          color: _filter == f ? Colors.white : null,
-                          fontWeight: _filter == f ? FontWeight.w600 : null,
-                        ),
+                    ChoiceChip(
+                      label: Text(f == 'all'
+                          ? 'Alle (${typeInvoices.length})'
+                          : '${_statusLabel(f)} (${typeInvoices.where((i) => i.normalizedStatus == f).length})'),
+                      selected: _filter == f,
+                      onSelected: (_) => setState(() => _filter = f),
+                      selectedColor: f == 'all'
+                          ? const Color(0xFFfda085)
+                          : StatusStyle.color(f).withOpacity(0.8),
+                      labelStyle: TextStyle(
+                        color: _filter == f ? Colors.white : null,
+                        fontWeight: _filter == f ? FontWeight.w600 : null,
                       ),
                     ),
                 ],

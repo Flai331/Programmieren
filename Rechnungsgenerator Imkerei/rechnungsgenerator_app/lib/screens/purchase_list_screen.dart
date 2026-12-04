@@ -103,22 +103,20 @@ class _PurchaseListScreenState extends State<PurchaseListScreen> {
     );
   }
 
-  Widget _jahrZeile() => SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (final jahr in _jahre)
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: ChoiceChip(
-                  label: Text('$jahr', style: const TextStyle(fontSize: 12)),
-                  selected: jahr == _jahr,
-                  onSelected: (_) => setState(() => _jahr = jahr),
-                  selectedColor: _peach.withAlpha(51),
-                ),
-              ),
-          ],
-        ),
+  // Umbruch statt Seitwärtsscrollen: Die Jahre sollen bei großer Schrift alle
+  // im Bild stehen, damit man auch ältere Lieferungen wiederfindet.
+  Widget _jahrZeile() => Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final jahr in _jahre)
+            ChoiceChip(
+              label: Text('$jahr', style: const TextStyle(fontSize: 12)),
+              selected: jahr == _jahr,
+              onSelected: (_) => setState(() => _jahr = jahr),
+              selectedColor: _peach.withAlpha(51),
+            ),
+        ],
       );
 
   Widget _summen() {

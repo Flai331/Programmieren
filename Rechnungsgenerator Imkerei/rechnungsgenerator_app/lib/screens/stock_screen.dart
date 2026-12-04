@@ -263,41 +263,39 @@ class _StockScreenState extends State<StockScreen> {
         .where((c) => _all.any((b) => b.item.category == c))
         .toList(growable: false);
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          if (knappeAnzahl > 0) ...[
-            FilterChip(
-              label: Text('Knapp ($knappeAnzahl)'),
-              selected: _onlyLow,
-              onSelected: (v) => setState(() => _onlyLow = v),
-              selectedColor: _red.withAlpha(51),
-              checkmarkColor: _red,
-            ),
-            const SizedBox(width: 6),
-            const SizedBox(
-              height: 24,
-              child: VerticalDivider(width: 12, color: Color(0x22ffffff)),
-            ),
-          ],
+    // Umbruch statt Seitwärtsscrollen: Eine Warengruppe, die rechts aus dem
+    // Bild läuft, findet der Imker nicht – bei großer Schrift bricht die
+    // Leiste hier in die nächste Zeile um.
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        // Vorher stand hinter „Knapp" ein senkrechter Trennstrich. In einer
+        // Leiste, die umbricht, kann er am Anfang der zweiten Zeile landen
+        // und trennt dann nichts mehr. „Knapp" ist durch sein Rot ohnehin
+        // abgesetzt.
+        if (knappeAnzahl > 0)
+          FilterChip(
+            label: Text('Knapp ($knappeAnzahl)'),
+            selected: _onlyLow,
+            onSelected: (v) => setState(() => _onlyLow = v),
+            selectedColor: _red.withAlpha(51),
+            checkmarkColor: _red,
+          ),
+        ChoiceChip(
+          label: const Text('Alle'),
+          selected: _category == null,
+          onSelected: (_) => setState(() => _category = null),
+          selectedColor: _peach.withAlpha(51),
+        ),
+        for (final c in vorhanden)
           ChoiceChip(
-            label: const Text('Alle'),
-            selected: _category == null,
-            onSelected: (_) => setState(() => _category = null),
+            label: Text(StockCategories.labelOf(c)),
+            selected: _category == c,
+            onSelected: (_) => setState(() => _category = c),
             selectedColor: _peach.withAlpha(51),
           ),
-          for (final c in vorhanden) ...[
-            const SizedBox(width: 6),
-            ChoiceChip(
-              label: Text(StockCategories.labelOf(c)),
-              selected: _category == c,
-              onSelected: (_) => setState(() => _category = c),
-              selectedColor: _peach.withAlpha(51),
-            ),
-          ],
-        ],
-      ),
+      ],
     );
   }
 

@@ -114,29 +114,28 @@ class _HiveListScreenState extends State<HiveListScreen> {
           return Column(
             children: [
               // Filter-Chips
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                child: Row(
+              // Umbruch statt Seitwärtsscrollen: Ein Filter, der rechts aus dem
+              // Bild läuft, sieht aus wie einer, den es nicht gibt.
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
                     for (final f in ['aktiv', 'alle', 'abgegeben', 'eingegangen'])
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: ChoiceChip(
-                          label: Text(f == 'alle'
-                              ? 'Alle (${all.length})'
-                              : '${_statusLabel(f)} (${all.where((h) => h.status == f).length})'),
-                          selected: _filter == f,
-                          onSelected: (_) => setState(() => _filter = f),
-                          selectedColor: f == 'alle'
-                              ? _peach
-                              : _statusColor(f).withAlpha(204),
-                          labelStyle: TextStyle(
-                            color: _filter == f ? Colors.white : null,
-                            fontWeight:
-                                _filter == f ? FontWeight.w600 : null,
-                          ),
+                      ChoiceChip(
+                        label: Text(f == 'alle'
+                            ? 'Alle (${all.length})'
+                            : '${_statusLabel(f)} (${all.where((h) => h.status == f).length})'),
+                        selected: _filter == f,
+                        onSelected: (_) => setState(() => _filter = f),
+                        selectedColor: f == 'alle'
+                            ? _peach
+                            : _statusColor(f).withAlpha(204),
+                        labelStyle: TextStyle(
+                          color: _filter == f ? Colors.white : null,
+                          fontWeight:
+                              _filter == f ? FontWeight.w600 : null,
                         ),
                       ),
                   ],
