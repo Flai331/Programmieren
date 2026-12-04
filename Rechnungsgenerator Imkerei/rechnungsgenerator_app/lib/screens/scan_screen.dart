@@ -7,6 +7,7 @@ import '../services/database_service.dart';
 import '../services/nfc_service.dart';
 import '../services/scan_service.dart';
 import '../widgets/name_picker.dart';
+import 'bottling_screen.dart';
 import 'camera_scan_screen.dart';
 import 'hive_edit_screen.dart';
 import 'honey_bucket_screen.dart';
@@ -287,6 +288,7 @@ class _ScanScreenState extends State<ScanScreen> {
           builder: (_) => switch (treffer.role) {
             ScanRoles.warmer => WarmerScreen(place: treffer.place!),
             ScanRoles.melitherm => MelithermScreen(place: treffer.place!),
+            ScanRoles.bottling => BottlingScreen(place: treffer.place!),
             // Ohne Rolle – und auch bei einer, die diese Fassung nicht kennt:
             // die Ortsliste führt nirgends ins Leere.
             _ => PlaceScreen(name: treffer.place!),

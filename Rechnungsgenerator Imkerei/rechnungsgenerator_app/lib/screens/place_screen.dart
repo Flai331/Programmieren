@@ -51,11 +51,6 @@ class _PlaceScreenState extends State<PlaceScreen> {
     _laden();
   }
 
-  /// Groß und klein geschrieben ist derselbe Platz: Wer „keller" tippt und
-  /// wer „Keller" tippt, meint dasselbe Regal.
-  static bool _gleich(String? wert, String name) =>
-      (wert ?? '').trim().toLowerCase() == name.trim().toLowerCase();
-
   Future<void> _laden() async {
     final alleEimer = await _db.getAllHoneyBuckets();
     final alleVoelker = await _db.getAllHives();
@@ -65,16 +60,16 @@ class _PlaceScreenState extends State<PlaceScreen> {
       // der Platz darin, und beschriftet wird im Zweifel beides.
       _eimer = alleEimer
           .where((e) =>
-              _gleich(e.location, widget.name) ||
-              _gleich(e.position, widget.name))
+              PlaceName.sameAs(e.location, widget.name) ||
+              PlaceName.sameAs(e.position, widget.name))
           .toList(growable: false);
       // Ein Volk kann über seinen Standort **oder** seinen Aufstellungsort
       // hier stehen: „Hausstand" ist das eine, „Reihe 2" das andere, und
       // beschriftet wird im Zweifel beides.
       _voelker = alleVoelker
           .where((v) =>
-              _gleich(v.location, widget.name) ||
-              _gleich(v.position, widget.name))
+              PlaceName.sameAs(v.location, widget.name) ||
+              PlaceName.sameAs(v.position, widget.name))
           .toList(growable: false);
       _laedt = false;
     });

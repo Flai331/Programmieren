@@ -70,12 +70,21 @@ void main() {
       expect(ScanRoles.normalize(' melitherm '), ScanRoles.melitherm);
     });
 
+    test('label: der Abfüllplatz hat seinen Namen', () {
+      expect(ScanRoles.label(ScanRoles.bottling), 'Abfüllplatz');
+    });
+
+    test('normalize: der Abfüllplatz ist eine Rolle', () {
+      expect(ScanRoles.normalize('abfuellen'), ScanRoles.bottling);
+    });
+
     test('all führt jede Rolle, die es gibt', () {
       // Aus dieser Liste baut die Auswahl beim Lernen. Fehlt eine Rolle hier,
       // lässt sich ein Aufkleber gar nicht erst darauf einlernen – die Rolle
       // wäre im Code vorhanden und am Gerät unerreichbar.
       expect(ScanRoles.all, contains(ScanRoles.warmer));
       expect(ScanRoles.all, contains(ScanRoles.melitherm));
+      expect(ScanRoles.all, contains(ScanRoles.bottling));
       for (final rolle in ScanRoles.all) {
         expect(ScanRoles.normalize(rolle), rolle);
         expect(ScanRoles.label(rolle), isNot('gewöhnlicher Ort'),

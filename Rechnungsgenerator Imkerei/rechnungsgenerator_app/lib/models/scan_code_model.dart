@@ -123,15 +123,24 @@ class ScanRoles {
   /// derselben Uhr ([BucketTimerModel]) steht, ändert daran nichts.
   static const String melitherm = 'melitherm';
 
+  /// Abfüllen: einen Eimer wählen und in Gläser buchen.
+  ///
+  /// Eine eigene Rolle, weil am Abfüllplatz kein Gerät steht, auf das etwas
+  /// wartet: Hier wird gebucht, was gerade in die Gläser läuft. Der Eimer
+  /// muss dafür nicht an diesem Platz stehen – gewählt wird aus allem, was
+  /// noch Inhalt hat, und was hier steht, steht oben.
+  static const String bottling = 'abfuellen';
+
   /// Weitere kommen, wenn ihr Ablauf steht – ein Aufkleber, der auf nichts
   /// führt, ist ein falsches Versprechen.
-  static const List<String> all = [warmer, melitherm];
+  static const List<String> all = [warmer, melitherm, bottling];
 
   /// Wie die Rolle auf dem Bildschirm heißt. Ohne Rolle: der gewöhnliche
   /// Ort-Code, und der sagt das auch so.
   static String label(String? role) => switch (role) {
         warmer => 'Wärmeschrank',
         melitherm => 'Melitherm',
+        bottling => 'Abfüllplatz',
         _ => 'gewöhnlicher Ort',
       };
 

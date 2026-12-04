@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 49 · 4. Dezember 2026
+Stand: Build 50 · 4. Dezember 2026
 
 Die Reihenfolge ist die, in der du die App wirklich benutzt: erst
 einrichten, dann Völker, dann Honig, dann verkaufen, dann nachsehen. Wer
@@ -38,6 +38,34 @@ Wenn du nur eine halbe Stunde hast, sind das die zwölf Sachen:
 
 ---
 
+## Ganz neu (Build 50) — Abfüllen am Aufkleber
+
+Neun Zeilen. Du brauchst einen Eimer mit Honig, einen Aufkleber oder Chip am
+Abfüllplatz und zehn Minuten. Der Abfüll-Dialog selbst ist derselbe wie am
+Eimer — er steht jetzt nur an einer Stelle im Programm, und darum muss er an
+beiden Wegen gleich aussehen.
+
+| # | Was | So prüfst du es | Notiz |
+|---|---|---|---|
+| 1 | **Der Aufkleber bekommt die Rolle „Abfüllplatz"** | Neuen Code am Abfüllplatz scannen → „Wozu gehört diese Nummer?" → Ort → Name („Abfüllplatz") → bei „Was passiert an …?" muss **jetzt neu** neben „Wärmeschrank" und „Melitherm" auch „Abfüllplatz" stehen → auswählen. | |
+| 2 | **Ein alter Aufkleber lässt sich umstellen** | Klebt dort schon ein Code: Ort-Blatt → Karte „Darauf zeigen" → Schieber-Symbol → „Abfüllplatz". Danach muss die Zeile unter dem Code „führt zu: Abfüllplatz" sagen. | |
+| 3 | **Scannen führt zum Abfüllen** | Denselben Code scannen → nicht die Ortsliste, sondern ein Bildschirm „Abfüllen" mit dem Ortsnamen und darunter „Antippen öffnet das Abfüllen. N Eimer haben noch Inhalt." | |
+| 4 | **Nur Eimer, aus denen etwas zu holen ist** | Stell vorher einen Eimer auf „Futterhonig" und buche einen zweiten leer. Beide dürfen in der Liste **nicht** stehen — ein Antippen, das nur erklärt, warum nicht, ist hier kein Angebot. | |
+| 5 | **Der Eimer an diesem Platz steht oben** | Bei einem Eimer den Lagerort (oder den Platz) auf den Namen des Abfüllplatzes setzen → er steht in der Liste **ganz oben**, und seine Zeile endet mit „· hier". Bei den anderen steht dort „· steht: Keller · Regal 1". | |
+| 6 | **Antippen füllt ab — derselbe Dialog wie am Eimer** | Eine Zeile antippen → der Abfüll-Dialog: Glasgrößen als Chips, „kg = Gläser", die Liste „Gebucht wird" mit Leergut und Etiketten, „Vorgabe ändern", das Datum. Bestätigen → Rückmeldung „✓ N Gläser im Lager · … Abgänge gebucht", und die Zeile zeigt danach weniger kg (oder ist weg, wenn der Eimer leer ist). | |
+| 7 | **Weniger als ein Glas sagt jetzt die Kilo** | Im Dialog 0,3 kg bei 500-g-Gläsern eintippen → der Knopf heißt „Abfüllen" ohne Glaszahl → bestätigen → es muss „✓ 0,3 kg heraus, kein volles Glas" dastehen. Vorher stand da „0 Gläser im Lager · 3 ohne Posten", und beides war falsch. | |
+| 8 | **Der Pfeil rechts führt in den Eimer** | Am Ende der Zeile das Pfeil-Symbol → der Eimer-Bildschirm. Zurück → die Liste ist neu gelesen (abgefüllte Menge stimmt). | |
+| 9 | **Die Kamera-Lesung weist ab, was nicht in Gläser geht** | Im Honiglager den Code des Futterhonig-Eimers **mit der Kamera** scannen → im Blatt „Abfüllen" antippen → es darf **kein** Dialog aufgehen, sondern es muss dastehen „Futterhonig: dieser Honig geht nicht in Gläser. Buche eine Entnahme, oder stelle ihn zurück in die Kette." Dasselbe beim leeren Eimer mit „Der Eimer ist leer". | |
+
+Was Build 50 **nicht** kann: das **Regal mit Eingang und Ausgang**. Dafür
+muss erst klar sein, was gemeint ist — Eimer, die auf das Regal gestellt und
+wieder heruntergenommen werden, oder Gläser und Material, die dort ein- und
+ausgebucht werden. Das Erste geht heute schon über den Lagerplatz, das
+Zweite wäre neu. Sag, welches von beiden du meinst, dann kommt es als
+nächstes.
+
+---
+
 ## Ganz neu (Build 49) — das Melitherm am Aufkleber
 
 Elf Zeilen. Du brauchst einen Eimer mit festem Honig, einen Aufkleber oder
@@ -64,8 +92,8 @@ Dazu zwei Dinge, die nicht am Melitherm hängen:
 | 12 | **Ein halbes Paket wird nicht mehr installiert** | Mehr → „Nach neuer Fassung sehen" → „Herunterladen und installieren" → **mitten im Laden** den Flugmodus einschalten. Es muss ein Fehler kommen, und der Installer darf **nicht** aufgehen. Flugmodus aus, noch einmal tippen: es wird wieder von vorn geladen (der Balken fängt bei 0 an), nicht das halbe Paket weitergegeben. Das war der Grund für „App wurde nicht installiert". | |
 | 13 | **„Do 09:00" steht überall gleich** | Am Wärmeschrank und am Melitherm müssen Zeitpunkte dasselbe Format haben: Wochentag und Uhrzeit, kein Datum. | |
 
-Was Build 49 **nicht** kann: Abfüllen am Aufkleber und das Regal mit
-Eingang/Ausgang — das kommt in 50. Ein Melitherm-Lauf hängt immer an
+Was Build 49 **nicht** konnte: Abfüllen am Aufkleber — das steht seit
+Build 50, siehe den Block darüber. Ein Melitherm-Lauf hängt immer an
 **einem** Eimer; zwei Eimer gleichzeitig anzuhängen geht nur, indem du es
 zweimal machst (der Takt hängt an der Menge im Eimer).
 
@@ -90,8 +118,9 @@ Schrank und ein paar Minuten Geduld für eine Meldung.
 | 10 | **Der Stecker** | Mit eingerichtetem Tapo: Hineinstellen schaltet ein und schreibt die Abschaltzeit hinein, Herausnehmen schaltet aus. Ohne Stecker darf der Satz nichts vom Schrank behaupten. | |
 
 Das Melitherm am Aufkleber, das hier noch fehlte, steht seit Build 49 —
-siehe den Block darüber. Abfüllen am Aufkleber kommt in 50; darum gibt es
-bis dahin die zwei Rollen „Wärmeschrank" und „Melitherm" zur Auswahl.
+siehe den Block darüber. Abfüllen am Aufkleber steht seit Build 50; zur
+Auswahl stehen jetzt die drei Rollen „Wärmeschrank", „Melitherm" und
+„Abfüllplatz".
 
 ---
 
@@ -237,8 +266,9 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
-| Abfüllen | Gläser **oder** kg eintippen — das andere rechnet sich. | |
+| Abfüllen | Gläser **oder** kg eintippen — das andere rechnet sich. Seit Build 50 ist das derselbe Dialog wie am Abfüllplatz-Aufkleber: was hier stimmt, muss dort auch stimmen. | |
 | Gläser ins Lager | Nach dem Abfüllen im Lager nachsehen: die Gläser müssen als Zugang dastehen. | |
+| Weniger als ein Glas (neu in 50) | 0,3 kg bei 500-g-Gläsern abfüllen → die Rückmeldung muss „✓ 0,3 kg heraus, kein volles Glas" sagen und nicht „0 Gläser im Lager". | |
 | Rest und „Eimer ist leer" | Bleibt weniger als die eingestellte Restmenge, ist der Haken schon gesetzt; der Rest zählt nie als abgefüllt. | |
 | Entnahme buchen | „Herausgenommen" mit Menge und Grund (Met, Futter, Probe). | |
 | Berichtigung | Einwaage nachträglich korrigieren → bei einem Zukauf muss €/kg mitziehen. | |
@@ -328,7 +358,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Chip | Chip an die Rückseite halten. | |
 | Unbekannte Nummer | Leeren Chip scannen → „Wozu gehört diese Nummer?" → einmal zuordnen, danach führt er direkt hin. | |
 | Ort-Blatt | Ort scannen → „Was steht hier?" mit Völkern und Eimern an Ort **und** Platz. | |
-| Ort mit Rolle (48, erweitert in 49) | Ein Ort-Code mit der Rolle „Wärmeschrank" führt in den Schrank-Ablauf, einer mit „Melitherm" ans Melitherm; siehe Build 48 Nr. 1–3 und Build 49 Nr. 1–3. Ohne Rolle bleibt es die Ortsliste. | |
+| Ort mit Rolle (48, erweitert in 49 und 50) | Ein Ort-Code mit der Rolle „Wärmeschrank" führt in den Schrank-Ablauf, einer mit „Melitherm" ans Melitherm, einer mit „Abfüllplatz" zum Abfüllen; siehe Build 48 Nr. 1–3, Build 49 Nr. 1–3 und Build 50 Nr. 1–3. Ohne Rolle bleibt es die Ortsliste. | |
 | Datei hinterlegen | Mehr → Dateien: PDF, Bild, etwas anderes. | |
 | Mappen | „Andere Mappe …" öffnet die Auswahl; wechseln, umbenennen. | |
 | Drucken und teilen | Druckbare Datei → Drucker; nicht druckbare → Satz mit dem Grund und ein anderer Weg. | |
@@ -339,7 +369,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
 | Fehler melden | Wenn etwas schiefgeht: melden, dann Mehr → Abgelegte Berichte → der Bericht muss dastehen; erneut senden, teilen, kopieren, löschen. | |
-| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #49 und Datenbankversion 25. Die Zeilen „API-Version“ und „Status“ sind weg. | |
+| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #50 und Datenbankversion 25. Die Zeilen „API-Version“ und „Status“ sind weg. | |
 | Keine Synchronisierung mehr (neu in 47) | In „Mehr“ darf es den Abschnitt „Synchronisierung“ samt Knopf nicht mehr geben; beim Verbindungsstatus steht im Flugmodus „Alles liegt auf diesem Gerät …“ statt des alten Versprechens. | |
 | Aktualisierung | „Nach neuer Fassung sehen" → entweder „alles aktuell" oder „Herunterladen und installieren". Bricht das Laden ab, darf der Installer nicht aufgehen — siehe Build 49 Nr. 12. | |
 | Verbindungsstatus | Flugmodus an/aus → Punkt und Text schalten um. | |

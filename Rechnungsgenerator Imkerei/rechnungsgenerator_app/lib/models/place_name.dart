@@ -18,4 +18,15 @@ class PlaceName {
       .map((teil) => (teil ?? '').trim())
       .where((teil) => teil.isNotEmpty)
       .join(trenner);
+
+  /// Ist das derselbe Platz?
+  ///
+  /// Groß und klein geschrieben ist derselbe: Wer „keller" tippt und wer
+  /// „Keller" tippt, meint dasselbe Regal. Leer ist kein Platz und trifft
+  /// darum auch keinen – sonst stünde jeder ortlose Eimer an jedem Ort.
+  static bool sameAs(String? wert, String? name) {
+    final a = (wert ?? '').trim().toLowerCase();
+    final b = (name ?? '').trim().toLowerCase();
+    return a.isNotEmpty && a == b;
+  }
 }
