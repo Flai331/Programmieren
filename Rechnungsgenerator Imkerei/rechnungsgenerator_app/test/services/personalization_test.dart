@@ -318,6 +318,7 @@ void main() {
         StockReasons.purchase,
         StockReasons.harvest,
         StockReasons.bottling,
+        StockReasons.transfer,
         StockReasons.correction,
       ]);
       expect(StockReasons.outbound, [
@@ -326,8 +327,15 @@ void main() {
         StockReasons.ownUse,
         StockReasons.loss,
         StockReasons.bottling,
+        StockReasons.transfer,
         StockReasons.correction,
       ]);
+
+      // Zur Hand wählt man die Umlagerung nicht: Sie entsteht paarweise,
+      // und eine Hälfte allein würde den Gesamtbestand verschieben.
+      expect(StockReasons.manualInbound, isNot(contains(StockReasons.transfer)));
+      expect(
+          StockReasons.manualOutbound, isNot(contains(StockReasons.transfer)));
     });
 
     test('ein eigener Grund landet in der Liste seiner Richtung', () async {

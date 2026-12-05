@@ -4,19 +4,22 @@ import '../models/models.dart';
 import '../services/database_service.dart';
 import '../services/pdf_label_service.dart';
 import '../services/scan_service.dart';
+import '../services/stock_service.dart';
 import '../utils/label_sharing.dart';
 import '../widgets/chip_write_button.dart';
 import '../widgets/scan_codes_card.dart';
 import 'hive_edit_screen.dart';
 import 'honey_bucket_screen.dart';
+import 'stock_item_screen.dart';
 
 /// Was steht hier?
 ///
 /// Der Bildschirm hinter einem Ort — Lagerplatz, Stand oder Wärmeschrank.
 /// Was hier steht, wird **gelesen, nicht gespeichert**: Die Eimer suchen
 /// sich über ihren Ortsnamen zusammen, die Völker über Standort oder
-/// Aufstellungsort. Zieht ein Eimer um, steht er beim nächsten Aufruf beim
-/// neuen Platz, ohne dass jemand eine zweite Liste nachführt.
+/// Aufstellungsort, das Material über die Orte am Lagerposten. Zieht ein
+/// Eimer um, steht er beim nächsten Aufruf beim neuen Platz, ohne dass
+/// jemand eine zweite Liste nachführt.
 ///
 /// Seit Build 63 gibt es den Lagerort auch als Zeile ([PlaceModel]) — die
 /// trägt die Haken und den Ablauf, nicht den Inhalt. Die Bienenstände sind
@@ -41,6 +44,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
 
   final DatabaseService _db = DatabaseService();
   final ScanService _scan = ScanService();
+  final StockService _stock = StockService();
 
   /// Zählt hoch, wenn sich die Codes geändert haben. Damit lädt
   /// [ScanCodesCard] neu, ohne dass dieser Bildschirm ihre Liste führt.
@@ -49,6 +53,13 @@ class _PlaceScreenState extends State<PlaceScreen> {
   bool _laedt = true;
   List<HoneyBucketModel> _eimer = const [];
   List<HiveModel> _voelker = const [];
+
+  /// Das Material, das hier geführt wird, mit dem Bestand dieses Ortes.
+  ///
+  /// Ohne Fach-Filter, auch wenn das Schild ein Fach nennt: Gezählt wird je
+  /// Ort. Ein Fach am Posten sagt, wo der Karton steht, es teilt den
+  /// Bestand aber nicht auf — sonst stünde dieselbe Menge in zwei Zahlen.
+  List<({StockBalance posten, PlaceStock ort})> _material = const [];
 
   @override
   void initState() {
@@ -59,6 +70,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
   Future<void> _laden() async {
     final alleEimer = await _db.getAllHoneyBuckets();
     final alleVoelker = await _db.getAllHives();
+    final bestaende = await _stock.loadBalances();
     if (!mounted) return;
     setState(() {
       // Der Ort muss stimmen; nennt das Schild ein Fach, auch die Nummer.
@@ -75,6 +87,12 @@ class _PlaceScreenState extends State<PlaceScreen> {
               PlaceName.sameAs(v.location, widget.name) ||
               PlaceName.sameAs(v.position, widget.name))
           .toList(growable: false);
+      _material = [
+        for (final b in bestaende)
+          for (final ort in b.places)
+            if (PlaceName.sameAs(ort.place, widget.name))
+              (posten: b, ort: ort),
+      ]..sort((a, b) => a.posten.name.compareTo(b.posten.name));
       _laedt = false;
     });
   }
@@ -101,9 +119,9 @@ class _PlaceScreenState extends State<PlaceScreen> {
                   ),
                   const SizedBox(height: 4),
                   const Text(
-                    'Zusammengesucht aus den Plätzen an Eimern und Völkern — '
-                    'nicht als Liste gepflegt. Zieht etwas um, steht es beim '
-                    'nächsten Aufruf beim neuen Platz.',
+                    'Zusammengesucht aus den Plätzen an Eimern, Völkern und '
+                    'Lagerposten — nicht als Liste gepflegt. Zieht etwas um, '
+                    'steht es beim nächsten Aufruf beim neuen Platz.',
                     style: TextStyle(fontSize: 12, color: _muted),
                   ),
                   const SizedBox(height: 16),
@@ -149,12 +167,13 @@ class _PlaceScreenState extends State<PlaceScreen> {
                       ),
                     ],
                   ),
-                  if (_eimer.isEmpty && _voelker.isEmpty)
+                  if (_eimer.isEmpty && _voelker.isEmpty && _material.isEmpty)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 32),
                       child: Text(
                         'Hier steht gerade nichts. Trag den Platz an einem '
-                        'Eimer oder Volk ein, dann erscheint er hier.',
+                        'Eimer, einem Volk oder einem Lagerposten ein, dann '
+                        'erscheint er hier.',
                         style: TextStyle(fontSize: 13, color: _muted),
                         textAlign: TextAlign.center,
                       ),
@@ -181,6 +200,46 @@ class _PlaceScreenState extends State<PlaceScreen> {
                             await Navigator.of(context).push(MaterialPageRoute(
                               builder: (_) =>
                                   HoneyBucketScreen(bucketId: e.id),
+                            ));
+                            await _laden();
+                          },
+                        ),
+                      ),
+                  ],
+                  if (_material.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    _ueberschrift('Material', _material.length),
+                    for (final e in _material)
+                      Card(
+                        child: ListTile(
+                          leading: Icon(Icons.widgets_outlined,
+                              color: e.ort.isBelowMinimum
+                                  ? _peach
+                                  : _peach.withAlpha(160)),
+                          title: Text(e.posten.name,
+                              style: const TextStyle(
+                                  fontSize: 15, fontWeight: FontWeight.w600)),
+                          subtitle: Text(
+                            [
+                              e.ort.quantityLabel,
+                              if (e.ort.isBelowMinimum)
+                                'nachlegen: '
+                                    '${StockBalance.formatQuantity(e.ort.shortfall, e.ort.unit)}',
+                              if (e.ort.row.placeNumber != null)
+                                'Fach ${e.ort.row.placeNumber}',
+                            ].join(' · '),
+                            style: TextStyle(
+                                fontSize: 12,
+                                color: e.ort.isBelowMinimum
+                                    ? _peach
+                                    : _muted),
+                          ),
+                          trailing: const Icon(Icons.chevron_right,
+                              size: 20, color: _muted),
+                          onTap: () async {
+                            await Navigator.of(context).push(MaterialPageRoute(
+                              builder: (_) =>
+                                  StockItemScreen(itemId: e.posten.item.id),
                             ));
                             await _laden();
                           },

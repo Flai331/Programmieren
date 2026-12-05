@@ -13,6 +13,7 @@ export 'hive_action_model.dart';
 export 'hive_weight.dart';
 export 'season_task_model.dart';
 export 'stock_item_model.dart';
+export 'stock_item_place.dart';
 export 'stock_movement_model.dart';
 export 'honey_bucket_model.dart';
 export 'bucket_timer_model.dart';

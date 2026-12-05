@@ -59,7 +59,7 @@ void main() {
         reason: 'am Regal wird entnommen, nicht zugebucht');
   });
 
-  test('gebucht wird als Verbrauch, mit dem Regal in der Notiz', () async {
+  test('gebucht wird als Verbrauch, mit dem Regal in der Spalte', () async {
     final lager = await seede();
     final buchung = await lager.bookShelfWithdrawal(
         itemId: 'lager-1', quantity: 12, place: 'Regal 2');
@@ -67,8 +67,38 @@ void main() {
     expect(buchung.quantity, -12);
     expect(buchung.reason, StockReasons.consumption,
         reason: 'ein Zugang wäre die Lieferung, und die hat einen Beleg');
-    expect(buchung.note, 'Entnahme am Regal Regal 2',
-        reason: 'im Verlauf soll stehen, wo die Ware hinging');
+    expect(buchung.place, 'Regal 2',
+        reason: 'daraus rechnet sich der Bestand des Ortes – in der Notiz '
+            'stünde derselbe Ort ein zweites Mal');
+    expect(buchung.note, 'Entnahme am Regal',
+        reason: 'die Notiz sagt, was passiert ist; wo, steht in der Spalte');
+  });
+
+  test('die Entnahme mindert den Bestand des Ortes', () async {
+    final lager = await seede();
+    // Erst 120 ins Regal legen, dann 12 herausnehmen.
+    await lager.book(
+        itemId: 'lager-1',
+        quantity: 120,
+        reason: StockReasons.purchase,
+        place: 'Regal 2');
+    await lager.bookShelfWithdrawal(
+        itemId: 'lager-1', quantity: 12, place: 'Regal 2');
+
+    final jeOrt = await datenbank.getStockBalancesByPlace();
+    expect(jeOrt['lager-1']?['regal 2'], 108,
+        reason: 'der Ort führt seinen eigenen Bestand');
+  });
+
+  test('der Ort kommt mit der Entnahme an den Posten', () async {
+    final lager = await seede();
+    await lager.bookShelfWithdrawal(
+        itemId: 'lager-1', quantity: 12, place: 'Regal 2');
+
+    final orte = await datenbank.getStockItemPlaces(itemId: 'lager-1');
+    expect(orte.map((o) => o.place), ['Regal 2'],
+        reason: 'sonst stünde ein Bestand an einem Ort, den die Liste des '
+            'Postens nicht kennt');
   });
 
   test('eine Entnahme über 0 wird abgewiesen', () async {

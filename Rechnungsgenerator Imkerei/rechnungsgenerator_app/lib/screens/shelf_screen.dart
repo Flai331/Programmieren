@@ -17,7 +17,10 @@ import 'purchase_edit_screen.dart';
 ///   dieser Bildschirm keine eigene Liste, sondern liest wie [PlaceScreen]
 ///   aus den Plätzen an den Eimern heraus, was hier steht.
 /// * **Material** — Gläser, Deckel, Etiketten. Entnommen wird hier, gebucht
-///   als Verbrauch.
+///   als Verbrauch **an diesem Ort**: Seit Build 64 hat jeder Ort seinen
+///   eigenen Bestand, und darum zeigt dieser Bildschirm, was hier liegt,
+///   und nicht, was im Haus ist. Gezählt wird je Ort, nicht je Fach — ein
+///   Schild an Fach 3 öffnet denselben Bestand wie das Schild am Regal.
 ///
 /// **Der Eingang von Material läuft nicht über das Regal.** Ein Karton
 /// Gläser kommt über „Lieferung eintragen" ins Lager, mit Beleg und Preis;
@@ -96,6 +99,24 @@ class _ShelfScreenState extends State<ShelfScreen> {
   List<HoneyBucketStatus> get _hier =>
       [for (final s in _alleEimer) if (_stehtHier(s.bucket)) s]
         ..sort((a, b) => a.bucket.code.compareTo(b.bucket.code));
+
+  /// Das Material, das an diesem Ort geführt wird — mit dem Bestand **des
+  /// Ortes**.
+  ///
+  /// Nicht das ganze Lager: Vor dem Regal hilft die Zahl, die man im Regal
+  /// nachzählen kann. Was das Haus insgesamt hat, steht im Lager.
+  List<({StockBalance posten, PlaceStock ort})> get _materialHier {
+    final liste = <({StockBalance posten, PlaceStock ort})>[];
+    for (final b in _posten) {
+      for (final ort in b.places) {
+        if (PlaceName.sameAs(ort.place, widget.place)) {
+          liste.add((posten: b, ort: ort));
+        }
+      }
+    }
+    liste.sort((a, b) => a.posten.name.compareTo(b.posten.name));
+    return liste;
+  }
 
   void _snack(String text, {bool err = false}) {
     if (!mounted) return;
@@ -199,7 +220,12 @@ class _ShelfScreenState extends State<ShelfScreen> {
   // ── Material ───────────────────────────────────────────────────
 
   /// Material entnehmen: Menge eingeben, als Verbrauch buchen.
-  Future<void> _entnehmen(StockBalance posten) async {
+  ///
+  /// [ort] ist der Bestand dieses Ortes, wenn der Posten hier geführt wird.
+  /// Fehlt er, kommt der Ort mit der Entnahme an den Posten — darum sagt
+  /// der Dialog das dann auch.
+  Future<void> _entnehmen(StockBalance posten,
+      {PlaceStock? ort}) async {
     _menge.text = '1';
     // Zurück kommt der **Text**, nicht die Zahl: Käme die Zahl, wäre
     // „abc" dasselbe wie „Abbrechen", und der Imker stünde vor einem
@@ -212,8 +238,15 @@ class _ShelfScreenState extends State<ShelfScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Im Lager: ${posten.quantityLabel}',
-                style: const TextStyle(fontSize: 12, color: _muted)),
+            Text(
+              ort == null
+                  ? 'Hier wird dieser Posten noch nicht geführt — mit der '
+                      'Entnahme kommt „${widget.place}" an den Posten. '
+                      'Im Haus: ${posten.quantityLabel}.'
+                  : 'Hier: ${ort.quantityLabel} · im Haus: '
+                      '${posten.quantityLabel}',
+              style: const TextStyle(fontSize: 12, color: _muted),
+            ),
             const SizedBox(height: 12),
             TextField(
               controller: _menge,
@@ -263,6 +296,48 @@ class _ShelfScreenState extends State<ShelfScreen> {
     }
   }
 
+  /// Etwas entnehmen, das hier noch nicht geführt wird.
+  ///
+  /// Sonst wäre das Regal eine Sackgasse: Der Karton steht im Regal, die
+  /// Liste kennt ihn nicht, und es gäbe keinen Weg, ihn abzubuchen.
+  Future<void> _anderesEntnehmen() async {
+    final gefuehrt = {for (final e in _materialHier) e.posten.item.id};
+    final andere = [
+      for (final b in _posten)
+        if (!gefuehrt.contains(b.item.id)) b,
+    ]..sort((a, b) => a.name.compareTo(b.name));
+    if (andere.isEmpty) {
+      _snack('Jeder Posten im Lager wird hier schon geführt.');
+      return;
+    }
+    final gewaehlt = await showDialog<StockBalance>(
+      context: context,
+      builder: (dialog) => SimpleDialog(
+        title: const Text('Was wird entnommen?'),
+        children: [
+          for (final b in andere)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(dialog).pop(b),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(b.name, style: const TextStyle(fontSize: 15)),
+                    Text('im Haus: ${b.quantityLabel}',
+                        style:
+                            const TextStyle(fontSize: 11, color: _muted)),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (gewaehlt == null || !mounted) return;
+    await _entnehmen(gewaehlt);
+  }
+
   Future<void> _lieferung() async {
     await Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => const PurchaseEditScreen(),
@@ -275,6 +350,7 @@ class _ShelfScreenState extends State<ShelfScreen> {
   @override
   Widget build(BuildContext context) {
     final hier = _hier;
+    final material = _materialHier;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Regal'),
@@ -318,12 +394,11 @@ class _ShelfScreenState extends State<ShelfScreen> {
                         side: const BorderSide(color: _peach)),
                   ),
                   const SizedBox(height: 24),
-                  _ueberschrift('Material', _posten.length),
+                  _ueberschrift('Material', material.length),
                   const Text(
-                    'Antippen bucht eine Entnahme als Verbrauch. Das Lager '
-                    'zählt je Posten und nicht je Regal — die Entnahme '
-                    'mindert den Gesamtbestand, nicht einen Bestand dieses '
-                    'Regals.',
+                    'Antippen bucht eine Entnahme als Verbrauch — an diesem '
+                    'Ort. Die Zahl ist der Bestand hier, nicht der im Haus; '
+                    'gezählt wird je Ort, nicht je Fach.',
                     style: TextStyle(fontSize: 12, color: _muted),
                   ),
                   const SizedBox(height: 8),
@@ -334,9 +409,31 @@ class _ShelfScreenState extends State<ShelfScreen> {
                         'Es ist noch kein Posten im Lager angelegt.',
                         style: TextStyle(fontSize: 13, color: _muted),
                       ),
+                    )
+                  else if (material.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 16),
+                      child: Text(
+                        'Hier wird noch kein Material geführt. Trag den Ort '
+                        'am Posten ein, oder entnimm gleich etwas — dann '
+                        'kommt der Ort mit.',
+                        style:
+                            TextStyle(fontSize: 13, color: _muted, height: 1.4),
+                      ),
                     ),
-                  for (final b in _posten) _postenKarte(b),
+                  for (final e in material) _postenKarte(e.posten, e.ort),
                   const SizedBox(height: 4),
+                  if (_posten.isNotEmpty)
+                    OutlinedButton.icon(
+                      onPressed: _anderesEntnehmen,
+                      icon: const Icon(Icons.remove_circle_outline,
+                          size: 16, color: _peach),
+                      label: const Text('Anderes Material entnehmen',
+                          style: TextStyle(fontSize: 13, color: _peach)),
+                      style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: _peach)),
+                    ),
+                  const SizedBox(height: 8),
                   OutlinedButton.icon(
                     onPressed: _lieferung,
                     icon: const Icon(Icons.local_shipping_outlined,
@@ -413,27 +510,39 @@ class _ShelfScreenState extends State<ShelfScreen> {
     );
   }
 
-  Widget _postenKarte(StockBalance b) => Card(
-        margin: const EdgeInsets.only(bottom: 10),
-        child: ListTile(
-          onTap: () => _entnehmen(b),
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-          leading: Icon(Icons.widgets_outlined,
-              color: b.isBelowMinimum ? Colors.red.shade400 : _peach),
-          title: Text(b.name,
-              style:
-                  const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-          subtitle: Text(
-            b.isBelowMinimum
-                ? '${b.quantityLabel} · unter dem Mindestbestand'
-                : b.quantityLabel,
-            style: TextStyle(
-                fontSize: 12,
-                color: b.isBelowMinimum ? Colors.red.shade400 : _muted),
-          ),
-          trailing: const Icon(Icons.remove_circle_outline,
-              size: 20, color: _muted),
+  /// Ein Posten, wie er hier liegt.
+  ///
+  /// Die große Zahl ist der Bestand **dieses Ortes**, darunter steht, was
+  /// im Haus ist. Knapp heißt hier „nachlegen": Der Mindestbestand des
+  /// Ortes ist gemeint, nicht der des Postens — der steht im Lager.
+  Widget _postenKarte(StockBalance b, PlaceStock ort) {
+    final knapp = ort.isBelowMinimum;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: ListTile(
+        onTap: () => _entnehmen(b, ort: ort),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        leading: Icon(Icons.widgets_outlined,
+            color: knapp ? _peach : _peach.withAlpha(160)),
+        title: Text(b.name,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+        subtitle: Text(
+          [
+            ort.quantityLabel,
+            if (knapp)
+              'nachlegen: '
+                  '${StockBalance.formatQuantity(ort.shortfall, ort.unit)}',
+            // Nur, wenn woanders auch etwas liegt: Steht alles hier, wäre
+            // „im Haus" dieselbe Zahl ein zweites Mal.
+            if ((b.quantity - ort.quantity).abs() > 0.0001)
+              'im Haus ${b.quantityLabel}',
+          ].join(' · '),
+          style: TextStyle(fontSize: 12, color: knapp ? _peach : _muted),
         ),
-      );
+        trailing:
+            const Icon(Icons.remove_circle_outline, size: 20, color: _muted),
+      ),
+    );
+  }
 }

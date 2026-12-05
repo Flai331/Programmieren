@@ -5,6 +5,7 @@ import '../utils/feedback_service.dart';
 import 'app_settings_keys.dart';
 import 'database_service.dart';
 import 'name_list_service.dart';
+import 'stock_place_service.dart';
 
 /// Die Orte: lesen, anlegen, umbenennen, löschen, ordnen.
 ///
@@ -16,10 +17,12 @@ import 'name_list_service.dart';
 class PlaceService {
   final DatabaseService _db;
   final NameListService _namen;
+  final StockPlaceService _lagerorte;
 
   PlaceService([DatabaseService? db])
       : _db = db ?? DatabaseService(),
-        _namen = NameListService(db);
+        _namen = NameListService(db),
+        _lagerorte = StockPlaceService(db);
 
   // ── Lesen ──────────────────────────────────────────────────────
 
@@ -67,19 +70,29 @@ class PlaceService {
   /// selbst. Eine vorgeschlagene Nummer wäre geraten, und ein Eimer, der
   /// nach dem Vorschlag im falschen Fach steht, ist schlimmer als keine
   /// Nummer.
+  ///
+  /// Gezählt werden Eimer **und** Material: In Fach 1 steht entweder ein
+  /// Eimer oder ein Karton Gläser, und wer die 1 vergeben will, muss
+  /// beides sehen. Darum eine Abfrage über beide Tabellen und nicht zwei
+  /// Listen, die nebeneinander herlaufen.
   Future<List<int>> usedNumbers(String? name) async {
     final gesucht = (name ?? '').trim().toLowerCase();
     if (gesucht.isEmpty) return const [];
     final db = await _db.database;
     final reihen = await db.rawQuery(
-      'SELECT DISTINCT place_number FROM honey_buckets '
+      'SELECT DISTINCT place_number AS nummer FROM honey_buckets '
       // Einfache Anführungszeichen: In SQLite ist "" ein Spaltenname und
       // kein leerer Text — die Abfrage bricht mit „no such column" ab.
       "WHERE LOWER(TRIM(COALESCE(location, ''))) = ? "
-      'AND place_number IS NOT NULL ORDER BY place_number',
-      [gesucht],
+      'AND place_number IS NOT NULL '
+      'UNION '
+      'SELECT DISTINCT place_number AS nummer FROM stock_item_places '
+      "WHERE LOWER(TRIM(COALESCE(place, ''))) = ? "
+      'AND place_number IS NOT NULL '
+      'ORDER BY nummer',
+      [gesucht, gesucht],
     );
-    return [for (final r in reihen) (r['place_number'] as num).toInt()];
+    return [for (final r in reihen) (r['nummer'] as num).toInt()];
   }
 
   // ── Schreiben ──────────────────────────────────────────────────
@@ -172,6 +185,10 @@ class PlaceService {
 
     if (ziel != null && ziel.id != ort.id) {
       await db.delete('places', where: 'id = ?', whereArgs: [ort.id]);
+      // Ein Posten, der an beiden Orten geführt wurde, steht jetzt zweimal
+      // am selben: zusammenlegen, sonst stünde derselbe Bestand doppelt in
+      // seiner Liste.
+      await _lagerorte.fold(sauber);
       FeedbackService.log(
           '📍 Orte zusammengelegt: „${ort.name}" → „${ziel.name}"');
       return null;

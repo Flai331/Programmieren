@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
+import 'package:uuid/uuid.dart';
 import '../models/models.dart';
 import '../utils/db_read_issues.dart';
 import '../utils/feedback_service.dart';
@@ -116,7 +117,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 27;
+  static const int _dbVersion = 28;
 
   /// Die Fassung des Schemas, die diese App anlegt und auf die sie hochzieht.
   static int get schemaVersion => _dbVersion;
@@ -224,6 +225,157 @@ class DatabaseService {
       await PlaceMigration.run(db,
           bucketsSql: honeyBucketsTableSql, scanCodesSql: scanCodesTableSql);
     }
+    if (oldVersion < 28) {
+      await createStockPlaces(db);
+      await readShelfWithdrawalPlaces(db);
+    }
+  }
+
+  /// DDL der Orte, an denen ein Lagerposten geführt wird.
+  ///
+  /// Der **Bestand** steht hier nicht: er ist die Summe der Buchungen an
+  /// diesem Ort (`stock_movements.place`), wie der Gesamtbestand die Summe
+  /// aller Buchungen ist. Hier steht nur, was sich nicht ableiten lässt —
+  /// dass der Posten dort geführt wird, der Mindestbestand für diesen Ort
+  /// und das Fach darin.
+  ///
+  /// Kein Fremdschlüssel auf `places`: Der Ortsname ist der Verweis, wie am
+  /// Eimer. Und keiner auf `stock_items` mit `CASCADE` — `PRAGMA
+  /// foreign_keys` ist in sqflite aus, geräumt wird in [deleteStockItem].
+  ///
+  /// **Kein `UNIQUE (item_id, place)`**, obwohl ein Posten je Ort nur
+  /// einmal geführt wird: Werden zwei Orte zusammengelegt, schreibt
+  /// [NameListService.rename] beide Zeilen auf denselben Namen um, und die
+  /// Bedingung würde das Umbenennen mitten in der Arbeit abbrechen lassen.
+  /// Die Regel steht darum im Dienst — siehe `StockPlaceService.save` und
+  /// `StockPlaceService.fold`.
+  @visibleForTesting
+  static const String stockItemPlacesTableSql = '''
+      CREATE TABLE IF NOT EXISTS stock_item_places (
+        id TEXT PRIMARY KEY,
+        item_id TEXT NOT NULL,
+        place TEXT NOT NULL,
+        place_number INTEGER,
+        min_quantity REAL,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT
+      )
+    ''';
+
+  @visibleForTesting
+  static const String stockItemPlacesIndexSql =
+      'CREATE INDEX IF NOT EXISTS idx_stock_item_places_item '
+      'ON stock_item_places (item_id)';
+
+  /// Die Spalten aus [createStockPlaces] — an einer Stelle, damit der Test
+  /// sie nicht abschreiben muss.
+  @visibleForTesting
+  static const Map<String, String> stockPlaceMovementColumns = {
+    'place': 'TEXT',
+    'transfer_id': 'TEXT',
+  };
+
+  /// Schritt auf v28: Material bekommt einen Ort.
+  ///
+  /// `place` an der Buchung ist die eigentliche Neuerung — daraus ergibt
+  /// sich der Bestand je Ort. `transfer_id` hält die zwei Hälften einer
+  /// Umlagerung zusammen, damit nicht eine davon einzeln gelöscht werden
+  /// kann und sich dabei stillschweigend der Gesamtbestand ändert.
+  @visibleForTesting
+  static Future<void> createStockPlaces(Database db) async {
+    await db.execute(stockItemPlacesTableSql);
+    await db.execute(stockItemPlacesIndexSql);
+    // Auf einer Datenbank ohne Lagertabelle gibt es keine Spalte anzuhängen.
+    if (!await tableExists(db, 'stock_movements')) return;
+    for (final spalte in stockPlaceMovementColumns.entries) {
+      await addColumnIfMissing(db, 'stock_movements', spalte.key, spalte.value);
+    }
+  }
+
+  /// Der Anfang der Notiz, die [StockService.bookShelfWithdrawal] bis
+  /// Build 63 geschrieben hat: „Entnahme am Regal Keller Regal".
+  ///
+  /// Der einzige Ort, an dem je festgehalten wurde, **wo** Material
+  /// herausging. Ab Build 64 steht er in der Spalte, und die Notiz nennt
+  /// ihn nicht mehr.
+  @visibleForTesting
+  static const String shelfWithdrawalNotePrefix = 'Entnahme am Regal ';
+
+  /// Schritt auf v28: den Ort aus den alten Entnahme-Notizen übernehmen.
+  ///
+  /// Geraten wird dabei nichts. Übernommen wird nur, was die App selbst in
+  /// einem festen Muster hingeschrieben hat, und nur, wenn dahinter ein
+  /// Ort steht, den es in `places` wirklich gibt. Alles andere bleibt
+  /// „ohne Ort" — das ist sichtbar und reparierbar, eine erfundene
+  /// Zuordnung wäre beides nicht.
+  ///
+  /// Wo eine Buchung einen Ort bekommt, wird der Posten dort auch
+  /// **geführt**: sonst stünde ein Bestand an einem Ort, den die Liste des
+  /// Postens nicht kennt.
+  @visibleForTesting
+  static Future<void> readShelfWithdrawalPlaces(Database db) async {
+    if (!await tableExists(db, 'stock_movements')) return;
+    if (!await tableExists(db, 'places')) return;
+
+    final orte = await db.query('places', columns: ['name']);
+    if (orte.isEmpty) return;
+    // Nach Kleinschreibung nachschlagen, geschrieben wird die Schreibweise
+    // des Ortes: „keller regal" am Eimer und „Keller Regal" in der Liste
+    // sind derselbe Ort.
+    final bekannt = <String, String>{
+      for (final r in orte)
+        ((r['name'] as String?) ?? '').trim().toLowerCase():
+            ((r['name'] as String?) ?? '').trim(),
+    };
+
+    final zeilen = await db.query('stock_movements',
+        columns: ['id', 'item_id', 'note', 'date'],
+        where: "note LIKE ? AND (place IS NULL OR TRIM(place) = '')",
+        whereArgs: ['$shelfWithdrawalNotePrefix%']);
+
+    var gesetzt = 0;
+    final paare = <(String postenId, String ort)>[];
+    for (final zeile in zeilen) {
+      final notiz = (zeile['note'] as String?) ?? '';
+      final name = notiz.substring(shelfWithdrawalNotePrefix.length).trim();
+      final ort = bekannt[name.toLowerCase()];
+      if (ort == null) continue;
+      await db.update(
+        'stock_movements',
+        {'place': ort, 'note': shelfWithdrawalNotePrefix.trim()},
+        where: 'id = ?',
+        whereArgs: [zeile['id']],
+      );
+      gesetzt++;
+      final paar = (zeile['item_id'] as String, ort);
+      if (!paare.contains(paar)) paare.add(paar);
+    }
+
+    for (final (postenId, ort) in paare) {
+      final da = await db.query('stock_item_places',
+          where: 'item_id = ? AND LOWER(TRIM(place)) = ?',
+          whereArgs: [postenId, ort.toLowerCase()],
+          limit: 1);
+      if (da.isNotEmpty) continue;
+      final hoechste = await db.rawQuery(
+          'SELECT MAX(sort_order) AS m FROM stock_item_places '
+          'WHERE item_id = ?',
+          [postenId]);
+      await db.insert(
+          'stock_item_places',
+          StockItemPlaceModel(
+            id: const Uuid().v4(),
+            itemId: postenId,
+            place: ort,
+            sortOrder: ((hoechste.first['m'] as num?)?.toInt() ?? -1) + 1,
+            createdAt: DateTime.now(),
+          ).toMap());
+    }
+
+    if (gesetzt == 0) return;
+    FeedbackService.log('🗄️ $gesetzt Entnahmen haben ihren Ort bekommen '
+        '(${paare.length} Posten-Orte angelegt)');
   }
 
   /// DDL der Orte.
@@ -1075,6 +1227,8 @@ class DatabaseService {
         honey_event_id TEXT,
         order_id TEXT,
         customer_id TEXT,
+        place TEXT,
+        transfer_id TEXT,
         unit_cost REAL,
         created_at TEXT,
         FOREIGN KEY (item_id) REFERENCES stock_items (id) ON DELETE CASCADE
@@ -1515,6 +1669,7 @@ class DatabaseService {
     await createPlaceShorts(db);
     await createBucketTimers(db);
     await createPlaces(db);
+    await createStockPlaces(db);
 
     FeedbackService.log('🗄️ SQLite-Schema erstellt (v$_dbVersion)');
   }
@@ -2204,11 +2359,59 @@ class DatabaseService {
 
   Future<void> deleteStockItem(String id) async {
     final db = await database;
-    // Bewegungen hängen am Posten. Fremdschlüssel sind in sqflite
+    // Bewegungen und Orte hängen am Posten. Fremdschlüssel sind in sqflite
     // standardmäßig nicht aktiv, deshalb explizit löschen.
     await db.delete('stock_movements', where: 'item_id = ?', whereArgs: [id]);
+    await db
+        .delete('stock_item_places', where: 'item_id = ?', whereArgs: [id]);
     await db.delete('stock_items', where: 'id = ?', whereArgs: [id]);
     FeedbackService.logDbOperation('DELETE', 'stock_items', id: id);
+  }
+
+  // ── Die Orte eines Lagerpostens ────────────────────────────────
+
+  /// Die Orte eines Postens in ihrer Reihenfolge, oder alle Zeilen, wenn
+  /// kein Posten genannt ist.
+  Future<List<StockItemPlaceModel>> getStockItemPlaces({String? itemId}) =>
+      readList(
+        operation: 'getStockItemPlaces',
+        table: 'stock_item_places',
+        query: (db) => db.query(
+          'stock_item_places',
+          where: itemId == null ? null : 'item_id = ?',
+          whereArgs: itemId == null ? null : [itemId],
+          orderBy: 'sort_order, place COLLATE NOCASE',
+        ),
+        build: StockItemPlaceModel.fromMap,
+      );
+
+  Future<void> insertStockItemPlace(StockItemPlaceModel zeile) async {
+    final db = await database;
+    await db.insert('stock_item_places', zeile.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace);
+    FeedbackService.logDbOperation('INSERT', 'stock_item_places',
+        id: zeile.id);
+  }
+
+  Future<void> updateStockItemPlace(StockItemPlaceModel zeile) async {
+    final db = await database;
+    await db.update('stock_item_places', zeile.toMap(),
+        where: 'id = ?', whereArgs: [zeile.id]);
+    FeedbackService.logDbOperation('UPDATE', 'stock_item_places',
+        id: zeile.id);
+  }
+
+  /// Einen Ort vom Posten nehmen.
+  ///
+  /// Die **Buchungen bleiben stehen** und behalten ihren Ort: Dass im Mai
+  /// 60 Gläser aus dem Keller gingen, bleibt wahr, auch wenn der Posten
+  /// dort nicht mehr geführt wird. Liegt dort noch ein Bestand, zeigt das
+  /// Lager ihn weiter — siehe `StockPlaceService.remove`, das genau das
+  /// vorher prüft.
+  Future<void> deleteStockItemPlace(String id) async {
+    final db = await database;
+    await db.delete('stock_item_places', where: 'id = ?', whereArgs: [id]);
+    FeedbackService.logDbOperation('DELETE', 'stock_item_places', id: id);
   }
 
   /// Abfrage hinter [getStockBalances]. Als Konstante, damit ein Test
@@ -2236,6 +2439,53 @@ class DatabaseService {
     }
   }
 
+  /// Abfrage hinter [getStockBalancesByPlace].
+  ///
+  /// Einfache Anführungszeichen um den leeren Text: In SQLite ist `""` ein
+  /// Spaltenname, und die Abfrage bräche mit „no such column" ab.
+  @visibleForTesting
+  static const String stockPlaceBalancesSql =
+      "SELECT item_id, LOWER(TRIM(COALESCE(place, ''))) AS ort, "
+      'SUM(quantity) AS bestand FROM stock_movements '
+      'GROUP BY item_id, ort';
+
+  /// Bestand je Posten **und Ort**: die Summe der Buchungen eines Ortes.
+  ///
+  /// Der innere Schlüssel ist der Ortsname klein geschrieben; der **leere
+  /// Text** steht für „ohne Ort" — Buchungen aus der Zeit vor Schema v28
+  /// und solche, bei denen kein Ort angegeben wurde. Sie werden nicht auf
+  /// einen Ort verteilt: eine erfundene Zuordnung wäre schlimmer als eine
+  /// Zeile, die „ohne Ort" heißt und sich umlagern lässt.
+  Future<Map<String, Map<String, double>>> getStockBalancesByPlace() async {
+    try {
+      final db = await database;
+      final result = await db.rawQuery(stockPlaceBalancesSql);
+      final je = <String, Map<String, double>>{};
+      for (final r in result) {
+        final posten = r['item_id'] as String;
+        final ort = (r['ort'] as String?) ?? '';
+        final menge = (r['bestand'] as num?)?.toDouble() ?? 0;
+        (je[posten] ??= <String, double>{})[ort] = menge;
+      }
+      return je;
+    } catch (e) {
+      noteReadFailure('getStockBalancesByPlace', 'stock_movements', e);
+      return {};
+    }
+  }
+
+  /// Die beiden Hälften einer Umlagerung löschen.
+  ///
+  /// Zusammen, nicht einzeln: Eine Umlagerung hat den Gesamtbestand nicht
+  /// verändert, und wenn sie zurückgeht, soll er sich auch nicht ändern.
+  Future<void> deleteStockMovementsForTransfer(String transferId) async {
+    final db = await database;
+    await db.delete('stock_movements',
+        where: 'transfer_id = ?', whereArgs: [transferId]);
+    FeedbackService.logDbOperation('DELETE', 'stock_movements',
+        id: transferId);
+  }
+
   /// Bewegungen eines Postens, neueste zuerst.
   Future<List<StockMovementModel>> getStockMovements(String itemId,
       {int? limit}) => readList(
@@ -2260,6 +2510,30 @@ class DatabaseService {
     );
     FeedbackService.logDbOperation('INSERT', 'stock_movements',
         id: movement.id);
+  }
+
+  /// Mehrere Buchungen in **einem** Schritt schreiben – entweder alle oder
+  /// keine.
+  ///
+  /// Für die Umlagerung: ihre beiden Hälften halten den Gesamtbestand nur
+  /// zusammen gleich. Bliebe nach einem Fehler der Abgang allein stehen,
+  /// wäre Material verschwunden, das noch im Regal liegt.
+  Future<void> insertStockMovements(List<StockMovementModel> movements) async {
+    if (movements.isEmpty) return;
+    final db = await database;
+    await db.transaction((txn) async {
+      for (final movement in movements) {
+        await txn.insert(
+          'stock_movements',
+          movement.toMap(),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+    });
+    for (final movement in movements) {
+      FeedbackService.logDbOperation('INSERT', 'stock_movements',
+          id: movement.id);
+    }
   }
 
   Future<void> deleteStockMovement(String id) async {
@@ -3020,6 +3294,7 @@ class DatabaseService {
     await db.delete('hives');
     await db.delete('articles');
     await db.delete('stock_movements');
+    await db.delete('stock_item_places');
     await db.delete('stock_items');
     await db.delete('honey_bucket_events');
     await db.delete('honey_buckets');

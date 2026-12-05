@@ -3,10 +3,13 @@ import 'package:uuid/uuid.dart';
 
 import '../models/models.dart';
 import '../services/database_service.dart';
+import '../services/place_service.dart';
+import '../services/stock_place_service.dart';
 import '../services/stock_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
 import '../widgets/customer_picker.dart';
+import '../widgets/place_prompt.dart';
 
 /// Ein Lagerposten: Stammdaten, Bestand und seine Bewegungen.
 ///
@@ -46,6 +49,8 @@ class _StockItemScreenState extends State<StockItemScreen> {
 
   final _db = DatabaseService();
   final _stock = StockService();
+  final _orte = PlaceService();
+  final _postenOrte = StockPlaceService();
 
   final _name = TextEditingController();
   final _unit = TextEditingController();
@@ -61,8 +66,15 @@ class _StockItemScreenState extends State<StockItemScreen> {
   int? _jarSizeG;
 
   StockItemModel? _current;
-  double _balance = 0;
+
+  /// Bestand **und** die Orte, an denen der Posten geführt wird. Beides
+  /// kommt aus derselben Rechnung wie im Lager, damit hier und dort nicht
+  /// zwei Zahlen entstehen.
+  StockBalance? _stand;
   List<StockMovementModel> _movements = [];
+
+  /// Die Gesamtmenge – die Zahl, mit der die Inventur rechnet.
+  double get _balance => _stand?.quantity ?? 0;
 
   /// Kennung → Name, für die Kunden an den Abgängen. Nur geladen, wenn
   /// überhaupt ein Abgang einen Kunden trägt.
@@ -74,6 +86,9 @@ class _StockItemScreenState extends State<StockItemScreen> {
   /// Die Füllgewichte, die die Chips anbieten – die üblichen und alles, was
   /// schon benutzt wird. Siehe [JarSizes].
   List<int> _groessen = JarSizes.standard;
+
+  /// Die Orte, an denen etwas liegen kann – die Auswahl beim Buchen.
+  List<PlaceModel> _lagerorte = const [];
 
   /// Warengruppen, bei denen eine Größe bzw. eine Sorte etwas bedeutet.
   ///
@@ -166,7 +181,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
     final id = _current?.id;
     if (id == null) return;
     final bewegungen = await _db.getStockMovements(id, limit: 50);
-    final bestaende = await _db.getStockBalances();
+    final stand = await _stock.loadBalance(id);
     // Die Namen stehen in `customers`; an der Buchung steht nur die
     // Kennung. Umbenannt wird damit an einer Stelle, und die Buchung
     // zieht mit.
@@ -178,7 +193,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
     if (!mounted) return;
     setState(() {
       _movements = bewegungen;
-      _balance = bestaende[id] ?? 0;
+      _stand = stand;
       _customerNames = kunden;
     });
   }
@@ -193,7 +208,9 @@ class _StockItemScreenState extends State<StockItemScreen> {
   Future<void> _umfeldLaden() async {
     final posten = await _db.getAllStockItems();
     final regeln = await _db.getAllBookingRules();
+    final orte = await _orte.storing();
     if (!mounted) return;
+    _lagerorte = orte;
     _groessen = JarSizes.offered([
       widget.initialJarSizeG,
       for (final p in posten) p.jarSizeG,
@@ -441,6 +458,21 @@ class _StockItemScreenState extends State<StockItemScreen> {
     var datum = DateTime.now();
     CustomerModel? kunde;
 
+    // Der Ort: Führt der Posten genau einen, ist er vorbelegt – das ist
+    // keine Vermutung, sondern die einzige Möglichkeit. Bei mehreren bleibt
+    // das Feld leer, und wer nichts wählt, bucht ohne Ort.
+    final eigeneOrte = _stand?.places ?? const <PlaceStock>[];
+    String? ort = eigeneOrte.length == 1 ? eigeneOrte.first.place : null;
+    final ortsauswahl = [
+      for (final o in _lagerorte) o.name,
+      // Ein Ort, der am Posten steht, aber nicht mehr in der Ortsliste
+      // ist (gelöscht oder als Lagerort abgewählt): Er muss zur Wahl
+      // stehen, sonst ließe sich dort nicht mehr abbuchen.
+      for (final o in eigeneOrte)
+        if (!_lagerorte.any((l) => PlaceName.sameAs(l.name, o.place)))
+          o.place,
+    ];
+
     final gebucht = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -467,8 +499,8 @@ class _StockItemScreenState extends State<StockItemScreen> {
                   runSpacing: 6,
                   children: [
                     for (final g in inbound
-                        ? StockReasons.inbound
-                        : StockReasons.outbound)
+                        ? StockReasons.manualInbound
+                        : StockReasons.manualOutbound)
                       ChoiceChip(
                         label: Text(StockReasons.labelOf(g),
                             style: const TextStyle(fontSize: 11)),
@@ -478,6 +510,27 @@ class _StockItemScreenState extends State<StockItemScreen> {
                       ),
                   ],
                 ),
+                if (ortsauswahl.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String?>(
+                    initialValue: ort,
+                    isExpanded: true,
+                    decoration: _deco('Ort'),
+                    items: [
+                      const DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text('— ohne Ort —'),
+                      ),
+                      for (final name in ortsauswahl)
+                        DropdownMenuItem<String?>(
+                          value: name,
+                          child: Text(name,
+                              maxLines: 1, overflow: TextOverflow.ellipsis),
+                        ),
+                    ],
+                    onChanged: (wert) => setLocal(() => ort = wert),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
                   onPressed: () async {
@@ -572,6 +625,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
         quantity: inbound ? menge : -menge,
         reason: grund,
         date: datum,
+        place: ort,
         note: _nullable(notizCtrl.text),
         // Beim Zugang bleibt das leer, weil es dort keine Kundenwahl gibt;
         // eine zweite Abfrage auf `inbound` wäre dieselbe Regel zum
@@ -647,6 +701,215 @@ class _StockItemScreenState extends State<StockItemScreen> {
     }
   }
 
+  // ── Die Orte des Postens ───────────────────────────────────────
+
+  /// Einen Ort am Posten anlegen oder einen vorhandenen ändern.
+  ///
+  /// Gefragt wird mit demselben Dialog wie am Eimer – Ort und Fach –, nur
+  /// mit dem Mindestbestand dieses Ortes dazu.
+  Future<void> _ortBearbeiten([StockItemPlaceModel? zeile]) async {
+    final item = _current;
+    if (item == null) return;
+
+    final wahl = await askForPlace(
+      context,
+      titel: zeile == null ? 'Ort hinzufügen' : 'Ort ändern',
+      location: zeile?.place,
+      number: zeile?.placeNumber,
+      minimumUnit: item.unit,
+      minimum: zeile?.minQuantity,
+      dienst: _orte,
+    );
+    if (wahl == null || !mounted) return;
+
+    final name = (wahl.location ?? '').trim();
+    if (name.isEmpty) {
+      // „— nirgends —" gehört zum Eimer, der auch irgendwann nirgends
+      // steht. Ein Posten ohne Ort ist dagegen genau die Zeile, die hier
+      // weggenommen wird – und das macht der eigene Knopf.
+      _snack('Zum Eintragen gehört ein Ort. Zum Wegnehmen den Knopf am '
+          'Ort selbst.');
+      return;
+    }
+    final ort = await _orte.byName(name);
+    if (!mounted) return;
+    if (ort == null) {
+      _snack('Den Ort „$name" gibt es nicht mehr.', err: true);
+      return;
+    }
+
+    final problem = await _postenOrte.save(
+      itemId: item.id,
+      id: zeile?.id,
+      ort: ort,
+      number: wahl.number,
+      minimum: wahl.minimum,
+    );
+    if (!mounted) return;
+    if (problem != null) {
+      _snack(problem, err: true);
+      return;
+    }
+    _dirty = true;
+    await _loadMovements();
+  }
+
+  /// Einen Ort aus der Liste des Postens nehmen.
+  ///
+  /// Die Buchungen bleiben: Dass im Mai 200 Gläser im Keller lagen, bleibt
+  /// wahr, auch wenn dort keine mehr geführt werden.
+  Future<void> _ortWegnehmen(PlaceStock ort) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Ort wegnehmen'),
+        content: Text(
+          'Soll „${ort.label}" nicht mehr in der Liste dieses Postens '
+          'stehen? Die Buchungen bleiben, nur der Ort verschwindet.',
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Abbrechen')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Wegnehmen', style: TextStyle(color: _red)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final problem = await _postenOrte.remove(ort.row, bestand: ort.quantity);
+    if (!mounted) return;
+    if (problem != null) {
+      _snack(problem, err: true);
+      return;
+    }
+    _dirty = true;
+    await _loadMovements();
+  }
+
+  /// Umlagern: von einem Ort an einen anderen – oder aus „ohne Ort" an
+  /// einen Ort, was den Bestand aus der Zeit vor Build 64 verortet.
+  Future<void> _umlagern({String? von, required double verfuegbar}) async {
+    final item = _current;
+    if (item == null) return;
+
+    final orte = await _orte.storing();
+    if (!mounted) return;
+    final ziele = orte
+        .where((o) => !PlaceName.sameAs(o.name, von ?? ''))
+        .toList(growable: false);
+    if (ziele.isEmpty) {
+      _snack('Es gibt keinen anderen Ort, an den etwas könnte. '
+          'Leg erst einen an.');
+      return;
+    }
+
+    final mengeCtrl =
+        TextEditingController(text: AppUtils.formatNumber(verfuegbar));
+    String? ziel;
+    final her = (von ?? '').trim();
+
+    final los = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: const Text('Umlagern'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  her.isEmpty
+                      ? 'Ohne Ort liegen '
+                          '${StockBalance.formatQuantity(verfuegbar, item.unit)}.'
+                      : 'In „$her" liegen '
+                          '${StockBalance.formatQuantity(verfuegbar, item.unit)}.',
+                  style: const TextStyle(
+                      fontSize: 11, color: _muted, height: 1.4),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: mengeCtrl,
+                  autofocus: true,
+                  keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true, signed: false),
+                  decoration: _deco('Menge', hint: item.unit),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String?>(
+                  initialValue: ziel,
+                  isExpanded: true,
+                  decoration: _deco('Wohin'),
+                  items: [
+                    for (final o in ziele)
+                      DropdownMenuItem<String?>(
+                        value: o.name,
+                        child: Text(o.name,
+                            maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: (wert) => setLocal(() => ziel = wert),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Abbrechen')),
+            ElevatedButton(
+              // Gesperrt, solange kein Ziel dasteht: ein Ziel zu raten
+              // hieße, Material an einen Ort zu schreiben, an dem es nicht
+              // liegt.
+              onPressed: ziel == null
+                  ? null
+                  : () {
+                      final menge = AppUtils.parseNumber(mengeCtrl.text);
+                      if (menge == null || menge <= 0) {
+                        ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(
+                            content:
+                                Text('Bitte eine Menge größer 0 eingeben')));
+                        return;
+                      }
+                      Navigator.pop(ctx, true);
+                    },
+              style: ElevatedButton.styleFrom(
+                  backgroundColor: _peach, foregroundColor: Colors.white),
+              child: const Text('Umlagern'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (los != true) return;
+    final menge = AppUtils.parseNumber(mengeCtrl.text);
+    final hin = ziel;
+    if (menge == null || menge <= 0 || hin == null) return;
+
+    try {
+      await _stock.transfer(
+        itemId: item.id,
+        from: her.isEmpty ? null : her,
+        to: hin,
+        quantity: menge,
+      );
+      _dirty = true;
+      await _loadMovements();
+      if (mounted) {
+        _snack('✓ ${StockBalance.formatQuantity(menge, item.unit)} '
+            'nach „$hin"');
+      }
+    } on ArgumentError catch (e) {
+      _snack('${e.message}', err: true);
+    } catch (e) {
+      _snack('Fehler: $e', err: true);
+    }
+  }
+
   Future<void> _deleteMovement(StockMovementModel m) async {
     if (m.isLinked) {
       // Buchungen aus Maßnahmen und Rechnungen gehören zu ihrem Ursprung.
@@ -655,27 +918,40 @@ class _StockItemScreenState extends State<StockItemScreen> {
           'dort ändern');
       return;
     }
+    // Eine Umlagerung besteht aus zwei Buchungen. Nur eine davon zu löschen
+    // würde den Gesamtbestand ändern, obwohl beim Umlagern nichts zu- oder
+    // abgegangen ist – darum gehen beide zusammen weg.
+    final umlagerung = m.isTransfer;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Buchung löschen'),
-        content: Text('${m.reasonLabel} '
-            '${StockBalance.formatQuantity(m.quantity, _current!.unit)} '
-            'vom ${AppUtils.formatDate(m.date)} wirklich löschen?'),
+        title: Text(umlagerung ? 'Umlagerung zurücknehmen' : 'Buchung löschen'),
+        content: Text(umlagerung
+            ? 'Die Umlagerung vom ${AppUtils.formatDate(m.date)} '
+                'zurücknehmen? Beide Buchungen gehen weg, und das Material '
+                'steht wieder, wo es vorher stand.'
+            : '${m.reasonLabel} '
+                '${StockBalance.formatQuantity(m.quantity, _current!.unit)} '
+                'vom ${AppUtils.formatDate(m.date)} wirklich löschen?'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
               child: const Text('Abbrechen')),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Löschen', style: TextStyle(color: _red)),
+            child: Text(umlagerung ? 'Zurücknehmen' : 'Löschen',
+                style: const TextStyle(color: _red)),
           ),
         ],
       ),
     );
     if (ok != true) return;
     try {
-      await _db.deleteStockMovement(m.id);
+      if (umlagerung) {
+        await _db.deleteStockMovementsForTransfer(m.transferId!);
+      } else {
+        await _db.deleteStockMovement(m.id);
+      }
       _dirty = true;
       await _loadMovements();
     } catch (e) {
@@ -744,6 +1020,12 @@ class _StockItemScreenState extends State<StockItemScreen> {
         children: [
           if (!neu) _balanceCard(),
           if (!neu) const SizedBox(height: 18),
+
+          if (!neu) ...[
+            _section('Orte'),
+            _orteBlock(),
+            const SizedBox(height: 18),
+          ],
 
           _section('Posten'),
           TextField(
@@ -1006,7 +1288,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
 
   Widget _balanceCard() {
     final item = _current!;
-    final stand = StockBalance(item: item, quantity: _balance);
+    final stand = _stand ?? StockBalance(item: item, quantity: 0);
     final farbe = stand.isBelowMinimum
         ? _red
         : (stand.isEmpty ? _muted : _green);
@@ -1129,6 +1411,201 @@ class _StockItemScreenState extends State<StockItemScreen> {
     );
   }
 
+  // ── Die Orte ───────────────────────────────────────────────────
+
+  /// Ab dieser Breite stehen Ort, Bestand und Knopf nebeneinander.
+  static const double _placeSideBySide = 250;
+
+  /// Wo dieser Posten liegt: je Ort der Bestand, und was ohne Ort dasteht.
+  Widget _orteBlock() {
+    final stand = _stand;
+    if (stand == null) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(bottom: 10),
+          child: Text(
+            'Jeder Ort hat seinen eigenen Bestand. Der Mindestbestand am '
+            'Ort sagt, wo nachgelegt werden muss – der oben, wann '
+            'nachgekauft werden muss.',
+            style: TextStyle(fontSize: 11, color: _muted, height: 1.4),
+          ),
+        ),
+        if (stand.places.isEmpty && !stand.hasUnplaced)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 6),
+            child: Text(
+              'Noch kein Ort eingetragen. Trag einen ein, dann steht hier, '
+              'wie viel davon dort liegt.',
+              style: TextStyle(fontSize: 12, color: _muted, height: 1.4),
+            ),
+          ),
+        for (final ort in stand.places) _ortZeile(ort),
+        if (stand.hasUnplaced) _ohneOrtZeile(stand),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => _ortBearbeiten(),
+            icon: const Icon(Icons.add, size: 18, color: _peach),
+            label: const Text('Ort hinzufügen',
+                style: TextStyle(color: _peach, fontSize: 12)),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _ortZeile(PlaceStock ort) {
+    final skala = MediaQuery.textScalerOf(context);
+    final knapp = ort.isBelowMinimum;
+    final farbe = knapp ? _red : (ort.quantity <= 0 ? _muted : _green);
+
+    final name = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(ort.label,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+        if (knapp)
+          Text(
+            'es fehlen '
+            '${StockBalance.formatQuantity(ort.shortfall, ort.unit)}',
+            style: const TextStyle(
+                fontSize: 10, color: _red, fontWeight: FontWeight.w600),
+          )
+        else if (ort.row.hasMinimum)
+          Text(
+            'min. '
+            '${StockBalance.formatQuantity(ort.row.minQuantity!, ort.unit)}',
+            style: const TextStyle(fontSize: 10, color: _muted),
+          ),
+      ],
+    );
+
+    final menge = Text(ort.quantityLabel,
+        style:
+            TextStyle(fontSize: 13, color: farbe, fontWeight: FontWeight.w700));
+
+    final menu = PopupMenuButton<String>(
+      icon: const Icon(Icons.more_vert, size: 18, color: _muted),
+      tooltip: 'Ort',
+      onSelected: (wahl) {
+        switch (wahl) {
+          case 'aendern':
+            _ortBearbeiten(ort.row);
+          case 'umlagern':
+            _umlagern(von: ort.place, verfuegbar: ort.quantity);
+          case 'wegnehmen':
+            _ortWegnehmen(ort);
+        }
+      },
+      itemBuilder: (_) => const [
+        PopupMenuItem(value: 'aendern', child: Text('Fach und Mindestbestand')),
+        PopupMenuItem(value: 'umlagern', child: Text('Umlagern')),
+        PopupMenuItem(value: 'wegnehmen', child: Text('Ort wegnehmen')),
+      ],
+    );
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+      decoration: BoxDecoration(
+        color: const Color(0xFF18181c),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+            color: knapp ? _red.withAlpha(120) : const Color(0x14ffffff)),
+      ),
+      child: LayoutBuilder(
+        builder: (context, raum) {
+          if (raum.maxWidth >= skala.scale(_placeSideBySide)) {
+            return Row(
+              children: [
+                Expanded(child: name),
+                const SizedBox(width: 8),
+                menge,
+                menu,
+              ],
+            );
+          }
+          // Zu eng für eine Zeile: Ort oben, Menge und Knopf darunter.
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              name,
+              Row(children: [menge, const Spacer(), menu]),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  /// Was da ist, aber an keinem Ort geführt wird.
+  ///
+  /// Das ist der Bestand von vor Build 64 und alles, was ohne Ort gebucht
+  /// wurde. „Verorten" ist eine Umlagerung von nirgends an einen Ort.
+  ///
+  /// Die Zahl kann **unter 0** liegen: dann wurde ohne Ort abgebucht,
+  /// während der Bestand an Orten liegt. Verorten geht dann nicht – man
+  /// kann nichts wegtragen, was nirgends liegt –, und darum steht dort
+  /// statt des Knopfes, was zu tun ist.
+  Widget _ohneOrtZeile(StockBalance stand) {
+    final zuViel = stand.unplaced < 0;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: const Color(0xFF18181c),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0x14ffffff)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text('ohne Ort',
+                    style: TextStyle(
+                        fontSize: 12,
+                        color: _muted,
+                        fontWeight: FontWeight.w600)),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                StockBalance.formatQuantity(stand.unplaced, stand.unit),
+                style: TextStyle(
+                    fontSize: 13,
+                    color: zuViel ? _red : _muted,
+                    fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          if (zuViel)
+            const Text(
+              'Hier wurde ohne Ort abgebucht, während der Bestand an Orten '
+              'liegt. Lösch die Buchung unten und buch sie am Ort, dann '
+              'stimmt die Verteilung wieder.',
+              style: TextStyle(fontSize: 11, color: _muted, height: 1.4),
+            )
+          else
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () =>
+                    _umlagern(von: null, verfuegbar: stand.unplaced),
+                icon: const Icon(Icons.moving, size: 16, color: _peach),
+                label: const Text('Verorten',
+                    style: TextStyle(color: _peach, fontSize: 12)),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   // ── Eine Buchung ───────────────────────────────────────────────
 
   /// Ab dieser Breite stehen Grund, Herkunft, Menge und Knopf
@@ -1163,6 +1640,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
     Widget herkunft(int? zeilen) => Text(
           [
             AppUtils.formatDate(m.date),
+            if (m.place != null) 'in ${m.place}',
             if (m.isLinked) 'aus Maßnahme',
             if (kundenName != null) 'an $kundenName',
             if (m.note != null) m.note!,

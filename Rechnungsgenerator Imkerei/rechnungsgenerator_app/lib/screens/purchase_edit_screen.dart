@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import '../models/models.dart';
 import '../services/database_service.dart';
+import '../services/place_service.dart';
 import '../services/purchase_service.dart';
 import '../services/stock_service.dart';
 import '../utils/app_utils.dart';
@@ -76,6 +77,17 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
   String? _lieferant;
   DateTime _datum = DateTime.now();
 
+  /// Die Orte, an denen etwas liegen kann.
+  List<PlaceModel> _orte = const [];
+
+  /// Wohin die Lieferung kommt – **ein** Ort für die ganze Lieferung. Der
+  /// Händler liefert auf eine Palette, nicht in vier Regale; verteilt wird
+  /// danach am Posten über „Umlagern". Null heißt „ohne Ort".
+  ///
+  /// Nicht gespeichert, sondern **abgeleitet**: Er steht an den Buchungen
+  /// der Lieferung, und beim Öffnen kommt er von dort zurück.
+  String? _ort;
+
   /// Umsatzsteuersatz in Prozent; null heißt „nicht angegeben".
   double? _satz = 19;
 
@@ -105,12 +117,17 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
 
   Future<void> _laden() async {
     final posten = await _db.getAllStockItems();
+    final orte = await PlaceService(_db).storing();
     PurchaseModel? einkauf;
+    String? ort;
     final zeilen = <_Zeile>[];
     final id = widget.purchaseId;
     if (id != null) {
       einkauf = await _db.getPurchase(id);
       for (final b in await _db.getStockMovementsForPurchase(id)) {
+        // Der Ort der Lieferung steht an ihren Buchungen. Die erste, die
+        // einen trägt, gibt ihn her – alle tragen denselben.
+        ort ??= b.place;
         zeilen.add(_Zeile(
           itemId: b.itemId,
           menge: AppUtils.formatNumber(b.quantity.abs()),
@@ -124,6 +141,8 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
     if (!mounted) return;
     setState(() {
       _posten = posten;
+      _orte = orte;
+      _ort = ort;
       _current = einkauf;
       if (einkauf != null) {
         _lieferant = einkauf.supplier;
@@ -228,7 +247,10 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
         await _db.updatePurchase(einkauf);
       }
       await _stock.bookPurchase(
-          purchaseId: einkauf.id, lines: zeilen, date: _datum);
+          purchaseId: einkauf.id,
+          lines: zeilen,
+          date: _datum,
+          place: _ort);
       for (final p in preise) {
         if (!uebernehmen.contains(p.item.id)) continue;
         await _db.updateStockItem(
@@ -611,6 +633,35 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
                       'ist in Ordnung: Porto, Werkzeug, Kursgebühr.',
               style: const TextStyle(fontSize: 11, color: _muted, height: 1.3),
             ),
+            if (_posten.isNotEmpty && _orte.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String?>(
+                initialValue: _ort,
+                isExpanded: true,
+                decoration: _deko('Wohin geliefert'),
+                items: [
+                  const DropdownMenuItem<String?>(
+                    value: null,
+                    child: Text('— ohne Ort —'),
+                  ),
+                  for (final o in _orte)
+                    DropdownMenuItem<String?>(
+                      value: o.name,
+                      child: Text(o.name,
+                          maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: (wert) => setState(() => _ort = wert),
+              ),
+              const Padding(
+                padding: EdgeInsets.only(top: 6),
+                child: Text(
+                  'Ein Ort für die ganze Lieferung. Was woandershin soll, '
+                  'lagerst du danach am Posten um.',
+                  style: TextStyle(fontSize: 11, color: _muted, height: 1.3),
+                ),
+              ),
+            ],
             const SizedBox(height: 10),
             for (var i = 0; i < _zeilen.length; i++) ...[
               _zeile(i),

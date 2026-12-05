@@ -174,6 +174,15 @@ class NameFields {
       NameColumn('honey_buckets', 'location', what: 'Eimer'),
       NameColumn('honey_bucket_events', 'location',
           what: 'Verlaufszeilen', history: true),
+      // Seit Build 64 liegt auch Material an Orten. Die Zeile in
+      // `stock_item_places` **trägt** den Namen: Dort wird der Posten
+      // geführt, und solange das so ist, darf der Ort nicht weg.
+      NameColumn('stock_item_places', 'place', what: 'Lagerposten'),
+      // Die Buchung ist Geschichte wie die Verlaufszeile am Eimer: Sie
+      // zieht beim Umbenennen mit, sperrt das Löschen aber nicht — dass im
+      // Mai 60 Gläser aus dem Keller gingen, bleibt wahr.
+      NameColumn('stock_movements', 'place',
+          what: 'Lagerbuchungen', history: true),
       _schild,
     ],
   );

@@ -101,6 +101,14 @@ class _DashboardStats {
   /// Posten unter ihrem Mindestbestand, größte Fehlmenge zuerst.
   final List<StockBalance> stockLow;
 
+  /// Orte, an denen der Mindestbestand **dieses Ortes** nicht erreicht ist.
+  ///
+  /// Nicht dasselbe wie [stockLow]: Dort geht es um „nachkaufen", hier um
+  /// „nachlegen". Es kann genug im Haus sein und am Abfülltisch trotzdem
+  /// fehlen – und dann ist der Weg in den Keller die Maßnahme, nicht die
+  /// Bestellung beim Händler.
+  final List<({StockBalance item, PlaceStock place})> refill;
+
   /// Sorten, bei denen mehr versprochen ist als im Lager liegt.
   ///
   /// Nicht dasselbe wie [stockLow]: Ein Mindestbestand ist eine Vorsorge,
@@ -123,6 +131,7 @@ class _DashboardStats {
     required this.honeyOpen,
     required this.warmerLine,
     required this.stockLow,
+    required this.refill,
     required this.oversold,
   });
 }
@@ -276,6 +285,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       honeyOpen:    HoneyService.needingAttention(eimer),
       warmerLine:   HoneyService.warmerLine(uhren),
       stockLow:     StockService.belowMinimum(bestaende),
+      refill:       StockService.placesBelowMinimum(bestaende),
       // Alle vier Listen liegen schon hier – keine zusätzliche Abfrage.
       oversold:     JarAvailability.oversold(JarAvailability.pools(
         orders: merkzettel,
@@ -585,6 +595,70 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   '${StockBalance.formatQuantity(b.shortfall, b.unit)} fehlen',
                   style: const TextStyle(
                       fontSize: 10, color: rot, fontWeight: FontWeight.w600)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Ein Ort, an dem nachgelegt werden muss.
+  ///
+  /// Pfirsich und nicht rot: Es fehlt nichts im Haus, es liegt nur an der
+  /// falschen Stelle. Dieselbe Form wie [_stockRow], damit man sie nicht
+  /// zweimal lesen lernen muss – nur die Farbe sagt, welcher Weg gemeint
+  /// ist: der in den Keller oder der zum Händler.
+  Widget _refillRow(({StockBalance item, PlaceStock place}) eintrag) {
+    const pfirsich = Color(0xFFfda085);
+    final ort = eintrag.place;
+    return InkWell(
+      onTap: () => _openStockItem(eintrag.item.item.id),
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: const Color(0xFF18181c),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: pfirsich.withAlpha(90)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.moving, size: 16, color: pfirsich),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(eintrag.item.name,
+                      style: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w600),
+                      overflow: TextOverflow.ellipsis),
+                  Text(
+                      '${ort.label}: ${ort.quantityLabel} · '
+                      'min. ${StockBalance.formatQuantity(ort.row.minQuantity!, ort.unit)}',
+                      style: const TextStyle(
+                          fontSize: 10, color: Color(0xFF8a8a94)),
+                      overflow: TextOverflow.ellipsis),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+              decoration: BoxDecoration(
+                color: pfirsich.withAlpha(38),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: pfirsich, width: 1),
+              ),
+              child: Text(
+                  '${StockBalance.formatQuantity(ort.shortfall, ort.unit)} '
+                  'nachlegen',
+                  style: const TextStyle(
+                      fontSize: 10,
+                      color: pfirsich,
+                      fontWeight: FontWeight.w600)),
             ),
           ],
         ),
@@ -1252,6 +1326,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                               style: TextStyle(fontSize: 11)),
                         ),
                       ),
+                    ],
+
+                    if (stats.refill.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      _sectionHeader('Nachlegen', stats.refill.length),
+                      ...stats.refill.map(_refillRow),
                     ],
 
                     const SizedBox(height: 16),

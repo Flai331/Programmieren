@@ -9,6 +9,7 @@ export 'pdf_letter_service.dart';
 export 'pdf_hive_service.dart';
 export 'season_service.dart';
 export 'stock_service.dart';
+export 'stock_place_service.dart';
 export 'booking_service.dart';
 export 'factory_reset_service.dart';
 export 'backup_service.dart';

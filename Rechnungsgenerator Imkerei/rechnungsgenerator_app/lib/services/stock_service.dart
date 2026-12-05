@@ -5,6 +5,52 @@ import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
 import 'database_service.dart';
 import 'season_service.dart';
+import 'stock_place_service.dart';
+
+/// Ein Ort eines Lagerpostens mit dem Bestand, der dort liegt.
+///
+/// Der Bestand ist die Summe der Buchungen an diesem Ort – abgeleitet wie
+/// der Gesamtbestand. Gespeichert ist nur, **dass** der Posten hier geführt
+/// wird, mit welchem Mindestbestand und in welchem Fach: siehe
+/// [StockItemPlaceModel].
+class PlaceStock {
+  /// Die Zeile, die sagt, dass der Posten hier geführt wird.
+  final StockItemPlaceModel row;
+
+  /// Was hier liegt. Kann negativ werden – dann wurde hier mehr gebucht als
+  /// hingelegt, und das soll man sehen.
+  final double quantity;
+
+  /// Die Einheit des Postens – zum Anschreiben der Menge.
+  final String unit;
+
+  const PlaceStock({
+    required this.row,
+    required this.quantity,
+    required this.unit,
+  });
+
+  /// „Keller Regal" – der Ortsname.
+  String get place => row.place;
+
+  /// „Keller Regal · 1" – mit dem Fach, wenn eines dransteht.
+  String get label => row.label;
+
+  /// Unter dem Mindestbestand **dieses Ortes**? Ohne gesetzten
+  /// Mindestbestand nie.
+  bool get isBelowMinimum =>
+      row.hasMinimum && quantity < row.minQuantity!;
+
+  /// Was hier bis zum Mindestbestand fehlt, 0 wenn er erreicht ist.
+  double get shortfall {
+    if (!row.hasMinimum) return 0;
+    final fehlt = row.minQuantity! - quantity;
+    return fehlt > 0 ? fehlt : 0;
+  }
+
+  /// z.B. „300 Stk"
+  String get quantityLabel => StockBalance.formatQuantity(quantity, unit);
+}
 
 /// Ein Lagerposten mit seinem errechneten Bestand.
 class StockBalance {
@@ -15,10 +61,47 @@ class StockBalance {
   /// auf 0 gekappt zu werden.
   final double quantity;
 
-  const StockBalance({required this.item, required this.quantity});
+  /// Die Orte, an denen dieser Posten geführt wird, mit ihrem Bestand.
+  ///
+  /// Leer heißt: Der Posten hat keine Orte – dann liegt alles, was da ist,
+  /// in [unplaced].
+  final List<PlaceStock> places;
+
+  const StockBalance({
+    required this.item,
+    required this.quantity,
+    this.places = const [],
+  });
 
   String get name => item.displayName;
   String get unit => item.unit;
+
+  /// Bestand, der an keinem geführten Ort hängt.
+  ///
+  /// **Gerechnet und nicht gezählt:** Gesamtbestand minus die Bestände der
+  /// Orte. Damit stimmt die Summe immer, und was vor Build 64 ohne Ort
+  /// gebucht wurde, verschwindet nicht, sondern steht als „ohne Ort" da und
+  /// lässt sich umlagern.
+  double get unplaced {
+    var summe = quantity;
+    for (final ort in places) {
+      summe -= ort.quantity;
+    }
+    // Rundungsreste aus den Summen der Buchungen sollen nicht als
+    // „0,0000001 ohne Ort" erscheinen.
+    return summe.abs() < 0.0001 ? 0 : summe;
+  }
+
+  /// Liegt etwas ohne Ort da?
+  bool get hasUnplaced => unplaced.abs() > 0.0001;
+
+  /// Die Orte dieses Postens, die unter ihrem Mindestbestand sind – die
+  /// größte Fehlmenge zuerst.
+  List<PlaceStock> get placesBelowMinimum {
+    final knapp = places.where((o) => o.isBelowMinimum).toList()
+      ..sort((a, b) => b.shortfall.compareTo(a.shortfall));
+    return knapp;
+  }
 
   bool get isEmpty => quantity <= 0;
 
@@ -230,25 +313,107 @@ class PurchaseLine {
 /// Jede Zahl im Lager lässt sich damit auf Bewegungen zurückführen.
 class StockService {
   final DatabaseService _db;
+  final StockPlaceService _places;
 
-  StockService([DatabaseService? db]) : _db = db ?? DatabaseService();
+  StockService([DatabaseService? db])
+      : _db = db ?? DatabaseService(),
+        _places = StockPlaceService(db);
 
   /// Alle Posten mit Bestand, nach Name sortiert.
   Future<List<StockBalance>> loadBalances() async {
     final items = await _db.getAllStockItems();
     final balances = await _db.getStockBalances();
-    return buildBalances(items: items, balances: balances);
+    final places = await _db.getStockItemPlaces();
+    final placeBalances = await _db.getStockBalancesByPlace();
+    return buildBalances(
+      items: items,
+      balances: balances,
+      places: places,
+      placeBalances: placeBalances,
+    );
+  }
+
+  /// Ein einzelner Posten mit Bestand und seinen Orten, oder null.
+  ///
+  /// Dieselbe Zuordnung wie [loadBalances], nur für einen Posten: Der
+  /// Posten-Bildschirm braucht die Orte, nicht das ganze Lager.
+  Future<StockBalance?> loadBalance(String itemId) async {
+    final item = await _db.getStockItem(itemId);
+    if (item == null) return null;
+    final balances = await _db.getStockBalances();
+    final places = await _db.getStockItemPlaces(itemId: itemId);
+    final placeBalances = await _db.getStockBalancesByPlace();
+    return buildBalances(
+      items: [item],
+      balances: balances,
+      places: places,
+      placeBalances: placeBalances,
+    ).first;
   }
 
   /// Reine Zuordnung ohne Datenbank – so ist die Logik testbar.
+  ///
+  /// [placeBalances] kommt aus [DatabaseService.getStockBalancesByPlace]:
+  /// je Posten der Bestand je Ort, der Ortsname klein geschrieben.
   static List<StockBalance> buildBalances({
     required List<StockItemModel> items,
     required Map<String, double> balances,
-  }) =>
-      [
-        for (final item in items)
-          StockBalance(item: item, quantity: balances[item.id] ?? 0),
-      ];
+    List<StockItemPlaceModel> places = const [],
+    Map<String, Map<String, double>> placeBalances = const {},
+  }) {
+    final jePosten = <String, List<StockItemPlaceModel>>{};
+    for (final zeile in places) {
+      (jePosten[zeile.itemId] ??= []).add(zeile);
+    }
+    return [
+      for (final item in items)
+        StockBalance(
+          item: item,
+          quantity: balances[item.id] ?? 0,
+          places: [
+            for (final zeile in jePosten[item.id] ?? const [])
+              PlaceStock(
+                row: zeile,
+                quantity: placeBalances[item.id]
+                        ?[zeile.place.trim().toLowerCase()] ??
+                    0,
+                unit: item.unit,
+              ),
+          ],
+        ),
+    ];
+  }
+
+  /// Was an diesem Ort liegt – leerer Ortsname heißt „ohne Ort".
+  ///
+  /// Eine reine Funktion: dieselbe Zahl, die der Bildschirm anzeigt, prüft
+  /// [transfer]. Stünde die Rechnung an beiden Stellen, könnte der Knopf
+  /// erlauben, was die Buchung abweist.
+  static double availableAt(StockBalance stand, String? place) {
+    final gesucht = (place ?? '').trim();
+    if (gesucht.isEmpty) return stand.unplaced;
+    for (final ort in stand.places) {
+      if (PlaceName.sameAs(ort.place, gesucht)) return ort.quantity;
+    }
+    return 0;
+  }
+
+  /// Alle Orte aller Posten, die unter ihrem Mindestbestand sind – die
+  /// größte Fehlmenge zuerst.
+  ///
+  /// Das Gegenstück zu [belowMinimum], eine Ebene tiefer: Dort geht es um
+  /// „muss ich nachkaufen?", hier um „muss ich nachlegen?".
+  static List<({StockBalance item, PlaceStock place})> placesBelowMinimum(
+      List<StockBalance> alle) {
+    final knapp = <({StockBalance item, PlaceStock place})>[];
+    for (final posten in alle) {
+      for (final ort in posten.placesBelowMinimum) {
+        knapp.add((item: posten, place: ort));
+      }
+    }
+    knapp.sort((a, b) => b.place.shortfall.compareTo(a.place.shortfall));
+    return knapp;
+  }
 
   /// Posten unter ihrem Mindestbestand – die größte Fehlmenge zuerst.
   static List<StockBalance> belowMinimum(List<StockBalance> alle) {
@@ -300,11 +465,16 @@ class StockService {
   }
 
   /// Eine Bewegung buchen. [quantity] ist vorzeichenbehaftet.
+  ///
+  /// [place] ist der Ort, an dem die Menge zu- oder abgeht. Steht einer da,
+  /// wird der Posten an diesem Ort auch **geführt** — sonst stünde dort ein
+  /// Bestand an einem Ort, den die Liste des Postens nicht kennt.
   Future<StockMovementModel> book({
     required String itemId,
     required double quantity,
     required String reason,
     DateTime? date,
+    String? place,
     String? note,
     String? hiveActionId,
     String? invoiceId,
@@ -312,14 +482,15 @@ class StockService {
     String? honeyEventId,
     String? orderId,
     String? customerId,
+    String? transferId,
     double? unitCost,
   }) async {
-    final movement = StockMovementModel(
-      id: const Uuid().v4(),
+    final movement = _compose(
       itemId: itemId,
-      date: date ?? DateTime.now(),
       quantity: quantity,
       reason: reason,
+      date: date,
+      place: place,
       note: note,
       hiveActionId: hiveActionId,
       invoiceId: invoiceId,
@@ -327,15 +498,141 @@ class StockService {
       honeyEventId: honeyEventId,
       orderId: orderId,
       customerId: customerId,
+      transferId: transferId,
       unitCost: unitCost,
-      createdAt: DateTime.now(),
     );
     await _db.insertStockMovement(movement);
+    await _places.ensure(itemId, movement.place);
     FeedbackService.logUserAction('Lagerbewegung gebucht', context: {
       'grund': reason,
       'menge': quantity.toString(),
+      if (movement.place != null) 'ort': movement.place!,
     });
     return movement;
+  }
+
+  /// Eine Buchung zusammenstellen, ohne sie zu schreiben.
+  ///
+  /// Dieselbe Stelle für [book] und [transfer]: die Umlagerung braucht
+  /// **beide** Hälften, bevor die erste in die Datenbank geht. Ein leerer
+  /// Ort heißt „ohne Ort" und wird zu `null` – sonst gäbe es zwei
+  /// Schreibweisen für dasselbe.
+  static StockMovementModel _compose({
+    required String itemId,
+    required double quantity,
+    required String reason,
+    DateTime? date,
+    String? place,
+    String? note,
+    String? hiveActionId,
+    String? invoiceId,
+    String? purchaseId,
+    String? honeyEventId,
+    String? orderId,
+    String? customerId,
+    String? transferId,
+    double? unitCost,
+  }) {
+    final ort = (place ?? '').trim();
+    return StockMovementModel(
+      id: const Uuid().v4(),
+      itemId: itemId,
+      date: date ?? DateTime.now(),
+      quantity: quantity,
+      reason: reason,
+      place: ort.isEmpty ? null : ort,
+      note: note,
+      hiveActionId: hiveActionId,
+      invoiceId: invoiceId,
+      purchaseId: purchaseId,
+      honeyEventId: honeyEventId,
+      orderId: orderId,
+      customerId: customerId,
+      transferId: transferId,
+      unitCost: unitCost,
+      createdAt: DateTime.now(),
+    );
+  }
+
+  /// Material von einem Ort an einen anderen umlagern.
+  ///
+  /// Das sind **zwei** Buchungen über dieselbe Menge – ein Abgang am alten
+  /// Ort, ein Zugang am neuen – mit derselben Kennung. Damit bleibt der
+  /// Gesamtbestand gleich, nur der Bestand je Ort ändert sich, und die
+  /// Umlagerung lässt sich als ein Vorgang zurücknehmen.
+  ///
+  /// [from] null heißt „ohne Ort": der Weg, Bestand aus der Zeit vor Build
+  /// 64 zu verorten.
+  ///
+  /// Gibt die Kennung der Umlagerung zurück. Abgewiesen wird als
+  /// gescheiterte Future, nicht mit einem Wurf beim Aufruf – wie bei
+  /// [bookShelfWithdrawal].
+  Future<String> transfer({
+    required String itemId,
+    required String? from,
+    required String to,
+    required double quantity,
+    DateTime? date,
+    String? note,
+  }) async {
+    final her = (from ?? '').trim();
+    final hin = to.trim();
+    if (quantity <= 0) {
+      throw ArgumentError('Eine Umlagerung über 0 ist keine Umlagerung.');
+    }
+    if (hin.isEmpty) {
+      throw ArgumentError('Wohin soll es? Ein Ziel fehlt.');
+    }
+    if (PlaceName.sameAs(her, hin)) {
+      throw ArgumentError('Her und hin ist derselbe Ort.');
+    }
+
+    // Umlagern heißt tragen: Was nicht dort liegt, kann man nicht von dort
+    // wegtragen. Ein Zugang gehört an die andere Stelle — darum hier eine
+    // Absage und keine stillschweigend negative Menge am Herkunftsort.
+    final stand = await loadBalance(itemId);
+    if (stand == null) {
+      throw ArgumentError('Diesen Posten gibt es nicht mehr.');
+    }
+    final verfuegbar = availableAt(stand, her);
+    if (quantity - verfuegbar > 0.0001) {
+      throw ArgumentError(her.isEmpty
+          ? 'Ohne Ort liegen nur '
+              '${StockBalance.formatQuantity(verfuegbar, stand.unit)}.'
+          : 'In „$her" liegen nur '
+              '${StockBalance.formatQuantity(verfuegbar, stand.unit)}.');
+    }
+
+    final kennung = const Uuid().v4();
+    final wann = date ?? DateTime.now();
+    final abgang = _compose(
+      itemId: itemId,
+      quantity: -quantity,
+      reason: StockReasons.transfer,
+      date: wann,
+      place: her.isEmpty ? null : her,
+      note: note ?? 'umgelagert nach $hin',
+      transferId: kennung,
+    );
+    final zugang = _compose(
+      itemId: itemId,
+      quantity: quantity,
+      reason: StockReasons.transfer,
+      date: wann,
+      place: hin,
+      note: note ?? (her.isEmpty ? 'verortet' : 'umgelagert aus $her'),
+      transferId: kennung,
+    );
+    // Beide Hälften in einem Schritt: allein stehend würde der Abgang
+    // Material verschwinden lassen, das noch im Regal liegt.
+    await _db.insertStockMovements([abgang, zugang]);
+    await _places.ensure(itemId, zugang.place);
+    FeedbackService.logUserAction('Material umgelagert', context: {
+      'menge': quantity.toString(),
+      'her': her.isEmpty ? 'ohne Ort' : her,
+      'hin': hin,
+    });
+    return kennung;
   }
 
   /// Bestand auf einen gezählten Wert setzen – Inventur.
@@ -514,10 +811,15 @@ class StockService {
   /// kein Zugang über 0. Gebucht wird der Betrag der Menge: der Grund
   /// „Zugang" zählt nach oben, eine negative Zahl wäre ein Tippfehler und
   /// keine Rückgabe (die führt die App nicht).
+  /// [place] ist der Ort, an dem die Lieferung ankommt — **einer für die
+  /// ganze Fuhre**. Material kommt in einem Schwung an und wird danach
+  /// verteilt; das Verteilen ist eine Umlagerung ([transfer]) und keine
+  /// zweite Angabe an jeder Zeile des Belegs.
   Future<void> bookPurchase({
     required String purchaseId,
     required List<PurchaseLine> lines,
     required DateTime date,
+    String? place,
   }) async {
     await _db.deleteStockMovementsForPurchase(purchaseId);
     for (final z in lines) {
@@ -527,6 +829,7 @@ class StockService {
         quantity: z.quantity.abs(),
         reason: StockReasons.purchase,
         date: date,
+        place: place,
         note: z.note,
         purchaseId: purchaseId,
         unitCost: z.unitCost,
@@ -549,6 +852,10 @@ class StockService {
   /// `async`, damit die Abweisung als gescheiterte Future kommt und nicht
   /// schon beim Aufruf fliegt: Ein Rückgabewert `Future` und ein Wurf davor
   /// sind zwei Wege für denselben Fehler.
+  /// Der Ort steht seit Build 64 in der **Spalte** und nicht mehr in der
+  /// Notiz: Daraus ergibt sich der Bestand je Ort. In der Notiz stünde er
+  /// zweimal, und beim Umbenennen des Ortes liefe die eine Fassung der
+  /// anderen hinterher.
   Future<StockMovementModel> bookShelfWithdrawal({
     required String itemId,
     required double quantity,
@@ -561,7 +868,8 @@ class StockService {
       itemId: itemId,
       quantity: -quantity,
       reason: StockReasons.consumption,
-      note: 'Entnahme am Regal $place',
+      place: place,
+      note: 'Entnahme am Regal',
     );
   }
 

@@ -12,6 +12,11 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 /// nie zugebucht wird. Der Zugang läuft über die Lieferung, sonst steht die
 /// Ware doppelt im Bestand.
 ///
+/// Seit Build 64 zählt jeder Ort seinen eigenen Bestand: Gezeigt wird, was
+/// **hier** liegt, nicht, was das Haus hat. Material, das hier nicht
+/// geführt wird, erreicht man über „Anderes Material entnehmen" – sonst
+/// wäre das Regal eine Sackgasse.
+///
 /// Der Ort ist der Name (`location`), das Fach die Nummer (`placeNumber`)
 /// am Eimer. Ein Schild am ganzen Regal zeigt alles darin; ein Schild mit
 /// Fach zeigt nur dieses Fach.
@@ -79,12 +84,18 @@ void main() {
           placeNumber: 1));
     }
 
-    // Ein Posten mit Bestand über eine Lagerbewegung …
+    // Ein Posten, der am Regal 2 geführt wird, mit 40 Stk dort …
     await datenbank.insertStockItem(StockItemModel(
       id: 'lager-1',
       name: 'Gläser 500 g',
       category: StockCategories.jars,
       unit: 'Stk',
+      createdAt: jetzt,
+    ));
+    await datenbank.insertStockItemPlace(StockItemPlaceModel(
+      id: 'ort-1',
+      itemId: 'lager-1',
+      place: 'Regal 2',
       createdAt: jetzt,
     ));
     await datenbank.insertStockMovement(StockMovementModel(
@@ -93,9 +104,10 @@ void main() {
       date: jetzt,
       quantity: 40,
       reason: StockReasons.purchase,
+      place: 'Regal 2',
       createdAt: jetzt,
     ));
-    // … und ein zweiter ohne Bewegung.
+    // … und ein zweiter, der hier nicht geführt wird.
     await datenbank.insertStockItem(StockItemModel(
       id: 'lager-2',
       name: 'Etiketten',
@@ -165,15 +177,39 @@ void main() {
     expect(find.textContaining('RA-26-041'), findsNothing);
   });
 
-  testWidgets('der Posten mit Bestand steht mit seiner Menge da',
+  testWidgets('gezeigt wird, was hier liegt – nicht das ganze Lager',
       (tester) async {
     await tester.runAsync(seede);
     await oeffne(tester);
 
-    expect(find.text('Material (2)'), findsOneWidget,
-        reason: 'zwei Posten im Lager, auch der ohne Bestand');
+    expect(find.text('Material (1)'), findsOneWidget,
+        reason: 'nur der Posten, der an diesem Ort geführt wird');
     expect(find.text('Gläser 500 g'), findsOneWidget);
-    expect(find.text('40 Stk'), findsOneWidget);
+    expect(find.textContaining('40 Stk'), findsOneWidget);
+    expect(find.text('Etiketten'), findsNothing,
+        reason: 'die Etiketten werden hier nicht geführt');
+    expect(find.textContaining('Anderes Material entnehmen'), findsOneWidget,
+        reason: 'sonst wäre das Regal für die Etiketten eine Sackgasse');
+  });
+
+  testWidgets('wo hier noch nichts geführt wird, steht der Satz dazu',
+      (tester) async {
+    await tester.runAsync(seede);
+    await oeffne(tester, place: 'Dachboden');
+
+    expect(find.text('Material (0)'), findsOneWidget);
+    expect(find.textContaining('Hier wird noch kein Material geführt'),
+        findsOneWidget);
+  });
+
+  testWidgets('ein Schild mit Fach zeigt denselben Bestand wie das Regal',
+      (tester) async {
+    await tester.runAsync(seede);
+    await oeffne(tester, number: 3);
+
+    expect(find.text('Material (1)'), findsOneWidget,
+        reason: 'gezählt wird je Ort, nicht je Fach');
+    expect(find.textContaining('40 Stk'), findsOneWidget);
   });
 
   testWidgets('Material wird ohne Zugang gebucht – nur die Lieferung führt hin',
@@ -196,11 +232,11 @@ void main() {
     );
   });
 
-  testWidgets('das Lager zählt je Posten, nicht je Regal', (tester) async {
+  testWidgets('der Satz sagt, dass hier je Ort gezählt wird', (tester) async {
     await tester.runAsync(seede);
     await oeffne(tester);
 
-    expect(find.textContaining('je Posten'), findsOneWidget);
+    expect(find.textContaining('je Ort, nicht je Fach'), findsOneWidget);
   });
 
   /// Nach einem Antippen muss die Datenbank antworten können – das geht nur
@@ -292,12 +328,12 @@ void main() {
     await tester.runAsync(seede);
     await oeffne(tester);
 
-    expect(find.text('40 Stk'), findsOneWidget);
+    expect(find.textContaining('40 Stk'), findsOneWidget);
     await entnimm(tester, '12');
 
     expect(find.text('12 Stk Gläser 500 g entnommen.'), findsOneWidget);
-    expect(find.text('28 Stk'), findsOneWidget,
-        reason: 'die Zeile zeigt den neuen Bestand sofort');
+    expect(find.textContaining('28 Stk'), findsOneWidget,
+        reason: 'die Zeile zeigt den neuen Bestand des Ortes sofort');
 
     final buchungen =
         await tester.runAsync(() => datenbank.getStockMovements('lager-1'));
@@ -305,7 +341,9 @@ void main() {
     final entnahme = buchungen.firstWhere((b) => b.id != 'bew-1');
     expect(entnahme.quantity, -12, reason: 'entnommen, nicht zugebucht');
     expect(entnahme.reason, StockReasons.consumption);
-    expect(entnahme.note, 'Entnahme am Regal Regal 2');
+    expect(entnahme.place, 'Regal 2',
+        reason: 'daraus rechnet sich der Bestand dieses Ortes');
+    expect(entnahme.note, 'Entnahme am Regal');
   });
 
   testWidgets('eine Entnahme über 0 wird abgewiesen', (tester) async {
@@ -315,7 +353,8 @@ void main() {
 
     expect(find.text('Eine Entnahme über 0 ist keine Entnahme.'),
         findsOneWidget);
-    expect(find.text('40 Stk'), findsOneWidget, reason: 'nichts gebucht');
+    expect(find.textContaining('40 Stk'), findsOneWidget,
+        reason: 'nichts gebucht');
     expect(await tester.runAsync(() => datenbank.getStockMovements('lager-1')),
         hasLength(1));
   });
@@ -329,7 +368,7 @@ void main() {
     // Der Knopf darf nicht aussehen wie „abgebrochen": Wer tippt und drückt,
     // bekommt zu hören, warum nichts passiert ist.
     expect(find.text('„abc" ist keine Menge.'), findsOneWidget);
-    expect(find.text('40 Stk'), findsOneWidget);
+    expect(find.textContaining('40 Stk'), findsOneWidget);
     expect(await tester.runAsync(() => datenbank.getStockMovements('lager-1')),
         hasLength(1));
   });

@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 63 · 5. Dezember 2026
+Stand: Build 64 · 5. Dezember 2026
 
 Die Reihenfolge ist die, in der du die App wirklich benutzt: erst
 einrichten, dann Völker, dann Honig, dann verkaufen, dann nachsehen. Wer
@@ -35,6 +35,65 @@ Wenn du nur eine halbe Stunde hast, sind das die zwölf Sachen:
 | 10 | **Die Nummer zählt je Stand (neu in 46)** | Völker → neues Volk → Standort „Zuhause", Aufstellungsort „Wirtschaftsstand": im Feld „Nr." muss die nächste freie Nummer **an diesem Stand** stehen. Aufstellungsort wechseln → die Nummer zählt neu von 1. Eine selbst getippte Zahl bleibt stehen. | |
 | 11 | **Name „1 WS Zuhause" (neu in 46)** | Am Volk ins Feld „Kürzel" „WS" tippen → unter dem Namensfeld steht `Heißt „1 WS Zuhause"`. Ohne Kürzel steht der Aufstellungsort ausgeschrieben da. Das Kürzel gilt für **alle** Völker an diesem Aufstellungsort — prüf das an einem zweiten Volk dort. | |
 | 12 | **Jede Auswahl zeigt nur ihre eigenen Orte (neu in 46)** | Am Volk darf unter „Standort" kein Lagerort („Keller Regal") auftauchen und unter „Aufstellungsort" kein Standort; am Eimer unter „Ort" darf kein Bienenstand auftauchen. Standort und Aufstellungsort kommen von den Völkern, die Lagerorte sind die eigene Liste „Orte". | |
+
+---
+
+## Ganz neu (Build 64) — Material liegt an Orten, ein Bestand je Ort
+
+Bisher zählte das Lager je Posten: „1 200 Gläser 500 g", und wo die lagen,
+wusste nur du. Jetzt trägt **jede Lagerbuchung ihren Ort**, und daraus
+rechnet die App den Bestand **je Ort**: 1 000 im Keller, 200 am Abfülltisch.
+Gespeichert ist dabei keine zweite Zahl — der Ortsbestand ist die Summe der
+Buchungen dieses Ortes, so wie der Gesamtbestand die Summe aller ist.
+
+Dazu kommt der **Mindestbestand je Ort**. Das ist eine andere Frage als der
+Mindestbestand am Posten: der sagt „nachkaufen", der am Ort sagt
+„nachlegen" — es kann genug im Haus sein und am Abfülltisch trotzdem
+fehlen.
+
+Zum Prüfen brauchst du einen Posten mit Bestand (z. B. „Gläser 500 g") und
+zwei Orte, an denen etwas liegen kann (Mehr → Orte, z. B. „Keller Regal"
+und „Abfülltisch"). Alte Bestände stehen nach dem Update als **„ohne Ort"**
+da — das ist richtig so, nichts ist verloren, und Nummer 4 bringt sie an
+ihren Platz.
+
+| # | Was | So prüfst du es | Notiz |
+|---|---|---|---|
+| 1 | **Einen Ort am Posten eintragen** | Mehr → Gläser und Material → Posten antippen → Abschnitt **„Orte"** → „Ort hinzufügen" → „Keller Regal" wählen, Fach `1` tippen, **„Mindestbestand hier"** `200` → Übernehmen. Danach steht die Zeile „Keller Regal · 1" mit einer Menge da. | |
+| 2 | **Denselben Ort zweimal geht nicht** | Noch einmal „Ort hinzufügen" → wieder „Keller Regal" → es muss stehen: **„Der Posten wird in „Keller Regal" schon geführt. Ändere dort den Mindestbestand…"** — und **keine** zweite Zeile entstehen. | |
+| 3 | **Am Abfüllplatz liegt nichts** | „Ort hinzufügen" → einen Ort wählen, der in Mehr → Orte den Haken „hier liegt etwas" **nicht** hat (z. B. der Abfüllplatz) → Absage: „Am Abfüllplatz liegt nichts: Dort wird gearbeitet." Steht der Ort gar nicht in der Auswahl, ist es auch richtig. | |
+| 4 | **„ohne Ort" verorten** | Hat der Posten Bestand aus der Zeit davor, steht unter den Orten eine Zeile **„ohne Ort"** mit Knopf **„Verorten"** → antippen → Menge und „Wohin" wählen → Übernehmen. Danach: die Zahl ist beim Ort, „ohne Ort" ist kleiner oder weg, und der **Gesamtbestand oben hat sich nicht geändert**. | |
+| 5 | **Umlagern** | Am Ort „Keller Regal" das Menü (drei Punkte) → **„Umlagern"** → 50 → Ziel „Abfülltisch" → Übernehmen. Danach: Keller 50 weniger, Abfülltisch 50 mehr, **Gesamt gleich**. Im Verlauf unten zwei Zeilen „Umlagerung" („umgelagert nach …" und „umgelagert aus …"). | |
+| 6 | **Mehr umlagern, als dort liegt, geht nicht** | Noch einmal „Umlagern" am Keller, aber eine viel zu große Zahl (z. B. 99 999) → es muss stehen: **„In „Keller Regal" liegen nur … ."** und **nichts** gebucht werden. | |
+| 7 | **Eine Umlagerung geht ganz zurück** | Im Verlauf eine der beiden Umlagerungszeilen lange drücken bzw. löschen → die Rückfrage heißt **„Umlagerung zurücknehmen"** und sagt, dass **beide** Buchungen weggehen. Bestätigen → beide Zeilen sind weg, die Verteilung ist wieder wie vorher. | |
+| 8 | **Ort wegnehmen, solange etwas dort liegt** | Am Ort mit Bestand das Menü → „Ort wegnehmen" → bestätigen → Absage: **„In „…" liegen noch … . Erst umlagern oder ausbuchen…"**. Danach alles von dort wegräumen (Nr. 5) und noch einmal — jetzt geht es, und die **Buchungen bleiben** im Verlauf stehen. | |
+| 9 | **Buchen mit Ort** | Am Posten „Abgang" (oder „Zugang") → in der Auswahl **„Grund"** darf **„Umlagerung"** nicht stehen (die entsteht nur paarweise) → darunter das Feld **„Ort"** → einen wählen → buchen. Die Buchung im Verlauf sagt „in <Ort>", und nur der Bestand dieses Ortes ändert sich. | |
+| 10 | **Im Lager steht, wo es liegt** | Mehr → Gläser und Material: unter der Menge jeder Zeile steht die Verteilung, z. B. „Keller Regal · 1 1 000 · Abfülltisch 200 · *ohne Ort 20*". Ein Ort unter seinem Mindestbestand steht dort in **Pfirsich**. | |
+| 11 | **Filter „Nachlegen"** | Setz an einem Ort einen Mindestbestand, der höher ist als die Menge dort (Menü → „Fach und Mindestbestand"). Dann im Lager oben der Chip **„Nachlegen (1)"** → antippen zeigt nur diesen Posten. Ist nichts knapp, ist der Chip **nicht da**. | |
+| 12 | **„Nachlegen" auf dem Start-Bildschirm** | Start-Bildschirm neu laden → Abschnitt **„Nachlegen"** mit dem Posten, dem Ort und „… nachlegen" in Pfirsich. Antippen führt an den Posten. Ist nichts knapp, fehlt der Abschnitt ganz. | |
+| 13 | **Wohin die Lieferung kommt** | Lager → Lastwagen (oder Mehr → Einkäufe → neu) → oben bei den Posten das Feld **„Wohin geliefert"** → „Keller Regal" → zwei Zeilen eintragen → speichern. Danach liegt **beides** im Keller. Lieferung wieder aufmachen: der Ort steht noch da. | |
+| 14 | **Am Regal zählt der Ort** | Schild/Chip eines Regals scannen (Ablauf „Regal") → Abschnitt **„Material"** zeigt nur, was **hier** geführt wird, mit dem Bestand **dieses Ortes**; liegt woanders auch etwas, steht „im Haus …" dabei. Antippen → im Dialog „Hier: … · im Haus: …" → 5 entnehmen → der **Ortsbestand** sinkt um 5. | |
+| 15 | **Anderes Material entnehmen** | Am selben Regal unten **„Anderes Material entnehmen"** → einen Posten wählen, der hier nicht geführt wird → der Dialog sagt, dass der Ort mit der Entnahme an den Posten kommt → entnehmen → danach steht der Posten in „Material" dieses Regals. | |
+| 16 | **Die Ortsseite zeigt Material** | Mehr → Orte → „Keller Regal" antippen (oder das Ortsschild scannen) → neben Eimern und Völkern ein Abschnitt **„Material"** mit Bestand, Fach und „nachlegen: …", wenn es knapp ist. Antippen führt an den Posten. | |
+| 17 | **Fachnummern über alles** | Trag am Posten Fach `1` am „Keller Regal" ein. Dann an einem **Eimer** denselben Ort wählen: unter dem Feld muss stehen, dass Fach 1 schon belegt ist (gezählt werden Eimer **und** Material). Vorgeschlagen wird weiter **nichts**. | |
+| 18 | **Ort umbenennen zieht Material mit** | Mehr → Orte → am „Keller Regal" den Stift → „Keller Regal 2" → der Satz vorher nennt jetzt auch **Lagerposten** und **Lagerbuchungen**. Danach: am Posten steht der neue Name, der Bestand dort ist unverändert. | |
+| 19 | **Zwei Orte zusammenlegen addiert die Grenzen** | Zwei Orte, an denen derselbe Posten liegt (Mindestbestand 200 und 100) → den einen auf den Namen des anderen umbenennen → am Posten steht **eine** Zeile, Mindestbestand **300**, und der Bestand ist die Summe. | |
+| 20 | **Ort löschen bleibt gesperrt** | In Mehr → Orte den Mülleimer an einem Ort, an dem ein Posten geführt wird → „Hier liegt noch etwas: …" und der Ort bleibt stehen. | |
+
+**Was dieser Build noch nicht kann** — damit du am Gerät nicht danach
+suchst:
+
+* **Das Fach teilt den Bestand nicht.** Gezählt wird je **Ort**; die
+  Fachnummer sagt, wo der Karton dort steht. Ein Schild an Fach 3 öffnet
+  denselben Bestand wie das Schild am ganzen Regal. Wer Fach 1 und Fach 3
+  getrennt zählen will, legt zwei Orte an.
+* **Eine Lieferung kommt an genau einen Ort.** Verteilt wird danach am
+  Posten über „Umlagern" — nicht Zeile für Zeile im Beleg.
+* **Der Mindestbestand am Ort wird nie vorgeschlagen**, wie die Platznummer
+  auch nicht.
+* **Die Inventur zählt den Posten, nicht den Ort.** Ein gezählter Stand
+  landet ohne Ort; was er betrifft, bringst du mit „Verorten" an seinen
+  Platz.
 
 ---
 
@@ -81,7 +140,7 @@ so und die Nummer bleibt leer.
 | 17 | **Zwei Schilder, ein Ablauf** | Ein zweites Schild ebenfalls auf „Wärmeschrank" → **beide** führen in denselben Ablauf. Zwei verschiedene Dinge behaupten geht nicht mehr. | |
 | 18 | **Ein Fach gibt es nur am Ort** | Im Schild-Dialog als Ziel einen **Bienenstand** wählen → das Feld „Fach" ist **weg** (an einem Stand gibt es keins). Wieder einen Ort wählen → es ist zurück. | |
 | 19 | **Die alten Auswahllisten sind weg** | Mehr → **Auswahllisten anpassen**: **„Lagerort"** und **„Platz am Ort"** dürfen **nicht** mehr dastehen — Orte werden auf ihrem eigenen Bildschirm gepflegt. „Standort" und „Aufstellungsort" (die Bienenstände) bleiben. | |
-| 20 | **Die Zahlen unten** | Mehr → App-Information: **Build #63**, **Datenbankversion 27**. | |
+| 20 | **Die Zahlen unten** | Mehr → App-Information: **Build #64**, **Datenbankversion 28**. | |
 
 **Was dieser Build noch nicht kann** — damit du am Gerät nicht danach
 suchst:
@@ -89,8 +148,6 @@ suchst:
 * **Bienenstände sind noch keine Orte.** Sie kommen weiter von den Völkern
   und werden dort gepflegt; auf dem Ortsbildschirm steht das auch so. Ort
   und Nummer für die Stände kommen später.
-* **Material hat noch keinen Ort** — das ist Build 64. Der Bestand zählt je
-  Posten, nicht je Fach.
 * **Die Platznummer wird nie vorgeschlagen.** Das ist Absicht: ein Eimer,
   der nach einem Vorschlag im falschen Fach steht, ist schlimmer als keine
   Nummer.
@@ -656,6 +713,10 @@ Das macht man einmal, bevor die erste Rechnung rausgeht.
 | Inventur | Zählstand eintragen; die Differenz wird als Buchung sichtbar. | |
 | Kunde am Abgang (neu in 56) | Am Posten „Abgang" → Knopf „Kunde (optional)" → Kunden wählen → speichern. In der Buchung muss „an <Name>" stehen. Im **Zugang** darf der Knopf nicht sein. | |
 | Posten bei großer Schrift (neu in 55) | Am Posten mit Buchungen: Die Herkunft einer Buchung steht ganz da (kein „…"), die drei Knöpfe stapeln sich untereinander, die Inventur hat dabei ihre Beschriftung, und „Speichern" deckt die unterste Buchung nicht zu. | |
+| Orte am Posten (neu in 64) | Am Posten Abschnitt „Orte": Ort hinzufügen, Fach und Mindestbestand ändern, Ort wegnehmen. Je Ort steht sein eigener Bestand da. | |
+| Umlagern (neu in 64) | Am Ort das Menü → „Umlagern": Menge und Ziel. Danach ist der Gesamtbestand oben **unverändert**, nur die Verteilung anders. | |
+| „ohne Ort" (neu in 64) | Was ohne Ort gebucht wurde, steht als eigene Zeile mit „Verorten". Steht dort eine **negative** Zahl, erklärt ein roter Satz, dass am Ort mehr abgebucht wurde als insgesamt da ist. | |
+| Nachlegen (neu in 64) | Im Lager der Chip „Nachlegen (n)" und auf dem Start-Bildschirm der Abschnitt „Nachlegen" — beides nur, wenn ein Ort unter **seinem** Mindestbestand ist. | |
 | Kennzahlen | Oben: Anzahl Posten, knappe Posten, Lagerwert — stimmen sie? | |
 | Buchungsregeln | Mehr → Lager → Regeln: was bei einer Handlung herausgeht und hereinkommt, je Glasgröße. | |
 
@@ -669,6 +730,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Vorsteuer | Unter dem Betrag steht „darin … Vorsteuer" — bei 452,20 € und 19 % sind das 72,20 €, nicht 85,92 €. | |
 | Belegfoto | Beleg fotografieren, anderes Foto, entfernen — und nach dem Wiederaufmachen ist es noch da. | |
 | Posten eintragen | „Zeile dazu": Posten aus dem Lager, Menge in seiner Einheit, Preis je Einheit brutto, Notiz. Zwei Zeilen eintragen. | |
+| Wohin geliefert (neu in 64) | Über den Zeilen das Feld „Wohin geliefert" — **ein** Ort für die ganze Lieferung. Nach dem Speichern liegt jede Zeile dort; beim Wiederaufmachen steht der Ort noch da. Verteilt wird danach am Posten über „Umlagern". | |
 | Zeilen gegen Rechnung | Unten steht „Zeilen … · Rechnung …" und bei Unterschied ein Hinweis (Versand oder Rabatt). Beides darf auseinanderlaufen — Zwang gibt es keinen. | |
 | Ohne Posten | Eine Lieferung nur mit Betrag (Porto, Kursgebühr) muss sich speichern lassen. | |
 | Ware im Lager | Nach dem Speichern bei „Gläser und Material" nachsehen: Bestand gestiegen, Buchung mit Grund „Zugang" und Einkaufspreis. | |
@@ -838,7 +900,8 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Foto | Ein Foto eines QR-Codes auswerten. | |
 | Chip | Chip an die Rückseite halten. | |
 | Unbekannte Nummer | Leeren Chip scannen → „Wozu gehört diese Nummer?" → einmal zuordnen, danach führt er direkt hin. | |
-| Ort-Blatt | Ort scannen → „Was steht hier?" mit Völkern und Eimern an Ort **und** Platznummer. | |
+| Ort-Blatt | Ort scannen → „Was steht hier?" mit Völkern und Eimern an Ort **und** Platznummer, seit 64 auch mit **Material** (Bestand dieses Ortes, Fach, „nachlegen: …"). | |
+| Regal zählt je Ort (neu in 64) | Regal-Code scannen → „Material" zeigt nur, was hier geführt wird, mit dem Bestand dieses Ortes; „im Haus …" steht nur dabei, wenn woanders auch etwas liegt. Eine Entnahme mindert den **Ortsbestand**. „Anderes Material entnehmen" holt einen Posten, der hier noch nicht geführt wird. | |
 | Ort mit Ablauf (48, erweitert in 49, 50 und 52) | Ein Ort-Code führt je nach Ablauf des Ortes: „Wärmeschrank" in den Schrank-Ablauf, „Melitherm" ans Melitherm, „Abfüllplatz" zum Abfüllen, „Regal" ans Regal. Ohne Ablauf bleibt es die Ortsliste. Siehe Build 48 Nr. 1–3, Build 49 Nr. 1–3, Build 50 Nr. 1–3 und Build 52 Nr. 1–7. | |
 | Aufkleber machen (neu in 57) | Mehr → „Aufkleber machen" → „Neuer Aufkleber": Name, dann „Worauf soll der Aufkleber zeigen?" (Ziel und Fach), Nummer leer lassen → der Bogen geht zum Drucker. Der Aufkleber steht danach in der Liste, der Scan führt in seinen Ablauf. Zwei Haken setzen → ein Bogen mit beiden. Siehe Build 57 Nr. 1–12. | |
 | Datei hinterlegen | Mehr → Dateien: PDF, Bild, etwas anderes. | |
@@ -852,7 +915,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 |---|---|---|
 | Fehler melden | Wenn etwas schiefgeht: melden, dann Mehr → Abgelegte Berichte → der Bericht muss dastehen; erneut senden, teilen, kopieren, löschen. | |
 | Lesefehler sichtbar (neu in 58) | Beim Lesen aus der Datenbank schiefgegangen → roter Streifen oben auf dem Start-Bildschirm, antippen führt auf „Beim Lesen schiefgegangen" mit Tabelle, Zeilenkennung und Meldung; „Abhaken" nimmt den Streifen weg. In der Test-App auslösbar über „Lesefehler vortäuschen". Siehe Build 58 Nr. 1–10. | |
-| App-Information (neu in 47) | Muss „BeeBrain" heißen (in der Test-App „BeeBrain Test"), Version 1.0.0, Build #63 und Datenbankversion 27. Die Zeilen „API-Version" und „Status" sind weg. | |
+| App-Information (neu in 47) | Muss „BeeBrain" heißen (in der Test-App „BeeBrain Test"), Version 1.0.0, Build #64 und Datenbankversion 28. Die Zeilen „API-Version" und „Status" sind weg. | |
 | Keine Synchronisierung mehr (neu in 47) | In „Mehr" darf es den Abschnitt „Synchronisierung" samt Knopf nicht mehr geben; beim Verbindungsstatus steht im Flugmodus „Alles liegt auf diesem Gerät …" statt des alten Versprechens. | |
 | Aktualisierung | „Nach neuer Fassung sehen" → entweder „alles aktuell" oder „Herunterladen und installieren". Bricht das Laden ab, darf der Installer nicht aufgehen — siehe Build 49 Nr. 12. | |
 | Verbindungsstatus | Flugmodus an/aus → Punkt und Text schalten um. | |

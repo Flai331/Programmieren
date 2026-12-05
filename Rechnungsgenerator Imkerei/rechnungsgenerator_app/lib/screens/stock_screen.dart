@@ -47,6 +47,11 @@ class _StockScreenState extends State<StockScreen> {
   /// Nur Posten unter Mindestbestand zeigen.
   bool _onlyLow = false;
 
+  /// Nur Posten zeigen, an denen irgendein Ort unter seinem Mindestbestand
+  /// ist. Das ist eine andere Frage als [_onlyLow]: nachlegen, nicht
+  /// nachkaufen.
+  bool _onlyRefill = false;
+
   @override
   void initState() {
     super.initState();
@@ -102,6 +107,7 @@ class _StockScreenState extends State<StockScreen> {
     return _all.where((b) {
       if (_category != null && b.item.category != _category) return false;
       if (_onlyLow && !b.isBelowMinimum) return false;
+      if (_onlyRefill && b.placesBelowMinimum.isEmpty) return false;
       if (suche.isEmpty) return true;
       return b.item.matchKey.contains(suche) ||
           StockItemModel.normalizeName(b.item.categoryLabel).contains(suche);
@@ -122,6 +128,7 @@ class _StockScreenState extends State<StockScreen> {
   Widget build(BuildContext context) {
     final sichtbar = _visible;
     final knapp = StockService.belowMinimum(_all);
+    final nachlegen = StockService.placesBelowMinimum(_all);
     final wert = StockService.totalValue(_all);
 
     return Scaffold(
@@ -192,7 +199,7 @@ class _StockScreenState extends State<StockScreen> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    _filterChips(knapp.length),
+                    _filterChips(knapp.length, nachlegen.length),
                     const SizedBox(height: 12),
                   ],
                   if (_all.isEmpty)
@@ -256,7 +263,7 @@ class _StockScreenState extends State<StockScreen> {
       );
 
   // ── Filterleiste ───────────────────────────────────────────────
-  Widget _filterChips(int knappeAnzahl) {
+  Widget _filterChips(int knappeAnzahl, int nachlegenAnzahl) {
     // Nur Warengruppen zeigen, in denen tatsächlich etwas liegt – eine
     // leere Gruppe anzutippen hilft niemandem.
     final vorhanden = StockCategories.all
@@ -281,6 +288,16 @@ class _StockScreenState extends State<StockScreen> {
             onSelected: (v) => setState(() => _onlyLow = v),
             selectedColor: _red.withAlpha(51),
             checkmarkColor: _red,
+          ),
+        // „Nachlegen" ist die andere Frage: Es ist genug im Haus, nur nicht
+        // dort, wo es gebraucht wird. Darum pfirsich und nicht rot.
+        if (nachlegenAnzahl > 0)
+          FilterChip(
+            label: Text('Nachlegen ($nachlegenAnzahl)'),
+            selected: _onlyRefill,
+            onSelected: (v) => setState(() => _onlyRefill = v),
+            selectedColor: _peach.withAlpha(51),
+            checkmarkColor: _peach,
           ),
         ChoiceChip(
           label: const Text('Alle'),
@@ -386,6 +403,10 @@ class _StockScreenState extends State<StockScreen> {
                 ],
               ],
             ),
+            if (b.places.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              _orteZeile(b),
+            ],
             if (topf != null) ...[
               const SizedBox(height: 6),
               _versprochenZeile(topf),
@@ -393,6 +414,43 @@ class _StockScreenState extends State<StockScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  /// Wo der Posten liegt, in einer Zeile: „Keller Regal · 1 200 · Scheune
+  /// 100 · ohne Ort 20".
+  ///
+  /// Ohne Einheit je Ort: Die steht an der Gesamtmenge darüber, und
+  /// dreimal „Stk" in einer Zeile schiebt die Orte heraus. Ein Ort unter
+  /// seinem Mindestbestand steht in Pfirsich — so sieht man, wo nachzulegen
+  /// ist, ohne den Posten zu öffnen.
+  Widget _orteZeile(StockBalance b) {
+    final teile = <InlineSpan>[];
+    void dazu(String text, {bool knapp = false, bool blass = false}) {
+      if (teile.isNotEmpty) teile.add(const TextSpan(text: ' · '));
+      teile.add(TextSpan(
+        text: text,
+        style: TextStyle(
+          color: knapp ? _peach : _muted,
+          fontWeight: knapp ? FontWeight.w700 : FontWeight.w400,
+          fontStyle: blass ? FontStyle.italic : FontStyle.normal,
+        ),
+      ));
+    }
+
+    for (final ort in b.places) {
+      dazu('${ort.label} ${AppUtils.formatNumber(ort.quantity)}',
+          knapp: ort.isBelowMinimum);
+    }
+    if (b.hasUnplaced) {
+      dazu('ohne Ort ${AppUtils.formatNumber(b.unplaced)}', blass: true);
+    }
+
+    return Text.rich(
+      TextSpan(children: teile),
+      style: const TextStyle(fontSize: 10, color: _muted),
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
     );
   }
 
@@ -428,7 +486,9 @@ class _StockScreenState extends State<StockScreen> {
           child: Text(
             _onlyLow
                 ? 'Kein Posten unter Mindestbestand'
-                : 'Keine Treffer',
+                : (_onlyRefill
+                    ? 'Kein Ort, an dem nachgelegt werden muss'
+                    : 'Keine Treffer'),
             style: const TextStyle(color: _muted, fontSize: 13),
           ),
         ),

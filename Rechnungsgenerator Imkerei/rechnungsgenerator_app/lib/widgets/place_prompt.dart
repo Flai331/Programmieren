@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../models/place_model.dart';
 import '../models/place_name.dart';
 import '../services/place_service.dart';
+import '../utils/app_utils.dart';
 
 /// Die Auswahl steckt im Dialog: wer den Lagerplatz fragt, braucht sonst
 /// zwei Importe für eine Frage.
@@ -21,7 +22,12 @@ class PlaceChoice {
   final String? location;
   final int? number;
 
-  const PlaceChoice({this.location, this.number});
+  /// Der Mindestbestand an diesem Ort – nur gefüllt, wenn [askForPlace] mit
+  /// einer Einheit gefragt hat. Am Eimer bleibt er leer: Ein Eimer ist
+  /// einer, und „mindestens ein Eimer im Keller" wäre keine Grenze.
+  final double? minimum;
+
+  const PlaceChoice({this.location, this.number, this.minimum});
 
   /// „Keller Regal · 1" – aus derselben Stelle wie der Name des Volkes.
   String get label => PlaceName.numbered(location, number);
@@ -34,11 +40,18 @@ class PlaceChoice {
 /// `null` heißt abgebrochen. Ein Ergebnis ohne Ort heißt „nirgends mehr" –
 /// der Eimer steht dann nirgends. Eine Nummer ohne Ort gibt der Dialog
 /// nicht heraus: dafür ist „Übernehmen" gesperrt.
+///
+/// [minimumUnit] schaltet das Feld für den Mindestbestand frei – die
+/// Einheit des Postens, damit neben der Zahl steht, wovon die Rede ist.
+/// Ohne Einheit kommt die Frage nicht, und [PlaceChoice.minimum] bleibt
+/// leer.
 Future<PlaceChoice?> askForPlace(
   BuildContext context, {
   String? titel,
   String? location,
   int? number,
+  String? minimumUnit,
+  double? minimum,
   PlaceService? dienst,
 }) {
   return showDialog<PlaceChoice>(
@@ -47,6 +60,8 @@ Future<PlaceChoice?> askForPlace(
       titel: titel ?? 'Lagerplatz',
       location: location,
       number: number,
+      minimumUnit: minimumUnit,
+      minimum: minimum,
       dienst: dienst ?? PlaceService(),
     ),
   );
@@ -66,6 +81,8 @@ class _PlacePrompt extends StatefulWidget {
   final String titel;
   final String? location;
   final int? number;
+  final String? minimumUnit;
+  final double? minimum;
   final PlaceService dienst;
 
   const _PlacePrompt({
@@ -73,6 +90,8 @@ class _PlacePrompt extends StatefulWidget {
     required this.location,
     required this.number,
     required this.dienst,
+    this.minimumUnit,
+    this.minimum,
   });
 
   @override
@@ -81,6 +100,7 @@ class _PlacePrompt extends StatefulWidget {
 
 class _PlacePromptState extends State<_PlacePrompt> {
   final _nummer = TextEditingController();
+  final _mindest = TextEditingController();
   List<PlaceModel> _orte = const [];
   List<int> _belegt = const [];
   String? _ort;
@@ -91,12 +111,16 @@ class _PlacePromptState extends State<_PlacePrompt> {
     super.initState();
     _ort = (widget.location ?? '').trim().isEmpty ? null : widget.location;
     if (widget.number != null) _nummer.text = '${widget.number}';
+    if (widget.minimum != null) {
+      _mindest.text = AppUtils.formatNumber(widget.minimum!);
+    }
     _laden();
   }
 
   @override
   void dispose() {
     _nummer.dispose();
+    _mindest.dispose();
     super.dispose();
   }
 
@@ -150,9 +174,24 @@ class _PlacePromptState extends State<_PlacePrompt> {
     return int.tryParse(text);
   }
 
+  /// Der getippte Mindestbestand, oder null.
+  double? get _getippterMindest {
+    if (widget.minimumUnit == null) return null;
+    final text = _mindest.text.trim();
+    if (text.isEmpty) return null;
+    return AppUtils.parseNumber(text);
+  }
+
   /// Was der Eingabe im Weg steht, oder null.
   String? get _problem {
     final ort = (_ort ?? '').trim();
+    final mindestText = _mindest.text.trim();
+    if (widget.minimumUnit != null && mindestText.isNotEmpty) {
+      final zahl = AppUtils.parseNumber(mindestText);
+      if (zahl == null) return 'Der Mindestbestand ist eine Zahl.';
+      if (zahl < 0) return 'Ein Mindestbestand unter 0 wäre keine Grenze.';
+      if (ort.isEmpty) return 'Zum Mindestbestand gehört ein Ort.';
+    }
     final text = _nummer.text.trim();
     if (text.isEmpty) return null;
     final zahl = int.tryParse(text);
@@ -225,6 +264,27 @@ class _PlacePromptState extends State<_PlacePrompt> {
                       style: const TextStyle(fontSize: 12, color: _grau),
                     ),
                   ),
+                if (widget.minimumUnit != null) ...[
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _mindest,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration: _deco('Mindestbestand hier (freiwillig)',
+                        widget.minimumUnit!.isEmpty
+                            ? 'z.B. 200'
+                            : 'z.B. 200 ${widget.minimumUnit}'),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 6),
+                    child: Text(
+                      'Diese Grenze gilt nur für diesen Ort. Die App meldet '
+                      'sich, wenn hier nachgelegt werden muss.',
+                      style: TextStyle(fontSize: 12, color: _grau),
+                    ),
+                  ),
+                ],
                 if (problem != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
@@ -254,7 +314,11 @@ class _PlacePromptState extends State<_PlacePrompt> {
               ? null
               : () => Navigator.pop(
                     context,
-                    PlaceChoice(location: _ort, number: _getippt),
+                    PlaceChoice(
+                      location: _ort,
+                      number: _getippt,
+                      minimum: _getippterMindest,
+                    ),
                   ),
           style: ElevatedButton.styleFrom(
               backgroundColor: _peach, foregroundColor: Colors.white),

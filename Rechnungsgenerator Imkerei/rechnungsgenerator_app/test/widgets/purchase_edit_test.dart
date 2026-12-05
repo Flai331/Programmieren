@@ -84,8 +84,12 @@ void main() {
     schluessel.currentState!.push(MaterialPageRoute(
       builder: (_) => const PurchaseEditScreen(),
     ));
-    await wartenAuf(tester, find.text('Neue Lieferung'),
-        warum: 'der Bildschirm');
+    // Gewartet wird auf den Schwebeknopf und nicht auf die Überschrift:
+    // Die steht schon, während geladen wird, und der Test liefe los,
+    // bevor Posten und Orte da sind.
+    await wartenAuf(
+        tester, find.widgetWithText(FloatingActionButton, 'Speichern'),
+        warum: 'der geladene Bildschirm');
   }
 
   /// Eine Zeile füllen: Posten wählen, Menge und Preis tippen.
