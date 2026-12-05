@@ -605,12 +605,11 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
       context,
       titel: 'Lagerplatz für ${bucket.code}',
       location: bucket.location,
-      position: bucket.position,
+      number: bucket.placeNumber,
     );
     if (wahl == null || !mounted) return;
     try {
-      await _honey.setLocation(bucket, wahl.location,
-          position: wahl.position);
+      await _honey.setLocation(bucket, wahl.location, number: wahl.number);
       if (!mounted) return;
       _snack(wahl.isEmpty
           ? '${bucket.code} steht jetzt nirgends'

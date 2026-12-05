@@ -7,6 +7,7 @@ import '../utils/feedback_service.dart';
 import '../utils/file_storage.dart';
 import '../utils/invoice_number_generator.dart';
 import 'app_settings_keys.dart';
+import 'place_migration.dart';
 
 /// Lokale SQLite-Datenbank via sqflite (offline-only, Play-Store-ready).
 class DatabaseService {
@@ -115,7 +116,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 26;
+  static const int _dbVersion = 27;
 
   /// Die Fassung des Schemas, die diese App anlegt und auf die sie hochzieht.
   static int get schemaVersion => _dbVersion;
@@ -218,6 +219,52 @@ class DatabaseService {
     if (oldVersion < 26) {
       await addMovementCustomer(db);
     }
+    if (oldVersion < 27) {
+      await createPlaces(db);
+      await PlaceMigration.run(db,
+          bucketsSql: honeyBucketsTableSql, scanCodesSql: scanCodesTableSql);
+    }
+  }
+
+  /// DDL der Orte.
+  ///
+  /// `name` ist eindeutig und ist der Verweis: Am Eimer steht dieser Text
+  /// in `location`, am Schild in `scan_codes.target`. Eine Kennung als
+  /// Verweis wäre sauberer, aber auch eine zweite Wahrheit — die Orte
+  /// stehen seit v23 als Namen an den Eimern, und was dort steht, bleibt
+  /// lesbar, wenn diese Tabelle einmal fehlt.
+  @visibleForTesting
+  static const String placesTableSql = '''
+      CREATE TABLE IF NOT EXISTS places (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL UNIQUE,
+        stores INTEGER NOT NULL DEFAULT 1,
+        flow TEXT,
+        note TEXT,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT
+      )
+    ''';
+
+  /// Schritt auf v27: die Tabelle der Orte und die Spalten, die sie
+  /// braucht.
+  ///
+  /// Nur das Gerüst — die Wanderung der vorhandenen Plätze steht in
+  /// [PlaceMigration]. Getrennt, weil eine Neuanlage nichts zu wandern
+  /// hat: Beim ersten Start ist die Tabelle leer, und ein Bericht über
+  /// null umgestellte Eimer wäre ein Hinweis über nichts.
+  @visibleForTesting
+  static Future<void> createPlaces(Database db) async {
+    await db.execute(placesTableSql);
+    // Die Platznummer am Eimer und in der Verlaufszeile; der alte Freitext
+    // `honey_buckets.position` fällt in [PlaceMigration] weg.
+    await addColumnIfMissing(db, 'honey_buckets', 'place_number', 'INTEGER');
+    await addColumnIfMissing(
+        db, 'honey_bucket_events', 'place_number', 'INTEGER');
+    // Ein Schild darf auf ein bestimmtes Fach zeigen: „Keller Regal · 3"
+    // lässt sich bekleben, auch wenn gerade nichts darin steht.
+    await addColumnIfMissing(db, 'scan_codes', 'target_number', 'INTEGER');
   }
 
   /// Schritt auf v26: an wen ein Abgang ging.
@@ -596,7 +643,7 @@ class DatabaseService {
         source TEXT NOT NULL,
         kind TEXT NOT NULL,
         target TEXT NOT NULL,
-        role TEXT,
+        target_number INTEGER,
         created_at TEXT NOT NULL
       )
     ''';
@@ -1173,7 +1220,7 @@ class DatabaseService {
         state TEXT NOT NULL,
         crystallization TEXT,
         location TEXT,
-        position TEXT,
+        place_number INTEGER,
         price_total REAL,
         label_photo TEXT,
         note TEXT,
@@ -1196,6 +1243,7 @@ class DatabaseService {
         jar_item_id TEXT,
         jar_count INTEGER,
         location TEXT,
+        place_number INTEGER,
         note TEXT,
         photo TEXT,
         created_at TEXT,
@@ -1466,6 +1514,7 @@ class DatabaseService {
     await createStoredFiles(db);
     await createPlaceShorts(db);
     await createBucketTimers(db);
+    await createPlaces(db);
 
     FeedbackService.log('🗄️ SQLite-Schema erstellt (v$_dbVersion)');
   }

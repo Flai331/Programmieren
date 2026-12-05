@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/models.dart';
 import '../services/scan_service.dart';
-import 'role_picker.dart';
+import 'place_target_picker.dart';
 
 /// Welche Aufkleber und Chips auf dieses Ding zeigen — und wie man sie
 /// wieder löst.
@@ -15,8 +15,8 @@ import 'role_picker.dart';
 /// das Ding vor sich, nicht den Scanner.
 ///
 /// Am Ort steht zusätzlich, wohin der Code führt, und das lässt sich hier
-/// ändern (siehe [ScanRoles]). Sonst käme ein Aufkleber, der schon am
-/// Wärmeschrank klebt, nie an seine Rolle, ohne abgezogen zu werden.
+/// ändern. Sonst käme ein Aufkleber, der schon am Wärmeschrank klebt, nie
+/// an ein anderes Ziel, ohne abgezogen zu werden.
 class ScanCodesCard extends StatefulWidget {
   /// Eine Art aus [ScanKinds].
   final String kind;
@@ -70,13 +70,15 @@ class _ScanCodesCardState extends State<ScanCodesCard> {
   /// „Wohin führt dieser Code?" — nur am Ort.
   ///
   /// Dieselbe Wahl wie beim ersten Scan und beim Anlegen eines Aufklebers
-  /// (siehe [askForRole]), damit eine neue Rolle nicht an einer Stelle
-  /// fehlt.
-  Future<void> _rolle(ScanCodeModel code) async {
-    final wahl =
-        await askForRole(context, titel: 'Wohin führt „${code.value}"?');
+  /// (siehe [askForPlaceTarget]), damit ein neues Ziel nicht an einer
+  /// Stelle fehlt.
+  Future<void> _ziel(ScanCodeModel code) async {
+    final wahl = await askForPlaceTarget(context,
+        titel: 'Wohin führt „${code.value}"?',
+        name: code.target,
+        number: code.targetNumber);
     if (wahl == null) return;
-    await _scan.setRole(code.value, wahl.isEmpty ? null : wahl);
+    await _scan.setTarget(code.value, wahl.name, number: wahl.number);
     if (!mounted) return;
     await _laden();
     widget.onChanged?.call();
@@ -162,7 +164,7 @@ class _ScanCodesCardState extends State<ScanCodesCard> {
                           // Nur am Ort: Volk und Eimer sind, was sie sind.
                           if (widget.kind == ScanKinds.place)
                             Text(
-                              'führt zu: ${ScanRoles.label(code.role)}',
+                              'führt zu: ${code.targetLabel}',
                               style: TextStyle(
                                   fontSize: 11, color: widget.muted),
                             ),
@@ -174,7 +176,7 @@ class _ScanCodesCardState extends State<ScanCodesCard> {
                         icon: const Icon(Icons.tune, size: 18),
                         color: widget.muted,
                         tooltip: 'Wohin dieser Code führt',
-                        onPressed: () => _rolle(code),
+                        onPressed: () => _ziel(code),
                       ),
                     IconButton(
                       icon: const Icon(Icons.link_off, size: 18),

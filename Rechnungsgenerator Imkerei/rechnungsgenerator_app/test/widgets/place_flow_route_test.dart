@@ -8,6 +8,7 @@ import 'package:beebrain/screens/warmer_screen.dart';
 import 'package:beebrain/services/database_service.dart';
 import 'package:beebrain/services/nfc_service.dart';
 import 'package:beebrain/services/personalization_service.dart';
+import 'package:beebrain/services/place_service.dart';
 import 'package:beebrain/services/scan_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,12 +16,12 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// Wohin ein Ort-Aufkleber führt.
 ///
-/// Die Rolle steht am Code, und sie entscheidet, welcher Bildschirm aufgeht.
-/// Das war bis Build 52 nirgends geprüft: Eine Rolle ließ sich hinzufügen,
-/// ohne dass jemand sie an die Weiche hängte, und der Aufkleber landete
-/// stillschweigend auf der Ortsliste — ein Versprechen, das ins Leere führt.
-/// Hier steht für **jede** Rolle, wo sie hinführt, und dass ein Code ohne
-/// Rolle weiterhin die Ortsliste zeigt.
+/// Die Weiche steht am **Ablauf des Ortes** (`places.flow`), nicht am
+/// Aufkleber: Kleben zwei Schilder am Wärmeschrank, führen sie beide in
+/// denselben Ablauf. Bis Build 62 stand die Rolle am Aufkleber; das war
+/// falsch, weil zwei Schilder dann zwei verschiedene Dinge behaupten konnten.
+/// Hier steht für **jeden** Ablauf, wohin er führt, und dass ein Ort ohne
+/// Ablauf auf sein Blatt führt.
 void main() {
   setUpAll(() {
     sqfliteFfiInit();
@@ -33,9 +34,9 @@ void main() {
   final datenbank = DatabaseService();
   final einstellungen = PersonalizationService();
 
-  Future<void> seede(String? rolle) async {
+  Future<void> seede(String? ablauf) async {
     final db = await databaseFactory.openDatabase(inMemoryDatabasePath,
-        options: OpenDatabaseOptions(version: 25));
+        options: OpenDatabaseOptions(version: DatabaseService.schemaVersion));
     addTearDown(() async {
       datenbank.databaseForTests = null;
       einstellungen.databaseOverride = null;
@@ -47,12 +48,16 @@ void main() {
     einstellungen.databaseOverride = db;
     await einstellungen.load();
 
+    // Der Ablauf steht am Ort. Das Schild zeigt nur auf diesen Ort.
+    final fehler = await PlaceService().create(
+        name: ort, stores: PlaceFlows.canStore(ablauf), flow: ablauf);
+    if (fehler != null) fail(fehler);
+
     await ScanService().learn(
       value: nummer,
       source: ScanSources.nfc,
       kind: ScanKinds.place,
       target: ort,
-      role: rolle,
     );
   }
 
@@ -92,41 +97,58 @@ void main() {
     NfcService.readingOverride = null;
   });
 
-  /// Jede Rolle und der Bildschirm, den sie aufmacht. Kommt eine Rolle
-  /// dazu, ohne dass sie hier steht, fällt der letzte Test darunter.
+  /// Jeder Ablauf und der Bildschirm, den er aufmacht; dazu der Ort ohne
+  /// Ablauf, der auf sein Blatt führt. Kommt ein Ablauf dazu, ohne dass er
+  /// hier steht, fällt der letzte Test darunter.
   final weiche = <String?, Type>{
     null: PlaceScreen,
-    ScanRoles.warmer: WarmerScreen,
-    ScanRoles.melitherm: MelithermScreen,
-    ScanRoles.bottling: BottlingScreen,
-    ScanRoles.shelf: ShelfScreen,
+    PlaceFlows.warmer: WarmerScreen,
+    PlaceFlows.melitherm: MelithermScreen,
+    PlaceFlows.bottling: BottlingScreen,
+    PlaceFlows.shelf: ShelfScreen,
   };
 
   for (final eintrag in weiche.entries) {
-    final rolle = eintrag.key;
+    final ablauf = eintrag.key;
     testWidgets(
-        '„${ScanRoles.label(rolle)}" führt zu ${eintrag.value}',
+        'Ort mit Ablauf „${PlaceFlows.label(ablauf)}" führt zu ${eintrag.value}',
         (tester) async {
-      await tester.runAsync(() => seede(rolle));
+      await tester.runAsync(() => seede(ablauf));
       await scanne(tester);
       await wartenAuf(tester, find.byType(eintrag.value),
-          warum: 'der Bildschirm der Rolle ${rolle ?? "ohne"}');
+          warum: 'der Bildschirm des Ablaufs ${ablauf ?? "ohne"}');
 
-      // Und nirgendwo anders hin: Die Ortsliste ist der Rückfall, und ein
-      // Rückfall, der auch bei einer bekannten Rolle greift, wäre keiner.
+      // Und nirgendwo anders hin: Das Ort-Blatt ist der Rückfall, und ein
+      // Rückfall, der auch bei einem bekannten Ablauf greift, wäre keiner.
       for (final anderer in weiche.values) {
         if (anderer == eintrag.value) continue;
         expect(find.byType(anderer), findsNothing,
-            reason: 'der Aufkleber führt an genau eine Stelle');
+            reason: 'das Schild führt an genau eine Stelle');
       }
     });
   }
 
-  testWidgets('jede Rolle hat eine Weiche', (tester) async {
-    for (final rolle in ScanRoles.all) {
-      expect(weiche.containsKey(rolle), isTrue,
-          reason: 'die Rolle „$rolle" ist nirgends geprüft — entweder führt '
-              'sie ins Leere, oder dieser Test ist nicht nachgezogen');
+  testWidgets('ändert der Ort seinen Ablauf, folgt das Schild – ohne dass es '
+      'neu geklebt wird', (tester) async {
+    await tester.runAsync(() => seede(null));
+    await tester.runAsync(() async {
+      final dienst = PlaceService();
+      final gesucht = await dienst.byName(ort);
+      final fehler =
+          await dienst.update(gesucht!, stores: true, flow: PlaceFlows.warmer);
+      expect(fehler, isNull);
+    });
+
+    await scanne(tester);
+    await wartenAuf(tester, find.byType(WarmerScreen),
+        warum: 'der Ort hat jetzt den Wärmeschrank als Ablauf');
+  });
+
+  testWidgets('jeder Ablauf hat eine Weiche', (tester) async {
+    for (final ablauf in PlaceFlows.all) {
+      expect(weiche.containsKey(ablauf), isTrue,
+          reason: 'der Ablauf „$ablauf" ist nirgends geprüft — entweder führt '
+              'er ins Leere, oder dieser Test ist nicht nachgezogen');
     }
   });
 }

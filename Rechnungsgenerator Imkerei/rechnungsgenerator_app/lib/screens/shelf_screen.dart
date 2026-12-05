@@ -28,7 +28,12 @@ class ShelfScreen extends StatefulWidget {
   /// Der Ort des Regals — der Name, der am Aufkleber hängt.
   final String place;
 
-  const ShelfScreen({super.key, required this.place});
+  /// Das Fach, wenn das Schild eines nennt. Dann gilt dieser Bildschirm
+  /// genau für dieses Fach: Was hier hineingestellt wird, bekommt die
+  /// Nummer, und gezeigt wird, was darin steht.
+  final int? number;
+
+  const ShelfScreen({super.key, required this.place, this.number});
 
   @override
   State<ShelfScreen> createState() => _ShelfScreenState();
@@ -68,11 +73,14 @@ class _ShelfScreenState extends State<ShelfScreen> {
     super.dispose();
   }
 
-  /// Steht dieser Eimer hier? Ort **oder** Platz zählt, wie überall: der
-  /// Aufkleber kann am Raum hängen oder am Regal darin.
+  /// Steht dieser Eimer hier?
+  ///
+  /// Der Ort muss stimmen; nennt das Schild ein Fach, auch die Nummer.
+  /// Ein Schild am ganzen Regal zeigt alles darin — eines an Fach 3 nur
+  /// das, was in Fach 3 steht.
   bool _stehtHier(HoneyBucketModel bucket) =>
-      PlaceName.sameAs(bucket.location, widget.place) ||
-      PlaceName.sameAs(bucket.position, widget.place);
+      PlaceName.sameAs(bucket.location, widget.place) &&
+      (widget.number == null || bucket.placeNumber == widget.number);
 
   Future<void> _laden() async {
     final eimer = await _honey.loadBuckets();
@@ -132,14 +140,14 @@ class _ShelfScreenState extends State<ShelfScreen> {
     );
     if (gewaehlt == null) return;
 
-    final vorher = PlaceName.join(
-        gewaehlt.bucket.location, gewaehlt.bucket.position);
+    final vorher = gewaehlt.bucket.placeLabel;
     try {
       // Der Aufkleber kennt einen Namen, keinen zweiten darunter. Darum
       // wird er der Ort und ein früher eingetragener Platz fällt weg —
       // „Regal 1" im Keller gilt nicht weiter, wenn der Eimer jetzt hier
       // steht. Was wegfällt, steht in der Meldung.
-      await _honey.setLocation(gewaehlt.bucket, widget.place);
+      await _honey.setLocation(gewaehlt.bucket, widget.place,
+          number: widget.number);
       await _laden();
       _snack(vorher.isEmpty
           ? '${gewaehlt.bucket.code} steht jetzt: ${widget.place}'
@@ -381,7 +389,7 @@ class _ShelfScreenState extends State<ShelfScreen> {
   /// Die Zeile in der Auswahl „Welcher Eimer kommt her?" — mit dem Platz,
   /// an dem er gerade steht, sonst wählt man blind.
   Widget _eimerZeile(HoneyBucketStatus stand) {
-    final steht = PlaceName.join(stand.bucket.location, stand.bucket.position);
+    final steht = stand.bucket.placeLabel;
     return Row(
       children: [
         const Icon(Icons.inventory_2_outlined, size: 18, color: _peach),

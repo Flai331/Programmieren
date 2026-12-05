@@ -6,10 +6,11 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// Die Namen hinter einem Freitextfeld.
 ///
-/// Es gibt keine Liste der Orte: Ein Ort ist der Text, der an Völkern,
-/// Eimern und Schildern steht. Hier steht fest, dass die Auswahl ihn
-/// daraus liest, dass Umbenennen überall hinreicht und dass Löschen
-/// einem Volk nicht den Standort nimmt.
+/// Der Ort am Eimer ist Text, der an Eimern, Schildern und in der
+/// Verlaufszeile steht. Hier steht fest, dass die Auswahl ihn daraus liest,
+/// dass Umbenennen überall hinreicht – auch in den Verlauf – und dass
+/// Löschen einem Volk nicht den Standort nimmt. Die Platznummer am Eimer
+/// ist eine Zahl und kein Name; sie steht in keiner dieser Listen.
 void main() {
   setUpAll(() {
     sqfliteFfiInit();
@@ -46,7 +47,7 @@ void main() {
   }
 
   Future<void> eimer(String id,
-      {String? ort, String? platz, String? imker}) async {
+      {String? ort, int? nummer, String? imker}) async {
     await datenbank.insertHoneyBucket(HoneyBucketModel(
       id: id,
       code: 'SO-26-${id.substring(1)}',
@@ -57,7 +58,20 @@ void main() {
       filledKg: 25,
       state: HoneyStates.readyToBottle,
       location: ort,
-      position: platz,
+      placeNumber: nummer,
+      createdAt: jetzt,
+    ));
+  }
+
+  /// Eine Verlaufszeile „an diesen Ort gebracht" – Geschichte, kein Eimer,
+  /// der dort steht.
+  Future<void> verlaufsZeile(String bucketId, String ort) async {
+    await datenbank.insertHoneyEvent(HoneyBucketEventModel(
+      id: 'h-$bucketId-$ort',
+      bucketId: bucketId,
+      date: jetzt,
+      kind: HoneyEventKinds.location,
+      location: ort,
       createdAt: jetzt,
     ));
   }
@@ -97,7 +111,7 @@ void main() {
       await eimer('e2', ort: 'Keller');
       await schild(db, 'Wärmeschrank');
 
-      final namen = await dienst.names(NameFields.storageLocation);
+      final namen = await dienst.names(NameFields.storagePlace);
 
       expect(namen.first, 'Keller', reason: 'der häufigste zuerst');
       expect(namen.toSet(), {'Keller', 'Wärmeschrank'});
@@ -105,15 +119,16 @@ void main() {
           reason: 'am Eimer hat der Stand nichts zu suchen');
     });
 
-    test('der Platz ist eine eigene Liste', () async {
+    test('der Aufstellungsort am Stand ist eine eigene Liste', () async {
       await leer();
       await volk('v1', ort: 'Hausstand', platz: 'Reihe 2');
-      await eimer('e1', ort: 'Keller', platz: 'Regal 1');
+      await eimer('e1', ort: 'Keller', nummer: 1);
 
       expect(await dienst.names(NameFields.hiveSpot), ['Reihe 2']);
-      expect(await dienst.names(NameFields.storageSpot), ['Regal 1']);
       expect(await dienst.names(NameFields.hiveLocation), ['Hausstand'],
           reason: '„Reihe 2" hat am Ort nichts zu suchen');
+      expect(await dienst.names(NameFields.storagePlace), ['Keller'],
+          reason: 'die Nummer 1 am Eimer ist kein Name in der Liste');
     });
 
     test('leere und nur aus Leerzeichen zählen nicht', () async {
@@ -194,8 +209,7 @@ void main() {
       await eimer('e1', ort: 'Keller');
 
       expect(
-          await dienst.rename(
-              NameFields.storageLocation, 'Keller', 'Kellerraum'),
+          await dienst.rename(NameFields.storagePlace, 'Keller', 'Kellerraum'),
           1,
           reason: 'nur der Eimer hängt an dieser Liste');
 
@@ -203,6 +217,33 @@ void main() {
           'Kellerraum');
       expect((await datenbank.getAllHives()).single.location, 'Keller',
           reason: 'der Stand heißt weiter, wie er hieß');
+    });
+
+    test('die Verlaufszeile zieht beim Umbenennen mit', () async {
+      // Sonst erzählte der Verlauf von einem Ort, den es nicht gibt.
+      await leer();
+      await eimer('e1', ort: 'Keller');
+      await verlaufsZeile('e1', 'Keller');
+
+      expect(
+          await dienst.rename(NameFields.storagePlace, 'Keller', 'Kellerraum'),
+          2,
+          reason: 'der Eimer und seine Verlaufszeile');
+
+      final zeilen = await datenbank.getHoneyEvents('e1');
+      expect(zeilen.single.location, 'Kellerraum');
+    });
+
+    test('ein ortloser Eimer hält den Namen nicht – der Verlauf auch nicht',
+        () async {
+      await leer();
+      await eimer('e1', ort: 'Waldrand');
+      await verlaufsZeile('e1', 'Keller');
+
+      final stand = await dienst.usage(NameFields.storagePlace, 'Keller');
+      expect(stand.isFree, isTrue,
+          reason: 'was der Verlauf erzählt, trägt den Namen nicht mehr');
+      expect(stand.total, 0);
     });
 
     test('ein leerer oder gleicher Name ändert nichts', () async {
@@ -263,6 +304,17 @@ void main() {
       expect(volkDanach.location, 'Keller',
           reason: 'das Volk verliert seinen Standort nicht beim Aufräumen');
       expect(await db.query('scan_codes'), hasLength(1));
+    });
+
+    test('die Verlaufszeile bleibt beim Löschen stehen', () async {
+      // Geschehen ist geschehen: der Name darf weg, der Verlauf nicht.
+      await leer();
+      await verlaufsZeile('e1', 'Keller');
+
+      expect(await dienst.delete(NameFields.storagePlace, 'Keller'), isTrue);
+
+      final zeilen = await datenbank.getHoneyEvents('e1');
+      expect(zeilen.single.location, 'Keller');
     });
 
     test('eine Vorgabe der App lässt sich nicht löschen', () async {

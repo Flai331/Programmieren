@@ -92,14 +92,14 @@ class WarmerFlow {
 
   /// Den Eimer herausnehmen.
   ///
-  /// [location] und [position] sind der Platz, an den er jetzt kommt –
+  /// [location] und [number] sind der Platz, an den er jetzt kommt –
   /// gefragt wird danach, weil „aus dem Schrank" kein Ort ist. [state] ist
   /// die Maßnahme danach: ein Zustand aus der Kette, oder
   /// [HoneyStates.extracted] über [melitherm], wenn er durchs Melitherm ging.
   Future<WarmerTakeOut> takeOut(
     HoneyBucketModel bucket, {
     String? location,
-    String? position,
+    int? number,
     String? state,
     bool melitherm = false,
     DateTime? now,
@@ -120,11 +120,11 @@ class WarmerFlow {
 
     var stand = bucket;
     final ort = (location ?? '').trim();
-    // Der Platz geht mit dem Ort – siehe [HoneyBucketModel.copyWith]. Ohne
+    // Die Nummer geht mit dem Ort – siehe [HoneyBucketModel.copyWith]. Ohne
     // Ort wird nichts gesetzt, sonst stünde der Eimer am Ende nirgends.
-    final platz = ort.isEmpty ? '' : (position ?? '').trim();
+    final nummer = ort.isEmpty ? null : number;
     if (ort.isNotEmpty) {
-      stand = await _honey.setLocation(stand, ort, position: platz);
+      stand = await _honey.setLocation(stand, ort, number: nummer);
     }
 
     if (melitherm) {
@@ -143,7 +143,7 @@ class WarmerFlow {
       closedTimers: geschlossen,
       plug: schrank,
       melitherm: melitherm,
-      place: PlaceName.join(ort, platz),
+      place: PlaceName.numbered(ort, nummer),
     );
   }
 

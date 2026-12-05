@@ -7,7 +7,7 @@ import '../services/database_service.dart';
 import '../services/nfc_service.dart';
 import '../services/scan_service.dart';
 import '../widgets/name_picker.dart';
-import '../widgets/role_picker.dart';
+import '../widgets/place_target_picker.dart';
 import 'bottling_screen.dart';
 import 'camera_scan_screen.dart';
 import 'hive_edit_screen.dart';
@@ -287,14 +287,16 @@ class _ScanScreenState extends State<ScanScreen> {
         // Wärmeschrank will man Eimer hineinstellen und nicht lesen, was
         // dort steht.
         await Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => switch (treffer.role) {
-            ScanRoles.warmer => WarmerScreen(place: treffer.place!),
-            ScanRoles.melitherm => MelithermScreen(place: treffer.place!),
-            ScanRoles.bottling => BottlingScreen(place: treffer.place!),
-            ScanRoles.shelf => ShelfScreen(place: treffer.place!),
-            // Ohne Rolle – und auch bei einer, die diese Fassung nicht kennt:
-            // die Ortsliste führt nirgends ins Leere.
-            _ => PlaceScreen(name: treffer.place!),
+          builder: (_) => switch (treffer.flow) {
+            PlaceFlows.warmer => WarmerScreen(place: treffer.place!),
+            PlaceFlows.melitherm => MelithermScreen(place: treffer.place!),
+            PlaceFlows.bottling => BottlingScreen(place: treffer.place!),
+            PlaceFlows.shelf =>
+              ShelfScreen(place: treffer.place!, number: treffer.number),
+            // Ohne Ablauf – und auch bei einem, den diese Fassung nicht
+            // kennt: das Ort-Blatt führt nirgends ins Leere.
+            _ => PlaceScreen(
+                name: treffer.place!, number: treffer.number),
           },
         ));
     }
@@ -367,23 +369,21 @@ class _ScanScreenState extends State<ScanScreen> {
         _gemerkt('Eimer ${eimer.code}');
         return ScanHit.bucket(wert.trim(), eimer);
       case ScanKinds.place:
-        final ort = await _waehleOrt();
-        if (ort == null) return null;
-        if (!mounted) return null;
-        final rolle = await askForRole(context, titel: 'Was passiert an „$ort"?');
-        // Abgebrochen heißt abgebrochen – auch hier, sonst klebte der
-        // Aufkleber an einem Ort, den niemand bestätigt hat.
-        if (rolle == null) return null;
+        final ziel = await askForPlaceTarget(context,
+            titel: 'Worauf zeigt dieses Schild?');
+        // Abgebrochen heißt abgebrochen – sonst klebte der Aufkleber an
+        // einem Ort, den niemand bestätigt hat.
+        if (ziel == null) return null;
         await _scan.learn(
             value: wert,
             source: source,
             kind: ScanKinds.place,
-            target: ort,
-            role: rolle.isEmpty ? null : rolle);
-        _gemerkt('Ort „$ort"'
-            '${rolle.isEmpty ? '' : ' – ${ScanRoles.label(rolle)}'}');
-        return ScanHit.place(wert.trim(), ort,
-            role: rolle.isEmpty ? null : rolle);
+            target: ziel.name,
+            number: ziel.number);
+        _gemerkt('Ort „${ziel.label}"');
+        // Den Ablauf liest der Dienst am Ort — hier zu raten hieße, eine
+        // zweite Wahrheit aufzuschreiben.
+        return _scan.resolve(wert, source: source);
     }
     return null;
   }
@@ -438,12 +438,6 @@ class _ScanScreenState extends State<ScanScreen> {
   /// Die Namen sind gelesen, nicht gespeichert ([NameFields.placeOrSpot]):
   /// Ein Verzeichnis der Orte wäre eine zweite Wahrheit neben den Plätzen
   /// an Eimern und Völkern. Wer einen neuen tippt, legt ihn damit an.
-  Future<String?> _waehleOrt() async {
-    final name = await askForName(context, feld: NameFields.placeOrSpot);
-    final getrimmt = (name ?? '').trim();
-    return getrimmt.isEmpty ? null : getrimmt;
-  }
-
   Future<T?> _waehleAus<T>({
     required String titel,
     required List<T> eintraege,

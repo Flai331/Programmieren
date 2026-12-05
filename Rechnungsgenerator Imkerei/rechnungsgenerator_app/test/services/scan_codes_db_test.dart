@@ -73,6 +73,13 @@ void main() {
       'id': 'b1',
       'code': 'SO-26-042',
       'number': 42,
+      // Die Pflichtfelder gehören dazu, auch wenn dieser Test sie nicht
+      // ansieht: Auf dem Gerät waren sie nie leer, und der Umbau der
+      // Tabelle in v27 legt sie wieder als NOT NULL an.
+      'variety': HoneyVarieties.summer,
+      'harvest_date': DateTime(2026, 7, 14).toIso8601String(),
+      'filled_kg': 25.0,
+      'state': HoneyStates.extracted,
       'created_at': DateTime(2026, 7, 14).toIso8601String(),
     });
 

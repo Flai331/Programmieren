@@ -2,15 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'package:beebrain/models/place_model.dart';
 import 'package:beebrain/services/database_service.dart';
+import 'package:beebrain/services/place_service.dart';
 import 'package:beebrain/widgets/place_prompt.dart';
 
-/// Die Frage nach dem Lagerplatz – Ort und Platz am Ort.
+/// Die Frage nach dem Lagerplatz – Ort und Platznummer darin.
 ///
-/// Der Platz geht mit dem Ort: „Regal 1" ohne Keller kann der Eimer nicht
-/// halten. Darum darf der Dialog einen Platz ohne Ort nicht herausgeben –
+/// Die Nummer geht mit dem Ort: „Fach 1" ohne Keller kann der Eimer nicht
+/// halten. Darum darf der Dialog eine Nummer ohne Ort nicht herausgeben –
 /// sonst würde die Eingabe stumm weggeworfen und der Eimer stünde danach
 /// nirgends.
+///
+/// Die Ortsauswahl kommt aus der Tabelle `places`: Ein Ort, an dem nur
+/// gearbeitet wird, steht dort nicht zur Wahl.
 void main() {
   setUpAll(() {
     sqfliteFfiInit();
@@ -21,20 +26,27 @@ void main() {
 
   Future<void> seede() async {
     final db = await databaseFactory.openDatabase(inMemoryDatabasePath,
-        options: OpenDatabaseOptions(version: 1));
+        options: OpenDatabaseOptions(version: 27));
     addTearDown(() async {
       datenbank.databaseForTests = null;
       await db.close();
     });
     await datenbank.createSchemaForTests(db);
     datenbank.databaseForTests = db;
+
+    // Ein Ort, an dem etwas liegen kann …
+    final orte = PlaceService(datenbank);
+    await orte.create(name: 'Keller');
+    // … und einer, an dem nur gearbeitet wird: der steht nicht zur Wahl.
+    await orte.create(
+        name: 'Abfüllplatz', stores: false, flow: PlaceFlows.bottling);
   }
 
   /// Den Dialog aufmachen und sagen, was zurückkam.
   Future<void> oeffne(
     WidgetTester tester, {
     String? ort,
-    String? platz,
+    int? nummer,
   }) async {
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(700, 1600);
@@ -49,7 +61,7 @@ void main() {
           builder: (ctx) => TextButton(
             onPressed: () async {
               final wahl =
-                  await askForPlace(ctx, location: ort, position: platz);
+                  await askForPlace(ctx, location: ort, number: nummer);
               debugPrint('zurück: ${wahl?.label}');
             },
             child: const Text('fragen'),
@@ -59,6 +71,14 @@ void main() {
     ));
     await tester.tap(find.text('fragen'));
     await tester.pump();
+    // Der Dialog liest Orte und belegte Nummern aus der Datenbank – das
+    // braucht echte Zeitscheiben.
+    for (var i = 0; i < 80; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 20));
+      if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+    }
     await tester.pump(const Duration(milliseconds: 400));
   }
 
@@ -66,22 +86,22 @@ void main() {
       tester.widget<ElevatedButton>(find.widgetWithText(
           ElevatedButton, 'Übernehmen'));
 
-  testWidgets('ein Platz ohne Ort lässt sich nicht übernehmen',
+  testWidgets('eine Nummer ohne Ort lässt sich nicht übernehmen',
       (tester) async {
     await tester.runAsync(seede);
-    await oeffne(tester, platz: 'Regal 1');
+    await oeffne(tester, nummer: 1);
 
     expect(knopf(tester).onPressed, isNull,
         reason: 'ein Knopf, der die Eingabe wegwirft, wäre schlimmer');
-    expect(find.textContaining('Zum Platz gehört ein Ort'), findsOneWidget);
+    expect(find.textContaining('Zur Nummer gehört ein Ort'), findsOneWidget);
   });
 
-  testWidgets('mit Ort und Platz geht es', (tester) async {
+  testWidgets('mit Ort und Nummer geht es', (tester) async {
     await tester.runAsync(seede);
-    await oeffne(tester, ort: 'Keller', platz: 'Regal 1');
+    await oeffne(tester, ort: 'Keller', nummer: 1);
 
     expect(knopf(tester).onPressed, isNotNull);
-    expect(find.textContaining('Zum Platz gehört ein Ort'), findsNothing);
+    expect(find.textContaining('Zur Nummer gehört ein Ort'), findsNothing);
   });
 
   testWidgets('ein Ort allein genügt', (tester) async {
@@ -99,6 +119,20 @@ void main() {
     await oeffne(tester);
 
     expect(knopf(tester).onPressed, isNotNull);
-    expect(find.textContaining('Zum Platz gehört ein Ort'), findsNothing);
+    expect(find.textContaining('Zur Nummer gehört ein Ort'), findsNothing);
+  });
+
+  testWidgets('die Auswahl führt nur Orte, an denen etwas liegen kann',
+      (tester) async {
+    await tester.runAsync(seede);
+    await oeffne(tester);
+
+    await tester.tap(find.byType(DropdownButtonFormField<String?>));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Keller'), findsOneWidget);
+    expect(find.text('Abfüllplatz'), findsNothing,
+        reason: 'am Abfüllplatz liegt nichts – dort steht kein Eimer');
   });
 }

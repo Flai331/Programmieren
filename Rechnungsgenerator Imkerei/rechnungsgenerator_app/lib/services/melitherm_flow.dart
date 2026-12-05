@@ -76,12 +76,12 @@ class MelithermFlow {
   /// Normalfall. Falsch gehört zum abgebrochenen Lauf: dann ist der Honig
   /// nicht durch, und ein Haken, der das behauptet, wäre schlimmer als keiner.
   ///
-  /// [location] und [position] sind der Platz, an den der Eimer jetzt kommt.
+  /// [location] und [number] sind der Platz, an den der Eimer jetzt kommt.
   Future<MelithermDone> finish(
     HoneyBucketModel bucket,
     BucketTimerModel timer, {
     String? location,
-    String? position,
+    int? number,
     bool throughMelitherm = true,
     DateTime? now,
   }) async {
@@ -92,14 +92,14 @@ class MelithermFlow {
 
     var stand = bucket;
     final ort = (location ?? '').trim();
-    // Der Platz geht mit dem Ort – so hält es das Modell schon
-    // ([HoneyBucketModel.copyWith]): „Regal 1" ohne Keller ist kein Platz.
-    // Darum zählt ein Platz hier nur mit Ort. Ohne Ort wird **nichts**
-    // gesetzt: ein Aufruf mit Platz allein hätte den Eimer sonst stumm
+    // Die Nummer geht mit dem Ort – so hält es das Modell schon
+    // ([HoneyBucketModel.copyWith]): eine 1 ohne Keller ist kein Platz.
+    // Darum zählt eine Nummer hier nur mit Ort. Ohne Ort wird **nichts**
+    // gesetzt: ein Aufruf mit Nummer allein hätte den Eimer sonst stumm
     // ortlos gemacht und der Satz hätte trotzdem einen Platz behauptet.
-    final platz = ort.isEmpty ? '' : (position ?? '').trim();
+    final nummer = ort.isEmpty ? null : number;
     if (ort.isNotEmpty) {
-      stand = await _honey.setLocation(stand, ort, position: platz);
+      stand = await _honey.setLocation(stand, ort, number: nummer);
     }
     if (throughMelitherm) stand = await _honey.throughMelitherm(stand);
 
@@ -107,7 +107,7 @@ class MelithermFlow {
       bucket: stand,
       timer: timer,
       wentThrough: throughMelitherm,
-      place: PlaceName.join(ort, platz),
+      place: PlaceName.numbered(ort, nummer),
     );
   }
 }

@@ -156,13 +156,13 @@ class _MelithermScreenState extends State<MelithermScreen> {
       context,
       titel: 'Wohin kommt Eimer ${bucket.code}?',
       location: bucket.location == widget.place ? null : bucket.location,
-      position: bucket.position,
+      number: bucket.placeNumber,
     );
     // Abgebrochen heißt abgebrochen: der Lauf bleibt stehen.
     if (platz == null) return;
 
     await _abschliessen(lauf,
-        location: platz.location, position: platz.position, durch: true);
+        location: platz.location, number: platz.number, durch: true);
   }
 
   /// „Lauf abbrechen" – die Uhr weg, am Honig und am Platz ändert sich
@@ -196,7 +196,7 @@ class _MelithermScreenState extends State<MelithermScreen> {
   Future<void> _abschliessen(
     BucketTimerRun lauf, {
     String? location,
-    String? position,
+    int? number,
     required bool durch,
   }) async {
     try {
@@ -204,7 +204,7 @@ class _MelithermScreenState extends State<MelithermScreen> {
         lauf.bucket,
         lauf.timer,
         location: location,
-        position: position,
+        number: number,
         throughMelitherm: durch,
       );
       await _laden();
@@ -266,7 +266,7 @@ class _MelithermScreenState extends State<MelithermScreen> {
     final bucket = lauf.bucket;
     final uhr = lauf.timer;
     final faellig = uhr.isFinished(jetzt);
-    final steht = PlaceName.join(bucket.location, bucket.position);
+    final steht = bucket.placeLabel;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),

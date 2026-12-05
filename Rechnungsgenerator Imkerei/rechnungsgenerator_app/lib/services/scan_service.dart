@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 import '../models/models.dart';
 import 'database_service.dart';
 import 'honey_service.dart';
+import 'place_service.dart';
 
 /// Was hinter einem gelesenen Code steckt — und wie er gelernt wird.
 ///
@@ -15,10 +16,12 @@ import 'honey_service.dart';
 class ScanService {
   final DatabaseService _db;
   final HoneyService _honey;
+  final PlaceService _places;
 
   ScanService([DatabaseService? db, HoneyService? honey])
       : _db = db ?? DatabaseService(),
-        _honey = honey ?? HoneyService(db);
+        _honey = honey ?? HoneyService(db),
+        _places = PlaceService(db);
 
   /// Einen gelesenen Code zuordnen.
   ///
@@ -83,13 +86,15 @@ class ScanService {
             ? ScanHit.unknown(wert)
             : ScanHit.bucket(wert, eimer);
       case ScanKinds.place:
-        // Ein Ort **ist** sein Name: Es gibt keine Zeile, deren Fehlen man
-        // prüfen könnte. Steht der Name da, ist der Ort da.
+        // Ein Bienenstand **ist** sein Name: Es gibt keine Zeile, deren
+        // Fehlen man prüfen könnte. Steht der Name da, ist der Stand da.
+        // Ein Lagerort hat eine Zeile — die bringt den Ablauf mit, und
+        // fehlt sie, bleibt es das Ort-Blatt.
         final name = zeile.target.trim();
-        return name.isEmpty
-            ? ScanHit.unknown(wert)
-            : ScanHit.place(wert, name,
-                role: ScanRoles.normalize(zeile.role));
+        if (name.isEmpty) return ScanHit.unknown(wert);
+        final ort = await _places.byName(name);
+        return ScanHit.place(wert, name,
+            number: zeile.targetNumber, flow: ort?.flow);
       default:
         return ScanHit.unknown(wert);
     }
@@ -100,15 +105,15 @@ class ScanService {
   /// Ein zweites Lernen desselben Codes **ersetzt** die Zuordnung: Ein
   /// umgeklebter Aufkleber ist der Normalfall, kein Fehler. Die Kennung der
   /// Zeile wird dabei neu vergeben — gesucht wird ohnehin über den Wert.
-  /// [role] gilt nur am Ort und sagt, was dort getan wird (siehe
-  /// [ScanRoles]). Unbekanntes wird zu null: ein Aufkleber soll den Scan
-  /// nicht ins Leere führen.
+  /// [number] gilt nur am Ort: das Fach, auf das das Schild zeigt. Was an
+  /// einem Ort getan wird, steht nicht am Schild, sondern am Ort
+  /// (`places.flow`).
   Future<ScanCodeModel> learn({
     required String value,
     required String source,
     required String kind,
     required String target,
-    String? role,
+    int? number,
   }) async {
     final zeile = ScanCodeModel(
       id: const Uuid().v4(),
@@ -116,7 +121,7 @@ class ScanService {
       source: source,
       kind: kind,
       target: target.trim(),
-      role: kind == ScanKinds.place ? ScanRoles.normalize(role) : null,
+      targetNumber: kind == ScanKinds.place ? number : null,
       createdAt: DateTime.now(),
     );
     await _db.upsertScanCode(zeile);
@@ -126,16 +131,19 @@ class ScanService {
   /// Die Verknüpfung lösen — am Ding, wo sie angezeigt wird.
   Future<void> forget(String value) => _db.deleteScanCode(value.trim());
 
-  /// Die Rolle eines Ort-Codes ändern — dort, wo der Code angezeigt wird.
+  /// Das Ziel eines Ort-Codes ändern — dort, wo der Code angezeigt wird.
   ///
-  /// Gebraucht für Aufkleber, die es schon gab, bevor es Rollen gab:
-  /// abziehen und neu kleben wäre für eine Frage zu viel. Nur am Ort, nur
-  /// eine Rolle aus [ScanRoles], alles andere wird zu null. Kennung und
-  /// Anlagedatum bleiben — es ist derselbe Aufkleber.
+  /// Gebraucht für Schilder, die schon kleben: abziehen und neu kleben wäre
+  /// für eine Frage zu viel. Nur am Ort. Kennung und Anlagedatum bleiben —
+  /// es ist derselbe Aufkleber.
   ///
-  /// Null zurück heißt: den Code gibt es nicht, oder er zeigt nicht auf
-  /// einen Ort.
-  Future<ScanCodeModel?> setRole(String value, String? role) async {
+  /// Null zurück heißt: den Code gibt es nicht, er zeigt nicht auf einen
+  /// Ort, oder der neue Name ist leer. Ein Schild auf einen leeren Namen
+  /// zeigte auf nichts; dafür ist „Verknüpfung lösen" da.
+  Future<ScanCodeModel?> setTarget(String value, String target,
+      {int? number}) async {
+    final ziel = target.trim();
+    if (ziel.isEmpty) return null;
     final zeile = await _db.getScanCode(value.trim());
     if (zeile == null || zeile.kind != ScanKinds.place) return null;
     final neu = ScanCodeModel(
@@ -143,8 +151,8 @@ class ScanService {
       value: zeile.value,
       source: zeile.source,
       kind: zeile.kind,
-      target: zeile.target,
-      role: ScanRoles.normalize(role),
+      target: ziel,
+      targetNumber: number,
       createdAt: zeile.createdAt,
     );
     await _db.upsertScanCode(neu);
@@ -174,7 +182,7 @@ class ScanService {
   /// Gibt null zurück, wenn [value] schon auf etwas **anderes** zeigt. Still
   /// zu ersetzen hieße, einen Aufkleber vom Eimer zu nehmen, ohne dass es
   /// jemand merkt; der Bildschirm fragt dann nach. Zeigt der Wert schon auf
-  /// genau diesen Ort, ist es derselbe Aufkleber und die Rolle wird
+  /// genau diesen Ort, ist es derselbe Aufkleber und das Fach wird
   /// aufgefrischt.
   ///
   /// Gefragt wird über [resolve] und nicht in `scan_codes`: Volk und Eimer
@@ -187,7 +195,7 @@ class ScanService {
   /// Aufkleber nicht an seinen Platz.
   Future<ScanCodeModel?> createPlaceCode({
     required String name,
-    String? role,
+    int? number,
     String? value,
   }) async {
     final ort = name.trim();
@@ -207,7 +215,7 @@ class ScanService {
       source: ScanSources.qr,
       kind: ScanKinds.place,
       target: ort,
-      role: role,
+      number: number,
     );
   }
 
@@ -256,13 +264,17 @@ class ScanHit {
   final HiveModel? hive;
   final HoneyBucketModel? bucket;
 
-  /// Der Ortsname. Ein Ort hat keine Zeile, nur diesen Namen.
+  /// Der Ortsname — der Verweis auf `places.name`, bei einem Bienenstand
+  /// der Name an den Völkern.
   final String? place;
 
-  /// Was an diesem Platz getan wird, siehe [ScanRoles] — nur am Ort gesetzt,
-  /// und auch dort meist null. Danach entscheidet der Bildschirm, ob er das
+  /// Das Fach, auf das das Schild zeigt — oder null für den ganzen Ort.
+  final int? number;
+
+  /// Was an diesem Ort getan wird, siehe [PlaceFlows] — gelesen am Ort,
+  /// nicht am Schild. Danach entscheidet der Bildschirm, ob er das
   /// Ort-Blatt zeigt oder den Ablauf öffnet, der dort ansteht.
-  final String? role;
+  final String? flow;
 
   /// Wurde der Treffer nachgebessert? Dann wird er vorgelegt, nicht
   /// gelaufen — bei einem zeichengenauen Treffer wäre die Rückfrage eine
@@ -275,7 +287,8 @@ class ScanHit {
     this.hive,
     this.bucket,
     this.place,
-    this.role,
+    this.number,
+    this.flow,
     this.needsConfirmation = false,
   });
 
@@ -292,9 +305,16 @@ class ScanHit {
             bucket: eimer,
             needsConfirmation: needsConfirmation);
 
-  ScanHit.place(String value, String name, {String? role})
+  ScanHit.place(String value, String name, {int? number, String? flow})
       : this._(
-            value: value, kind: ScanKinds.place, place: name, role: role);
+            value: value,
+            kind: ScanKinds.place,
+            place: name,
+            number: number,
+            flow: PlaceFlows.normalize(flow));
+
+  /// „Keller Regal · 3" — wohin der Scan führt.
+  String get placeLabel => PlaceName.numbered(place, number);
 
   bool get isUnknown => kind == null;
 }

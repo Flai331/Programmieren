@@ -610,12 +610,11 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
     final wahl = await askForPlace(
       context,
       location: bucket.location,
-      position: bucket.position,
+      number: bucket.placeNumber,
     );
     if (wahl == null || !mounted) return;
     try {
-      await _honey.setLocation(bucket, wahl.location,
-          position: wahl.position);
+      await _honey.setLocation(bucket, wahl.location, number: wahl.number);
       _dirty = true;
       await _load();
     } catch (e) {

@@ -19,6 +19,14 @@ class PlaceName {
       .where((teil) => teil.isNotEmpty)
       .join(trenner);
 
+  /// „Keller Regal · 1" – der Ort und die Platznummer darin.
+  ///
+  /// Dieselbe Darstellung wie [join], nur mit einer Zahl: Der Trenner muss
+  /// stehen bleiben, sonst wäre „Keller Regal 2" nicht vom Ort zu
+  /// unterscheiden, der so heißt.
+  static String numbered(String? ort, int? nummer) =>
+      join(ort, nummer?.toString());
+
   /// Ist das derselbe Platz?
   ///
   /// Groß und klein geschrieben ist derselbe: Wer „keller" tippt und wer

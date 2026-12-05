@@ -79,6 +79,14 @@ class AppTexts {
   /// Kopplung eines Tages nicht mehr greift.
   static const String tapoHost = 'tapo_adresse';
 
+  /// Der Bericht über die Umstellung auf Orte (Schema v27).
+  ///
+  /// Steht nur da, bis der Imker ihn abgehakt hat: Er sagt, welcher Platz
+  /// zu welchem Ort und welcher Nummer geworden ist, und was sich nicht
+  /// eindeutig lesen ließ. Danach wird die Zeile gelöscht — ein Hinweis,
+  /// der für immer stehen bleibt, wird nicht gelesen.
+  static const String placeMigration = 'orte_umstellung';
+
   /// Die abgeleiteten Zugangs-Hashes des TP-Link-Kontos, als Hex.
   ///
   /// **Nicht das Passwort.** Das lokale Protokoll rechnet nur mit diesen

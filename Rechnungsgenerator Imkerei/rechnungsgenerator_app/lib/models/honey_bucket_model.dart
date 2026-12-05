@@ -68,14 +68,20 @@ class HoneyBucketModel {
   /// sondern etwas, das dazwischenkommt. Der Weg zurück ist das Melitherm.
   final String? crystallization;
 
-  /// Der Ort, an dem der Eimer steht – „Keller", „Wärmeschrank". Dieselbe
-  /// Auswahl wie der Standort am Volk: ein Ort ist ein Ort.
+  /// Der Name des Ortes, an dem der Eimer steht – „Keller Regal",
+  /// „Wärmeschrank".
+  ///
+  /// Der Text ist der Verweis auf [PlaceModel.name]: Umbenennen zieht über
+  /// [NameFields.storagePlace] mit. Zur Wahl stehen nur Orte, an denen
+  /// etwas liegen kann ([PlaceModel.stores]).
   final String? location;
 
-  /// Der Platz an diesem Ort – „Regal 1", „Palette 2". Getrennt vom Ort
-  /// wie am Volk, damit „Keller" einmal in der Liste steht und nicht
-  /// einmal je Regal.
-  final String? position;
+  /// Die Platznummer in diesem Ort – das Fach im Regal, die Palette.
+  ///
+  /// Sie beginnt in jedem Ort wieder bei 1 und wird immer selbst getippt.
+  /// Eine Zahl und kein Freitext: „Regal 1" gehört in den Ortsnamen, die 1
+  /// darin ist der Platz.
+  final int? placeNumber;
 
   /// Was die Lieferung gekostet hat, brutto in Euro – nur bei zugekauftem
   /// Honig. Der Preis je Kilo steht nicht daneben, er ist abgeleitet:
@@ -106,7 +112,7 @@ class HoneyBucketModel {
     required this.state,
     this.crystallization,
     this.location,
-    this.position,
+    this.placeNumber,
     this.priceTotal,
     this.labelPhoto,
     this.note,
@@ -137,9 +143,9 @@ class HoneyBucketModel {
     return HoneyOrigins.labelOf(originKey);
   }
 
-  /// „Keller · Regal 1" – wo der Eimer steht, in einer Zeile. Leer, wenn
+  /// „Keller Regal · 1" – wo der Eimer steht, in einer Zeile. Leer, wenn
   /// nichts vermerkt ist; was dann dasteht, entscheidet der Bildschirm.
-  String get placeLabel => PlaceName.join(location, position);
+  String get placeLabel => PlaceName.numbered(location, placeNumber);
 
   /// Was das Kilo gekostet hat, oder `null`.
   ///
@@ -200,7 +206,7 @@ class HoneyBucketModel {
         'state': state,
         'crystallization': crystallization,
         'location': location,
-        'position': position,
+        'place_number': placeNumber,
         'price_total': priceTotal,
         'label_photo': labelPhoto,
         'note': note,
@@ -228,7 +234,7 @@ class HoneyBucketModel {
             (m['state'] as String?) ?? HoneyStates.extracted),
         crystallization: m['crystallization'] as String?,
         location: m['location'] as String?,
-        position: m['position'] as String?,
+        placeNumber: (m['place_number'] as num?)?.toInt(),
         priceTotal: (m['price_total'] as num?)?.toDouble(),
         labelPhoto: m['label_photo'] as String?,
         note: m['note'] as String?,
@@ -265,8 +271,8 @@ class HoneyBucketModel {
     bool clearCrystallization = false,
     String? location,
     bool clearLocation = false,
-    String? position,
-    bool clearPosition = false,
+    int? placeNumber,
+    bool clearPlaceNumber = false,
     double? priceTotal,
     bool clearPriceTotal = false,
     String? labelPhoto,
@@ -300,10 +306,10 @@ class HoneyBucketModel {
             ? null
             : (crystallization ?? this.crystallization),
         location: clearLocation ? null : (location ?? this.location),
-        // Der Platz geht mit dem Ort: „Regal 1" ohne Keller ist kein Platz.
-        position: (clearLocation || clearPosition)
+        // Die Nummer geht mit dem Ort: eine 1 ohne Keller ist kein Platz.
+        placeNumber: (clearLocation || clearPlaceNumber)
             ? null
-            : (position ?? this.position),
+            : (placeNumber ?? this.placeNumber),
         priceTotal: clearPriceTotal ? null : (priceTotal ?? this.priceTotal),
         labelPhoto: labelPhoto ?? this.labelPhoto,
         note: clearNote ? null : (note ?? this.note),
@@ -337,8 +343,16 @@ class HoneyBucketEventModel {
   /// Bei [HoneyEventKinds.bottling]: Anzahl der gefüllten Gläser.
   final int? jarCount;
 
-  /// Bei [HoneyEventKinds.location]: der neue Platz.
+  /// Bei [HoneyEventKinds.location]: der Name des neuen Ortes.
+  ///
+  /// Nur der Name, nicht die ganze Zeile: Bis Build 62 stand hier
+  /// „Keller · Regal 1" als ein Text, und das Zurücknehmen schrieb diesen
+  /// Text in den Ort des Eimers zurück – danach stand dort „Keller · Regal
+  /// 1 · Regal 1". Die Nummer steht jetzt daneben.
   final String? location;
+
+  /// Bei [HoneyEventKinds.location]: die Platznummer im neuen Ort.
+  final int? placeNumber;
 
   final String? note;
 
@@ -357,6 +371,7 @@ class HoneyBucketEventModel {
     this.jarItemId,
     this.jarCount,
     this.location,
+    this.placeNumber,
     this.note,
     this.photo,
     required this.createdAt,
@@ -373,9 +388,17 @@ class HoneyBucketEventModel {
         HoneyEventKinds.bottling => _bottlingSummary,
         HoneyEventKinds.withdrawal => _kgSummary('Entnahme'),
         HoneyEventKinds.remainder => _kgSummary('Rest'),
-        HoneyEventKinds.location => location ?? '–',
+        HoneyEventKinds.location => _platz,
         _ => (note ?? '').trim(),
       };
+
+  /// Der Platz im Verlauf, wie das Schild am Eimer ihn zeigt. Ein Strich,
+  /// wenn der Eimer nirgends mehr steht – das ist die Auskunft, nicht eine
+  /// leere Zeile.
+  String get _platz {
+    final zeile = PlaceName.numbered(location, placeNumber);
+    return zeile.isEmpty ? '–' : zeile;
+  }
 
   String get _bottlingSummary {
     final teile = <String>[];
@@ -410,6 +433,7 @@ class HoneyBucketEventModel {
         'jar_item_id': jarItemId,
         'jar_count': jarCount,
         'location': location,
+        'place_number': placeNumber,
         'note': note,
         'photo': photo,
         'created_at': createdAt.toIso8601String(),
@@ -426,6 +450,7 @@ class HoneyBucketEventModel {
         jarItemId: m['jar_item_id'] as String?,
         jarCount: (m['jar_count'] as num?)?.toInt(),
         location: m['location'] as String?,
+        placeNumber: (m['place_number'] as num?)?.toInt(),
         note: m['note'] as String?,
         photo: m['photo'] as String?,
         createdAt: DateTime.parse(m['created_at'] as String),

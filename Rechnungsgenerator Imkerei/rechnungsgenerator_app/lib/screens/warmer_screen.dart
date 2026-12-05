@@ -153,7 +153,7 @@ class _WarmerScreenState extends State<WarmerScreen> {
       context,
       titel: 'Wohin kommt Eimer ${bucket.code}?',
       location: bucket.location == widget.place ? null : bucket.location,
-      position: bucket.position,
+      number: bucket.placeNumber,
     );
     // Abgebrochen heißt abgebrochen: der Eimer bleibt drin, die Uhr läuft.
     if (platz == null) return;
@@ -165,7 +165,7 @@ class _WarmerScreenState extends State<WarmerScreen> {
       final raus = await _flow.takeOut(
         bucket,
         location: platz.location,
-        position: platz.position,
+        number: platz.number,
         state: danach.state,
         melitherm: danach.melitherm,
       );
@@ -276,7 +276,7 @@ class _WarmerScreenState extends State<WarmerScreen> {
     final uhr = lauf.warmer;
     final uhren = _uhren[bucket.id] ?? const <BucketTimerModel>[];
     final zuLang = uhr.isTooLong(jetzt);
-    final steht = PlaceName.join(bucket.location, bucket.position);
+    final steht = bucket.placeLabel;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),

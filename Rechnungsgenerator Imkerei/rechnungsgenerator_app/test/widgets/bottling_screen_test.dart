@@ -28,7 +28,7 @@ void main() {
     String state = HoneyStates.readyToBottle,
     double filledKg = 25,
     String? location,
-    String? position,
+    int? placeNumber,
   }) =>
       HoneyBucketModel(
         id: id,
@@ -40,13 +40,13 @@ void main() {
         filledKg: filledKg,
         state: state,
         location: location,
-        position: position,
+        placeNumber: placeNumber,
         createdAt: DateTime(2026, 7, 14, 18),
       );
 
   Future<Database> seede({bool mitEimern = true}) async {
     final db = await databaseFactory.openDatabase(inMemoryDatabasePath,
-        options: OpenDatabaseOptions(version: 25));
+        options: OpenDatabaseOptions(version: 27));
     addTearDown(() async {
       datenbank.databaseForTests = null;
       await db.close();
@@ -55,13 +55,13 @@ void main() {
     datenbank.databaseForTests = db;
     if (!mitEimern) return db;
 
-    // Steht im Keller – muss zum Abfüllen hergetragen werden.
+    // Steht im Keller-Regal, Fach 1 – muss zum Abfüllen hergetragen werden.
     await datenbank.insertHoneyBucket(eimer(
         id: 'b1',
         code: 'SO-26-042',
         number: 42,
-        location: 'Keller',
-        position: 'Regal 1'));
+        location: 'Keller Regal',
+        placeNumber: 1));
     // Steht am Abfüllplatz selbst.
     await datenbank.insertHoneyBucket(eimer(
         id: 'b2',
@@ -130,29 +130,28 @@ void main() {
 
     expect(find.text('25 kg von 25 kg · hier'), findsOneWidget,
         reason: 'beim Eimer am Platz genügt „hier"');
-    expect(find.text('25 kg von 25 kg · steht: Keller · Regal 1'),
+    expect(find.text('25 kg von 25 kg · steht: Keller Regal · 1'),
         findsOneWidget,
         reason: 'bei allen anderen steht der Platz dabei');
   });
 
-  testWidgets('der Aufkleber darf am Regal hängen, nicht am Raum',
+  testWidgets('eine Platznummer am Abfüllplatz ändert nichts am „hier"',
       (tester) async {
     await tester.runAsync(() async {
       await seede();
-      // „Abfüllplatz" ist hier der Platz **im** Keller und nicht der Ort.
-      // Beides zählt, wie überall am Eimer: beschriftet wird im Zweifel
-      // der Platz, an dem der Aufkleber klebt.
+      // Der Ort zählt, die Nummer nicht: Ein Eimer, der am Abfüllplatz steht
+      // und ein Fach trägt, steht genauso „hier" wie der ohne Fach.
       await datenbank.insertHoneyBucket(eimer(
           id: 'b5',
           code: 'BL-26-038',
           number: 38,
-          location: 'Keller',
-          position: 'Abfüllplatz'));
+          location: 'Abfüllplatz',
+          placeNumber: 3));
     });
     await oeffne(tester);
 
     expect(find.text('25 kg von 25 kg · hier'), findsNWidgets(2),
-        reason: 'der Eimer am Platz steht genauso „hier"');
+        reason: 'der Eimer mit Fach steht genauso „hier"');
     final amPlatz = tester.getTopLeft(find.textContaining('BL-26-038')).dy;
     final keller = tester.getTopLeft(find.textContaining('SO-26-042')).dy;
     expect(amPlatz, lessThan(keller));

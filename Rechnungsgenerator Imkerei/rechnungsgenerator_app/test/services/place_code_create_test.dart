@@ -3,6 +3,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:beebrain/models/models.dart';
 import 'package:beebrain/services/database_service.dart';
+import 'package:beebrain/services/place_service.dart';
 import 'package:beebrain/services/scan_service.dart';
 
 /// Einen Ort-Aufkleber anlegen, ohne vorher einen zu scannen.
@@ -10,6 +11,9 @@ import 'package:beebrain/services/scan_service.dart';
 /// Der Aufkleber bekommt entweder die eingetippte Nummer oder eine frische.
 /// Zeigt die Nummer schon auf etwas anderes, wird **nichts** ersetzt: Sonst
 /// wäre ein Aufkleber vom Eimer genommen, ohne dass es jemand merkt.
+///
+/// Seit Build 63 steht der Ablauf nicht mehr am Aufkleber, sondern am Ort
+/// (`places.flow`). Der Aufkleber trägt nur noch den Ort und das Fach.
 void main() {
   setUpAll(() {
     sqfliteFfiInit();
@@ -21,7 +25,7 @@ void main() {
   Future<ScanService> dienst() async {
     final db = await databaseFactory.openDatabase(
       inMemoryDatabasePath,
-      options: OpenDatabaseOptions(version: 26),
+      options: OpenDatabaseOptions(version: 27),
     );
     datenbank = DatabaseService();
     await datenbank.createSchemaForTests(db);
@@ -33,49 +37,66 @@ void main() {
     return ScanService(datenbank);
   }
 
-  test('ein neuer Aufkleber für einen Ort mit Rolle wird angelegt', () async {
+  test('ein neuer Aufkleber für einen Ort mit Ablauf wird angelegt', () async {
     final service = await dienst();
+    final orte = PlaceService(datenbank);
+    expect(
+        await orte.create(name: 'Wärmeschrank', flow: PlaceFlows.warmer),
+        isNull);
 
-    final zeile = await service.createPlaceCode(
-      name: 'Wärmeschrank',
-      role: ScanRoles.warmer,
-    );
+    final zeile = await service.createPlaceCode(name: 'Wärmeschrank');
 
     expect(zeile, isNotNull);
     expect(zeile!.kind, ScanKinds.place);
     expect(zeile.target, 'Wärmeschrank');
-    expect(zeile.role, ScanRoles.warmer);
     expect(zeile.value, startsWith('ort-'));
 
     final alle = await service.allPlaceCodes();
     expect(alle, hasLength(1));
     expect(alle.single.target, 'Wärmeschrank');
-    expect(alle.single.role, 'waermeschrank');
+
+    // Der Ablauf kommt vom Ort, nicht vom Aufkleber.
+    final treffer = await service.resolve(zeile.value, source: ScanSources.qr);
+    expect(treffer.flow, PlaceFlows.warmer);
   });
 
-  test('ohne Rolle bleibt die Rolle leer — der gewöhnliche Ort', () async {
+  test('ein Ort ohne Ablauf bekommt einen Aufkleber ohne Ablauf', () async {
     final service = await dienst();
 
     final zeile = await service.createPlaceCode(name: 'Keller');
 
     expect(zeile, isNotNull);
-    expect(zeile!.role, isNull);
-    final gespeichert = await datenbank.getScanCode(zeile.value);
-    expect(gespeichert!.role, isNull);
+    final gespeichert = await datenbank.getScanCode(zeile!.value);
+    expect(gespeichert!.targetNumber, isNull);
+    final treffer = await service.resolve(zeile.value, source: ScanSources.qr);
+    expect(treffer.kind, ScanKinds.place);
+    expect(treffer.flow, isNull,
+        reason: 'ein Ort ohne Ablauf ist der gewöhnliche Lagerort');
   });
 
-  test('eine unbekannte Rolle wird verworfen und nicht gespeichert', () async {
+  test('ein unbekannter Ablauf am Ort wird beim Scannen nicht übernommen',
+      () async {
     final service = await dienst();
+    // Eine Zeile aus einer späteren Fassung: Der Ort ist da, sein Ablauf
+    // kennt diese Fassung nicht.
+    final db = await datenbank.database;
+    await db.insert('places', {
+      'id': 'p-k',
+      'name': 'Kühlraum',
+      'stores': 1,
+      'flow': 'kuehlraum',
+      'sort_order': 0,
+      'created_at': DateTime(2026, 12, 3).toIso8601String(),
+    });
 
-    final zeile = await service.createPlaceCode(
-      name: 'Kühlraum',
-      role: 'kuehlraum',
-    );
+    final zeile = await service.createPlaceCode(name: 'Kühlraum');
 
-    expect(zeile, isNotNull);
-    expect(zeile!.role, isNull);
-    final gespeichert = await datenbank.getScanCode(zeile.value);
-    expect(gespeichert!.role, isNull);
+    expect(zeile, isNotNull,
+        reason: 'der Aufkleber selbst wird trotzdem angelegt');
+    final treffer = await service.resolve(zeile!.value, source: ScanSources.qr);
+    expect(treffer.place, 'Kühlraum');
+    expect(treffer.flow, isNull,
+        reason: 'ein Ablauf, den es hier nicht gibt, führt nicht ins Leere');
   });
 
   test('mit eigener Nummer bekommt der Aufkleber genau diese Nummer', () async {
@@ -135,15 +156,15 @@ void main() {
     final zweite = await service.createPlaceCode(
       name: 'Keller',
       value: 'ABC-123',
-      role: ScanRoles.bottling,
+      number: 3,
     );
 
     expect(zweite, isNotNull);
-    expect(zweite!.role, ScanRoles.bottling,
-        reason: 'die zweite Rolle gilt');
+    expect(zweite!.targetNumber, 3,
+        reason: 'das Fach der zweiten Angabe gilt');
     final alle = await datenbank.getScanCodesByKind(ScanKinds.place);
     expect(alle, hasLength(1), reason: 'es gibt nur eine Zeile');
-    expect(alle.single.role, ScanRoles.bottling);
+    expect(alle.single.targetNumber, 3);
   });
 
   test('ein leerer Name gibt null zurück und legt nichts an', () async {

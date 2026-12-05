@@ -46,7 +46,7 @@ void main() {
   Future<MelithermFlow> ablauf() async {
     final db = await databaseFactory.openDatabase(
       inMemoryDatabasePath,
-      options: OpenDatabaseOptions(version: 25),
+      options: OpenDatabaseOptions(version: 27),
     );
     final datenbank = DatabaseService();
     await datenbank.createSchemaForTests(db);
@@ -71,7 +71,7 @@ void main() {
     String state = HoneyStates.readyToBottle,
     String? crystallization = HoneyCrystallization.coarse,
     String? location,
-    String? position,
+    int? platzNummer,
   }) async {
     final bucket = HoneyBucketModel(
       id: id,
@@ -85,7 +85,7 @@ void main() {
       state: state,
       crystallization: crystallization,
       location: location,
-      position: position,
+      placeNumber: platzNummer,
       createdAt: DateTime(2026, 7, 14, 18),
     );
     await DatabaseService().insertHoneyBucket(bucket);
@@ -121,26 +121,26 @@ void main() {
 
     test('der Eimer zieht an den Ort des Melitherms um', () async {
       final flow = await ablauf();
-      final eimer = await anlegen(location: 'Keller', position: 'Regal 1');
+      final eimer = await anlegen(location: 'Keller', platzNummer: 1);
 
       final lauf = await flow.start(eimer,
           minutes: 30, repeats: 7, place: 'Melitherm 1', now: jetzt);
 
       expect(lauf!.bucket.location, 'Melitherm 1');
-      // Der Platz geht mit dem Ort: „Regal 1" am Melitherm wäre falsch.
-      expect(lauf.bucket.position, isNull);
+      // Die Nummer geht mit dem Ort: „Platz 1" am Melitherm wäre falsch.
+      expect(lauf.bucket.placeNumber, isNull);
       expect((await gelesen(eimer.id))!.location, 'Melitherm 1');
     });
 
     test('ohne Ort bleibt der Eimer, wo er stand', () async {
       final flow = await ablauf();
-      final eimer = await anlegen(location: 'Keller', position: 'Regal 1');
+      final eimer = await anlegen(location: 'Keller', platzNummer: 1);
 
       final lauf =
           await flow.start(eimer, minutes: 30, repeats: 7, now: jetzt);
 
       expect(lauf!.bucket.location, 'Keller');
-      expect(lauf.bucket.position, 'Regal 1');
+      expect(lauf.bucket.placeNumber, 1);
     });
 
     test('ein Takt unter einer Minute ergibt keine Uhr', () async {
@@ -223,7 +223,7 @@ void main() {
 
       final zu = await flow.finish(lauf.bucket, lauf.timer,
           location: 'Keller',
-          position: 'Regal 1',
+          number: 1,
           now: jetzt.add(const Duration(hours: 4)));
 
       expect(zu.timer.id, lauf.timer.id);
@@ -247,15 +247,15 @@ void main() {
           minutes: 30, repeats: 7, place: 'Melitherm 1', now: jetzt))!;
 
       final zu = await flow.finish(lauf.bucket, lauf.timer,
-          location: 'Keller', position: 'Regal 1');
+          location: 'Keller', number: 1);
 
       expect(zu.wentThrough, isTrue);
       expect(zu.bucket.state, HoneyStates.stateForTicks(1));
       expect(zu.bucket.crystallization, isNull);
-      expect(zu.place, PlaceName.join('Keller', 'Regal 1'));
+      expect(zu.place, PlaceName.numbered('Keller', 1));
       final frisch = await gelesen(eimer.id);
       expect(frisch!.location, 'Keller');
-      expect(frisch.position, 'Regal 1');
+      expect(frisch.placeNumber, 1);
       expect(frisch.state, HoneyStates.stateForTicks(1));
     });
 
@@ -271,7 +271,7 @@ void main() {
           location: 'Keller');
 
       expect(zu.bucket.location, 'Keller');
-      expect(zu.bucket.position, isNull);
+      expect(zu.bucket.placeNumber, isNull);
       expect(zu.place, 'Keller');
       expect((await gelesen(eimer.id))!.location, 'Keller');
     });
@@ -282,11 +282,11 @@ void main() {
       final lauf = (await flow.start(eimer,
           minutes: 30, repeats: 7, place: 'Melitherm 1', now: jetzt))!;
 
-      // „Regal 1" ohne Ort ist kein Platz – das Modell kann ihn gar nicht
+      // Die Nummer 1 ohne Ort ist kein Platz – das Modell kann sie gar nicht
       // halten. Früher wurde hier trotzdem umgezogen: der Eimer stand danach
-      // nirgends, und der Satz behauptete „Steht jetzt: Regal 1".
+      // nirgends, und der Satz behauptete „Steht jetzt: Platz 1".
       final zu = await flow.finish(lauf.bucket, lauf.timer,
-          position: 'Regal 1');
+          number: 1);
 
       expect(zu.bucket.location, 'Melitherm 1');
       expect(zu.place, isEmpty);
@@ -494,12 +494,12 @@ void main() {
         bucket: eimer(state: HoneyStates.extracted),
         timer: uhr(),
         wentThrough: true,
-        place: 'Keller · Regal 1',
+        place: 'Keller · 1',
       ).sentence;
 
       expect(
         satz,
-        'Melitherm-Lauf ist zu. Steht jetzt: Keller · Regal 1. '
+        'Melitherm-Lauf ist zu. Steht jetzt: Keller · 1. '
         'Durch das Melitherm – wieder '
         '${HoneyStates.labelOf(HoneyStates.extracted)}.',
       );

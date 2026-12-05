@@ -11,6 +11,10 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 /// Material da ist – und vor allem, dass Material am Regal nur entnommen,
 /// nie zugebucht wird. Der Zugang läuft über die Lieferung, sonst steht die
 /// Ware doppelt im Bestand.
+///
+/// Der Ort ist der Name (`location`), das Fach die Nummer (`placeNumber`)
+/// am Eimer. Ein Schild am ganzen Regal zeigt alles darin; ein Schild mit
+/// Fach zeigt nur dieses Fach.
 void main() {
   setUpAll(() {
     sqfliteFfiInit();
@@ -25,7 +29,7 @@ void main() {
     required String code,
     required int number,
     String? location,
-    String? position,
+    int? placeNumber,
   }) =>
       HoneyBucketModel(
         id: id,
@@ -37,13 +41,13 @@ void main() {
         filledKg: 25,
         state: HoneyStates.readyToBottle,
         location: location,
-        position: position,
+        placeNumber: placeNumber,
         createdAt: DateTime(2026, 7, 14, 18),
       );
 
   Future<void> seede({bool mitEimern = true}) async {
     final db = await databaseFactory.openDatabase(inMemoryDatabasePath,
-        options: OpenDatabaseOptions(version: 25));
+        options: OpenDatabaseOptions(version: 27));
     addTearDown(() async {
       datenbank.databaseForTests = null;
       await db.close();
@@ -52,27 +56,27 @@ void main() {
     datenbank.databaseForTests = db;
 
     if (mitEimern) {
-      // Steht am Regal 2 im Keller.
+      // Steht am Regal 2, ohne Fach.
       await datenbank.insertHoneyBucket(eimer(
           id: 'b1',
           code: 'SO-26-042',
           number: 42,
           location: 'Regal 2'));
-      // Steht im Keller, der Platz ist Regal 2: der Aufkleber darf am Platz
-      // hängen, nicht nur am Raum.
+      // Steht am Regal 2, Fach 3: der Ort zählt, das Fach nur, wenn das
+      // Schild eines nennt.
       await datenbank.insertHoneyBucket(eimer(
           id: 'b2',
           code: 'RA-26-041',
           number: 41,
-          location: 'Keller',
-          position: 'Regal 2'));
-      // Steht am Regal 1 – nicht hier.
+          location: 'Regal 2',
+          placeNumber: 3));
+      // Steht im Keller-Regal, Fach 1 – nicht hier.
       await datenbank.insertHoneyBucket(eimer(
           id: 'b3',
           code: 'LI-26-040',
           number: 40,
-          location: 'Keller',
-          position: 'Regal 1'));
+          location: 'Keller Regal',
+          placeNumber: 1));
     }
 
     // Ein Posten mit Bestand über eine Lagerbewegung …
@@ -101,7 +105,11 @@ void main() {
     ));
   }
 
-  Future<void> oeffne(WidgetTester tester, {String place = 'Regal 2'}) async {
+  Future<void> oeffne(
+    WidgetTester tester, {
+    String place = 'Regal 2',
+    int? number,
+  }) async {
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(700, 1800);
     addTearDown(() {
@@ -109,8 +117,8 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
 
-    await tester.pumpWidget(
-        MaterialApp(home: ShelfScreen(place: place)));
+    await tester.pumpWidget(MaterialApp(
+        home: ShelfScreen(place: place, number: number)));
     // Der Bildschirm liest erst Eimer und Lager – das braucht echte
     // Zeitscheiben.
     for (var i = 0; i < 80; i++) {
@@ -131,9 +139,20 @@ void main() {
     expect(find.textContaining('SO-26-042'), findsOneWidget,
         reason: 'steht am Regal 2');
     expect(find.textContaining('RA-26-041'), findsOneWidget,
-        reason: 'steht im Keller am Regal 2 – der Platz zählt');
+        reason: 'steht am Regal 2, Fach 3 – der Ort zählt');
     expect(find.textContaining('LI-26-040'), findsNothing,
-        reason: 'steht am Regal 1, nicht hier');
+        reason: 'steht im Keller-Regal, nicht hier');
+  });
+
+  testWidgets('ein Schild mit Fach zeigt nur dieses Fach', (tester) async {
+    await tester.runAsync(seede);
+    await oeffne(tester, number: 3);
+
+    expect(find.text('Eimer (1)'), findsOneWidget);
+    expect(find.textContaining('RA-26-041'), findsOneWidget,
+        reason: 'steht in Fach 3');
+    expect(find.textContaining('SO-26-042'), findsNothing,
+        reason: 'steht am Regal 2, aber ohne Fach – nicht in Fach 3');
   });
 
   testWidgets('ohne Eimer hier steht der Satz dazu', (tester) async {
@@ -204,7 +223,7 @@ void main() {
 
     // Zur Wahl steht nur, was nicht schon hier steht – und daneben, wo es
     // gerade steht, sonst wählt man blind.
-    expect(find.textContaining('steht: Keller · Regal 1'), findsOneWidget);
+    expect(find.textContaining('steht: Keller Regal · 1'), findsOneWidget);
     expect(find.textContaining('SO-26-042'), findsOneWidget,
         reason: 'der Eimer von hier steht in der Liste, nicht in der Auswahl');
 
@@ -214,9 +233,9 @@ void main() {
     final eimer = await tester.runAsync(() => datenbank.getHoneyBucket('b3'));
     expect(eimer!.location, 'Regal 2',
         reason: 'der Aufkleber ist der Ort, und der Eimer steht jetzt dort');
-    expect(eimer.position, isNull,
-        reason: 'der Aufkleber kennt einen Namen, keinen zweiten darunter – '
-            '„Regal 1" im Keller gilt nicht weiter');
+    expect(eimer.placeNumber, isNull,
+        reason: 'der Aufkleber nennt kein Fach – „Fach 1" im Keller-Regal '
+            'gilt nicht weiter');
     expect(find.text('Eimer (3)'), findsOneWidget);
   });
 
@@ -233,7 +252,7 @@ void main() {
 
     final eimer = await tester.runAsync(() => datenbank.getHoneyBucket('b1'));
     expect(eimer!.location, isNull);
-    expect(eimer.position, isNull);
+    expect(eimer.placeNumber, isNull);
     expect(find.text('Eimer (1)'), findsOneWidget);
     // Aus der Liste ist er raus. In der Meldung darüber steht sein Name
     // weiterhin – die sagt ja gerade, was mit ihm geschehen ist.

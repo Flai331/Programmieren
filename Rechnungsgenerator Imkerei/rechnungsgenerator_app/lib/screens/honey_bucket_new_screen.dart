@@ -51,7 +51,7 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
   /// Der Lagerplatz in zwei Teilen, wie am Volk: Ort „Keller", Platz
   /// „Regal 1".
   String? _location;
-  String? _position;
+  int? _placeNumber;
 
   /// Welche Preisseite zuletzt getippt wurde. Die andere wird gerechnet,
   /// damit keine Eingabe unter den Händen wegspringt – wie kg ↔ Gläser
@@ -126,6 +126,22 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
 
   String? _nullable(String s) => s.trim().isEmpty ? null : s.trim();
 
+  /// „Keller Regal · 1" – oder leer, solange nichts gewählt ist.
+  String get _platzZeile => PlaceName.numbered(_location, _placeNumber);
+
+  Future<void> _platzWaehlen() async {
+    final wahl = await askForPlace(
+      context,
+      location: _location,
+      number: _placeNumber,
+    );
+    if (wahl == null || !mounted) return;
+    setState(() {
+      _location = wahl.location;
+      _placeNumber = wahl.number;
+    });
+  }
+
   /// Der Kaufpreis zu dieser Einwaage.
   ///
   /// Gerechnet wird aus der Seite, die zuletzt getippt wurde; steht dort
@@ -174,7 +190,7 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
         waterContent: AppUtils.parseNumber(_water.text),
         state: _state,
         location: _location,
-        position: _position,
+        placeNumber: _placeNumber,
         priceTotal: _preis(kg).total,
         note: _nullable(_note.text),
       );
@@ -473,26 +489,18 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
           const SizedBox(height: 18),
 
           _section('Lagerplatz'),
-          Row(
-            children: [
-              Expanded(
-                child: NamePickerField(
-                  feld: NameFields.storageLocation,
-                  wert: _location,
-                  decoration: _deco('Ort', hint: 'z.B. Keller'),
-                  onChanged: (wert) => setState(() => _location = wert),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: NamePickerField(
-                  feld: NameFields.storageSpot,
-                  wert: _position,
-                  decoration: _deco('Platz am Ort', hint: 'z.B. Regal 1'),
-                  onChanged: (wert) => setState(() => _position = wert),
-                ),
-              ),
-            ],
+          // Ein Knopf und keine zwei Felder: Ort und Nummer gehören
+          // zusammen, und die Regeln dazu (nur Orte, an denen etwas liegt;
+          // keine Nummer ohne Ort) stehen an einer Stelle – im Dialog.
+          OutlinedButton.icon(
+            onPressed: _platzWaehlen,
+            icon: const Icon(Icons.place_outlined, size: 18),
+            label: Text(_platzZeile.isEmpty
+                ? 'Lagerplatz wählen'
+                : 'Lagerplatz: $_platzZeile'),
+            style: OutlinedButton.styleFrom(
+                alignment: Alignment.centerLeft,
+                minimumSize: const Size.fromHeight(48)),
           ),
           const SizedBox(height: 18),
 

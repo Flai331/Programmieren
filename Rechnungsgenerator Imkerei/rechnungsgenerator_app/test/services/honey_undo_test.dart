@@ -559,6 +559,84 @@ void main() {
     });
   });
 
+  group('Einen Platz zurücknehmen', () {
+    // Der Platz ist Ort und Nummer zusammen. Das Zurücknehmen setzt beides
+    // auf den Stand der Zeile davor – und wo vorher nichts war, ist danach
+    // auch nichts.
+
+    /// Zwei Zeilen dürfen nicht dieselbe Zeit tragen, sonst ist „die jüngste"
+    /// nicht eindeutig: Der Verlauf sortiert nach Zeit.
+    Future<void> kurzWarten() =>
+        Future<void>.delayed(const Duration(milliseconds: 2));
+
+    test('die Nummer geht mit zurück', () async {
+      final service = await dienst();
+      final bucket = await eimerAnlegen();
+      final mitNummerEins = await service.setLocation(bucket, 'Keller Regal',
+          number: 1);
+      await kurzWarten();
+      await service.setLocation(mitNummerEins, 'Keller Regal', number: 5);
+
+      await service.undo(await zeileVom(HoneyEventKinds.location));
+
+      final zurueck = await datenbank.getHoneyBucket('b1');
+      expect(zurueck!.location, 'Keller Regal');
+      expect(zurueck.placeNumber, 1);
+    });
+
+    test('hatte er vorher keine Nummer, hat er danach auch keine', () async {
+      // Die Mutation, die das fängt: `clearPlaceNumber: false`. Dann bliebe
+      // die 3 am Eimer stehen, obwohl die Zeile davor keine Nummer hatte.
+      final service = await dienst();
+      final bucket = await eimerAnlegen();
+      final ohneNummer =
+          await service.setLocation(bucket, 'Keller Regal');
+      await kurzWarten();
+      await service.setLocation(ohneNummer, 'Keller Regal', number: 3);
+
+      await service.undo(await zeileVom(HoneyEventKinds.location));
+
+      final zurueck = await datenbank.getHoneyBucket('b1');
+      expect(zurueck!.location, 'Keller Regal');
+      expect(zurueck.placeNumber, isNull);
+    });
+
+    test('stand er vorher nirgends, steht er danach nirgends', () async {
+      // Die Mutation, die das fängt: ohne `clearLocation` bliebe der leere
+      // Text `''` als Ort am Eimer stehen – und die Auswahl zeigte einen Ort
+      // ohne Namen.
+      final service = await dienst();
+      final bucket = await eimerAnlegen();
+      await service.setLocation(bucket, 'Keller Regal', number: 2);
+      final eintrag = await zeileVom(HoneyEventKinds.location);
+
+      final vorschau = await service.undoPlan(eintrag);
+      expect(vorschau.effect,
+          'Der Eimer hat danach keinen Platz mehr eingetragen.');
+
+      await service.undo(eintrag);
+
+      final zurueck = await datenbank.getHoneyBucket('b1');
+      expect(zurueck!.location, isNull, reason: 'nicht der leere Text');
+      expect(zurueck.placeNumber, isNull);
+    });
+
+    test('die Vorschau nennt den ganzen Platz, der zurückgeht', () async {
+      final service = await dienst();
+      final bucket = await eimerAnlegen();
+      final mitNummerEins = await service.setLocation(bucket, 'Keller Regal',
+          number: 1);
+      await kurzWarten();
+      await service.setLocation(mitNummerEins, 'Keller Regal', number: 5);
+
+      final vorschau =
+          await service.undoPlan(await zeileVom(HoneyEventKinds.location));
+
+      expect(vorschau.isPossible, isTrue);
+      expect(vorschau.effect, 'Der Platz geht zurück auf „Keller Regal · 1".');
+    });
+  });
+
   group('Die anderen Zeilen', () {
     test('ein Rest kommt zurück und der Eimer ist nicht mehr leer', () async {
       final service = await dienst();

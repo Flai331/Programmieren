@@ -19,6 +19,19 @@ class NameColumn {
   /// darf ein Name erst, wenn ihn niemand mehr trägt.
   final bool carries;
 
+  /// Ist die Zeile Geschichte? Dann zieht sie beim Umbenennen mit, zählt
+  /// aber nicht.
+  ///
+  /// Die Zeile „am 3.5. in den Keller gebracht" muss mit, wenn der Keller
+  /// umbenannt wird – sonst erzählt der Verlauf von einem Ort, den es
+  /// nicht gibt. Sie darf aber das Löschen nicht sperren: dort steht heute
+  /// nichts mehr.
+  ///
+  /// Eine Geschichtsspalte **trägt** den Namen ([carries]), weil er in der
+  /// Zeile selbst steht. Darum fasst das Löschen sie ohnehin nicht an –
+  /// gelöscht werden nur Spalten, die bloß auf den Namen zeigen.
+  final bool history;
+
   /// Einschränkung, z.B. nur die Schilder für Orte.
   final String? where;
   final List<Object?> whereArgs;
@@ -28,6 +41,7 @@ class NameColumn {
     this.column, {
     required this.what,
     this.carries = true,
+    this.history = false,
     this.where,
     this.whereArgs = const [],
   });
@@ -142,23 +156,26 @@ class NameFields {
     ],
   );
 
-  /// Wo Honig liegt: Keller, Wärmeschrank, Anhänger.
-  static const NameField storageLocation = NameField(
+  /// Wohin der Name eines Ortes durchzieht — „Keller Regal".
+  ///
+  /// Die **Liste** der Orte ist seit Build 63 die Tabelle `places`, nicht
+  /// mehr das zusammengelesene Freitextfeld am Eimer. Dieses Feld sagt nur
+  /// noch, wen ein Umbenennen trifft und wer das Löschen sperrt; darum
+  /// steht es **nicht** in [all]: Orte werden auf ihrem eigenen
+  /// Bildschirm gepflegt und nicht unter „Auswahllisten anpassen".
+  ///
+  /// Die Platznummer am Eimer steht hier nicht: sie ist eine Zahl in einem
+  /// Ort und kein Name, der sich wiederholt.
+  static const NameField storagePlace = NameField(
     key: 'lagerort',
-    title: 'Lagerort',
-    hint: 'z.B. Keller, Wärmeschrank',
+    title: 'Ort',
+    hint: 'z.B. Keller Regal',
     columns: [
       NameColumn('honey_buckets', 'location', what: 'Eimer'),
+      NameColumn('honey_bucket_events', 'location',
+          what: 'Verlaufszeilen', history: true),
       _schild,
     ],
-  );
-
-  /// Der Platz am Lagerort: Regal 1.
-  static const NameField storageSpot = NameField(
-    key: 'lagerplatz',
-    title: 'Platz am Ort',
-    hint: 'z.B. Regal 1',
-    columns: [NameColumn('honey_buckets', 'position', what: 'Eimer')],
   );
 
   static const NameField hiveKind = NameField(
@@ -250,16 +267,13 @@ class NameFields {
     columns: [
       ...hiveLocation.columns,
       ...hiveSpot.columns,
-      ...storageLocation.columns.where((s) => s.table != 'scan_codes'),
-      ...storageSpot.columns,
+      ...storagePlace.columns.where((s) => s.table != 'scan_codes'),
     ],
   );
 
   static const List<NameField> all = [
     hiveLocation,
     hiveSpot,
-    storageLocation,
-    storageSpot,
     hiveKind,
     queenOrigin,
     beekeeper,
@@ -318,6 +332,8 @@ class NameUsage {
       'Briefe' => 'Brief',
       'Einkäufe' => 'Einkauf',
       'Kürzel' => 'Kürzel',
+      'Orte' => 'Ort',
+      'Verlaufszeilen' => 'Verlaufszeile',
       _ => was,
     };
   }
@@ -360,6 +376,9 @@ class NameListService {
     final traegt = <String, int>{};
     final zeigt = <String, int>{};
     for (final spalte in feld.columns) {
+      // Geschichte zählt nicht: Wo heute nichts mehr steht, darf der Name
+      // weg, auch wenn der Verlauf ihn nennt.
+      if (spalte.history) continue;
       final anzahl = await _count(db, spalte, gesucht);
       if (anzahl == 0) continue;
       final ziel = spalte.carries ? traegt : zeigt;

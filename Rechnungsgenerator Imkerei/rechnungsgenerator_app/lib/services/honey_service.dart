@@ -365,7 +365,7 @@ class HoneyService {
     double? waterContent,
     String state = HoneyStates.extracted,
     String? location,
-    String? position,
+    int? placeNumber,
     double? priceTotal,
     String? labelPhoto,
     String? note,
@@ -388,7 +388,7 @@ class HoneyService {
       waterContent: waterContent,
       state: state,
       location: location,
-      position: position,
+      placeNumber: placeNumber,
       priceTotal: priceTotal,
       labelPhoto: labelPhoto,
       note: note,
@@ -961,24 +961,23 @@ class HoneyService {
 
   /// Lagerplatz setzen und im Verlauf festhalten.
   ///
-  /// Der Platz sind zwei Angaben wie am Volk: Ort „Keller", Platz
-  /// „Regal 1". Ohne Ort steht der Eimer nirgends, und der Platz geht mit –
-  /// „Regal 1" allein ist kein Lagerplatz. Diese Regel steht **nicht** hier,
-  /// sondern in [HoneyBucketModel.copyWith]: dort fällt der Platz mit dem
-  /// Ort, gleich wer den Eimer ändert.
+  /// Der Platz sind zwei Angaben: der Name des Ortes („Keller Regal") und
+  /// die Nummer darin (1). Ohne Ort steht der Eimer nirgends, und die
+  /// Nummer geht mit – eine 1 allein ist kein Lagerplatz. Diese Regel steht
+  /// **nicht** hier, sondern in [HoneyBucketModel.copyWith]: dort fällt die
+  /// Nummer mit dem Ort, gleich wer den Eimer ändert.
   Future<HoneyBucketModel> setLocation(
     HoneyBucketModel bucket,
     String? location, {
-    String? position,
+    int? number,
     String? photo,
   }) async {
     final ort = (location ?? '').trim();
-    final platz = (position ?? '').trim();
     final geaendert = bucket.copyWith(
       location: ort.isEmpty ? null : ort,
       clearLocation: ort.isEmpty,
-      position: platz.isEmpty ? null : platz,
-      clearPosition: platz.isEmpty,
+      placeNumber: number,
+      clearPlaceNumber: number == null,
       updatedAt: DateTime.now(),
     );
     await _db.updateHoneyBucket(geaendert);
@@ -986,8 +985,11 @@ class HoneyService {
       bucketId: bucket.id,
       date: DateTime.now(),
       kind: HoneyEventKinds.location,
-      // Eine Zeile im Verlauf, wie das Schild am Eimer es zeigt.
-      location: geaendert.placeLabel,
+      // Ort und Nummer getrennt, nicht als eine Zeile: Das Zurücknehmen
+      // setzt beides zurück, und ein zusammengesetzter Text ließe sich
+      // dafür nur raten.
+      location: geaendert.location,
+      placeNumber: geaendert.placeNumber,
       photo: photo,
     );
     return geaendert;
@@ -1347,8 +1349,11 @@ class HoneyService {
           return nein('Darüber liegen neuere Plätze. Nimm zuerst die '
               'jüngste Zeile zurück.');
         }
-        final vorher = _vorherige(events, event)?.location;
-        return ja(vorher == null || vorher.trim().isEmpty
+        final vorhin = _vorherige(events, event);
+        final vorher = vorhin == null
+            ? ''
+            : PlaceName.numbered(vorhin.location, vorhin.placeNumber);
+        return ja(vorher.isEmpty
             ? 'Der Eimer hat danach keinen Platz mehr eingetragen.'
             : 'Der Platz geht zurück auf „$vorher".');
 
@@ -1464,9 +1469,17 @@ class HoneyService {
           await _db.updateHoneyBucket(
               bucket.copyWith(state: vorher, updatedAt: jetzt));
         case HoneyEventKinds.location:
-          final vorher = _vorherige(zeilen, event)?.location ?? '';
-          await _db.updateHoneyBucket(
-              bucket.copyWith(location: vorher, updatedAt: jetzt));
+          // Ort **und** Nummer zurück: Bis Build 62 stand hier nur der
+          // zusammengesetzte Text, und der landete als Ortsname am Eimer.
+          final vorhin = _vorherige(zeilen, event);
+          final ort = (vorhin?.location ?? '').trim();
+          await _db.updateHoneyBucket(bucket.copyWith(
+            location: ort,
+            clearLocation: ort.isEmpty,
+            placeNumber: vorhin?.placeNumber,
+            clearPlaceNumber: vorhin?.placeNumber == null,
+            updatedAt: jetzt,
+          ));
         case HoneyEventKinds.crystallization:
           final vorher = _markierungAus(_vorherige(zeilen, event));
           await _db.updateHoneyBucket(bucket.copyWith(
@@ -1607,6 +1620,7 @@ class HoneyService {
     String? jarItemId,
     int? jarCount,
     String? location,
+    int? placeNumber,
     String? note,
     String? photo,
   }) async {
@@ -1621,6 +1635,7 @@ class HoneyService {
       jarItemId: jarItemId,
       jarCount: jarCount,
       location: location,
+      placeNumber: placeNumber,
       note: note,
       photo: photo,
       createdAt: DateTime.now(),

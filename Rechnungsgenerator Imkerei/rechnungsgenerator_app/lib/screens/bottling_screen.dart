@@ -44,11 +44,12 @@ class _BottlingScreenState extends State<BottlingScreen> {
     _laden();
   }
 
-  /// Steht dieser Eimer hier? Ort **oder** Platz zählt, wie überall: der
-  /// Aufkleber kann am Raum hängen oder am Regal darin.
+  /// Steht dieser Eimer hier?
+  ///
+  /// Nur der Ort zählt, keine Fachnummer: Am Abfüllplatz wird aus allem
+  /// gewählt, was noch Inhalt hat, und was hier steht, steht oben.
   bool _stehtHier(HoneyBucketModel bucket) =>
-      PlaceName.sameAs(bucket.location, widget.place) ||
-      PlaceName.sameAs(bucket.position, widget.place);
+      PlaceName.sameAs(bucket.location, widget.place);
 
   Future<void> _laden() async {
     final alle = await _honey.loadBuckets();
@@ -147,7 +148,7 @@ class _BottlingScreenState extends State<BottlingScreen> {
 
   Widget _zeile(HoneyBucketStatus stand) {
     final bucket = stand.bucket;
-    final steht = PlaceName.join(bucket.location, bucket.position);
+    final steht = bucket.placeLabel;
     final hier = _stehtHier(bucket);
 
     return Card(

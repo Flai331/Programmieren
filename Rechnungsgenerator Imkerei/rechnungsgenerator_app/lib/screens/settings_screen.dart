@@ -8,6 +8,7 @@ import '../utils/db_read_issues.dart';
 import '../utils/feedback_service.dart';
 import '../utils/file_storage.dart';
 import 'catalog_screen.dart';
+import 'places_screen.dart';
 import 'files_screen.dart';
 import 'company_screen.dart';
 import 'honey_stock_screen.dart';
@@ -1014,6 +1015,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 },
                 icon: const Icon(Icons.list_alt_outlined),
                 label: const Text('Auswahllisten anpassen'),
+              ),
+            ),
+            const SizedBox(height: 32),
+
+            // ── Orte ──────────────────────────────────────────────
+            const Text(
+              'Orte',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Wo etwas liegt („Keller Regal") und wo gearbeitet wird '
+              '(Wärmeschrank, Melitherm, Abfüllplatz). Ein Aufkleber auf '
+              'einem Ort führt in den Ablauf, der dort ansteht. Die Nummer '
+              'des Fachs gehört nicht in den Namen – die wird am Eimer '
+              'getippt.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const PlacesScreen()),
+                  );
+                },
+                icon: const Icon(Icons.place_outlined),
+                label: const Text('Orte pflegen'),
               ),
             ),
             const SizedBox(height: 32),

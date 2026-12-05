@@ -1,63 +1,77 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../models/place_model.dart';
 import '../models/place_name.dart';
-import 'name_picker.dart';
+import '../services/place_service.dart';
 
 /// Die Auswahl steckt im Dialog: wer den Lagerplatz fragt, braucht sonst
 /// zwei Importe für eine Frage.
 export 'name_picker.dart' show NameField, NameFields, NameListService;
 
 const _peach = Color(0xFFfda085);
+const _grau = Color(0xFF6b7280);
 
-/// Ein Lagerplatz aus zwei Teilen – Ort „Keller", Platz „Regal 1".
+/// Ein Lagerplatz: der Ort „Keller Regal" und die Nummer 1 darin.
 ///
-/// Genauso steht es am Volk (Standort und Aufstellungsort), und beide
-/// Teile kommen aus derselben Auswahl.
+/// Der Ort kommt aus der Liste ([PlaceModel]), die Nummer wird getippt.
+/// Nur Orte, an denen etwas liegen kann, stehen zur Wahl — am Abfüllplatz
+/// steht kein Eimer.
 class PlaceChoice {
   final String? location;
-  final String? position;
+  final int? number;
 
-  const PlaceChoice({this.location, this.position});
+  const PlaceChoice({this.location, this.number});
 
-  /// „Keller · Regal 1" – aus derselben Stelle wie der Name des Volkes.
-  String get label => PlaceName.join(location, position);
+  /// „Keller Regal · 1" – aus derselben Stelle wie der Name des Volkes.
+  String get label => PlaceName.numbered(location, number);
 
   bool get isEmpty => label.isEmpty;
 }
 
-/// Nach Ort und Platz fragen.
+/// Nach Ort und Platznummer fragen.
 ///
-/// `null` heißt abgebrochen. Ein Ergebnis ohne Ort **und** ohne Platz heißt
-/// „nirgends mehr" – der Eimer steht dann nirgends. Einen Platz ohne Ort gibt
-/// der Dialog nicht heraus: dafür ist „Übernehmen" gesperrt.
+/// `null` heißt abgebrochen. Ein Ergebnis ohne Ort heißt „nirgends mehr" –
+/// der Eimer steht dann nirgends. Eine Nummer ohne Ort gibt der Dialog
+/// nicht heraus: dafür ist „Übernehmen" gesperrt.
 Future<PlaceChoice?> askForPlace(
   BuildContext context, {
   String? titel,
   String? location,
-  String? position,
-  NameListService? dienst,
+  int? number,
+  PlaceService? dienst,
 }) {
   return showDialog<PlaceChoice>(
     context: context,
     builder: (_) => _PlacePrompt(
       titel: titel ?? 'Lagerplatz',
       location: location,
-      position: position,
-      dienst: dienst,
+      number: number,
+      dienst: dienst ?? PlaceService(),
     ),
   );
 }
 
+/// Einen Ort anlegen — der Name genügt.
+///
+/// Zweimal gebraucht (beim Einlagern und beim Beschildern) und darum
+/// einmal geschrieben. Gibt den Namen zurück, oder null bei Abbruch.
+Future<String?> askForNewPlace(BuildContext context, {PlaceService? dienst}) =>
+    showDialog<String>(
+      context: context,
+      builder: (_) => _NeuerOrtDialog(dienst: dienst ?? PlaceService()),
+    );
+
 class _PlacePrompt extends StatefulWidget {
   final String titel;
   final String? location;
-  final String? position;
-  final NameListService? dienst;
+  final int? number;
+  final PlaceService dienst;
 
   const _PlacePrompt({
     required this.titel,
     required this.location,
-    required this.position,
+    required this.number,
     required this.dienst,
   });
 
@@ -66,78 +80,181 @@ class _PlacePrompt extends StatefulWidget {
 }
 
 class _PlacePromptState extends State<_PlacePrompt> {
+  final _nummer = TextEditingController();
+  List<PlaceModel> _orte = const [];
+  List<int> _belegt = const [];
   String? _ort;
-  String? _platz;
+  bool _laedt = true;
 
   @override
   void initState() {
     super.initState();
-    _ort = widget.location;
-    _platz = widget.position;
+    _ort = (widget.location ?? '').trim().isEmpty ? null : widget.location;
+    if (widget.number != null) _nummer.text = '${widget.number}';
+    _laden();
   }
 
-  InputDecoration _deco(String label, String hinweis) => InputDecoration(
-        labelText: label,
-        hintText: hinweis,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-        isDense: true,
-      );
+  @override
+  void dispose() {
+    _nummer.dispose();
+    super.dispose();
+  }
 
-  /// Ein Platz steht da, ein Ort nicht.
+  Future<void> _laden() async {
+    final orte = await widget.dienst.storing();
+    final belegt = await widget.dienst.usedNumbers(_ort);
+    if (!mounted) return;
+    setState(() {
+      _orte = orte;
+      // Der Ort am Eimer kann von der Liste verschwunden sein — gelöscht
+      // oder als Lagerort abgewählt. Dann steht er trotzdem zur Wahl:
+      // Ein Dialog, der den eingetragenen Ort verschweigt, würde ihn beim
+      // Übernehmen stumm wegwerfen.
+      final eigen = (_ort ?? '').trim();
+      if (eigen.isNotEmpty &&
+          !orte.any((o) => PlaceName.sameAs(o.name, eigen))) {
+        _orte = [
+          PlaceModel(
+              id: 'ausserhalb',
+              name: eigen,
+              createdAt: DateTime.now()),
+          ...orte,
+        ];
+      }
+      _belegt = belegt;
+      _laedt = false;
+    });
+  }
+
+  Future<void> _nummernLesen() async {
+    final belegt = await widget.dienst.usedNumbers(_ort);
+    if (!mounted) return;
+    setState(() => _belegt = belegt);
+  }
+
+  /// Einen Ort anlegen, ohne den Dialog zu verlassen.
   ///
-  /// Der Platz geht mit dem Ort – das sagt schon das Feld selbst („Platz am
-  /// Ort") und so hält es auch das Modell beim Eimer. Ein „Regal 1" ohne Ort
-  /// ließe sich gar nicht speichern; es stillschweigend anzunehmen hieße, den
-  /// Eimer am Ende nirgends stehen zu lassen.
-  bool get _platzOhneOrt =>
-      (_ort ?? '').trim().isEmpty && (_platz ?? '').trim().isNotEmpty;
+  /// Beim Einlagern steht man am Regal und nicht in den Einstellungen; ein
+  /// Weg zurück über zwei Bildschirme hieße, den Eimer abzusetzen.
+  Future<void> _neuerOrt() async {
+    final name = await askForNewPlace(context, dienst: widget.dienst);
+    if (name == null || !mounted) return;
+    setState(() => _ort = name);
+    await _laden();
+    await _nummernLesen();
+  }
+
+  int? get _getippt {
+    final text = _nummer.text.trim();
+    if (text.isEmpty) return null;
+    return int.tryParse(text);
+  }
+
+  /// Was der Eingabe im Weg steht, oder null.
+  String? get _problem {
+    final ort = (_ort ?? '').trim();
+    final text = _nummer.text.trim();
+    if (text.isEmpty) return null;
+    final zahl = int.tryParse(text);
+    if (zahl == null) return 'Die Platznummer ist eine Zahl.';
+    if (zahl < 1) return 'Gezählt wird ab 1.';
+    // Die Nummer geht mit dem Ort – das sagt schon das Modell beim Eimer.
+    // Eine 1 ohne Keller ließe sich gar nicht speichern; sie
+    // stillschweigend anzunehmen hieße, den Eimer nirgends stehen zu
+    // lassen.
+    if (ort.isEmpty) return 'Zur Nummer gehört ein Ort.';
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final problem = _problem;
     return AlertDialog(
       title: Text(widget.titel),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          NamePickerField(
-            feld: NameFields.storageLocation,
-            wert: _ort,
-            decoration: _deco('Ort', 'z.B. Keller'),
-            onChanged: (wert) => setState(() => _ort = wert),
-            dienst: widget.dienst,
-          ),
-          const SizedBox(height: 10),
-          NamePickerField(
-            feld: NameFields.storageSpot,
-            wert: _platz,
-            decoration: _deco('Platz am Ort', 'z.B. Regal 1'),
-            onChanged: (wert) => setState(() => _platz = wert),
-            dienst: widget.dienst,
-          ),
-          if (_platzOhneOrt)
-            const Padding(
-              padding: EdgeInsets.only(top: 8),
-              child: Text(
-                'Zum Platz gehört ein Ort – sonst steht der Eimer nirgends.',
-                style: TextStyle(fontSize: 12, color: Colors.redAccent),
-              ),
+      content: _laedt
+          ? const SizedBox(
+              height: 60, child: Center(child: CircularProgressIndicator()))
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (_orte.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 10),
+                    child: Text(
+                      'Es gibt noch keinen Ort, an dem etwas liegen kann. '
+                      'Leg einen an.',
+                      style: TextStyle(fontSize: 13, color: _grau),
+                    ),
+                  ),
+                DropdownButtonFormField<String?>(
+                  initialValue: _ort,
+                  isExpanded: true,
+                  decoration: _deco('Ort', null),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('— nirgends —'),
+                    ),
+                    for (final ort in _orte)
+                      DropdownMenuItem<String?>(
+                        value: ort.name,
+                        child: Text(ort.name,
+                            maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: (wert) {
+                    setState(() => _ort = wert);
+                    _nummernLesen();
+                  },
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _nummer,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration:
+                      _deco('Platznummer (freiwillig)', 'z.B. 1'),
+                  onChanged: (_) => setState(() {}),
+                ),
+                if (_belegt.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      'Belegt in „$_ort": ${_belegt.join(', ')}',
+                      style: const TextStyle(fontSize: 12, color: _grau),
+                    ),
+                  ),
+                if (problem != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(problem,
+                        style: const TextStyle(
+                            fontSize: 12, color: Colors.redAccent)),
+                  ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: _neuerOrt,
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Neuen Ort anlegen'),
+                  ),
+                ),
+              ],
             ),
-        ],
-      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: const Text('Abbrechen'),
         ),
         ElevatedButton(
-          // Gesperrt, solange ein Platz ohne Ort dasteht: ein Knopf, der die
-          // Eingabe stumm wegwirft, wäre schlimmer als ein gesperrter.
-          onPressed: _platzOhneOrt
+          // Gesperrt, solange die Eingabe nicht geht: ein Knopf, der sie
+          // stumm wegwirft, wäre schlimmer als ein gesperrter.
+          onPressed: (_laedt || problem != null)
               ? null
               : () => Navigator.pop(
                     context,
-                    PlaceChoice(location: _ort, position: _platz),
+                    PlaceChoice(location: _ort, number: _getippt),
                   ),
           style: ElevatedButton.styleFrom(
               backgroundColor: _peach, foregroundColor: Colors.white),
@@ -146,4 +263,104 @@ class _PlacePromptState extends State<_PlacePrompt> {
       ],
     );
   }
+
+  InputDecoration _deco(String label, String? hinweis) => InputDecoration(
+        labelText: label,
+        hintText: hinweis,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+        isDense: true,
+      );
+}
+
+/// „Neuen Ort anlegen" — der Name genügt.
+///
+/// Haken, Ablauf und Notiz stehen auf dem Ortsbildschirm. Hier wird
+/// eingelagert, und ein Ort, an dem etwas liegt, ist genau die Vorgabe.
+class _NeuerOrtDialog extends StatefulWidget {
+  final PlaceService dienst;
+  const _NeuerOrtDialog({required this.dienst});
+
+  @override
+  State<_NeuerOrtDialog> createState() => _NeuerOrtDialogState();
+}
+
+class _NeuerOrtDialogState extends State<_NeuerOrtDialog> {
+  final _name = TextEditingController();
+  String? _problem;
+  bool _laeuft = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _anlegen() async {
+    final name = _name.text.trim();
+    if (name.isEmpty) {
+      setState(() => _problem = 'Ein Ort braucht einen Namen.');
+      return;
+    }
+    setState(() => _laeuft = true);
+    final problem = await widget.dienst.create(name: name);
+    if (!mounted) return;
+    if (problem != null) {
+      setState(() {
+        _problem = problem;
+        _laeuft = false;
+      });
+      return;
+    }
+    Navigator.pop(context, name);
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: const Text('Neuer Ort'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: _name,
+              autofocus: true,
+              decoration: InputDecoration(
+                labelText: 'Name',
+                hintText: 'z.B. Keller Regal',
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                isDense: true,
+              ),
+              onChanged: (_) => setState(() => _problem = null),
+            ),
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Text(
+                'Die Nummer des Fachs kommt nicht in den Namen – die wird '
+                'am Eimer getippt.',
+                style: TextStyle(fontSize: 12, color: _grau),
+              ),
+            ),
+            if (_problem != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(_problem!,
+                    style: const TextStyle(
+                        fontSize: 12, color: Colors.redAccent)),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Abbrechen'),
+          ),
+          ElevatedButton(
+            onPressed: _laeuft ? null : _anlegen,
+            style: ElevatedButton.styleFrom(
+                backgroundColor: _peach, foregroundColor: Colors.white),
+            child: const Text('Anlegen'),
+          ),
+        ],
+      );
 }

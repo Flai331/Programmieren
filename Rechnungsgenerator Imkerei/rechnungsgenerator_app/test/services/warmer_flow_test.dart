@@ -53,7 +53,7 @@ void main() {
   Future<WarmerFlow> ablauf() async {
     final db = await databaseFactory.openDatabase(
       inMemoryDatabasePath,
-      options: OpenDatabaseOptions(version: 25),
+      options: OpenDatabaseOptions(version: 27),
     );
     final datenbank = DatabaseService();
     await datenbank.createSchemaForTests(db);
@@ -235,10 +235,10 @@ void main() {
       final bucket = await anlegen(location: 'Keller');
 
       await flow.putIn(bucket,
-          hours: 48, now: jetzt, place: 'Wärmeschrank 1');
+          hours: 48, now: jetzt, place: 'Wärmeschrank');
 
       final gelesen = await DatabaseService().getHoneyBucket('b1');
-      expect(gelesen!.location, 'Wärmeschrank 1');
+      expect(gelesen!.location, 'Wärmeschrank');
     });
 
     test('ohne Ort bleibt der bisherige Platz', () async {
@@ -403,30 +403,30 @@ void main() {
 
       final ergebnis = await flow.takeOut(bucket,
           location: 'Keller',
-          position: 'Regal 1',
+          number: 1,
           now: jetzt.add(const Duration(hours: 50)));
 
-      expect(ergebnis.place, 'Keller · Regal 1');
+      expect(ergebnis.place, 'Keller · 1');
       final gelesen = await DatabaseService().getHoneyBucket('b1');
       expect(gelesen!.location, 'Keller');
-      expect(gelesen.position, 'Regal 1');
+      expect(gelesen.placeNumber, 1);
     });
 
     test('ein Platz ohne Ort lässt den Eimer stehen, wo er stand', () async {
-      // „Regal 1" ohne Ort ist kein Platz – der Eimer kann ihn gar nicht
+      // Die Nummer 1 ohne Ort ist kein Platz – der Eimer kann sie gar nicht
       // halten. Würde hier trotzdem umgezogen, stünde er danach nirgends,
       // und der Satz behauptete trotzdem einen Platz.
       final flow = await ablauf();
-      final bucket = await anlegen(location: 'Wärmeschrank 1');
+      final bucket = await anlegen(location: 'Wärmeschrank');
       await flow.putIn(bucket, hours: 48, now: jetzt);
 
       final ergebnis = await flow.takeOut(bucket,
-          position: 'Regal 1', now: jetzt.add(const Duration(hours: 50)));
+          number: 1, now: jetzt.add(const Duration(hours: 50)));
 
       expect(ergebnis.place, isEmpty);
-      expect(ergebnis.sentence, isNot(contains('Regal 1')));
+      expect(ergebnis.sentence, isNot(contains('Steht jetzt')));
       final gelesen = await DatabaseService().getHoneyBucket('b1');
-      expect(gelesen!.location, 'Wärmeschrank 1');
+      expect(gelesen!.location, 'Wärmeschrank');
     });
   });
 
@@ -512,11 +512,11 @@ void main() {
       final satz = WarmerTakeOut(
         bucket: eimer(),
         closedTimers: const [],
-        place: 'Keller · Regal 1',
+        place: 'Keller · 1',
       ).sentence;
 
       expect(satz,
-          'Herausgenommen – die Uhr ist aus. Steht jetzt: Keller · Regal 1.');
+          'Herausgenommen – die Uhr ist aus. Steht jetzt: Keller · 1.');
     });
 
     test('WarmerTakeOut ohne Platz nennt keinen', () {

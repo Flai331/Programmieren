@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 62 · 4. Dezember 2026
+Stand: Build 63 · 5. Dezember 2026
 
 Die Reihenfolge ist die, in der du die App wirklich benutzt: erst
 einrichten, dann Völker, dann Honig, dann verkaufen, dann nachsehen. Wer
@@ -25,7 +25,7 @@ Wenn du nur eine halbe Stunde hast, sind das die zwölf Sachen:
 |---|---|---|---|
 | 1 | **Ort umbenennen zieht überall mit** | Volk → Standort antippen → am „Hausstand" den Stift → „Hausstand 1" → der Satz sagt vorher, was es trifft. Danach: steht das Volk am neuen Namen? Der Eimer im Keller auch? Ein gedrucktes Schild noch gültig? | |
 | 2 | **Löschen ist gesperrt, solange etwas darauf steht** | Im selben Dialog den Mülleimer an einem Ort, an dem ein Volk steht → es muss stehenbleiben und sagen, wo der Name noch steht. | |
-| 3 | **Lagerplatz = Ort + Platz** | Eimer → Lagerplatz → „Keller" und „Regal 1" → oben muss „Keller · Regal 1" stehen. Scanner und Ort-Blatt müssen den Eimer unter beidem finden. | |
+| 3 | **Lagerplatz = Ort + Platznummer** | Eimer → Lagerplatz → den Ort aus der Auswahl wählen (z. B. „Keller Regal") und als Platznummer `1` tippen → oben muss „Keller Regal · 1" stehen. Scanner und Ort-Blatt müssen den Eimer unter beidem finden. | |
 | 4 | **Honigzukauf mit Preis** | Eimer anlegen, Herkunft „Gekauft", Imker, Gesamtpreis **oder** €/kg eintippen — das andere rechnet sich. Dann Auswertung → Abschnitt „Honig" → Zukauf in Euro und je kg. | |
 | 5 | **Brief speichern** | Briefe → neuer Brief → Empfänger, Text, Faltmarken aus → speichern → zurück → wieder aufmachen: Text **und** Faltmarken-Einstellung müssen dastehen. (War vorher kaputt.) | |
 | 6 | **Wärmeschrank am Start-Bildschirm** | Eimer in den Schrank, Timer starten → Start-Bildschirm: Zeile „Wärmeschrank: 1 Eimer drin, um 14:30 durch", antippen führt ins Honiglager. | |
@@ -34,7 +34,68 @@ Wenn du nur eine halbe Stunde hast, sind das die zwölf Sachen:
 | 9 | **Lieferung eintragen (neu in 45)** | Lager → oben der Lastwagen → Lieferant, Betrag brutto, 19 %, zwei Posten mit Menge und Preis → speichern. Danach: liegt die Ware im Lager? Kam die Frage „Preis im Lager mitziehen?" und steht danach der **Netto**-Preis am Posten? In der Auswertung der neue Abschnitt „Ausgaben"? | |
 | 10 | **Die Nummer zählt je Stand (neu in 46)** | Völker → neues Volk → Standort „Zuhause", Aufstellungsort „Wirtschaftsstand": im Feld „Nr." muss die nächste freie Nummer **an diesem Stand** stehen. Aufstellungsort wechseln → die Nummer zählt neu von 1. Eine selbst getippte Zahl bleibt stehen. | |
 | 11 | **Name „1 WS Zuhause" (neu in 46)** | Am Volk ins Feld „Kürzel" „WS" tippen → unter dem Namensfeld steht `Heißt „1 WS Zuhause"`. Ohne Kürzel steht der Aufstellungsort ausgeschrieben da. Das Kürzel gilt für **alle** Völker an diesem Aufstellungsort — prüf das an einem zweiten Volk dort. | |
-| 12 | **Jede Auswahl zeigt nur ihre eigenen Orte (neu in 46)** | Am Volk darf unter „Standort" kein Lagerort („Keller") auftauchen und unter „Aufstellungsort" kein Standort; am Eimer unter „Lagerort" kein Stand. Vier getrennte Listen: Standort · Aufstellungsort · Lagerort · Platz am Ort. | |
+| 12 | **Jede Auswahl zeigt nur ihre eigenen Orte (neu in 46)** | Am Volk darf unter „Standort" kein Lagerort („Keller Regal") auftauchen und unter „Aufstellungsort" kein Standort; am Eimer unter „Ort" darf kein Bienenstand auftauchen. Standort und Aufstellungsort kommen von den Völkern, die Lagerorte sind die eigene Liste „Orte". | |
+
+---
+
+## Ganz neu (Build 63) — Orte sind eine eigene Liste
+
+Bisher war ein Lagerort ein Freitext am Eimer: „Keller" und daneben „Regal
+1", und wer sich vertippte, hatte zwei Keller. Jetzt ist ein Ort eine
+**Zeile in einer Liste** (Mehr → „Orte" → **Orte pflegen**), und am Eimer
+wird der Ort nur noch **gewählt**. Die Fachnummer ist eine **Zahl** daneben
+— „Keller Regal" ist der Ort, die **1** das Fach darin. Sie fängt in jedem
+Ort wieder bei 1 an und wird **immer selbst getippt**: vorgeschlagen wird
+nichts.
+
+Und was an einem Ort getan wird (Wärmeschrank, Melitherm, Abfüllplatz,
+Regal), steht jetzt **am Ort** und nicht mehr am Aufkleber. Kleben zwei
+Schilder am Wärmeschrank, können sie nicht länger zwei verschiedene Dinge
+behaupten. Das Wort „Rolle" gibt es in der App nicht mehr.
+
+Beim ersten Start wandert alles, was dasteht, in die neue Liste: aus
+„Keller" + „Regal 1" wird der Ort **„Keller Regal"** mit der Nummer **1**,
+Schreibweisen desselben Ortes werden zusammengelegt (es gewinnt die
+häufigste), und der Ablauf wandert vom Aufkleber an den Ort. Steht die Zahl
+nicht am Ende („Regal 1 oben"), wird **nichts geraten** — dann heißt der Ort
+so und die Nummer bleibt leer.
+
+| # | Was | So prüfst du es | Notiz |
+|---|---|---|---|
+| 1 | **Die Nachlese nach dem Umstieg** | Mehr → Abschnitt „Orte" → **Orte pflegen**. Hattest du in der Test-App schon Eimer mit Lagerplatz, steht oben die Karte **„Aus den alten Lagerorten gemacht"** mit je einer Zeile, was aus was wurde („Keller" + „Regal 1" → „Keller Regal"). Lies sie durch, sieh in der Liste nach, ob die Orte stimmen → **Abgehakt**. Die Karte muss weg sein und nach Verlassen und Wiederkommen **weg bleiben**. (Keine Karte = es war nichts zu wandern, das ist in Ordnung.) | |
+| 2 | **Einen Ort anlegen** | Knopf **„+ Ort"** → Name `Keller Regal`, Haken **„Hier liegt was"** an, bei „Hier wird gearbeitet" **nichts** → Anlegen. In der Liste: „Keller Regal", darunter in Pfirsich **„hier liegt was · unbenutzt"**. | |
+| 3 | **Ein Ort, an dem auch gearbeitet wird** | Noch ein Ort: `Wärmeschrank`, Haken an, Chip **„Wärmeschrank"** → Anlegen. Die Zeile sagt **„hier liegt was · Wärmeschrank · unbenutzt"**, und das Sinnbild links ist der Thermostat, nicht der Bienenkorb. | |
+| 4 | **Am Abfüllplatz liegt nichts** | Noch ein Ort: `Abfüllplatz`, Chip **„Abfüllplatz"** → der Haken „Hier liegt was" geht **von selbst aus**. Schalt ihn wieder an und speichere → es muss dastehen: **„Am Abfüllplatz liegt nichts: Dort wird gearbeitet, und der Eimer steht woanders."** Haken aus → Anlegen geht. | |
+| 5 | **Ein Ort ohne beides geht nicht** | Neuer Ort `Nichts`, Haken **aus**, Chip **„nichts"** → Anlegen → **„Ein Ort, an dem nichts liegt und nichts getan wird, wäre eine Zeile, die nirgends erscheint. Setz einen der beiden Haken."** | |
+| 6 | **Derselbe Name zweimal** | Neuer Ort `keller regal` (klein) → **„Den Ort „Keller Regal" gibt es schon."** Groß und klein ist derselbe Ort. | |
+| 7 | **Die Reihenfolge bestimmst du** | Am Griff links eine Zeile nach oben ziehen → Bildschirm verlassen, wiederkommen: die Reihenfolge steht noch. Danach am Eimer die Ortsauswahl aufmachen — **dieselbe** Reihenfolge, nicht das Alphabet. | |
+| 8 | **Einlagern: Ort wählen, Nummer tippen** | Eimer → **Lagerplatz**. In der Auswahl **„Ort"** stehen „Keller Regal" und „Wärmeschrank", der **Abfüllplatz nicht**. „Keller Regal" wählen, Platznummer `1` → Übernehmen → oben am Eimer steht **„Keller Regal · 1"**. Im Verlauf eine Zeile „Lagerplatz" mit demselben Text. | |
+| 9 | **Nummer ohne Ort, und die Null** | Dieselbe Maske: Ort auf **„— nirgends —"**, Nummer `2` → **„Zur Nummer gehört ein Ort."**, „Übernehmen" ist grau. Nummer `0` → **„Gezählt wird ab 1."** Ort wieder wählen → der Knopf geht. Beides leer bleibt erlaubt: das heißt „steht nirgends". | |
+| 10 | **Belegte Fächer werden gezeigt, nicht vorgeschlagen** | Zweiten Eimer → Lagerplatz → „Keller Regal" wählen: unter dem Nummernfeld steht **„Belegt in „Keller Regal": 1"**. Das Feld selbst bleibt **leer** — es wird nichts vorgeschlagen. Tipp `2`. | |
+| 11 | **Umbenennen zieht überall mit** | Orte → „Keller Regal" antippen → Name auf `Keller Regal links` → Speichern. Am Eimer muss **„Keller Regal links · 1"** stehen, und die **alte Verlaufszeile** nennt jetzt auch den neuen Namen. Ein gedrucktes Ort-Schild muss weiter führen. | |
+| 12 | **Zwei Orte zusammenlegen (die Tippfehler-Reparatur)** | Neuer Ort `Keler Regal`, einen dritten Eimer dort einlagern. Dann diesen Ort umbenennen auf `Keller Regal links` → der Dialog sagt vorher, dass die beiden **zusammengelegt** werden. Danach: nur **ein** Ort in der Liste, und alle drei Eimer stehen dort. | |
+| 13 | **Den Haken wegnehmen ist gesperrt, solange was liegt** | An „Keller Regal links" den Haken „Hier liegt was" ausschalten → **„Hier liegt noch etwas: 3 Eimer. Erst wegstellen, dann den Haken wegnehmen."** | |
+| 14 | **Löschen ist gesperrt, solange was liegt** | Im selben Dialog **Löschen** → **„Hier liegt noch etwas: 3 Eimer. Erst wegstellen, dann löschen."** Alle drei Eimer wegstellen (Lagerplatz → „— nirgends —") → Löschen fragt jetzt und sagt dabei, dass die Schilder mitgehen und die Verlaufszeilen bleiben. Lösch den Ort und sieh im Verlauf eines Eimers nach: die Zeile steht noch da. | |
+| 15 | **Ein Schild auf einen Ort** | Scannen → einen neuen Code (`ort-keller-3`) → „Wozu gehört diese Nummer?" → **Ort** → der Dialog **„Worauf zeigt dieses Schild?"**; oben darin steht **„Was an diesem Ziel getan wird, steht am Ort selbst – zu ändern auf dem Bildschirm „Orte"."** In der Auswahl **„Ziel"** stehen zuerst die Orte (jeder mit dem Sinnbild seines Ablaufs), darunter die **Bienenstände** mit dem Bienenkorb. Wähle einen Lagerort, Feld **„Fach (freiwillig)"** `3` → Übernehmen. Denselben Code wieder scannen → die Ortsseite, Überschrift mit **„· 3"**. | |
+| 16 | **Der Ablauf kommt vom Ort — ohne neu zu kleben** | Denselben Code auf den „Wärmeschrank" umhängen (Ortsseite → Karte „Aufkleber und Chips" → Code antippen → „Wohin führt …?"). Scannen → der **Wärmeschrank-Bildschirm**. Jetzt in **Orte** am „Wärmeschrank" den Ablauf auf **„nichts"** setzen → denselben Code scannen → jetzt die **Ortsseite**. Das Schild wurde nicht angefasst. | |
+| 17 | **Zwei Schilder, ein Ablauf** | Ein zweites Schild ebenfalls auf „Wärmeschrank" → **beide** führen in denselben Ablauf. Zwei verschiedene Dinge behaupten geht nicht mehr. | |
+| 18 | **Ein Fach gibt es nur am Ort** | Im Schild-Dialog als Ziel einen **Bienenstand** wählen → das Feld „Fach" ist **weg** (an einem Stand gibt es keins). Wieder einen Ort wählen → es ist zurück. | |
+| 19 | **Die alten Auswahllisten sind weg** | Mehr → **Auswahllisten anpassen**: **„Lagerort"** und **„Platz am Ort"** dürfen **nicht** mehr dastehen — Orte werden auf ihrem eigenen Bildschirm gepflegt. „Standort" und „Aufstellungsort" (die Bienenstände) bleiben. | |
+| 20 | **Die Zahlen unten** | Mehr → App-Information: **Build #63**, **Datenbankversion 27**. | |
+
+**Was dieser Build noch nicht kann** — damit du am Gerät nicht danach
+suchst:
+
+* **Bienenstände sind noch keine Orte.** Sie kommen weiter von den Völkern
+  und werden dort gepflegt; auf dem Ortsbildschirm steht das auch so. Ort
+  und Nummer für die Stände kommen später.
+* **Material hat noch keinen Ort** — das ist Build 64. Der Bestand zählt je
+  Posten, nicht je Fach.
+* **Die Platznummer wird nie vorgeschlagen.** Das ist Absicht: ein Eimer,
+  der nach einem Vorschlag im falschen Fach steht, ist schlimmer als keine
+  Nummer.
+* **Für einen Ort mit Ablauf druckt die App kein Etikett** (wie bisher).
+  „Etikett drucken" und „Chip beschreiben" sitzen auf der Ortsseite.
 
 ---
 
@@ -212,21 +273,21 @@ Streifen steht nur auf dem **Start-Bildschirm**, nicht auf jeder Liste.
 Bisher gab es den Aufkleber für den Wärmeschrank nur auf dem Ort-Blatt zu
 drucken — und aufs Ort-Blatt kam man nur, indem man einen Code **scannte**.
 Wer noch keinen hatte, kam nicht los. Jetzt gibt es in **Mehr → Aufkleber
-machen** einen Weg ohne Kamera: Name sagen, Rolle wählen, drucken.
+machen** einen Weg ohne Kamera: Name sagen, Ziel wählen, drucken.
 
 | # | Was | So prüfst du es | Notiz |
 |---|---|---|---|
 | 1 | **Der Weg ist da** | Mehr → runter zum Abschnitt „Scannen" → unter „Scannen" steht der Knopf **„Aufkleber machen"**. Antippen. | |
 | 2 | **Leer sagt, was zu tun ist** | Hast du noch keinen Ort-Aufkleber, steht dort „Noch kein Aufkleber. Mit ‚Neuer Aufkleber' unten entsteht der erste — du brauchst dafür nichts zu scannen." | |
-| 3 | **Einen anlegen** | Unten **„Neuer Aufkleber"** → Namen eintippen oder aus der Liste wählen, z. B. „Wärmeschrank" → dann die Frage „Was passiert an ‚Wärmeschrank'?" mit **fünf** Wahlmöglichkeiten: gewöhnlicher Ort, Wärmeschrank, Melitherm, Abfüllplatz, Regal — jede mit einem Satz darunter, was sie tut. **Wärmeschrank** wählen. | |
+| 3 | **Einen anlegen** | Unten **„Neuer Aufkleber"** → der Dialog „Worauf soll der Aufkleber zeigen?": unter **„Ziel"** stehen die Orte mit dem Sinnbild ihres Ablaufs und darunter die Bienenstände. Wähle den Ort **„Wärmeschrank"** (Ablauf „Wärmeschrank"), Fach leer lassen. | |
 | 4 | **Nummer von Hand** | Danach kommt „Nummer von Hand?". **Leer lassen** und „Weiter" → der Druck-Dialog geht auf, auf dem Etikett steht ein QR-Code und darunter „Wärmeschrank". Drucken oder abbrechen. | |
 | 5 | **Der Aufkleber steht in der Liste** | Zurück auf der Seite steht die Zeile „Wärmeschrank", darunter „Wärmeschrank · ort-…" und links der Thermostat als Symbol. | |
 | 6 | **Und er funktioniert** | Das gedruckte Etikett (oder den Bildschirm mit dem QR darauf) mit Start → Scannen scannen: Es muss **direkt der Wärmeschrank-Ablauf** aufgehen, nicht die Rückfrage „Was ist das?". | |
-| 7 | **Eine vorhandene Nummer übernehmen** | Noch einen anlegen, Name „Keller", Rolle „Regal", und bei „Nummer von Hand?" eine eigene eintippen (z. B. `REGAL-1`). Danach muss in der Liste `Regal · REGAL-1` stehen. | |
+| 7 | **Eine vorhandene Nummer übernehmen** | Noch einen anlegen, Name „Keller", Ziel „Regal", und bei „Nummer von Hand?" eine eigene eintippen (z. B. `REGAL-1`). Danach muss in der Liste `Regal · REGAL-1` stehen – das ist der Ablauf des Ortes. | |
 | 8 | **Eine Nummer wird nicht gestohlen** | Dasselbe noch einmal mit einer Nummer, die schon auf **einen Eimer** zeigt (nimm den Code eines Eimers, z. B. `SO-26-042`). Es muss die Meldung kommen „Die Nummer … zeigt schon auf etwas anderes" — und der Eimer darf seinen Aufkleber behalten. | |
 | 9 | **Mehrere auf ein Blatt** | Bei zwei Zeilen beide Haken setzen → **„Ausgewählte drucken"**: Auf dem Bogen müssen **beide** Etiketten stehen, nicht zwei Blätter mit je einem. Ohne Haken muss „Hak erst an, welche Aufkleber auf den Bogen sollen" kommen. | |
-| 10 | **Rolle nachträglich ändern** | An einer Zeile das Schieber-Symbol → Rolle auf „Abfüllplatz" ändern. In der Zeile muss jetzt „Abfüllplatz" stehen, und ein Scan desselben Codes muss den Abfüllplatz öffnen. | |
-| 11 | **Lösen nimmt den Ort nicht mit** | An einer Zeile das Kettensymbol → „Lösen". Der Aufkleber ist weg, aber der **Ort** bleibt: Steht dort ein Eimer, ist er weiter unter diesem Platz zu finden. | |
+| 10 | **Ziel nachträglich ändern** | An einer Zeile das Schieber-Symbol → Dialog „Wohin führt …?" → Ziel „Abfüllplatz" wählen. In der Zeile muss jetzt „Abfüllplatz" stehen, und ein Scan desselben Codes muss den Abfüllplatz öffnen. | |
+| 11 | **Lösen nimmt Ort und Platznummer nicht mit** | An einer Zeile das Kettensymbol → „Lösen". Der Aufkleber ist weg, aber der **Ort** und die **Platznummer** bleiben: Steht dort ein Eimer, ist er weiter unter diesem Ort und dieser Nummer zu finden. | |
 | 12 | **Antippen führt aufs Ort-Blatt** | Auf den Namen einer Zeile tippen → das Blatt „Was hier steht" mit Etikett drucken, Teilen und „Chip beschreiben". | |
 
 **Was dieser Build noch nicht kann:** Aufkleber gibt es nur für **Orte**. Für
@@ -380,13 +441,13 @@ Sieben Zeilen, eine Viertelstunde.
 
 | # | Was | So prüfst du es | Notiz |
 |---|---|---|---|
-| 1 | **Unter jeder Rolle steht jetzt, was sie tut** | Scannen → einen neuen Aufkleber („ort-regal-1") → „Wozu gehört diese Nummer?" → **Ort** → Name „Regal 2" → im Dialog „Was passiert an ‚Regal 2'?" muss unter **jeder** Wahl ein kleiner Satz stehen: beim gewöhnlichen Ort „zeigt, was dort steht", beim Regal „stellt Eimer hin oder nimmt sie weg, bucht Material heraus". Und jede Rolle hat ihr eigenes Sinnbild — vorher trugen alle den Thermostat. Wähle **Regal**. | |
+| 1 | **Unter jedem Ablauf steht jetzt, was er tut** | Mehr → Abschnitt „Orte" → **Orte pflegen** → „Regal 2" anlegen oder antippen → Chips → **Regal** antippen: unter den Chips steht der Satz zum Ablauf Regal. Jeder Ablauf hat sein eigenes Sinnbild — vorher trugen alle den Thermostat. | |
 | 2 | **Der Regal-Bildschirm** | Denselben Aufkleber noch einmal scannen → oben steht „Regal", darunter der Name „Regal 2", darunter „Hinstellen, wegnehmen, Material entnehmen — ohne den Eimer erst zu suchen." Zwei Abschnitte: **Eimer (n)** und **Material (n)**. | |
-| 3 | **Eimer hierher stellen** | Knopf „Eimer hierher stellen" → die Auswahl zeigt **alle** Eimer, die nicht hier stehen, und neben jedem, wo er gerade steht („steht: Keller · Regal 1" oder „steht nirgends"). Einen wählen → Meldung `SO-26-042: Keller · Regal 1 → Regal 2`. Danach steht er oben in der Liste. **Dann den Eimer selbst aufmachen:** Als Lagerplatz muss „Regal 2" dastehen — und der frühere Platz („Regal 1") ist **weg**, nicht daneben. Der Aufkleber kennt einen Namen, keinen zweiten darunter. Im Verlauf des Eimers steht eine Zeile „Lagerplatz". | |
+| 3 | **Eimer hierher stellen** | Knopf „Eimer hierher stellen" → die Auswahl zeigt **alle** Eimer, die nicht hier stehen, und neben jedem, wo er gerade steht („steht: Keller Regal · 1" oder „steht nirgends"). Einen wählen → Meldung `SO-26-042: Keller Regal · 1 → Regal · 2`. Danach steht er oben in der Liste. **Dann den Eimer selbst aufmachen:** Als Lagerplatz muss „Regal · 2" dastehen — und der frühere Platz („Keller Regal · 1") ist **weg**, nicht daneben. Der Aufkleber kennt einen Namen, keinen zweiten darunter. Im Verlauf des Eimers steht eine Zeile „Lagerplatz". | |
 | 4 | **Eimer wegnehmen** | Einen Eimer in der Liste antippen → Rückfrage „… wegnehmen?" mit dem Satz, dass er danach nirgends steht → **Wegnehmen** → Meldung „… steht jetzt nirgends." Er ist aus der Liste raus. Am Eimer selbst darf kein Lagerplatz mehr stehen. **Der Pfeil rechts** an der Zeile öffnet dagegen den Eimer, ohne ihn wegzunehmen — prüf beides. | |
 | 5 | **Material entnehmen** | Im Abschnitt „Material" einen Posten antippen (z. B. „Glas 500 g") → der Dialog zeigt „Im Lager: 120 Stk" und ein Feld mit vorbelegter **1** → auf 12 ändern → „Entnehmen" → Meldung „12 Stk Glas 500 g entnommen", und die Zeile zeigt sofort 108. Dann Lager → derselbe Posten → im Verlauf eine Buchung **Verbrauch** mit der Notiz „Entnahme am Regal Regal 2". **Und zweimal das, was nicht geht:** Feld auf **0** → „Eine Entnahme über 0 ist keine Entnahme."; Feld auf **abc** → „‚abc' ist keine Menge." Beide Male darf **nichts** gebucht werden. | |
 | 6 | **Kein Zugang am Regal** | Unter dem Material steht genau **ein** Knopf: „Lieferung eintragen" — und darunter der Satz, warum: hier noch einmal gebucht, stünde die Ware doppelt im Bestand. Es darf **keinen** Knopf „Zugang" geben. Den Knopf antippen → die Lieferung geht auf, dieselbe wie aus dem Lager. | |
-| 7 | **Rolle nachträglich setzen** | Scann einen Ort-Code **ohne** Rolle → Ortsseite → Karte „Aufkleber und Chips" → den Code antippen → „Wohin führt …?" → in der Liste muss jetzt **Regal** stehen → wählen → denselben Code noch einmal scannen → er führt ans Regal. Zurückstellen auf „gewöhnlicher Ort" muss genauso gehen. | |
+| 7 | **Ziel nachträglich setzen** | Scann einen Ort-Code, dessen Ort den Ablauf „nichts" hat → Ortsseite → Karte „Aufkleber und Chips" → den Code antippen → „Wohin führt …?" → in der Liste muss jetzt der Ort mit dem Ablauf **Regal** stehen (z. B. „Regal 2") → wählen → denselben Code noch einmal scannen → er führt ans Regal. Zurückstellen auf einen Ort mit Ablauf „nichts" muss genauso gehen. | |
 
 **Was dieser Build noch nicht kann** — damit du am Gerät nicht danach
 suchst:
@@ -394,10 +455,10 @@ suchst:
 * **Das Lager zählt je Posten, nicht je Regal.** Eine Entnahme hier mindert
   den Gesamtbestand; einen eigenen Bestand „12 Gläser im Regal 2" führt die
   App nicht. Der Satz steht auch so auf dem Bildschirm.
-* **Die App druckt für einen Ort mit Rolle kein Etikett.** „Etikett drucken"
+* **Die App druckt für einen Ort mit Ablauf kein Etikett.** „Etikett drucken"
   und „Chip beschreiben" sitzen nur auf der Ortsseite, und dorthin kommst du
-  nur über einen Code **ohne** Rolle. Darum das Blatt aus dem Chat. Der Weg
-  über Nr. 7 (Code erst ohne Rolle anlegen, Etikett drucken, dann die Rolle
+  nur über einen Code **ohne** Ablauf. Darum das Blatt aus dem Chat. Der Weg
+  über Nr. 7 (Code erst ohne Ablauf anlegen, Etikett drucken, dann das Ziel
   setzen) funktioniert — er ist nur umständlich.
 
 ---
@@ -457,11 +518,11 @@ beiden Wegen gleich aussehen.
 
 | # | Was | So prüfst du es | Notiz |
 |---|---|---|---|
-| 1 | **Der Aufkleber bekommt die Rolle „Abfüllplatz"** | Neuen Code am Abfüllplatz scannen → „Wozu gehört diese Nummer?" → Ort → Name („Abfüllplatz") → bei „Was passiert an …?" muss **jetzt neu** neben „Wärmeschrank" und „Melitherm" auch „Abfüllplatz" stehen → auswählen. | |
+| 1 | **Der Aufkleber zeigt auf den Abfüllplatz** | Neuen Code am Abfüllplatz scannen → „Wozu gehört diese Nummer?" → Ort → bei „Worauf zeigt dieses Schild?" muss unter „Ziel" **jetzt neu** neben „Wärmeschrank" und „Melitherm" auch der Ort „Abfüllplatz" stehen (mit dem Ablauf „Abfüllplatz") → auswählen. | |
 | 2 | **Ein alter Aufkleber lässt sich umstellen** | Klebt dort schon ein Code: Ort-Blatt → Karte „Darauf zeigen" → Schieber-Symbol → „Abfüllplatz". Danach muss die Zeile unter dem Code „führt zu: Abfüllplatz" sagen. | |
 | 3 | **Scannen führt zum Abfüllen** | Denselben Code scannen → nicht die Ortsliste, sondern ein Bildschirm „Abfüllen" mit dem Ortsnamen und darunter „Antippen öffnet das Abfüllen. N Eimer haben noch Inhalt." | |
 | 4 | **Nur Eimer, aus denen etwas zu holen ist** | Stell vorher einen Eimer auf „Futterhonig" und buche einen zweiten leer. Beide dürfen in der Liste **nicht** stehen — ein Antippen, das nur erklärt, warum nicht, ist hier kein Angebot. | |
-| 5 | **Der Eimer an diesem Platz steht oben** | Bei einem Eimer den Lagerort (oder den Platz) auf den Namen des Abfüllplatzes setzen → er steht in der Liste **ganz oben**, und seine Zeile endet mit „· hier". Bei den anderen steht dort „· steht: Keller · Regal 1". | |
+| 5 | **Der Eimer am Abfüllplatz steht oben** | Bei einem Eimer den Lagerplatz auf den Ort „Abfüllplatz" setzen → er steht in der Liste **ganz oben**, und seine Zeile endet mit „· hier". Bei den anderen steht dort „· steht: Keller Regal · 1". | |
 | 6 | **Antippen füllt ab — derselbe Dialog wie am Eimer** | Eine Zeile antippen → der Abfüll-Dialog: Glasgrößen als Chips, „kg = Gläser", die Liste „Gebucht wird" mit Leergut und Etiketten, „Vorgabe ändern", das Datum. Bestätigen → Rückmeldung „✓ N Gläser im Lager · … Abgänge gebucht", und die Zeile zeigt danach weniger kg (oder ist weg, wenn der Eimer leer ist). | |
 | 7 | **Weniger als ein Glas sagt jetzt die Kilo** | Im Dialog 0,3 kg bei 500-g-Gläsern eintippen → der Knopf heißt „Abfüllen" ohne Glaszahl → bestätigen → es muss „✓ 0,3 kg heraus, kein volles Glas" dastehen. Vorher stand da „0 Gläser im Lager · 3 ohne Posten", und beides war falsch. | |
 | 8 | **Der Pfeil rechts führt in den Eimer** | Am Ende der Zeile das Pfeil-Symbol → der Eimer-Bildschirm. Zurück → die Liste ist neu gelesen (abgefüllte Menge stimmt). | |
@@ -483,17 +544,17 @@ Chip am Melitherm und vier Minuten für zwei Meldungen.
 
 | # | Was | So prüfst du es | Notiz |
 |---|---|---|---|
-| 1 | **Der Aufkleber bekommt die Rolle „Melitherm"** | Neuen Code am Melitherm scannen → „Wozu gehört diese Nummer?" → Ort → Name („Melitherm") → bei „Was passiert an …?" muss **jetzt neu** neben „Wärmeschrank" auch „Melitherm" stehen → auswählen. | |
+| 1 | **Der Aufkleber zeigt aufs Melitherm** | Neuen Code am Melitherm scannen → „Wozu gehört diese Nummer?" → Ort → bei „Worauf zeigt dieses Schild?" muss unter „Ziel" **jetzt neu** neben „Wärmeschrank" auch der Ort „Melitherm" (mit dem Ablauf „Melitherm") stehen → auswählen. | |
 | 2 | **Ein alter Aufkleber lässt sich umstellen** | Klebt dort schon ein Code: Ort-Blatt → Karte „Darauf zeigen" → Schieber-Symbol → „Melitherm". Danach muss die Zeile unter dem Code „führt zu: Melitherm" sagen. | |
 | 3 | **Scannen führt ans Melitherm** | Denselben Code scannen → nicht die Ortsliste und **nicht** der Wärmeschrank, sondern ein Bildschirm „Melitherm" mit dem Ortsnamen und „Es hängt nichts dran." | |
 | 4 | **Beim ersten Mal steht der übliche Takt da** (berichtigt in 59) | „Eimer anhängen" → einen 25er wählen → in den Feldern „alle wie viele Minuten?" und „wie oft" stehen **30** und **7**, darunter der Satz über den üblichen Takt. Siehe Build 59 Nr. 1–3. Leerst du ein Feld von Hand, wird „Anhängen" grau. | |
 | 5 | **Anhängen mit kurzem Takt** | **1** Minute, wie oft **2** → „Anhängen". Die Rückmeldung muss „Hängt am Melitherm – alle 1 min, 2 ×, durch …" sagen und wie viele Meldungen kommen. Danach steht eine Karte mit dem Eimer-Code und der Restzeit da. | |
-| 6 | **Der Eimer steht am Melitherm** | Am Eimer nachsehen (Karte → „Eimer ansehen"): Lagerort ist der Name des Melitherms, ein Platz („Regal 1") steht nicht mehr dabei. | |
+| 6 | **Der Eimer steht am Melitherm** | Am Eimer nachsehen (Karte → „Eimer ansehen"): Der Ort ist der Name des Melitherms, eine Platznummer steht nicht mehr dabei. | |
 | 7 | **Die Meldungen kommen im Takt** | Nach 1 und nach 2 Minuten je eine Meldung mit dem Eimer-Code („1 von 2", „2 von 2"). Danach wird die Zeile auf der Karte rot: „Der Takt ist abgelaufen – schließ den Lauf ab, wenn der Honig durch ist." Die Uhr hält den Lauf **nicht** an; sie erinnert nur. | |
 | 8 | **Der Vorschlag kommt vom letzten Lauf** | Noch einen 25er anhängen → in den Feldern stehen jetzt **1** und **2**, darunter „Vom letzten Lauf an einem Eimer 25 kg: alle 1 min, 2 ×." Bei einem Eimer **anderer** Größe (12,5 kg) müssen die Felder wieder leer sein — ein Takt von einer anderen Menge wäre geraten. | |
-| 9 | **„durch" fragt nach dem Platz und löst den Honig** | Auf der Karte „durch" → „Wohin kommt Eimer …?" mit Ort und Platz → „Keller", „Regal 1" → Rückmeldung „Melitherm-Lauf ist zu. Steht jetzt: Keller · Regal 1. Durch das Melitherm – wieder …". Am Eimer: erster Haken wieder frei, die Angabe „kandiert/fest" ist weg, Lagerplatz „Keller · Regal 1". Die Karte ist vom Melitherm-Bildschirm verschwunden. | |
+| 9 | **„durch" fragt nach Ort und Platznummer und löst den Honig** | Auf der Karte „durch" → „Wohin kommt Eimer …?" mit Ort und Platznummer → Ort „Keller Regal", Platznummer `1` → Rückmeldung „Melitherm-Lauf ist zu. Steht jetzt: Keller Regal · 1. Durch das Melitherm – wieder …". Am Eimer: erster Haken wieder frei, die Angabe „kandiert/fest" ist weg, Lagerplatz „Keller Regal · 1". Die Karte ist vom Melitherm-Bildschirm verschwunden. | |
 | 10 | **„Lauf abbrechen" sagt, dass am Honig nichts geschieht** | Neu anhängen → „Lauf abbrechen" → die Frage muss ausdrücklich sagen, dass am Honig nichts geändert wird → „Abbrechen". Danach: Uhr weg, Rückmeldung „Abgebrochen – am Honig ändert sich nichts", Eimer steht weiter am Melitherm, Zustand und „fest" unverändert. **Und ab jetzt kommt keine Meldung mehr** — dafür vor der zweiten Meldung abbrechen. | |
-| 11 | **Platz ohne Ort geht nicht mehr** (gilt auch am Wärmeschrank) | In „Wohin kommt Eimer …?" nur „Regal 1" eintragen und den Ort leer lassen → „Übernehmen" ist grau und es steht da „Zum Platz gehört ein Ort – sonst steht der Eimer nirgends." Ort eintippen → der Knopf geht wieder. Beides leer bleibt erlaubt: das heißt „steht nirgends mehr". | |
+| 11 | **Nummer ohne Ort geht nicht mehr** (gilt auch am Wärmeschrank) | In „Wohin kommt Eimer …?" nur die Platznummer `1` eintragen und den Ort auf „— nirgends —" lassen → „Übernehmen" ist grau und es steht da „Zur Nummer gehört ein Ort." Ort wählen → der Knopf geht wieder. Beides leer bleibt erlaubt: das heißt „steht nirgends mehr". | |
 
 Dazu zwei Dinge, die nicht am Melitherm hängen:
 
@@ -516,20 +577,20 @@ Schrank und ein paar Minuten Geduld für eine Meldung.
 
 | # | Was | So prüfst du es | Notiz |
 |---|---|---|---|
-| 1 | **Der Aufkleber bekommt eine Rolle** | Neuen Code am Schrank scannen → „Wozu gehört diese Nummer?" → Ort → Name → **jetzt neu** die Frage „Was passiert an …?" → „Wärmeschrank". | |
-| 2 | **Ein alter Aufkleber auch** | Klebt dort schon ein Code: Ort-Blatt öffnen → Karte „Darauf zeigen" → unter dem Code steht „führt zu: gewöhnlicher Ort" → Schieber-Symbol → „Wärmeschrank". Danach muss die Zeile es sagen. | |
-| 3 | **Scannen führt in den Schrank** | Denselben Code scannen → nicht mehr die Ortsliste („Was steht hier?"), sondern der Schrank-Bildschirm. Ein Ort **ohne** Rolle muss weiter die Ortsliste zeigen. | |
+| 1 | **Der Aufkleber zeigt auf den Schrank** | Neuen Code am Schrank scannen → „Wozu gehört diese Nummer?" → Ort → im Dialog „Worauf zeigt dieses Schild?" → Ziel „Wärmeschrank" wählen. | |
+| 2 | **Ein alter Aufkleber auch** | Klebt dort schon ein Code: Ort-Blatt öffnen → Karte „Darauf zeigen" → unter dem Code steht „führt zu: " mit dem Namen des Ortes → Schieber-Symbol → Ziel „Wärmeschrank". Danach muss die Zeile den neuen Namen sagen. | |
+| 3 | **Scannen führt in den Schrank** | Denselben Code scannen → nicht mehr die Ortsliste („Was steht hier?"), sondern der Schrank-Bildschirm. Ein Ort **ohne** Ablauf muss weiter die Ortsliste zeigen. | |
 | 4 | **Mehrere Eimer, je eigene Dauer** | „Eimer hineinstellen" → Haken bei zwei Eimern → in jedem Feld steht ein Stunden-Vorschlag (beim ersten Mal lang, beim zweiten kurz) → bei einem auf 2 ändern → hineinstellen. Danach stehen beide als Karte da, jede mit ihrer Dauer. | |
 | 5 | **Maßnahme zwischendurch** | Im selben Blatt „Maßnahmen zwischendurch" → hinzufügen → „Eimer drehen", **2** Minuten, wie oft **2** → hineinstellen. Nach 2 und nach 4 Minuten muss je eine Meldung kommen („1 von 2", „2 von 2"). Auf der Karte steht „Eimer drehen – noch 2 min (1 von 2)". | |
-| 6 | **Der Eimer steht am Schrank** | Nach dem Hineinstellen am Eimer nachsehen: Lagerort ist der Name des Schranks. | |
+| 6 | **Der Eimer steht am Schrank** | Nach dem Hineinstellen am Eimer nachsehen: Der Ort ist der Name des Schranks. | |
 | 7 | **Die Uhr läuft weiter** | Bildschirm verlassen, wiederkommen: dieselbe Restzeit, und sie springt von allein weiter (eine Minute abwarten). | |
-| 8 | **Herausnehmen fragt zweimal** | „herausnehmen" → erst „Wohin kommt Eimer … ?" (Ort und Platz) → dann „Und danach?" mit „nichts", „durch das Melitherm" und den Zuständen. Abbrechen in beiden Fragen muss den Eimer drin lassen, mit laufender Uhr. | |
+| 8 | **Herausnehmen fragt zweimal** | „herausnehmen" → erst „Wohin kommt Eimer … ?" (Ort und Platznummer) → dann „Und danach?" mit „nichts", „durch das Melitherm" und den Zuständen. Abbrechen in beiden Fragen muss den Eimer drin lassen, mit laufender Uhr. | |
 | 9 | **Danach ist Ruhe** | Nach dem Herausnehmen darf **keine** Meldung mehr kommen — auch keine von den Maßnahmen. Dafür in Nr. 5 vor der zweiten Meldung herausnehmen. | |
 | 10 | **Der Stecker** | Mit eingerichtetem Tapo: Hineinstellen schaltet ein und schreibt die Abschaltzeit hinein, Herausnehmen schaltet aus. Ohne Stecker darf der Satz nichts vom Schrank behaupten. | |
 
 Das Melitherm am Aufkleber, das hier noch fehlte, steht seit Build 49 —
 siehe den Block darüber. Abfüllen am Aufkleber steht seit Build 50; zur
-Auswahl stehen jetzt die drei Rollen „Wärmeschrank", „Melitherm" und
+Auswahl stehen jetzt die drei Abläufe „Wärmeschrank", „Melitherm" und
 „Abfüllplatz".
 
 ---
@@ -578,8 +639,8 @@ Das macht man einmal, bevor die erste Rechnung rausgeht.
 
 | Funktion | So prüfst du sie | Notiz |
 |---|---|---|
-| Daten aus dem Rechnungsgenerator | Zwei Wege: Datensatz in die Zwischenablage, dann Mehr → „Daten übernehmen“ → „Aus Zwischenablage einfügen“. Oder die Datei aufs Handy schicken und dort „Datei aussuchen“ (neu in 47) — nur so kommen **Logo und Briefkopf** mit. Abbrechen im Dateiwähler darf keine Fehlermeldung geben. | |
-| Sichern und zurücklesen (neu in 54) | Mehr → „Sichern und zurücklesen“; eine Datei schreiben und weitergeben, eine Datei zurücklesen. Fotos gehen nicht mit. Abbrechen im Dateiwähler darf keine Fehlermeldung geben. | |
+| Daten aus dem Rechnungsgenerator | Zwei Wege: Datensatz in die Zwischenablage, dann Mehr → „Daten übernehmen" → „Aus Zwischenablage einfügen". Oder die Datei aufs Handy schicken und dort „Datei aussuchen" (neu in 47) — nur so kommen **Logo und Briefkopf** mit. Abbrechen im Dateiwähler darf keine Fehlermeldung geben. | |
+| Sichern und zurücklesen (neu in 54) | Mehr → „Sichern und zurücklesen"; eine Datei schreiben und weitergeben, eine Datei zurücklesen. Fotos gehen nicht mit. Abbrechen im Dateiwähler darf keine Fehlermeldung geben. | |
 | Design anpassen | Vorlagen → Design anpassen: Logo, Kopfbild, Texte, Felder verschieben, „Layout zurücksetzen". | |
 | Vorlage speichern/anwenden | Aktuelles Design als Vorlage sichern, eine andere anwenden, Unterschied im PDF ansehen. | |
 | Artikel | Beschreibung, Menge, Einheit, Preis, MwSt.; suchen; löschen. | |
@@ -676,7 +737,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Wärmeschrank: herausnehmen | „Schrank aus" → die Uhr ist weg, der Verlauf hat die Zeile, und es kommt keine Meldung mehr. | |
 | Wärmeschrank: leer endet die Uhr (neu in 60) | Eimer im Schrank ganz abfüllen, entnehmen oder leer buchen → die Zeile am Start-Bildschirm ist weg, im Verlauf steht „aus dem Wärmeschrank · Eimer ist leer", und es kommt keine Meldung mehr. Siehe Build 60 Nr. 2–7. | |
 | Mit Tapo | Mit eingerichtetem Stecker: Schrank geht mit an und von allein wieder aus — auch wenn das Handy aus ist. Ohne Stecker darf der Satz nichts vom Schrank behaupten. | |
-| Lagerplatz | Ort und Platz setzen → „Keller · Regal 1". Ein Platz **ohne** Ort lässt sich seit Build 49 nicht übernehmen. | |
+| Lagerplatz | Ort wählen und Platznummer tippen → „Keller Regal · 1". Eine Nummer **ohne** Ort lässt sich seit Build 49 nicht übernehmen. | |
 | Etikett fotografieren | Foto aufnehmen/wählen und wieder ansehen. | |
 | Chip am Eimer | Beschreiben, danach scannen → der Eimer geht auf. | |
 | Eimer löschen | Mit Rückfrage; der Verlauf geht mit. | |
@@ -777,9 +838,9 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Foto | Ein Foto eines QR-Codes auswerten. | |
 | Chip | Chip an die Rückseite halten. | |
 | Unbekannte Nummer | Leeren Chip scannen → „Wozu gehört diese Nummer?" → einmal zuordnen, danach führt er direkt hin. | |
-| Ort-Blatt | Ort scannen → „Was steht hier?" mit Völkern und Eimern an Ort **und** Platz. | |
-| Ort mit Rolle (48, erweitert in 49, 50 und 52) | Ein Ort-Code mit der Rolle „Wärmeschrank" führt in den Schrank-Ablauf, einer mit „Melitherm" ans Melitherm, einer mit „Abfüllplatz" zum Abfüllen, einer mit „Regal" ans Regal; siehe Build 48 Nr. 1–3, Build 49 Nr. 1–3, Build 50 Nr. 1–3 und Build 52 Nr. 1–7. Ohne Rolle bleibt es die Ortsliste. | |
-| Aufkleber machen (neu in 57) | Mehr → „Aufkleber machen" → „Neuer Aufkleber": Name, Rolle, Nummer leer lassen → der Bogen geht zum Drucker. Der Aufkleber steht danach in der Liste, der Scan führt in seinen Ablauf. Zwei Haken setzen → ein Bogen mit beiden. Siehe Build 57 Nr. 1–12. | |
+| Ort-Blatt | Ort scannen → „Was steht hier?" mit Völkern und Eimern an Ort **und** Platznummer. | |
+| Ort mit Ablauf (48, erweitert in 49, 50 und 52) | Ein Ort-Code führt je nach Ablauf des Ortes: „Wärmeschrank" in den Schrank-Ablauf, „Melitherm" ans Melitherm, „Abfüllplatz" zum Abfüllen, „Regal" ans Regal. Ohne Ablauf bleibt es die Ortsliste. Siehe Build 48 Nr. 1–3, Build 49 Nr. 1–3, Build 50 Nr. 1–3 und Build 52 Nr. 1–7. | |
+| Aufkleber machen (neu in 57) | Mehr → „Aufkleber machen" → „Neuer Aufkleber": Name, dann „Worauf soll der Aufkleber zeigen?" (Ziel und Fach), Nummer leer lassen → der Bogen geht zum Drucker. Der Aufkleber steht danach in der Liste, der Scan führt in seinen Ablauf. Zwei Haken setzen → ein Bogen mit beiden. Siehe Build 57 Nr. 1–12. | |
 | Datei hinterlegen | Mehr → Dateien: PDF, Bild, etwas anderes. | |
 | Mappen | „Andere Mappe …" öffnet die Auswahl; wechseln, umbenennen. | |
 | Drucken und teilen | Druckbare Datei → Drucker; nicht druckbare → Satz mit dem Grund und ein anderer Weg. | |
@@ -791,8 +852,8 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 |---|---|---|
 | Fehler melden | Wenn etwas schiefgeht: melden, dann Mehr → Abgelegte Berichte → der Bericht muss dastehen; erneut senden, teilen, kopieren, löschen. | |
 | Lesefehler sichtbar (neu in 58) | Beim Lesen aus der Datenbank schiefgegangen → roter Streifen oben auf dem Start-Bildschirm, antippen führt auf „Beim Lesen schiefgegangen" mit Tabelle, Zeilenkennung und Meldung; „Abhaken" nimmt den Streifen weg. In der Test-App auslösbar über „Lesefehler vortäuschen". Siehe Build 58 Nr. 1–10. | |
-| App-Information (neu in 47) | Muss „BeeBrain“ heißen (in der Test-App „BeeBrain Test“), Version 1.0.0, Build #62 und Datenbankversion 26. Die Zeilen „API-Version“ und „Status“ sind weg. | |
-| Keine Synchronisierung mehr (neu in 47) | In „Mehr“ darf es den Abschnitt „Synchronisierung“ samt Knopf nicht mehr geben; beim Verbindungsstatus steht im Flugmodus „Alles liegt auf diesem Gerät …“ statt des alten Versprechens. | |
+| App-Information (neu in 47) | Muss „BeeBrain" heißen (in der Test-App „BeeBrain Test"), Version 1.0.0, Build #63 und Datenbankversion 27. Die Zeilen „API-Version" und „Status" sind weg. | |
+| Keine Synchronisierung mehr (neu in 47) | In „Mehr" darf es den Abschnitt „Synchronisierung" samt Knopf nicht mehr geben; beim Verbindungsstatus steht im Flugmodus „Alles liegt auf diesem Gerät …" statt des alten Versprechens. | |
 | Aktualisierung | „Nach neuer Fassung sehen" → entweder „alles aktuell" oder „Herunterladen und installieren". Bricht das Laden ab, darf der Installer nicht aufgehen — siehe Build 49 Nr. 12. | |
 | Verbindungsstatus | Flugmodus an/aus → Punkt und Text schalten um. | |
 | Daten bleiben | App schließen, neu öffnen: alles von oben noch da? | |

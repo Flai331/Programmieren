@@ -57,3 +57,4 @@ export 'melitherm_screen.dart';
 
 // Anpassbare Verzeichnisse
 export 'catalog_screen.dart';
+export 'places_screen.dart';

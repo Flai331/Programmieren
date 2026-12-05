@@ -13,18 +13,23 @@ import 'honey_bucket_screen.dart';
 /// Was steht hier?
 ///
 /// Der Bildschirm hinter einem Ort — Lagerplatz, Stand oder Wärmeschrank.
-/// Einen Ort gibt es in der Datenbank **nicht als Zeile**: Er ist ein Name,
-/// der an Eimern (`location`, `position`) und Völkern (`location`,
-/// `position`) steht.
-/// Darum trägt dieser Bildschirm nur den Namen und sucht sich den Inhalt
-/// jedes Mal zusammen — gelesen, nicht gespeichert. Zieht ein Eimer um,
-/// steht er beim nächsten Aufruf beim neuen Platz, ohne dass jemand eine
-/// zweite Liste nachführt.
+/// Was hier steht, wird **gelesen, nicht gespeichert**: Die Eimer suchen
+/// sich über ihren Ortsnamen zusammen, die Völker über Standort oder
+/// Aufstellungsort. Zieht ein Eimer um, steht er beim nächsten Aufruf beim
+/// neuen Platz, ohne dass jemand eine zweite Liste nachführt.
+///
+/// Seit Build 63 gibt es den Lagerort auch als Zeile ([PlaceModel]) — die
+/// trägt die Haken und den Ablauf, nicht den Inhalt. Die Bienenstände sind
+/// weiter nur Namen an den Völkern.
 class PlaceScreen extends StatefulWidget {
   /// Der Name des Ortes. Er ist die Kennung.
   final String name;
 
-  const PlaceScreen({super.key, required this.name});
+  /// Das Fach, wenn das Schild eines nennt — dann steht hier nur, was in
+  /// diesem Fach liegt.
+  final int? number;
+
+  const PlaceScreen({super.key, required this.name, this.number});
 
   @override
   State<PlaceScreen> createState() => _PlaceScreenState();
@@ -56,12 +61,11 @@ class _PlaceScreenState extends State<PlaceScreen> {
     final alleVoelker = await _db.getAllHives();
     if (!mounted) return;
     setState(() {
-      // Wie beim Volk zählen beide Teile: „Keller" ist der Ort, „Regal 1"
-      // der Platz darin, und beschriftet wird im Zweifel beides.
+      // Der Ort muss stimmen; nennt das Schild ein Fach, auch die Nummer.
       _eimer = alleEimer
           .where((e) =>
-              PlaceName.sameAs(e.location, widget.name) ||
-              PlaceName.sameAs(e.position, widget.name))
+              PlaceName.sameAs(e.location, widget.name) &&
+              (widget.number == null || e.placeNumber == widget.number))
           .toList(growable: false);
       // Ein Volk kann über seinen Standort **oder** seinen Aufstellungsort
       // hier stehen: „Hausstand" ist das eine, „Reihe 2" das andere, und

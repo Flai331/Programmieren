@@ -262,18 +262,34 @@ void main() {
   });
 
   group('Der Platz – ohne Ort kein Platz', () {
-    test('ohne Ort geht auch ein angegebener Platz verloren', () async {
+    test('ohne Ort geht auch eine angegebene Platznummer verloren', () async {
       final service = await dienst();
       var bucket = await eimer(service);
-      bucket = await service.setLocation(bucket, 'Keller', position: 'Regal 1');
+      bucket = await service.setLocation(bucket, 'Keller', number: 1);
+      expect(bucket.placeLabel, 'Keller · 1', reason: 'vorher steht sie da');
 
-      await service.setLocation(bucket, '', position: 'Regal 2');
+      await service.setLocation(bucket, '', number: 2);
 
       // Aus der Datenbank zurücklesen, nicht aus dem Rückgabewert.
       final gelesen = await DatabaseService().getHoneyBucket('b1');
       expect(gelesen!.location, isNull);
-      expect(gelesen.position, isNull,
-          reason: '„Regal 2" allein ist kein Lagerplatz');
+      expect(gelesen.placeNumber, isNull,
+          reason: 'eine 2 allein ist kein Lagerplatz');
+    });
+
+    test('mit Ort und Nummer steht der Platz in der Zeile des Verlaufs',
+        () async {
+      // Ort und Nummer getrennt im Verlauf – das Zurücknehmen braucht beides.
+      final service = await dienst();
+      final bucket = await eimer(service);
+
+      await service.setLocation(bucket, 'Keller', number: 3);
+
+      final verlauf = await DatabaseService().getHoneyEvents('b1');
+      expect(verlauf, hasLength(1));
+      expect(verlauf.first.kind, HoneyEventKinds.location);
+      expect(verlauf.first.location, 'Keller');
+      expect(verlauf.first.placeNumber, 3);
     });
   });
 

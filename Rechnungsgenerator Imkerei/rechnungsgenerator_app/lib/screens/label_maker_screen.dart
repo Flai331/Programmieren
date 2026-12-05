@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../models/models.dart';
 import '../services/pdf_label_service.dart';
+import '../services/place_service.dart';
 import '../services/scan_service.dart';
 import '../utils/label_sharing.dart';
-import '../widgets/name_picker.dart';
-import '../widgets/role_picker.dart';
+import '../widgets/place_target_picker.dart';
 import 'place_screen.dart';
 
 /// Aufkleber selbst machen — die Seite, auf der ein Code entsteht.
@@ -15,7 +15,7 @@ import 'place_screen.dart';
 /// Code scannte. Wer noch keinen hat, kann keinen scannen — der Wärmeschrank
 /// war ohne einen fremden Aufkleber aus der Schublade nicht erreichbar.
 ///
-/// Hier wird der Name gesagt, die Rolle gewählt und gedruckt. Die Liste
+/// Hier wird das Ziel gewählt und gedruckt. Die Liste
 /// darunter zeigt, welche Aufkleber es gibt und wohin jeder führt; mehrere
 /// Haken drucken einen Bogen mit allen auf einmal — zehn gehen auf ein
 /// Blatt, und vier einzelne Blätter für vier Regale wären Papier für nichts.
@@ -45,8 +45,16 @@ class _LabelMakerScreenState extends State<LabelMakerScreen> {
   static const Color _muted = Color(0xFF8a8a94);
 
   final ScanService _scan = ScanService();
+  final PlaceService _places = PlaceService();
 
   List<ScanCodeModel>? _codes;
+
+  /// Je Ortsname sein Ablauf — für das Sinnbild und die Zeile darunter.
+  ///
+  /// Gelesen und nicht am Aufkleber gespeichert: Was an einem Ort getan
+  /// wird, steht am Ort. Ein Name, der hier fehlt, ist ein Bienenstand
+  /// oder ein Ort, den es nicht mehr gibt.
+  Map<String, String?> _ablaeufe = const {};
 
   /// Die Werte der angehakten Zeilen. Der **Wert** und nicht die Stelle in
   /// der Liste: Nach dem Anlegen eines Aufklebers verschiebt sich die Liste,
@@ -61,34 +69,32 @@ class _LabelMakerScreenState extends State<LabelMakerScreen> {
 
   Future<void> _laden() async {
     final codes = await _scan.allPlaceCodes();
+    final orte = await _places.all();
     if (!mounted) return;
     setState(() {
       _codes = codes;
+      _ablaeufe = {for (final o in orte) o.name.toLowerCase(): o.flow};
       // Was es nicht mehr gibt, bleibt nicht angehakt.
       _gewaehlt.removeWhere((wert) => !codes.any((c) => c.value == wert));
     });
   }
 
-  /// Einen neuen Aufkleber anlegen: Name, Rolle, und auf Wunsch die Nummer
+  /// Einen neuen Aufkleber anlegen: Ziel, Fach, und auf Wunsch die Nummer
   /// eines Aufklebers, der schon klebt.
   Future<void> _anlegen() async {
-    final name = await askForName(context, feld: NameFields.placeOrSpot);
-    final ort = (name ?? '').trim();
-    if (ort.isEmpty) return;
-
-    if (!mounted) return;
-    final rolle = await askForRole(context, titel: 'Was passiert an „$ort"?');
+    final ziel = await askForPlaceTarget(context,
+        titel: 'Worauf soll der Aufkleber zeigen?');
     // Abgebrochen heißt abgebrochen: sonst entstünde ein Aufkleber, dessen
-    // Rolle niemand gesagt hat.
-    if (rolle == null) return;
+    // Ziel niemand gesagt hat.
+    if (ziel == null || !mounted) return;
+    final ort = ziel.name;
 
-    if (!mounted) return;
     final nummer = await _nummerVonHand(ort);
     // Null heißt abgebrochen, leer heißt „erzeug eine".
     if (nummer == null) return;
 
     final zeile = await _scan.createPlaceCode(
-        name: ort, role: rolle.isEmpty ? null : rolle, value: nummer);
+        name: ort, number: ziel.number, value: nummer);
     if (!mounted) return;
 
     if (zeile == null) {
@@ -179,11 +185,30 @@ class _LabelMakerScreenState extends State<LabelMakerScreen> {
     }
   }
 
-  Future<void> _rolleAendern(ScanCodeModel code) async {
-    final wahl =
-        await askForRole(context, titel: 'Wohin führt „${code.target}"?');
+  /// Der Ablauf des Ortes, auf den dieser Aufkleber zeigt.
+  String? _ablauf(ScanCodeModel code) =>
+      _ablaeufe[code.target.trim().toLowerCase()];
+
+  IconData _symbol(ScanCodeModel code) =>
+      _ablaeufe.containsKey(code.target.trim().toLowerCase())
+          ? iconForFlow(_ablauf(code))
+          // Kein Ort in der Liste: ein Bienenstand, oder einer, den es
+          // nicht mehr gibt. Beides zeigt das Ort-Blatt.
+          : Icons.hive_outlined;
+
+  /// Was an diesem Ziel geschieht — für die graue Zeile unter dem Namen.
+  String _wasDortGeschieht(ScanCodeModel code) =>
+      _ablaeufe.containsKey(code.target.trim().toLowerCase())
+          ? PlaceFlows.label(_ablauf(code))
+          : 'Stand';
+
+  Future<void> _zielAendern(ScanCodeModel code) async {
+    final wahl = await askForPlaceTarget(context,
+        titel: 'Wohin führt „${code.value}"?',
+        name: code.target,
+        number: code.targetNumber);
     if (wahl == null) return;
-    await _scan.setRole(code.value, wahl.isEmpty ? null : wahl);
+    await _scan.setTarget(code.value, wahl.name, number: wahl.number);
     await _laden();
   }
 
@@ -322,7 +347,9 @@ class _LabelMakerScreenState extends State<LabelMakerScreen> {
                   // ein Scan dieses Aufklebers öffnen würde.
                   onTap: () async {
                     await Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => PlaceScreen(name: code.target)));
+                        builder: (_) => PlaceScreen(
+                            name: code.target,
+                            number: code.targetNumber)));
                     await _laden();
                   },
                   child: Padding(
@@ -332,11 +359,10 @@ class _LabelMakerScreenState extends State<LabelMakerScreen> {
                       children: [
                         Row(
                           children: [
-                            Icon(iconForRole(code.role),
-                                size: 15, color: _peach),
+                            Icon(_symbol(code), size: 15, color: _peach),
                             const SizedBox(width: 6),
                             Expanded(
-                              child: Text(code.target,
+                              child: Text(code.targetLabel,
                                   style: const TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.bold)),
@@ -345,7 +371,7 @@ class _LabelMakerScreenState extends State<LabelMakerScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${ScanRoles.label(code.role)} · ${code.value}',
+                          '${_wasDortGeschieht(code)} · ${code.value}',
                           style:
                               const TextStyle(fontSize: 11, color: _muted),
                         ),
@@ -358,7 +384,7 @@ class _LabelMakerScreenState extends State<LabelMakerScreen> {
                 icon: const Icon(Icons.tune, size: 18),
                 color: _muted,
                 tooltip: 'Wohin dieser Aufkleber führt',
-                onPressed: () => _rolleAendern(code),
+                onPressed: () => _zielAendern(code),
               ),
               IconButton(
                 icon: const Icon(Icons.link_off, size: 18),
