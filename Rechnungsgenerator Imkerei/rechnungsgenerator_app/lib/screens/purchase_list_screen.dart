@@ -1,3 +1,4 @@
+import 'package:beebrain/utils/fab_padding.dart';
 import 'package:flutter/material.dart';
 
 import '../models/models.dart';
@@ -78,7 +79,9 @@ class _PurchaseListScreenState extends State<PurchaseListScreen> {
           : RefreshIndicator(
               onRefresh: _laden,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+                // Das Polster unten wächst mit der Schrift: Der Schwebeknopf
+                // „Lieferung" wird mit ihr größer und deckte sonst die letzte Zeile zu.
+                padding: EdgeInsets.fromLTRB(16, 12, 16, fabPadding(context)),
                 children: [
                   _jahrZeile(),
                   const SizedBox(height: 12),
@@ -153,7 +156,10 @@ class _PurchaseListScreenState extends State<PurchaseListScreen> {
         ],
       );
 
-  Widget _filter() => Row(
+  // Umbruch statt Nebeneinander: Bei großer Schrift passen beide Chips sonst nicht mehr in eine Zeile.
+  Widget _filter() => Wrap(
+        spacing: 6,
+        runSpacing: 6,
         children: [
           ChoiceChip(
             label: const Text('Alle', style: TextStyle(fontSize: 11)),
@@ -161,7 +167,6 @@ class _PurchaseListScreenState extends State<PurchaseListScreen> {
             onSelected: (_) => setState(() => _nurOffen = false),
             selectedColor: _peach.withAlpha(51),
           ),
-          const SizedBox(width: 6),
           ChoiceChip(
             label: const Text('Offen', style: TextStyle(fontSize: 11)),
             selected: _nurOffen,

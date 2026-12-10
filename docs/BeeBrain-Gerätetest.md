@@ -38,6 +38,59 @@ Wenn du nur eine halbe Stunde hast, sind das die zwölf Sachen:
 
 ---
 
+## Ganz neu (Build 66) — große Schrift auf allen Bildschirmen
+
+Build 53 und 55 haben das Honiglager und den Posten-Bildschirm für große
+Schrift gerichtet. Dieser Build macht die **restlichen 22** nach.
+
+**Stell die Schrift zuerst groß**, sonst prüfst du nichts: Android →
+Einstellungen → Anzeige → **Schriftgröße** auf die größte Stufe. Findest du
+dort nur drei Stufen, geh über Bedienungshilfen → Anzeige → Schriftgröße,
+dort geht es weiter. Lass sie die ganze Prüfung über groß — und stell sie am
+Ende zurück, sonst prüfst du den nächsten Build mit großer Schrift.
+
+Drei Dinge gingen vorher kaputt, und nach allen drei suchst du:
+
+1. Der **Schwebeknopf** unten rechts legte sich auf die letzte Zeile der
+   Liste. Die letzte Zeile ist meist die, zu der du gescrollt hast.
+2. Eine **Überschrift neben einem Symbol** lief rechts aus dem Bild.
+3. Zwei **Chips** nebeneinander paßten nicht mehr in eine Zeile.
+
+| # | Was | So prüfst du es | Notiz |
+|---|---|---|---|
+| 1 | **Die letzte Zeile ist erreichbar — Rechnungen** | Rechnungen → ganz nach unten wischen. Die **unterste** Rechnung muß vollständig lesbar sein, nicht halb unter dem Knopf „Neu" liegen. Das war auch bei normaler Schrift schon so und ist jetzt beides gerichtet. | |
+| 2 | **Dasselbe auf den übrigen Listen** | Nach unten wischen und hinsehen, ob die letzte Zeile frei liegt: **Völker**, **Briefe**, **Bestellungen**, **Einkauf**, **Artikel**, **Lager**, **Dateien**, **Orte**, **Vorlagen**, **Startbildschirm** (unterste Kachel). Zehn Bildschirme, zehnmal nach unten wischen — mehr ist es nicht. | |
+| 3 | **Der Startbildschirm** | Startbildschirm → nach unten. Die unterste Kachel muß frei neben dem Knopf „Scannen" liegen. Vorher lag sie darunter. | |
+| 4 | **Vorlagen: der lange Knopf** | Mehr → Rechnungsvorlagen. Der Knopf heißt „Aktuelles Design speichern" und wird bei großer Schrift breit. Nach unten wischen: die Karte „Eigene Vorlage erstellen" muß ganz zu sehen sein. | |
+| 5 | **Überschriften neben einem Symbol** | Bei großer Schrift darf **kein** Text rechts abgeschnitten sein. Sieh nach bei: Vorlagen („DIN 5008 Standard", „Eigene Vorlage erstellen"), Orte (die orange Karte „Aus den alten Lagerorten gemacht"), Schild drucken (3D) („Bevor du druckst"). Alle müssen umbrechen statt auszulaufen. | |
+| 6 | **Chips brechen um** | Bestellungen → oben die zwei Chips „offen (n)" und „alle (n)". Bei großer Schrift muß der zweite **unter** den ersten rutschen, nicht halb aus dem Bild stehen. Dasselbe im **Einkauf** bei „Alle" / „Offen". | |
+| 7 | **Der Eimer-Code bleibt ganz** | Honiglager → einen Eimer öffnen. Oben unter „Das steht auf dem Eimer" steht der Code groß. Bei großer Schrift wird er **kleiner geschrieben**, aber nie abgeschnitten und nie auf zwei Zeilen verteilt — ein halber Code ist keiner. Dasselbe im Honiglager, wenn du einen Eimer lange drückst (Schnellmenü). | |
+| 8 | **Die Volksnummer im Kreis** | Völker → die Liste. Links an jedem Volk ein runder Kasten mit der Nummer. Bei großer Schrift muß die Nummer **ganz** im Kreis stehen, nicht angeschnitten. | |
+| 9 | **Preise werden kleiner, nicht halbiert** | Startbildschirm → die Liste der letzten Rechnungen, und Mehr → Artikel. Der Betrag rechts muß vollständig dastehen („1.234,56 €"), eher kleiner geschrieben als abgeschnitten oder umgebrochen. | |
+| 10 | **Zähler „x von y Völkern"** | Bienenjahr → eine Maßnahme öffnen. Oben „3 von 12 Völkern" und rechts „abgeschlossen". Bei großer Schrift darf der linke Text umbrechen, aber nicht in das Wort rechts hineinlaufen. Dasselbe in der Saison-Liste bei „n offen". | |
+| 11 | **„Gebucht wird" und der Knopf daneben** | Einen Aufkleber scannen, der eine Buchung macht → im Bildschirm steht links „Gebucht wird" und rechts der Knopf „Regeln ändern". Beide müssen lesbar bleiben. | |
+| 12 | **Berichte** | Mehr → Rückmeldungen. In jeder Zeile steht „Datum · Build #66 · n Bild(er)". Bei großer Schrift muß das umbrechen, nicht auslaufen. | |
+| 13 | **Rechnung schreiben: „Artikel wählen"** | Rechnung neu → „Artikel hinzufügen". Die Überschrift „Artikel wählen" muß ganz dastehen, und der blaue Kreis mit „+2" darf nicht aus seinem Rand treten. | |
+| 14 | **App-Information** | Mehr → App-Information. Links die Bezeichnung, rechts der Wert — bei großer Schrift darf **keine** Seite abgeschnitten sein, beide dürfen umbrechen. | |
+| 15 | **Die Zahlen unten** | Mehr → App-Information: **Build #66**, **Datenbankversion 28**. | |
+
+**Was dieser Build noch nicht kann** — damit du am Gerät nicht danach
+suchst:
+
+* **Geprüft ist das nach Augenmaß, nicht gemessen.** Ein Test sichert, daß der
+  Platz unter den Listen mit der Schrift mitwächst, und einer, daß die
+  Schild-Seite bei dreifacher Schrift nicht überläuft. Die übrigen
+  Bildschirme sind von Hand durchgesehen — darum steht diese Liste hier.
+* **Die Schrift wird nicht größer, als Android sie stellt.** In der App gibt
+  es keinen eigenen Schieber dafür, und es soll auch keinen geben: eine
+  Einstellung an einer Stelle.
+* **Tabellen bleiben Tabellen.** Wo Zahlen in Spalten stehen (Auswertung,
+  Vorjahresvergleich), wird bei großer Schrift gescrollt, nicht umgebrochen.
+* **Dialoge und Popups sind nicht Teil dieses Builds.** Fällt dir dort etwas
+  auf, schreib es in die Notizspalte — das wird dann ein eigener Build.
+
+---
+
 ## Ganz neu (Build 65) — Schilder zum 3D-Drucken
 
 Papier hält nicht lange genug: am Stand im Regen, am Eimer im Kühlraum, am
@@ -71,7 +124,7 @@ meldet der Slicer sofort („nicht wasserdicht", „Löcher gefunden").
 | 15 | **Der Magnet paßt in die Tasche** | Befestigung „Magnet", Maß auf dein Magnetmaß stellen (z. B. 10), teilen. Im Slicer: hinten ein **Rahmen**, kein Loch durch die Platte — der Code auf der Vorderseite bleibt ganz. | |
 | 16 | **Die Klemme greift um die Zarge** | Befestigung „Klemme", „Wanddicke der Zarge" auf deine Zarge stellen (meist 20–24), teilen. Im Slicer: oben eine Brücke nach hinten und dahinter eine Lippe nach unten — eine umgedrehte Klammer. Setz die Lippe mal auf 60 bei einem 40 hohen Schild → die App muß das **abweisen** und sagen, warum. | |
 | 17 | **Einmal wirklich drucken** | Ein Ort-Schild mit Code, 0,8 mm Relief. Beim Filamentwechsel die Farbe tauschen, sobald die Platte durch ist — oder hinterher mit einem Stift nachziehen. Dann: **liest dein Handy den Code?** Und öffnet der Scan das richtige Ort-Blatt? | |
-| 18 | **Die Zahlen unten** | Mehr → App-Information: **Build #65**, **Datenbankversion 28**. | |
+| 18 | **Die Zahlen unten** | Mehr → App-Information: **Build #66**, **Datenbankversion 28**. | |
 
 **Was dieser Build noch nicht kann** — damit du am Gerät nicht danach
 suchst:
@@ -192,7 +245,7 @@ so und die Nummer bleibt leer.
 | 17 | **Zwei Schilder, ein Ablauf** | Ein zweites Schild ebenfalls auf „Wärmeschrank" → **beide** führen in denselben Ablauf. Zwei verschiedene Dinge behaupten geht nicht mehr. | |
 | 18 | **Ein Fach gibt es nur am Ort** | Im Schild-Dialog als Ziel einen **Bienenstand** wählen → das Feld „Fach" ist **weg** (an einem Stand gibt es keins). Wieder einen Ort wählen → es ist zurück. | |
 | 19 | **Die alten Auswahllisten sind weg** | Mehr → **Auswahllisten anpassen**: **„Lagerort"** und **„Platz am Ort"** dürfen **nicht** mehr dastehen — Orte werden auf ihrem eigenen Bildschirm gepflegt. „Standort" und „Aufstellungsort" (die Bienenstände) bleiben. | |
-| 20 | **Die Zahlen unten** | Mehr → App-Information: **Build #65**, **Datenbankversion 28**. | |
+| 20 | **Die Zahlen unten** | Mehr → App-Information: **Build #66**, **Datenbankversion 28**. | |
 
 **Was dieser Build noch nicht kann** — damit du am Gerät nicht danach
 suchst:
@@ -969,7 +1022,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 |---|---|---|
 | Fehler melden | Wenn etwas schiefgeht: melden, dann Mehr → Abgelegte Berichte → der Bericht muss dastehen; erneut senden, teilen, kopieren, löschen. | |
 | Lesefehler sichtbar (neu in 58) | Beim Lesen aus der Datenbank schiefgegangen → roter Streifen oben auf dem Start-Bildschirm, antippen führt auf „Beim Lesen schiefgegangen" mit Tabelle, Zeilenkennung und Meldung; „Abhaken" nimmt den Streifen weg. In der Test-App auslösbar über „Lesefehler vortäuschen". Siehe Build 58 Nr. 1–10. | |
-| App-Information (neu in 47) | Muss „BeeBrain" heißen (in der Test-App „BeeBrain Test"), Version 1.0.0, Build #65 und Datenbankversion 28. Die Zeilen „API-Version" und „Status" sind weg. | |
+| App-Information (neu in 47) | Muss „BeeBrain" heißen (in der Test-App „BeeBrain Test"), Version 1.0.0, Build #66 und Datenbankversion 28. Die Zeilen „API-Version" und „Status" sind weg. | |
 | Keine Synchronisierung mehr (neu in 47) | In „Mehr" darf es den Abschnitt „Synchronisierung" samt Knopf nicht mehr geben; beim Verbindungsstatus steht im Flugmodus „Alles liegt auf diesem Gerät …" statt des alten Versprechens. | |
 | Aktualisierung | „Nach neuer Fassung sehen" → entweder „alles aktuell" oder „Herunterladen und installieren". Bricht das Laden ab, darf der Installer nicht aufgehen — siehe Build 49 Nr. 12. | |
 | Verbindungsstatus | Flugmodus an/aus → Punkt und Text schalten um. | |

@@ -1,3 +1,4 @@
+import 'package:beebrain/utils/fab_padding.dart';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 import '../models/invoice_item_model.dart';
@@ -163,7 +164,10 @@ class _ArticlesScreenState extends State<ArticlesScreen> {
                     : RefreshIndicator(
                         onRefresh: _load,
                         child: ListView.builder(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          // Das Polster unten wächst mit der Schrift, damit die letzte Zeile
+                          // nicht unter dem Schwebeknopf „Artikel anlegen" verschwindet.
+                          padding: EdgeInsets.fromLTRB(16, 0, 16,
+                              fabPadding(context)),
                           itemCount: _filtered.length,
                           itemBuilder: (_, i) {
                             final a = _filtered[i];
@@ -183,11 +187,23 @@ class _ArticlesScreenState extends State<ArticlesScreen> {
                                 trailing: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Text(
-                                      AppUtils.formatCurrency(a.total),
-                                      style: const TextStyle(
-                                          color: _peach,
-                                          fontWeight: FontWeight.bold),
+                                    // Der Preis wird kleiner statt umgebrochen
+                                    // oder abgeschnitten — so wie auf dem
+                                    // Startbildschirm. „12,\n50" und
+                                    // „1.234,5…" sind beide keine Zahl.
+                                    Flexible(
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerRight,
+                                        child: Text(
+                                          AppUtils.formatCurrency(a.total),
+                                          maxLines: 1,
+                                          softWrap: false,
+                                          style: const TextStyle(
+                                              color: _peach,
+                                              fontWeight: FontWeight.bold),
+                                        ),
+                                      ),
                                     ),
                                     const SizedBox(width: 8),
                                     IconButton(

@@ -57,10 +57,19 @@ void main() {
 
   /// Eine Zeile der Karte, die Bezeichnung und Wert zugleich trägt. So zählt
   /// nur die Zeile selbst, nicht ein gleicher Wert an anderer Stelle.
+  ///
+  /// `Flexible` wird dabei ausgepackt: Bezeichnung und Wert stecken darin,
+  /// damit bei großer Schrift keiner von beiden aus dem Bild läuft. Das ist
+  /// Layout und ändert nichts daran, was in der Zeile steht. (`Expanded` ist
+  /// ein `Flexible`, also sind beide gedeckt.)
   Finder zeile(String bezeichnung, String wert) => find.byWidgetPredicate(
         (w) {
           if (w is! Row) return false;
-          final texte = w.children.whereType<Text>().map((t) => t.data).toList();
+          final texte = w.children
+              .map((kind) => kind is Flexible ? kind.child : kind)
+              .whereType<Text>()
+              .map((t) => t.data)
+              .toList();
           return texte.contains(bezeichnung) && texte.contains(wert);
         },
       );

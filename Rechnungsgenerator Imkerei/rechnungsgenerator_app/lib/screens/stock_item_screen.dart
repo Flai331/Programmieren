@@ -1,3 +1,4 @@
+import 'package:beebrain/utils/fab_padding.dart';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
@@ -1015,8 +1016,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
         // Das Polster unten wächst mit der Schrift: Der Schwebeknopf
         // „Speichern" wird mit ihr größer, und bei fester Höhe deckte er
         // die unterste Buchung zu.
-        padding: EdgeInsets.fromLTRB(
-            16, 16, 16, MediaQuery.textScalerOf(context).scale(96)),
+        padding: EdgeInsets.fromLTRB(16, 16, 16, fabPadding(context)),
         children: [
           if (!neu) _balanceCard(),
           if (!neu) const SizedBox(height: 18),

@@ -1,3 +1,4 @@
+import 'package:beebrain/utils/fab_padding.dart';
 import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../services/database_service.dart';
@@ -87,7 +88,9 @@ class _LetterListScreenState extends State<LetterListScreen> {
           return RefreshIndicator(
             onRefresh: () async => _reload(),
             child: ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              // Das Polster unten wächst mit der Schrift: Der Schwebeknopf
+              // „Neuer Brief" wird mit ihr größer und deckte sonst die letzte Zeile zu.
+              padding: EdgeInsets.fromLTRB(16, 12, 16, fabPadding(context)),
               itemCount: letters.length,
               itemBuilder: (_, i) {
                 final l = letters[i];

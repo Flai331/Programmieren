@@ -1,3 +1,4 @@
+import 'package:beebrain/utils/fab_padding.dart';
 import 'package:flutter/material.dart';
 
 import '../models/models.dart';
@@ -267,8 +268,7 @@ class _LabelMakerScreenState extends State<LabelMakerScreen> {
                 // Das Polster unten wächst mit der Schrift: Der
                 // Schwebeknopf wird mit ihr größer und deckte sonst die
                 // letzte Zeile zu.
-                padding: EdgeInsets.fromLTRB(
-                    16, 16, 16, MediaQuery.textScalerOf(context).scale(96)),
+                padding: EdgeInsets.fromLTRB(16, 16, 16, fabPadding(context)),
                 children: [
                   const Text(
                     'Ein Aufkleber trägt einen QR-Code und den Namen im '

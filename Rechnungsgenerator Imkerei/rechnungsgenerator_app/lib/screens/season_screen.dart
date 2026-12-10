@@ -207,19 +207,27 @@ class _SeasonScreenState extends State<SeasonScreen> {
               const SizedBox(height: 6),
               Row(
                 children: [
-                  Text(
-                    fertig
-                        ? 'Alle ${s.total} Völker erledigt'
-                        : '${s.doneCount} von ${s.total} Völkern erledigt',
-                    style: const TextStyle(fontSize: 11, color: _muted),
+                  // Der linke Text nimmt den Platz, der übrig bleibt, und
+                  // bricht bei großer Schrift um. Ein Spacer stand hier
+                  // nicht mehr: Er hätte sich als drittes dehnbares Kind
+                  // selbst ein Drittel genommen, und der Text wäre
+                  // umgebrochen, obwohl noch Platz da war.
+                  Expanded(
+                    child: Text(
+                      fertig
+                          ? 'Alle ${s.total} Völker erledigt'
+                          : '${s.doneCount} von ${s.total} Völkern erledigt',
+                      style: const TextStyle(fontSize: 11, color: _muted),
+                    ),
                   ),
-                  const Spacer(),
-                  if (!fertig)
+                  if (!fertig) ...[
+                    const SizedBox(width: 8),
                     Text('${s.openCount} offen',
                         style: TextStyle(
                             fontSize: 11,
                             color: dimmed ? _muted : _peach,
                             fontWeight: FontWeight.w600)),
+                  ],
                 ],
               ),
             ],

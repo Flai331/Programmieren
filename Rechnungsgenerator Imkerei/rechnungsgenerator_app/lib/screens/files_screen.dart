@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:beebrain/utils/fab_padding.dart';
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart' show PdfPreview;
 import 'package:share_plus/share_plus.dart' show SharePlus, ShareParams, XFile;
@@ -331,7 +332,9 @@ class _FilesScreenState extends State<FilesScreen> {
   Widget _liste() {
     final mappen = FileService.folders(_alle);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
+      // Das Polster unten wächst mit der Schrift: Der Schwebeknopf
+      // „Datei" wird mit ihr größer und deckte sonst die letzte Karte zu.
+      padding: EdgeInsets.fromLTRB(12, 12, 12, fabPadding(context)),
       children: [
         if (mappen.length > 1) _mappenZeile(mappen),
         for (final datei in _sichtbar) _karte(datei),

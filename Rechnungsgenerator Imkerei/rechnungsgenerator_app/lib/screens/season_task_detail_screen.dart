@@ -150,14 +150,24 @@ class _SeasonTaskDetailScreenState extends State<SeasonTaskDetailScreen> {
                   children: [
                     Row(
                       children: [
-                        Text(
-                          '${_status.doneCount} von ${_status.total} Völkern',
-                          style: const TextStyle(
-                              fontSize: 14, fontWeight: FontWeight.w700),
+                        // Der Zählertext nimmt den Platz, der übrig bleibt,
+                        // und bricht bei großer Schrift um. Ein Spacer stand
+                        // hier nicht mehr: Er hätte sich als zweites
+                        // dehnbares Kind die Hälfte genommen, und der Text
+                        // wäre umgebrochen, obwohl noch Platz da war.
+                        Expanded(
+                          child: Text(
+                            '${_status.doneCount} von ${_status.total} Völkern',
+                            style: const TextStyle(
+                                fontSize: 14, fontWeight: FontWeight.w700),
+                          ),
                         ),
-                        const Spacer(),
-                        if (_status.isComplete)
+                        if (_status.isComplete) ...[
+                          const SizedBox(width: 8),
                           const Row(
+                            // Nur so breit wie nötig, damit der Zählertext
+                            // links den Platz bekommt.
+                            mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(Icons.check_circle,
                                   size: 16, color: _green),
@@ -169,6 +179,7 @@ class _SeasonTaskDetailScreenState extends State<SeasonTaskDetailScreen> {
                                       fontWeight: FontWeight.w600)),
                             ],
                           ),
+                        ],
                       ],
                     ),
                     const SizedBox(height: 8),

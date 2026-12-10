@@ -1,3 +1,4 @@
+import 'package:beebrain/utils/fab_padding.dart';
 import 'package:flutter/material.dart';
 
 import '../models/models.dart';
@@ -550,7 +551,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                  child: Row(
+                  // Umbruch statt Nebeneinander: Bei großer Schrift passen beide Chips sonst nicht mehr in eine Zeile.
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
                       ChoiceChip(
                         label: Text('offen ($offenGesamt)',
@@ -562,7 +566,6 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             color: _nurOffen ? Colors.white : null,
                             fontWeight: _nurOffen ? FontWeight.w600 : null),
                       ),
-                      const SizedBox(width: 8),
                       ChoiceChip(
                         label: Text('alle ($alleGesamt)',
                             style: const TextStyle(fontSize: 11)),
@@ -582,8 +585,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       : RefreshIndicator(
                           onRefresh: _load,
                           child: ListView(
-                            padding:
-                                const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                            // Das Polster unten wächst mit der Schrift: Der Schwebeknopf
+                            // „Bestellung" wird mit ihr größer und deckte sonst die letzte Karte zu.
+                            padding: EdgeInsets.fromLTRB(16, 8, 16,
+                                fabPadding(context)),
                             children: [
                               _toepfeKarte(),
                               for (final k in sichtbar) _karte(k),

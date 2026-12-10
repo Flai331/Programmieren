@@ -355,8 +355,14 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
                               ),
                             )
                           : ListView.builder(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 16),
+                              // Unten lag die letzte Rechnung unter dem
+                              // „Neu"-Knopf der Navigationsleiste — schon bei
+                              // normaler Schrift. Das Polster wächst mit ihr.
+                              padding: EdgeInsets.fromLTRB(
+                                  16,
+                                  0,
+                                  16,
+                                  fabPadding(context)),
                               itemCount: filtered.length,
                               itemBuilder: (context, index) {
                                 final invoice = filtered[index];

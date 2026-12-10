@@ -1,3 +1,4 @@
+import 'package:beebrain/utils/fab_padding.dart';
 import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../services/database_service.dart';
@@ -153,8 +154,10 @@ class _HiveListScreenState extends State<HiveListScreen> {
                           ),
                         )
                       : ListView.builder(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 16),
+                          // Das Polster unten wächst mit der Schrift: Der Schwebeknopf
+                          // „Neues Volk" wird mit ihr größer und deckte sonst die letzte Zeile zu.
+                          padding: EdgeInsets.fromLTRB(
+                              16, 0, 16, fabPadding(context)),
                           itemCount: filtered.length,
                           itemBuilder: (_, i) {
                             final h = filtered[i];
@@ -187,12 +190,16 @@ class _HiveListScreenState extends State<HiveListScreen> {
                                               Border.all(color: _peach),
                                         ),
                                         alignment: Alignment.center,
-                                        child: Text(
-                                          h.number?.toString() ?? '–',
-                                          style: const TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.bold,
-                                              color: _peach),
+                                        // Bei großer Schrift schrumpft die Zahl, statt abgeschnitten zu werden.
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                            h.number?.toString() ?? '–',
+                                            style: const TextStyle(
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.bold,
+                                                color: _peach),
+                                          ),
                                         ),
                                       ),
                                       const SizedBox(width: 12),

@@ -1939,9 +1939,13 @@ class _ArticlePickerSheetState extends State<_ArticlePickerSheet> {
             padding: EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
-                Text(
-                  'Artikel wählen',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                // Der Titel darf bei großer Schrift umbrechen, statt rechts
+                // aus dem Bild zu laufen.
+                Expanded(
+                  child: Text(
+                    'Artikel wählen',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
                 ),
               ],
             ),
@@ -2001,12 +2005,17 @@ class _ArticlePickerSheetState extends State<_ArticlePickerSheet> {
                       ),
                       child: Center(
                         child: count > 0
-                            ? Text(
-                                '+$count',
-                                style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 13),
+                            // Der Zähler schrumpft in den festen Kreis,
+                            // statt ihn bei großer Schrift zu sprengen.
+                            ? FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  '+$count',
+                                  style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13),
+                                ),
                               )
                             : const Icon(Icons.add,
                                 color: _peach, size: 20),

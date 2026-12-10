@@ -1845,9 +1845,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: const TextStyle(color: Color(0xFF8a8a94))),
-        Text(value,
-            style: const TextStyle(fontWeight: FontWeight.bold)),
+        // Beide Seiten bekommen Platz: Bei großer Schrift darf der Wert
+        // nicht aus dem Bild laufen, und die Beschriftung nicht überdeckt werden.
+        Expanded(
+          child: Text(label, style: const TextStyle(color: Color(0xFF8a8a94))),
+        ),
+        Expanded(
+          child: Text(value,
+              textAlign: TextAlign.right,
+              style: const TextStyle(fontWeight: FontWeight.bold)),
+        ),
       ],
     );
   }

@@ -1,3 +1,4 @@
+import 'package:beebrain/utils/fab_padding.dart';
 import 'package:flutter/material.dart';
 
 import '../models/models.dart';
@@ -177,7 +178,10 @@ class _StockScreenState extends State<StockScreen> {
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+                // Das Polster unten wächst mit der Schrift: Der Schwebeknopf
+                // „Posten" wird mit ihr größer und deckte sonst die letzte
+                // Zeile zu.
+                padding: EdgeInsets.fromLTRB(16, 12, 16, fabPadding(context)),
                 children: [
                   if (_all.isNotEmpty) _summary(knapp.length, wert),
                   if (_all.isNotEmpty) const SizedBox(height: 12),

@@ -1,3 +1,4 @@
+import 'package:beebrain/utils/fab_padding.dart';
 import 'package:flutter/material.dart';
 
 import '../models/models.dart';
@@ -305,7 +306,9 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Eimer anlegen')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+        // Das Polster unten wächst mit der Schrift: Der Schwebeknopf
+        // „Anlegen" wird mit ihr größer und deckte sonst die letzte Zeile zu.
+        padding: EdgeInsets.fromLTRB(16, 16, 16, fabPadding(context)),
         children: [
           // Der Code steht oben, nicht am Ende: Er ist das, was gleich mit
           // dem Stift auf den Eimer kommt.

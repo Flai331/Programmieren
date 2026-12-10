@@ -375,12 +375,16 @@ class _RunActionScreenState extends State<RunActionScreen> {
       children: [
         Row(
           children: [
-            const Text('Gebucht wird',
-                style: TextStyle(
-                    fontSize: 11,
-                    color: _muted,
-                    fontWeight: FontWeight.w600)),
-            const Spacer(),
+            // Expanded füllt den Platz bis zum Knopf; ein Spacer ist damit
+            // überflüssig. So läuft die Beschriftung bei großer Schrift nicht
+            // in den Knopf „Regeln ändern" hinein.
+            const Expanded(
+              child: Text('Gebucht wird',
+                  style: TextStyle(
+                      fontSize: 11,
+                      color: _muted,
+                      fontWeight: FontWeight.w600)),
+            ),
             TextButton(
               onPressed: _regelnAendern,
               style: TextButton.styleFrom(

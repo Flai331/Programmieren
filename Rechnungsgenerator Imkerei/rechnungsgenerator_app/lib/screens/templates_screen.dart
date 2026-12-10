@@ -1,3 +1,4 @@
+import 'package:beebrain/utils/fab_padding.dart';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 import '../models/models.dart';
@@ -208,7 +209,10 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: const EdgeInsets.all(16),
+              // Das Polster unten wächst mit der Schrift: Der Schwebeknopf
+              // „Aktuelles Design speichern" ist lang und wird mit ihr
+              // größer — bei festem Polster lag er auf der letzten Karte.
+              padding: EdgeInsets.fromLTRB(16, 16, 16, fabPadding(context)),
               children: [
                 // ── DIN Standard (eingebaut) ─────────────────────
                 _builtInCard(),
@@ -300,8 +304,10 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
                 Row(children: [
                   const Icon(Icons.verified_outlined, size: 18),
                   const SizedBox(width: 8),
-                  Text('DIN 5008 Standard',
-                      style: Theme.of(context).textTheme.titleMedium),
+                  Expanded(
+                    child: Text('DIN 5008 Standard',
+                        style: Theme.of(context).textTheme.titleMedium),
+                  ),
                 ]),
                 const SizedBox(height: 4),
                 Text(
@@ -372,8 +378,10 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
             Row(children: [
               const Icon(Icons.palette_outlined, size: 22),
               const SizedBox(width: 8),
-              Text('Eigene Vorlage erstellen',
-                  style: Theme.of(context).textTheme.titleMedium),
+              Expanded(
+                child: Text('Eigene Vorlage erstellen',
+                    style: Theme.of(context).textTheme.titleMedium),
+              ),
             ]),
             const SizedBox(height: 6),
             Text(

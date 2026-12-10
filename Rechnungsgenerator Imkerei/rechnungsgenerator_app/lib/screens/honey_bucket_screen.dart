@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:beebrain/utils/fab_padding.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -885,7 +886,10 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+          // Das Polster unten wächst mit der Schrift: Der Schwebeknopf
+          // „Abfüllen" bzw. „Entnahme buchen" wird mit ihr größer und
+          // deckte sonst den letzten Eintrag der Zeitleiste zu.
+          padding: EdgeInsets.fromLTRB(16, 16, 16, fabPadding(context)),
           children: [
             _labelCard(bucket),
             const SizedBox(height: 14),
@@ -1019,13 +1023,24 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Text(
-                  bucket.code,
-                  style: const TextStyle(
-                    fontSize: 38,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 2,
-                    height: 1.1,
+                // Der Code wird nie umgebrochen und nie gekürzt: Er ist die
+                // Kennung des Eimers, und ein halber Code ist keiner. Passt
+                // er bei großer Schrift nicht mehr, wird er kleiner statt
+                // zweizeilig — so wie im Honiglager.
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      bucket.code,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: const TextStyle(
+                        fontSize: 38,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 2,
+                        height: 1.1,
+                      ),
+                    ),
                   ),
                 ),
                 if (striche.isNotEmpty) ...[

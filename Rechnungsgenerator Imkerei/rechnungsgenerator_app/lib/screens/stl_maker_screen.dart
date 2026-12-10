@@ -417,9 +417,13 @@ class _StlMakerScreenState extends State<StlMakerScreen> {
               Row(children: [
                 Icon(Icons.info_outline, color: _peach, size: 20),
                 SizedBox(width: 8),
-                Text('Bevor du druckst',
-                    style:
-                        TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                // Expanded, damit die Überschrift bei großer Schrift
+                // umbricht, statt rechts aus dem Bild zu laufen.
+                Expanded(
+                  child: Text('Bevor du druckst',
+                      style: TextStyle(
+                          fontSize: 15, fontWeight: FontWeight.bold)),
+                ),
               ]),
               SizedBox(height: 10),
               Text(

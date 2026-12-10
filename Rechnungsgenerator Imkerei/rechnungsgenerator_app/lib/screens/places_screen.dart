@@ -1,3 +1,4 @@
+import 'package:beebrain/utils/fab_padding.dart';
 import 'package:flutter/material.dart';
 
 import '../models/place_model.dart';
@@ -105,7 +106,9 @@ class _PlacesScreenState extends State<PlacesScreen> {
       body: orte == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+              // Das Polster unten wächst mit der Schrift: Der Schwebeknopf
+              // „Ort" wird mit ihr größer und deckte sonst den letzten Ort zu.
+              padding: EdgeInsets.fromLTRB(16, 16, 16, fabPadding(context)),
               children: [
                 const Text(
                   'Ein Ort ist, wo etwas liegt („Keller Regal") oder wo '
@@ -170,9 +173,11 @@ class _PlacesScreenState extends State<PlacesScreen> {
               children: [
                 Icon(Icons.fact_check_outlined, size: 16, color: _peach),
                 SizedBox(width: 8),
-                Text('Aus den alten Lagerorten gemacht',
-                    style: TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w700)),
+                Expanded(
+                  child: Text('Aus den alten Lagerorten gemacht',
+                      style: TextStyle(
+                          fontSize: 13, fontWeight: FontWeight.w700)),
+                ),
               ],
             ),
             const SizedBox(height: 8),

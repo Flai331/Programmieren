@@ -265,11 +265,15 @@ class _ReportListScreenState extends State<ReportListScreen> {
               const SizedBox(height: 6),
               Row(
                 children: [
-                  Text(
-                    '${AppUtils.formatDateTime(r.createdAt)} · '
-                    'Build #${r.appVersion}'
-                    '${r.hasPhotos ? " · ${r.photoNames.length} Bild(er)" : ""}',
-                    style: const TextStyle(fontSize: 10, color: _muted),
+                  // Datum, Build und Bilder dürfen umbrechen statt rechts
+                  // aus dem Bild zu laufen.
+                  Expanded(
+                    child: Text(
+                      '${AppUtils.formatDateTime(r.createdAt)} · '
+                      'Build #${r.appVersion}'
+                      '${r.hasPhotos ? " · ${r.photoNames.length} Bild(er)" : ""}',
+                      style: const TextStyle(fontSize: 10, color: _muted),
+                    ),
                   ),
                 ],
               ),

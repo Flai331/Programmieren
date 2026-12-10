@@ -1,3 +1,4 @@
+import 'package:beebrain/utils/fab_padding.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -531,11 +532,21 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
                 children: [
                   const Icon(Icons.check_circle, size: 18, color: _green),
                   const SizedBox(width: 8),
-                  Text(bucket.code,
-                      style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 2)),
+                  // Der Code wird nie umgebrochen und nie gekürzt: Er ist
+                  // die Kennung des Eimers. Passt er nicht, wird er kleiner.
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(bucket.code,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 2)),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -747,8 +758,7 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
                 // Der Platz unten wächst mit der Schrift: Der Knopf
                 // „Eimer" wird mit ihr größer, und sonst legt er sich auf
                 // den letzten Eimer der Liste.
-                padding: EdgeInsets.fromLTRB(
-                    16, 12, 16, MediaQuery.textScalerOf(context).scale(96)),
+                padding: EdgeInsets.fromLTRB(16, 12, 16, fabPadding(context)),
                 children: [
                   if (_all.isNotEmpty) ...[
                     _summary(offen.length),

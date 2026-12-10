@@ -918,11 +918,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
             const SizedBox(width: 8),
-            Text(AppUtils.formatCurrency(doc.total),
-                style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFFfda085),
-                    fontWeight: FontWeight.w600)),
+            // Der Betrag wird kleiner statt abgeschnitten: „1.234,5…" ist
+            // schlimmer als eine kleine Zahl. Ohne das Flexible nahm er sich
+            // bei großer Schrift den Platz, den die Rechnungsnummer braucht.
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(AppUtils.formatCurrency(doc.total),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFFfda085),
+                        fontWeight: FontWeight.w600)),
+              ),
+            ),
             if (showConvert) ...[
               const SizedBox(width: 2),
               IconButton(
@@ -1213,7 +1224,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
               return SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                // Das Polster unten wächst mit der Schrift: Der Schwebeknopf
+                // „Scannen" wird mit ihr größer und legte sich sonst auf die
+                // unterste Kachel.
+                padding: EdgeInsets.fromLTRB(12, 12, 12, fabPadding(context)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
