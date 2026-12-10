@@ -117,7 +117,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 29;
+  static const int _dbVersion = 30;
 
   /// Die Fassung des Schemas, die diese App anlegt und auf die sie hochzieht.
   static int get schemaVersion => _dbVersion;
@@ -232,6 +232,19 @@ class DatabaseService {
     if (oldVersion < 29) {
       await addLineageColumns(db);
     }
+    if (oldVersion < 30) {
+      await addCashPendingColumn(db);
+    }
+  }
+
+  /// Das Warten auf Bargeld.
+  ///
+  /// Eine Spalte, kein Umbau: Bestehende Merkzettel warten auf nichts, und
+  /// das ist richtig – ob bei einem alten Vorgang noch Geld aussteht, weiß
+  /// die App nicht.
+  @visibleForTesting
+  Future<void> addCashPendingColumn(Database db) async {
+    await addColumnIfMissing(db, 'orders', 'cash_pending_at', 'TEXT');
   }
 
   /// Abstammung und Königinnen-Schritt.
@@ -1319,6 +1332,9 @@ class DatabaseService {
         planned_date TEXT,
         done_at TEXT,
         delivered_at TEXT,
+        -- Seit wann auf Bargeld gewartet wird. Dabei sind die Gläser schon
+        -- ausgebucht; done_at kommt erst, wenn das Geld da ist.
+        cash_pending_at TEXT,
         note TEXT,
         created_at TEXT,
         updated_at TEXT

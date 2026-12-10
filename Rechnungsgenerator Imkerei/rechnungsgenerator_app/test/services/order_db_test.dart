@@ -28,6 +28,8 @@ void main() {
     'done_at',
     // Seit v16: „ausgeliefert, Rechnung fehlt noch".
     'delivered_at',
+    // Seit v30: „ausgebucht, das Bargeld fehlt noch".
+    'cash_pending_at',
     'note',
     'created_at',
     'updated_at',
@@ -143,6 +145,26 @@ void main() {
       )
     ''';
 
+    /// Die Spalten, die nach **diesem** Schritt dastehen – eingefroren wie
+    /// die Tabelle darüber.
+    ///
+    /// Nicht `erwarteteOrders`: Dort stehen die Spalten von heute, und ein
+    /// Schritt auf v16 kann die von v30 nicht herbeizaubern. Gegen die
+    /// heutige Liste zu prüfen hieße, bei jeder neuen Spalte diesen alten
+    /// Schritt zu berichtigen – und einmal würde dabei stillschweigend die
+    /// Erwartung nachgezogen statt der Fehler gefunden.
+    const nachV16 = {
+      'id',
+      'customer_id',
+      'wanted_by',
+      'planned_date',
+      'done_at',
+      'delivered_at',
+      'note',
+      'created_at',
+      'updated_at',
+    };
+
     Future<Database> v15({bool mitTabelle = true}) async {
       final db = await databaseFactory.openDatabase(inMemoryDatabasePath,
           options: OpenDatabaseOptions(version: 15));
@@ -158,7 +180,7 @@ void main() {
       await DatabaseService.createOrderDelivery(db);
 
       expect(await spalten(db, 'orders'), contains('delivered_at'));
-      expect(await spalten(db, 'orders'), erwarteteOrders);
+      expect(await spalten(db, 'orders'), nachV16);
     });
 
     test('die bestehende Bestellung bleibt stehen und bleibt ungeliefert',
@@ -194,7 +216,7 @@ void main() {
       final db = await v15();
       await DatabaseService.createOrderDelivery(db);
       await DatabaseService.createOrderDelivery(db);
-      expect(await spalten(db, 'orders'), erwarteteOrders);
+      expect(await spalten(db, 'orders'), nachV16);
     });
 
     test('ohne die Tabelle bricht der Schritt nicht ab', () async {

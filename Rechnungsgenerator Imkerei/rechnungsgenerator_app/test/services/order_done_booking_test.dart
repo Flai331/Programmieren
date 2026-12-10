@@ -254,7 +254,8 @@ void main() {
 
       final zurueck = await dienst.reopenWithoutInvoice(abgehakt);
 
-      expect(zurueck, 12, reason: 'der Satz nennt die Zahl der Gläser');
+      expect(zurueck.jars, 12, reason: 'der Satz nennt die Zahl der Gläser');
+      expect(zurueck.cartons, 0, reason: 'es war kein Karton gebucht');
       expect(await bestand('lager-1'), 24);
       final wieder = await datenbank.getOrder('b1');
       expect(wieder!.isDone, isFalse);
@@ -292,7 +293,7 @@ void main() {
       final zettel = await merkzettel('b1', [zeile('z1')]);
 
       final abgehakt = await dienst.settleWithoutInvoice(zettel);
-      expect(await dienst.reopenWithoutInvoice(abgehakt), 0);
+      expect((await dienst.reopenWithoutInvoice(abgehakt)).isEmpty, isTrue);
       expect(await bestand('lager-1'), 24);
     });
   });

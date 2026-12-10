@@ -239,6 +239,15 @@ class StockCategories {
   /// passt auf jeden Honig.
   static const String seals = 'verschluesse';
 
+  /// Kartons zum Ausliefern. Wie die Verschlüsse **je Glasgröße**: ein
+  /// Karton für 1-kg-Gläser ist ein anderer als einer für 250-g-Gläser.
+  ///
+  /// Darum trägt ein Karton-Posten seine Glasgröße in `jarSizeG`, und
+  /// daran findet ihn die Auslieferung: Wieviele Gläser hineingehen, steht
+  /// in [CartonSizes]. Fehlt der Posten, wird nichts gebucht und nichts
+  /// erfunden.
+  static const String cartons = 'kartons';
+
   static const String feed = 'futter';
   static const String treatment = 'behandlung';
 
@@ -260,6 +269,7 @@ class StockCategories {
     jars,
     labels,
     seals,
+    cartons,
     feed,
     treatment,
     foundation,
@@ -274,6 +284,7 @@ class StockCategories {
     jars: 'Gläser (Leergut)',
     labels: 'Etiketten',
     seals: 'Gewährverschlüsse',
+    cartons: 'Kartons',
     feed: 'Futter',
     treatment: 'Behandlungsmittel',
     foundation: 'Mittelwände',

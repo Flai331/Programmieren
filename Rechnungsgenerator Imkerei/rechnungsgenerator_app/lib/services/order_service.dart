@@ -39,13 +39,13 @@ enum OrderDue {
 
   /// Was in der Liste darüber steht.
   String get label => switch (this) {
-        OrderDue.overdue => 'überfällig',
-        OrderDue.today => 'heute',
-        OrderDue.thisWeek => 'diese Woche',
-        OrderDue.later => 'später',
-        OrderDue.none => 'kein Termin',
-        OrderDue.delivered => 'ausgeliefert',
-      };
+    OrderDue.overdue => 'überfällig',
+    OrderDue.today => 'heute',
+    OrderDue.thisWeek => 'diese Woche',
+    OrderDue.later => 'später',
+    OrderDue.none => 'kein Termin',
+    OrderDue.delivered => 'ausgeliefert',
+  };
 
   /// Drängt es? Daran hängt die Farbe.
   bool get isUrgent => this == OrderDue.overdue || this == OrderDue.today;
@@ -118,9 +118,85 @@ class OrderSaleLine {
   bool get goesNegative => afterwards < 0;
 
   /// „im Lager liegen 4 – der Bestand geht auf −2"
-  String get warning => 'im Lager liegen '
+  String get warning =>
+      'im Lager liegen '
       '${OrderCoverage._ganz(balance.quantity)} – der Bestand geht auf '
       '${OrderCoverage._ganz(afterwards).replaceFirst('-', '−')}';
+}
+
+/// Die Kartons, die mit einer Lieferung aus dem Lager gehen.
+///
+/// Eine Zeile je **Glasgröße** und nicht je Bestellzeile: Zwei Sorten in
+/// 500-g-Gläsern reisen in denselben Kartons, und wer sie getrennt
+/// rechnete, bekäme für 6 + 6 Gläser zwei Kartons statt einem.
+///
+/// Entsteht nur, wenn beides dasteht: ein Lagerposten der Warengruppe
+/// [StockCategories.cartons] mit dieser Glasgröße **und** eine Zahl in
+/// [CartonSizes]. Fehlt eines, gibt es keine Zeile – geraten wird nicht.
+class OrderCartonLine {
+  /// Der Karton-Posten, aus dem gebucht wird.
+  final StockBalance balance;
+
+  /// Für welche Glasgröße – in Gramm.
+  final int jarSizeG;
+
+  /// Wieviele Gläser dieser Größe rausgehen.
+  final int jars;
+
+  /// Wieviele Kartons dafür gebraucht werden.
+  final int cartons;
+
+  const OrderCartonLine({
+    required this.balance,
+    required this.jarSizeG,
+    required this.jars,
+    required this.cartons,
+  });
+
+  /// „500 g · 2 Kartons für 18 Gläser"
+  String get label =>
+      '${JarSizes.labelOf(jarSizeG)} · '
+      '${cartons == 1 ? '1 Karton' : '$cartons Kartons'} für $jars Gläser';
+
+  /// Der Bestand, nachdem gebucht ist. Darf negativ werden – wie bei den
+  /// Gläsern ist ein Minus die Wahrheit über eine Buchung, die anderswo
+  /// fehlt.
+  double get afterwards => balance.quantity - cartons;
+
+  bool get goesNegative => afterwards < 0;
+
+  /// „im Lager liegen 1 – der Bestand geht auf −1"
+  String get warning =>
+      'im Lager liegen '
+      '${OrderCoverage._ganz(balance.quantity)} – der Bestand geht auf '
+      '${OrderCoverage._ganz(afterwards).replaceFirst('-', '−')}';
+}
+
+/// Gläser und Kartons einer Bestellung als zwei Zahlen.
+///
+/// Getrennt, weil es zwei Mengen sind: „12 Gläser und 1 Karton".
+/// Zusammenaddiert stünde dort 13, und das wäre keine Menge, die es gibt.
+///
+/// Dient beiden Richtungen – was ausgebucht wird und was beim Wiederöffnen
+/// zurückkommt. Der Satz dafür steht einmal da und nicht an jeder Meldung
+/// neu.
+class OrderStockAmount {
+  final int jars;
+  final int cartons;
+
+  const OrderStockAmount({this.jars = 0, this.cartons = 0});
+
+  bool get isEmpty => jars == 0 && cartons == 0;
+
+  /// „12 Gläser und 1 Karton" – leer, wenn nichts gebucht war.
+  String get label {
+    if (isEmpty) return '';
+    final teile = <String>[
+      if (jars > 0) '$jars ${jars == 1 ? 'Glas' : 'Gläser'}',
+      if (cartons > 0) '$cartons ${cartons == 1 ? 'Karton' : 'Kartons'}',
+    ];
+    return teile.join(' und ');
+  }
 }
 
 /// Die Rechnungsposten, die aus einem Merkzettel würden – und was dabei
@@ -181,26 +257,47 @@ class OrderService {
   /// nagt weiter, bis eine Rechnung auf ihn zeigt oder jemand ihn abhakt.
   /// Genau das soll er – sonst verschwände er mit der Lieferung aus der
   /// Liste und die Rechnung mit ihm.
+  ///
+  /// **„Wartet auf Barzahlung" ist auch keiner.** Die Gläser sind dann
+  /// schon ausgebucht, aber das Geld ist nicht da; der Merkzettel bleibt
+  /// offen und nagt – nur mit einem anderen Satz, siehe [waitsForCash].
   static bool isSettled(OrderModel order, List<InvoiceModel> alle) =>
       order.isDone || isInvoiced(order, alle);
 
   /// Ist die Ware raus, aber die Rechnung fehlt noch?
   ///
-  /// Der einzige Stand, der nagt. Wer von Hand abhakt, meint „kein Beleg
-  /// nötig" – das ist dann keine fehlende Rechnung mehr, sondern eine, die
-  /// es nie geben sollte.
+  /// Wer von Hand abhakt, meint „kein Beleg nötig" – das ist dann keine
+  /// fehlende Rechnung mehr, sondern eine, die es nie geben sollte.
+  ///
+  /// Wartet die Bestellung auf Bargeld, fehlt auch keine Rechnung: dort ist
+  /// abgemacht, dass bar bezahlt wird, und was aussteht, ist das Geld.
+  /// Beides nebeneinander zu zeigen hieße, zweimal zu etwas zu drängen, von
+  /// dem nur eines gemeint ist.
   static bool needsInvoice(OrderModel order, List<InvoiceModel> alle) =>
-      order.isDelivered && !order.isDone && !isInvoiced(order, alle);
+      order.isDelivered &&
+      !order.isDone &&
+      !order.isCashPending &&
+      !isInvoiced(order, alle);
+
+  /// Die Ware ist raus und ausgebucht, es fehlt nur noch das Bargeld.
+  ///
+  /// Der zweite Stand, der nagt – und der andere Satz dazu. Kommt eine
+  /// Rechnung dazwischen, zählt sie: dann sagt die Rechnung, was bezahlt
+  /// ist, und nicht mehr der Merkzettel.
+  static bool waitsForCash(OrderModel order, List<InvoiceModel> alle) =>
+      order.isCashPending && !isInvoiced(order, alle);
 
   /// Die offenen Merkzettel, der dringendste zuerst.
   static List<OrderModel> open(
-          List<OrderModel> alle, List<InvoiceModel> rechnungen) =>
-      sorted(alle.where((o) => !isSettled(o, rechnungen)));
+    List<OrderModel> alle,
+    List<InvoiceModel> rechnungen,
+  ) => sorted(alle.where((o) => !isSettled(o, rechnungen)));
 
   /// Die erledigten – für den Filter „alle" und zum Nachschauen.
   static List<OrderModel> settled(
-          List<OrderModel> alle, List<InvoiceModel> rechnungen) =>
-      sorted(alle.where((o) => isSettled(o, rechnungen)));
+    List<OrderModel> alle,
+    List<InvoiceModel> rechnungen,
+  ) => sorted(alle.where((o) => isSettled(o, rechnungen)));
 
   /// Nach Termin: der früheste zuerst, Terminlose ans Ende.
   ///
@@ -266,10 +363,33 @@ class OrderService {
   /// denselben Satz sagen sollen – sie standen bei den Terminen schon
   /// zweimal da und liefen auseinander.
   static String invoiceWaitLabel(int tage) => switch (tage) {
-        <= 0 => 'Rechnung fehlt – heute ausgeliefert',
-        1 => 'Rechnung fehlt seit einem Tag',
-        _ => 'Rechnung fehlt seit $tage Tagen',
-      };
+    <= 0 => 'Rechnung fehlt – heute ausgeliefert',
+    1 => 'Rechnung fehlt seit einem Tag',
+    _ => 'Rechnung fehlt seit $tage Tagen',
+  };
+
+  /// Wie lange auf das Bargeld gewartet wird, in ganzen Tagen – `null`,
+  /// wenn nicht darauf gewartet wird.
+  ///
+  /// Gerechnet wird vom Tag, an dem „wartet auf Barzahlung" gesetzt wurde,
+  /// und nicht vom Liefertag: beides kann auseinanderliegen, und gewartet
+  /// wird seit der Abmachung.
+  static int? cashWaitDays(OrderModel order, DateTime heute) {
+    final seit = order.cashPendingAt;
+    if (seit == null) return null;
+    return -_tagDifferenz(seit, heute);
+  }
+
+  /// Drängt das fehlende Bargeld? Dieselbe Frist wie bei der Rechnung –
+  /// eine zweite Einstellung dafür wäre eine Zahl zu viel.
+  static bool cashOverdue(int tage) => invoiceOverdue(tage);
+
+  /// „Bargeld fehlt seit 6 Tagen".
+  static String cashWaitLabel(int tage) => switch (tage) {
+    <= 0 => 'Bargeld fehlt – seit heute',
+    1 => 'Bargeld fehlt seit einem Tag',
+    _ => 'Bargeld fehlt seit $tage Tagen',
+  };
 
   static int _tagDifferenz(DateTime termin, DateTime heute) {
     final a = DateTime(termin.year, termin.month, termin.day);
@@ -293,7 +413,9 @@ class OrderService {
   /// ([HoneyService.planBookings]). Ein Namensvergleich würde „Honig
   /// Sommerblüte 500g" und „Sommerblüte, 500 g" für zwei Dinge halten.
   static List<OrderCoverage> coverage(
-      List<OrderItemModel> zeilen, List<StockBalance> bestand) {
+    List<OrderItemModel> zeilen,
+    List<StockBalance> bestand,
+  ) {
     return [
       for (final zeile in zeilen)
         OrderCoverage(item: zeile, balance: _posten(zeile, bestand)),
@@ -301,7 +423,9 @@ class OrderService {
   }
 
   static StockBalance? _posten(
-      OrderItemModel zeile, List<StockBalance> bestand) {
+    OrderItemModel zeile,
+    List<StockBalance> bestand,
+  ) {
     for (final b in bestand) {
       if (b.item.isFilledJar &&
           b.item.variety == zeile.variety &&
@@ -325,24 +449,28 @@ class OrderService {
   /// ein Glas, und `quantity` der Artikelzeile ist seine Vorschlagsmenge,
   /// die hier nichts zu sagen hat.
   static OrderDraft invoiceLines(
-      List<OrderItemModel> zeilen, List<InvoiceItemModel> artikel,
-      {String invoiceId = ''}) {
+    List<OrderItemModel> zeilen,
+    List<InvoiceItemModel> artikel, {
+    String invoiceId = '',
+  }) {
     final posten = <InvoiceItemModel>[];
     final ohnePreis = <OrderItemModel>[];
 
     for (final zeile in zeilen) {
       final treffer = _artikel(zeile, artikel);
       if (treffer == null) ohnePreis.add(zeile);
-      posten.add(InvoiceItemModel(
-        id: const Uuid().v4(),
-        invoiceId: invoiceId,
-        description: treffer?.description ?? zeile.label,
-        quantity: zeile.jars.toDouble(),
-        unit: treffer?.unit ?? 'Glas',
-        price: treffer?.price ?? 0,
-        taxRate: treffer?.taxRate ?? 0,
-        createdAt: DateTime.now(),
-      ));
+      posten.add(
+        InvoiceItemModel(
+          id: const Uuid().v4(),
+          invoiceId: invoiceId,
+          description: treffer?.description ?? zeile.label,
+          quantity: zeile.jars.toDouble(),
+          unit: treffer?.unit ?? 'Glas',
+          price: treffer?.price ?? 0,
+          taxRate: treffer?.taxRate ?? 0,
+          createdAt: DateTime.now(),
+        ),
+      );
     }
     return OrderDraft(items: posten, withoutPrice: ohnePreis);
   }
@@ -356,7 +484,9 @@ class OrderService {
   /// nicht. Bei mehreren Treffern gewinnt der kürzeste: er enthält am
   /// wenigsten, was nicht gesucht war.
   static InvoiceItemModel? _artikel(
-      OrderItemModel zeile, List<InvoiceItemModel> artikel) {
+    OrderItemModel zeile,
+    List<InvoiceItemModel> artikel,
+  ) {
     final sorte = zeile.varietyLabel.toLowerCase();
     // „500 g" und „500g" sind dasselbe Glas, mit und ohne Leerzeichen.
     final groesse = '${zeile.jarSizeG}g';
@@ -394,9 +524,10 @@ class OrderService {
     );
     await _db.insertOrder(order);
     await _db.replaceOrderItems(order.id, items);
-    FeedbackService.logUserAction('Bestellung angelegt', context: {
-      'zeilen': items.length.toString(),
-    });
+    FeedbackService.logUserAction(
+      'Bestellung angelegt',
+      context: {'zeilen': items.length.toString()},
+    );
     return order;
   }
 
@@ -432,10 +563,108 @@ class OrderService {
   /// der Rechnung. Zeilen ohne Posten und Zeilen über null Gläser fallen
   /// heraus; sie buchen nichts, und das steht im Blatt daneben.
   static List<OrderSaleLine> saleLines(List<OrderCoverage> coverage) => [
-        for (final c in coverage)
-          if (c.balance != null && c.item.jars > 0)
-            OrderSaleLine(item: c.item, balance: c.balance!),
-      ];
+    for (final c in coverage)
+      if (c.balance != null && c.item.jars > 0)
+        OrderSaleLine(item: c.item, balance: c.balance!),
+  ];
+
+  /// Welche Kartons mit der Lieferung aus dem Lager gehen.
+  ///
+  /// Gerechnet wird aus den **Bestellzeilen** und nicht aus [saleLines]: Der
+  /// Karton wird gebraucht, weil Gläser rausgehen, und nicht, weil deren
+  /// Posten im Lager geführt wird. Sonst reiste eine Sorte, die niemand im
+  /// Bestand führt, ohne Karton.
+  ///
+  /// **Hier wird aufgerundet**, anders als in [CartonSizes.label]. Das ist
+  /// kein Widerspruch, sondern eine andere Frage: `label` sagt, wieviele
+  /// **volle** Kartons eine Menge ergibt („4 Kartons + 1"), und darf
+  /// deshalb nicht runden. Hier geht es darum, wieviele Kartons vom Stapel
+  /// genommen werden – und für 49 Gläser sind das fünf, auch wenn der
+  /// fünfte halb leer bleibt.
+  static List<OrderCartonLine> cartonLines(
+    List<OrderItemModel> zeilen,
+    List<StockBalance> bestand,
+  ) {
+    final glaeser = <int, int>{};
+    for (final zeile in zeilen) {
+      if (zeile.jars <= 0) continue;
+      glaeser[zeile.jarSizeG] = (glaeser[zeile.jarSizeG] ?? 0) + zeile.jars;
+    }
+    final kartons = <OrderCartonLine>[];
+    for (final groesse in glaeser.keys.toList()..sort()) {
+      final jeKarton = CartonSizes.per(groesse);
+      if (jeKarton == null) continue;
+      final posten = _kartonPosten(groesse, bestand);
+      if (posten == null) continue;
+      final anzahl = glaeser[groesse]!;
+      kartons.add(
+        OrderCartonLine(
+          balance: posten,
+          jarSizeG: groesse,
+          jars: anzahl,
+          // Aufgerundet ohne Fließkomma: (a + b − 1) ~/ b.
+          cartons: (anzahl + jeKarton - 1) ~/ jeKarton,
+        ),
+      );
+    }
+    return kartons;
+  }
+
+  /// Der Karton-Posten für eine Glasgröße – `null`, wenn keiner geführt
+  /// wird. Gesucht wird über Warengruppe **und** Füllgewicht, wie bei den
+  /// Gewährverschlüssen: eine Sorte hat ein Karton nicht.
+  static StockBalance? _kartonPosten(int jarSizeG, List<StockBalance> bestand) {
+    for (final b in bestand) {
+      if (b.item.category == StockCategories.cartons &&
+          b.item.jarSizeG == jarSizeG) {
+        return b;
+      }
+    }
+    return null;
+  }
+
+  /// Die Gläser und Kartons einer Bestellung ausbuchen.
+  ///
+  /// Eine Stelle für beide Wege, die buchen – „ohne Rechnung erledigt" und
+  /// „wartet auf Barzahlung". Dieselbe Buchung zweimal hinzuschreiben wäre
+  /// ein Fehler, auch wenn beide Fassungen stimmten: die zweite läuft
+  /// irgendwann der ersten davon.
+  ///
+  /// Frühere Buchungen desselben Merkzettels weichen in jedem Fall den
+  /// neuen: Was an einer Bestellung hängt, ist genau das, was zuletzt
+  /// bestätigt wurde – ein zweites Bestätigen zählt nicht doppelt, und ein
+  /// Wechsel vom einen Weg auf den anderen bucht nicht obendrauf.
+  Future<void> _bookSale(
+    OrderModel order, {
+    required List<OrderSaleLine> lines,
+    required List<OrderCartonLine> cartons,
+    required String reasonNote,
+    DateTime? date,
+  }) async {
+    await _db.deleteStockMovementsForOrder(order.id);
+    final stock = StockService(_db);
+    final tag = date ?? DateTime.now();
+    for (final zeile in lines) {
+      await stock.book(
+        itemId: zeile.balance.item.id,
+        quantity: -zeile.jars.toDouble(),
+        reason: StockReasons.sale,
+        date: tag,
+        note: '$reasonNote · ${zeile.item.label}',
+        orderId: order.id,
+      );
+    }
+    for (final karton in cartons) {
+      await stock.book(
+        itemId: karton.balance.item.id,
+        quantity: -karton.cartons.toDouble(),
+        reason: StockReasons.sale,
+        date: tag,
+        note: '$reasonNote · ${karton.label}',
+        orderId: order.id,
+      );
+    }
+  }
 
   /// Ohne Rechnung vom Tisch: abhaken **und** die Gläser ausbuchen.
   ///
@@ -447,42 +676,95 @@ class OrderService {
   ///
   /// [lines] ist, was der Imker im Blatt bestätigt hat – leer heißt „nur
   /// abhaken", etwa weil er die Gläser längst von Hand ausgebucht hat.
-  /// Frühere Buchungen desselben Merkzettels weichen in jedem Fall den
-  /// neuen: Was an einer Bestellung hängt, ist genau das, was zuletzt
-  /// bestätigt wurde – ein zweites Abhaken zählt nicht doppelt.
+  /// [cartons] genauso: was leer bleibt, wird nicht gebucht.
   Future<OrderModel> settleWithoutInvoice(
     OrderModel order, {
     List<OrderSaleLine> lines = const [],
+    List<OrderCartonLine> cartons = const [],
     DateTime? date,
   }) async {
-    await _db.deleteStockMovementsForOrder(order.id);
-    final stock = StockService(_db);
-    for (final zeile in lines) {
-      await stock.book(
-        itemId: zeile.balance.item.id,
-        quantity: -zeile.jars.toDouble(),
-        reason: StockReasons.sale,
-        date: date ?? DateTime.now(),
-        note: 'Direktverkauf · ${zeile.item.label}',
-        orderId: order.id,
-      );
-    }
+    await _bookSale(
+      order,
+      lines: lines,
+      cartons: cartons,
+      reasonNote: 'Direktverkauf',
+      date: date,
+    );
     return setDone(order, true);
   }
 
-  /// Den Haken wegnehmen – und die Gläser zurück ins Lager.
+  /// Geliefert und ausgebucht, das Bargeld kommt noch.
   ///
-  /// Gibt zurück, wie viele Gläser zurückkommen, damit der Bildschirm es
-  /// sagen kann. Null heißt: Es war nichts gebucht.
-  Future<int> reopenWithoutInvoice(OrderModel order) async {
+  /// Der dritte Weg aus einer Bestellung, und der einzige, der die Ware
+  /// ausbucht **ohne** den Merkzettel vom Tisch zu nehmen: Die Gläser sind
+  /// weg – das muss das Lager wissen, sonst stünden sie weiter als
+  /// verkäuflich da ([JarAvailability]) – aber bezahlt ist noch nichts, und
+  /// solange nagt der Zettel weiter.
+  ///
+  /// Zweimal setzen schiebt das Datum **nicht** nach vorn: Gewartet wird
+  /// seit der Abmachung, und wer die Kartonzahl berichtigt, soll damit nicht
+  /// die Wartezeit zurückstellen.
+  ///
+  /// Gedacht für einen Merkzettel, der **ausgeliefert** ist – der Bildschirm
+  /// bietet den Weg erst dann an. Hier wird es nicht erzwungen und
+  /// `deliveredAt` auch nicht nebenbei gesetzt: Was der Imker über die
+  /// Lieferung festgehalten hat, gehört ihm, und eine Lieferung, die sich
+  /// selbst einträgt, stünde später als seine Eingabe da.
+  Future<OrderModel> markCashPending(
+    OrderModel order, {
+    List<OrderSaleLine> lines = const [],
+    List<OrderCartonLine> cartons = const [],
+    DateTime? date,
+  }) async {
+    await _bookSale(
+      order,
+      lines: lines,
+      cartons: cartons,
+      reasonNote: 'Barverkauf',
+      date: date,
+    );
+    final neu = order.copyWith(
+      cashPendingAt: order.cashPendingAt ?? (date ?? DateTime.now()),
+      updatedAt: DateTime.now(),
+    );
+    await _db.updateOrder(neu);
+    FeedbackService.logUserAction('Bestellung wartet auf Barzahlung');
+    return neu;
+  }
+
+  /// Zurück auf offen – und die Gläser und Kartons zurück ins Lager.
+  ///
+  /// Nimmt beide Haken weg, „erledigt" und „wartet auf Barzahlung": Was hier
+  /// zurückgenommen wird, ist der ganze Abgang, und ein stehengebliebener
+  /// zweiter Stand hieße, die Bestellung sei noch halb raus.
+  ///
+  /// Gibt zurück, was zurückkommt, damit der Bildschirm es sagen kann –
+  /// Gläser und Kartons getrennt.
+  Future<OrderStockAmount> reopenWithoutInvoice(OrderModel order) async {
     final gebucht = await _db.getStockMovementsForOrder(order.id);
     await _db.deleteStockMovementsForOrder(order.id);
-    await setDone(order, false);
+    final kartonIds = <String>{
+      for (final posten in await _db.getAllStockItems())
+        if (posten.category == StockCategories.cartons) posten.id,
+    };
     var glaeser = 0;
+    var kartons = 0;
     for (final b in gebucht) {
-      glaeser += b.quantity.abs().round();
+      final menge = b.quantity.abs().round();
+      if (kartonIds.contains(b.itemId)) {
+        kartons += menge;
+      } else {
+        glaeser += menge;
+      }
     }
-    return glaeser;
+    final neu = order.copyWith(
+      clearDoneAt: true,
+      clearCashPendingAt: true,
+      updatedAt: DateTime.now(),
+    );
+    await _db.updateOrder(neu);
+    FeedbackService.logUserAction('Bestellung wieder offen');
+    return OrderStockAmount(jars: glaeser, cartons: kartons);
   }
 
   /// Von Hand abhaken – oder den Haken wieder wegnehmen.
@@ -494,7 +776,8 @@ class OrderService {
     );
     await _db.updateOrder(neu);
     FeedbackService.logUserAction(
-        erledigt ? 'Bestellung erledigt' : 'Bestellung wieder offen');
+      erledigt ? 'Bestellung erledigt' : 'Bestellung wieder offen',
+    );
     return neu;
   }
 
@@ -509,9 +792,9 @@ class OrderService {
       updatedAt: DateTime.now(),
     );
     await _db.updateOrder(neu);
-    FeedbackService.logUserAction(geliefert
-        ? 'Bestellung ausgeliefert'
-        : 'Lieferung zurückgenommen');
+    FeedbackService.logUserAction(
+      geliefert ? 'Bestellung ausgeliefert' : 'Lieferung zurückgenommen',
+    );
     return neu;
   }
 
@@ -531,7 +814,9 @@ class OrderService {
     final firmen = await _db.getAllCompanies();
 
     final format = PersonalizationService().text(
-        AppTexts.invoiceNumberPattern, InvoiceNumberGenerator.defaultPattern);
+      AppTexts.invoiceNumberPattern,
+      InvoiceNumberGenerator.defaultPattern,
+    );
     final nummer = InvoiceNumberGenerator.generate(
       pattern: format,
       existingNumbers: await _db.getAllInvoiceNumbers(),
@@ -562,8 +847,7 @@ class OrderService {
       // Umwandeln wegzuwerfen hieße, ihn zu vergessen. Der **wirkliche**
       // Liefertag geht dabei vor: wurde schon ausgeliefert, ist er die
       // Tatsache und der geplante nur noch der Plan, der es war.
-      deliveryDate:
-          order.deliveredAt ?? order.plannedDate ?? order.wantedBy,
+      deliveryDate: order.deliveredAt ?? order.plannedDate ?? order.wantedBy,
       sourceId: order.id,
       createdAt: DateTime.now(),
       updatedAt: DateTime.now(),
@@ -573,10 +857,13 @@ class OrderService {
       await _db.insertInvoiceItem(posten);
     }
 
-    FeedbackService.logUserAction('Rechnung aus Bestellung', context: {
-      'posten': entwurf.items.length.toString(),
-      'ohnePreis': entwurf.withoutPrice.length.toString(),
-    });
+    FeedbackService.logUserAction(
+      'Rechnung aus Bestellung',
+      context: {
+        'posten': entwurf.items.length.toString(),
+        'ohnePreis': entwurf.withoutPrice.length.toString(),
+      },
+    );
     return OrderInvoice(invoice: rechnung, draft: entwurf);
   }
 

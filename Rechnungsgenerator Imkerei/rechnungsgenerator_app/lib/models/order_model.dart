@@ -17,10 +17,11 @@
 /// könnte der Wirklichkeit widersprechen: löschte man die Rechnung wieder,
 /// bliebe die Bestellung „abgerechnet".
 ///
-/// **Drei Wege aus einer Bestellung**, und nur zwei davon beenden sie:
-/// eine Rechnung daraus ([OrderService.toInvoice]), der Haken „erledigt"
-/// ([doneAt]) – und [deliveredAt], das sie gerade *nicht* beendet: die Ware
-/// ist raus, die Rechnung fehlt noch.
+/// **Vier Wege aus einer Bestellung**, und nur zwei davon beenden sie:
+/// eine Rechnung daraus ([OrderService.toInvoice]) und der Haken „erledigt"
+/// ([doneAt]). Die anderen zwei beenden sie gerade *nicht*: [deliveredAt]
+/// heißt „Ware raus, Rechnung fehlt noch", [cashPendingAt] heißt „Ware raus
+/// und ausgebucht, das Bargeld fehlt noch".
 class OrderModel {
   final String id;
 
@@ -62,6 +63,25 @@ class OrderModel {
   /// beantwortbar bleibt – dieselbe Überlegung wie bei [doneAt].
   final DateTime? deliveredAt;
 
+  /// Seit wann auf das Bargeld gewartet wird.
+  ///
+  /// Der Fall dazwischen: Die Ware ist raus, eine Rechnung soll es nicht
+  /// geben, aber bezahlt ist auch nichts. Bis hierher gab es nur „Rechnung
+  /// fehlt" (und die soll es nicht geben) oder „erledigt" (und das ist es
+  /// nicht) – wer bar liefert und aufs Geld wartet, musste sich eines von
+  /// beidem aussuchen, und beides war falsch.
+  ///
+  /// **Die Gläser sind dabei schon gebucht.** Das ist der Unterschied zu
+  /// [deliveredAt], das nichts bucht: Die Ware ist beim Kunden, also ist sie
+  /// nicht mehr im Lager, und „frei zum Verkauf" muss das wissen.
+  ///
+  /// Ein Zeitpunkt und kein Schalter, wie [doneAt] und [deliveredAt]: „seit
+  /// wann warte ich auf das Geld?" ist die Frage, die man stellt.
+  ///
+  /// Kommt das Geld, wird [doneAt] gesetzt und dieses Datum bleibt stehen –
+  /// dann steht da, wie lange es gedauert hat.
+  final DateTime? cashPendingAt;
+
   final String? note;
 
   final DateTime createdAt;
@@ -74,6 +94,7 @@ class OrderModel {
     this.plannedDate,
     this.doneAt,
     this.deliveredAt,
+    this.cashPendingAt,
     this.note,
     required this.createdAt,
     this.updatedAt,
@@ -87,6 +108,14 @@ class OrderModel {
   /// ist genau der Punkt dieses Datums.
   bool get isDelivered => deliveredAt != null;
 
+  /// Wartet dieser Merkzettel auf Bargeld?
+  ///
+  /// Nur solange noch nichts da ist: Ist [doneAt] gesetzt, ist das Geld
+  /// gekommen, und [cashPendingAt] sagt dann nur noch, seit wann es
+  /// ausstand. Sonst stünde „wartet auf Geld" an einem Vorgang, der bezahlt
+  /// ist.
+  bool get isCashPending => cashPendingAt != null && doneAt == null;
+
   /// Der Termin, nach dem sich die Liste richtet.
   ///
   /// Der Wunsch des Kunden geht vor: er ist die Zusage, die zu halten ist.
@@ -99,31 +128,37 @@ class OrderModel {
   /// Ist die Ware raus, zählt der Liefertag: seitdem fehlt die Rechnung, und
   /// die am längsten fehlende gehört nach oben. Der Wunschtermin hat sich
   /// dann erledigt – er wäre sonst ein Datum, das nichts mehr verlangt.
-  DateTime? get sortDate => deliveredAt ?? dueDate;
+  ///
+  /// Wartet der Merkzettel auf Bargeld, zählt der Tag, an dem das Warten
+  /// anfing: Danach richtet sich, wem man zuerst nachgeht. Er kann nach dem
+  /// Liefertag liegen – geliefert heute, bar vereinbart nächste Woche.
+  DateTime? get sortDate => cashPendingAt ?? deliveredAt ?? dueDate;
 
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'customer_id': customerId,
-        'wanted_by': wantedBy?.toIso8601String(),
-        'planned_date': plannedDate?.toIso8601String(),
-        'done_at': doneAt?.toIso8601String(),
-        'delivered_at': deliveredAt?.toIso8601String(),
-        'note': note,
-        'created_at': createdAt.toIso8601String(),
-        'updated_at': updatedAt?.toIso8601String(),
-      };
+    'id': id,
+    'customer_id': customerId,
+    'wanted_by': wantedBy?.toIso8601String(),
+    'planned_date': plannedDate?.toIso8601String(),
+    'done_at': doneAt?.toIso8601String(),
+    'delivered_at': deliveredAt?.toIso8601String(),
+    'cash_pending_at': cashPendingAt?.toIso8601String(),
+    'note': note,
+    'created_at': createdAt.toIso8601String(),
+    'updated_at': updatedAt?.toIso8601String(),
+  };
 
   factory OrderModel.fromMap(Map<String, dynamic> m) => OrderModel(
-        id: m['id'] as String,
-        customerId: (m['customer_id'] as String?) ?? '',
-        wantedBy: _datum(m['wanted_by']),
-        plannedDate: _datum(m['planned_date']),
-        doneAt: _datum(m['done_at']),
-        deliveredAt: _datum(m['delivered_at']),
-        note: m['note'] as String?,
-        createdAt: _datum(m['created_at']) ?? DateTime.now(),
-        updatedAt: _datum(m['updated_at']),
-      );
+    id: m['id'] as String,
+    customerId: (m['customer_id'] as String?) ?? '',
+    wantedBy: _datum(m['wanted_by']),
+    plannedDate: _datum(m['planned_date']),
+    doneAt: _datum(m['done_at']),
+    deliveredAt: _datum(m['delivered_at']),
+    cashPendingAt: _datum(m['cash_pending_at']),
+    note: m['note'] as String?,
+    createdAt: _datum(m['created_at']) ?? DateTime.now(),
+    updatedAt: _datum(m['updated_at']),
+  );
 
   static DateTime? _datum(Object? wert) {
     if (wert is! String || wert.isEmpty) return null;
@@ -145,24 +180,26 @@ class OrderModel {
     bool clearDoneAt = false,
     DateTime? deliveredAt,
     bool clearDeliveredAt = false,
+    DateTime? cashPendingAt,
+    bool clearCashPendingAt = false,
     String? note,
     bool clearNote = false,
     DateTime? createdAt,
     DateTime? updatedAt,
-  }) =>
-      OrderModel(
-        id: id ?? this.id,
-        customerId: customerId ?? this.customerId,
-        wantedBy: clearWantedBy ? null : (wantedBy ?? this.wantedBy),
-        plannedDate:
-            clearPlannedDate ? null : (plannedDate ?? this.plannedDate),
-        doneAt: clearDoneAt ? null : (doneAt ?? this.doneAt),
-        deliveredAt:
-            clearDeliveredAt ? null : (deliveredAt ?? this.deliveredAt),
-        note: clearNote ? null : (note ?? this.note),
-        createdAt: createdAt ?? this.createdAt,
-        updatedAt: updatedAt ?? this.updatedAt,
-      );
+  }) => OrderModel(
+    id: id ?? this.id,
+    customerId: customerId ?? this.customerId,
+    wantedBy: clearWantedBy ? null : (wantedBy ?? this.wantedBy),
+    plannedDate: clearPlannedDate ? null : (plannedDate ?? this.plannedDate),
+    doneAt: clearDoneAt ? null : (doneAt ?? this.doneAt),
+    deliveredAt: clearDeliveredAt ? null : (deliveredAt ?? this.deliveredAt),
+    cashPendingAt: clearCashPendingAt
+        ? null
+        : (cashPendingAt ?? this.cashPendingAt),
+    note: clearNote ? null : (note ?? this.note),
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
 }
 
 /// Ab wann eine fehlende Rechnung drängt.

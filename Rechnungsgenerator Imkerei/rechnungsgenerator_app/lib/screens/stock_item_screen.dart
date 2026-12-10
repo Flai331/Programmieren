@@ -101,12 +101,16 @@ class _StockItemScreenState extends State<StockItemScreen> {
   Set<String> _sortenGruppen = _sortenGruppenVorgabe;
 
   /// Wo ein Füllgewicht ohne jede Regel Sinn hat: abgefüllter Honig (Ware),
-  /// Leergut, Etiketten und Gewährverschlüsse.
+  /// Leergut, Etiketten, Gewährverschlüsse und Kartons.
+  ///
+  /// Beim Karton ist die Glasgröße die Angabe, mit der die Auslieferung ihn
+  /// findet – ohne sie wäre er ein Posten, den niemand zuordnen kann.
   static const Set<String> _groessenGruppenVorgabe = {
     StockCategories.honey,
     StockCategories.jars,
     StockCategories.labels,
     StockCategories.seals,
+    StockCategories.cartons,
   };
 
   /// Die Sorte gehört zum abgefüllten Honig und zum Etikett. Leere Gläser
@@ -1078,6 +1082,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
               StockCategories.honey => 'Welcher Honig?',
               StockCategories.labels => 'Welches Etikett?',
               StockCategories.seals => 'Welcher Verschluss?',
+              StockCategories.cartons => 'Für welche Gläser?',
               _ => 'Welches Glas?',
             }),
             Text(
@@ -1095,6 +1100,13 @@ class _StockItemScreenState extends State<StockItemScreen> {
                   'Das Füllgewicht sagt, auf welche Größe dieser '
                       'Gewährverschluss passt. Eine Sorte braucht er nicht: '
                       'ein 500-g-Verschluss passt auf jeden Honig.',
+                StockCategories.cartons =>
+                  'Das Füllgewicht sagt, für welche Glasgröße dieser Karton '
+                      'ist. Wieviele Gläser hineingehen, steht in den '
+                      'Einstellungen unter „Gläser je Karton". Daran bucht '
+                      'die App die Kartons mit aus, wenn eine Bestellung '
+                      'rausgeht. Ohne Füllgewicht bleibt der Posten davon '
+                      'unberührt.',
                 _ => 'Mit dem Füllgewicht erkennt die App dieses Leergut beim '
                     'Abfüllen und bucht es ab. Ohne Angabe bleibt der Posten '
                     'davon unberührt.',

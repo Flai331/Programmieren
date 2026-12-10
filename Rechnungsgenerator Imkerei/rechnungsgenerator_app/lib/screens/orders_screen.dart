@@ -21,10 +21,15 @@ import 'order_edit_screen.dart';
 /// den zweiten zöge sich die Liste mit Vorgängen zu, die längst vom Tisch
 /// sind.
 ///
-/// Ein dritter Knopf, **ausgeliefert**, beendet nichts: Er hält fest, dass
-/// die Ware raus ist, während die Rechnung noch fehlt. Der Merkzettel bleibt
-/// dann unter „offen" und trägt die Marke „Rechnung fehlt" – genau damit er
-/// weiter daran erinnert (siehe [OrderService.needsInvoice]).
+/// Zwei weitere Knöpfe beenden **nichts**, und das ist Absicht.
+/// **Ausgeliefert** hält fest, dass die Ware raus ist, während die Rechnung
+/// noch fehlt; der Merkzettel bleibt unter „offen" und trägt die Marke
+/// „Rechnung fehlt" (siehe [OrderService.needsInvoice]). **Wartet auf
+/// Barzahlung** geht einen Schritt weiter: Die Gläser und die Kartons gehen
+/// aus dem Lager – sonst stünden sie weiter als verkäuflich da – aber
+/// bezahlt ist nichts, und die Marke sagt „wartet auf Bargeld" (siehe
+/// [OrderService.waitsForCash]). Erst „bar bezahlt" nimmt den Zettel vom
+/// Tisch, und „zurücknehmen" holt den ganzen Abgang zurück.
 ///
 /// **Die alten Bestell-Belege stehen hier mit**, unten in ihrer eigenen
 /// Gruppe (siehe [_Beleg]). Sie standen einmal in der Belegliste, und wer
@@ -48,9 +53,17 @@ class _Karte {
   final InvoiceModel? invoice;
   final List<OrderCoverage> coverage;
 
+  /// Die Kartons, die mit der Lieferung rausgehen – leer, wenn keine
+  /// geführt werden. Einmal in `_load` gerechnet, wie die Deckung.
+  final List<OrderCartonLine> cartons;
+
   /// Wie lange die Rechnung schon fehlt – `null`, wenn nicht ausgeliefert.
   /// Einmal in `_load` gerechnet, wo die Uhrzeit liegt.
   final int? invoiceWaitDays;
+
+  /// Wie lange auf das Bargeld gewartet wird – `null`, wenn nicht darauf
+  /// gewartet wird.
+  final int? cashWaitDays;
 
   const _Karte({
     required this.order,
@@ -59,7 +72,9 @@ class _Karte {
     required this.due,
     required this.invoice,
     required this.coverage,
+    required this.cartons,
     required this.invoiceWaitDays,
+    required this.cashWaitDays,
   });
 
   bool get isInvoiced => invoice != null;
@@ -67,7 +82,11 @@ class _Karte {
   /// Ware raus, Rechnung fehlt. Siehe [OrderService.needsInvoice] – hier
   /// ohne die Rechnungsliste, weil [invoice] sie schon beantwortet hat.
   bool get needsInvoice =>
-      order.isDelivered && !order.isDone && !isInvoiced;
+      order.isDelivered && !order.isDone && !order.isCashPending && !isInvoiced;
+
+  /// Ware raus und ausgebucht, das Bargeld fehlt. Siehe
+  /// [OrderService.waitsForCash].
+  bool get waitsForCash => order.isCashPending && !isInvoiced;
 
   /// Fehlt für irgendeine Zeile etwas im Lager?
   bool get isShort => coverage.any((d) => d.isShort);
@@ -148,6 +167,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
   /// werden können – `null`, wenn es keine gibt.
   String? _nichtGezaehlt;
 
+  /// Führt der Betrieb überhaupt Kartons im Lager?
+  ///
+  /// Daran hängt, ob im Blatt der Hinweis steht, für welche Glasgröße
+  /// **kein** Karton gebucht wird. Wer keine Kartons führt, soll den Satz
+  /// nicht an jeder Bestellung lesen – er würde etwas vermissen lassen, was
+  /// er nie eingerichtet hat.
+  bool _fuehrtKartons = false;
+
   bool _laedt = true;
 
   @override
@@ -181,7 +208,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
           due: OrderService.dueOf(o, heute),
           invoice: OrderService.invoiceOf(o, rechnungen),
           coverage: OrderService.coverage(meine, bestand),
+          cartons: OrderService.cartonLines(meine, bestand),
           invoiceWaitDays: OrderService.invoiceWaitDays(o, heute),
+          cashWaitDays: OrderService.cashWaitDays(o, heute),
         );
       }
 
@@ -194,8 +223,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
       );
 
       final offen = OrderService.open(alle, rechnungen).map(karte).toList();
-      final fertig =
-          OrderService.settled(alle, rechnungen).map(karte).toList();
+      final fertig = OrderService.settled(alle, rechnungen).map(karte).toList();
 
       // Die alten Bestell-Belege liegen in derselben Abfrage, die schon
       // gelaufen ist – eine zweite braucht es nicht. Das Neueste zuerst:
@@ -218,6 +246,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
         _belegeOffen = belege.where((b) => !b.isSettled).toList();
         _belegeFertig = belege.where((b) => b.isSettled).toList();
         _toepfe = toepfe;
+        _fuehrtKartons = bestand.any(
+          (b) => b.item.category == StockCategories.cartons,
+        );
         _nichtGezaehlt = JarAvailability.uncountedLabel(rechnungen);
         _laedt = false;
       });
@@ -256,14 +287,18 @@ class _OrdersScreenState extends State<OrdersScreen> {
       final ergebnis = await _orders.toInvoice(karte.order);
       if (!mounted) return;
       final luecken = ergebnis.draft.withoutPrice;
-      _snack(luecken.isEmpty
-          ? 'Rechnung ${ergebnis.invoice.invoiceNumber} angelegt.'
-          : 'Rechnung ${ergebnis.invoice.invoiceNumber} angelegt – '
-              '${luecken.length == 1 ? 'eine Zeile' : '${luecken.length} Zeilen'} '
-              'ohne Preis: kein passender Artikel.');
-      await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => InvoiceEditScreen(invoiceId: ergebnis.invoice.id),
-      ));
+      _snack(
+        luecken.isEmpty
+            ? 'Rechnung ${ergebnis.invoice.invoiceNumber} angelegt.'
+            : 'Rechnung ${ergebnis.invoice.invoiceNumber} angelegt – '
+                  '${luecken.length == 1 ? 'eine Zeile' : '${luecken.length} Zeilen'} '
+                  'ohne Preis: kein passender Artikel.',
+      );
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => InvoiceEditScreen(invoiceId: ergebnis.invoice.id),
+        ),
+      );
       await _load();
     } catch (e) {
       FeedbackService.logError(e.toString(), context: 'Orders._zurRechnung');
@@ -279,46 +314,124 @@ class _OrdersScreenState extends State<OrdersScreen> {
   /// weggehen und das Lager es nicht erfährt – und seit die Liste „frei zum
   /// Verkauf" rechnet, ist das nicht nur eine Lücke, sondern eine falsche
   /// Auskunft.
-  ///
-  /// Vorgelegt wird, weil es den Fall gibt, dass er die Gläser längst von
-  /// Hand ausgebucht hat. Ohne „nur abhaken" wäre die Doppelbuchung nicht
-  /// vermeidbar.
   Future<void> _ohneRechnungErledigen(_Karte karte) async {
+    await _ausbuchen(
+      karte,
+      title: 'Ohne Rechnung vom Tisch',
+      intro:
+          'Geld in die Hand, kein Beleg. Der Merkzettel verschwindet '
+          'aus „offen".',
+      bookLabel: 'Abhaken und buchen',
+      onlyLabel: 'nur abhaken, nichts buchen',
+      logContext: 'Orders._ohneRechnungErledigen',
+      doneWithout: 'Vom Tisch – im Lager wurde nichts gebucht.',
+      buchen: (zeilen, kartons) => _orders.settleWithoutInvoice(
+        karte.order,
+        lines: zeilen,
+        cartons: kartons,
+      ),
+    );
+  }
+
+  /// Geliefert und ausgebucht, das Bargeld kommt noch.
+  ///
+  /// Seine Frage war: „Ich will eine Bestellung auf nicht bezahlt setzen
+  /// können, die Gläser sollen aber schon rausgebucht werden." Genau das
+  /// macht dieser Weg – und darum bleibt der Merkzettel unter „offen"
+  /// stehen: Was aussteht, ist nicht die Ware, sondern das Geld.
+  Future<void> _barzahlungAbwarten(_Karte karte) async {
+    await _ausbuchen(
+      karte,
+      title: 'Wartet auf Barzahlung',
+      intro:
+          'Die Ware ist raus und wird ausgebucht, bezahlt ist noch '
+          'nichts. Der Merkzettel bleibt unter „offen", bis das Geld da '
+          'ist.',
+      bookLabel: 'Ausbuchen und auf Geld warten',
+      onlyLabel: 'nur vormerken, nichts buchen',
+      logContext: 'Orders._barzahlungAbwarten',
+      doneWithout: 'Vorgemerkt – im Lager wurde nichts gebucht.',
+      buchen: (zeilen, kartons) =>
+          _orders.markCashPending(karte.order, lines: zeilen, cartons: kartons),
+    );
+  }
+
+  /// Der gemeinsame Ablauf der beiden Wege, die ausbuchen.
+  ///
+  /// Vorgelegt wird in beiden Fällen, weil es den Fall gibt, dass er die
+  /// Gläser längst von Hand ausgebucht hat. Ohne „nichts buchen" wäre die
+  /// Doppelbuchung nicht vermeidbar.
+  Future<void> _ausbuchen(
+    _Karte karte, {
+    required String title,
+    required String intro,
+    required String bookLabel,
+    required String onlyLabel,
+    required String logContext,
+    required String doneWithout,
+    required Future<OrderModel> Function(
+      List<OrderSaleLine> lines,
+      List<OrderCartonLine> cartons,
+    )
+    buchen,
+  }) async {
     final zeilen = OrderService.saleLines(karte.coverage);
     final wahl = await showModalBottomSheet<_Abhaken>(
       context: context,
       isScrollControlled: true,
-      builder: (ctx) => _DoneSheet(karte: karte, lines: zeilen),
+      builder: (ctx) => _DoneSheet(
+        karte: karte,
+        lines: zeilen,
+        cartons: karte.cartons,
+        showCartonGaps: _fuehrtKartons,
+        title: title,
+        intro: intro,
+        bookLabel: bookLabel,
+        onlyLabel: onlyLabel,
+      ),
     );
     if (wahl == null || !mounted) return;
 
-    final buchen = wahl == _Abhaken.buchen;
+    final bucht = wahl == _Abhaken.buchen;
     try {
-      await _orders.settleWithoutInvoice(
-        karte.order,
-        lines: buchen ? zeilen : const [],
+      await buchen(bucht ? zeilen : const [], bucht ? karte.cartons : const []);
+      final menge = OrderStockAmount(
+        jars: zeilen.fold<int>(0, (s, z) => s + z.jars),
+        cartons: karte.cartons.fold<int>(0, (s, k) => s + k.cartons),
       );
-      final glaeser = zeilen.fold<int>(0, (s, z) => s + z.jars);
-      _snack(buchen && glaeser > 0
-          ? '$glaeser ${glaeser == 1 ? 'Glas' : 'Gläser'} aus dem Lager '
-              'gebucht.'
-          : 'Vom Tisch – im Lager wurde nichts gebucht.');
+      _snack(
+        bucht && !menge.isEmpty
+            ? '${menge.label} aus dem Lager gebucht.'
+            : doneWithout,
+      );
     } catch (e) {
-      FeedbackService.logError(e.toString(),
-          context: 'Orders._ohneRechnungErledigen');
+      FeedbackService.logError(e.toString(), context: logContext);
       _snack('Fehler: $e', err: true);
     }
     await _load();
   }
 
-  /// Den Haken wegnehmen – und sagen, was dabei ins Lager zurückkommt.
+  /// Das Bargeld ist da: abhaken, die Buchungen bleiben stehen.
+  Future<void> _barBezahlt(_Karte karte) async {
+    try {
+      await _orders.setDone(karte.order, true);
+      _snack('Bar bezahlt – vom Tisch. Die Lagerbuchungen bleiben stehen.');
+    } catch (e) {
+      FeedbackService.logError(e.toString(), context: 'Orders._barBezahlt');
+      _snack('Fehler: $e', err: true);
+    }
+    await _load();
+  }
+
+  /// Zurück auf offen – und sagen, was dabei ins Lager zurückkommt.
   Future<void> _wiederOeffnen(_Karte karte) async {
     try {
       final zurueck = await _orders.reopenWithoutInvoice(karte.order);
-      _snack(zurueck > 0
-          ? 'Wieder offen – $zurueck '
-              '${zurueck == 1 ? 'Glas' : 'Gläser'} kommen zurück ins Lager.'
-          : 'Wieder offen.');
+      _snack(
+        zurueck.isEmpty
+            ? 'Wieder offen.'
+            : 'Wieder offen – ${zurueck.label} kommen zurück ins Lager.',
+      );
     } catch (e) {
       FeedbackService.logError(e.toString(), context: 'Orders._wiederOeffnen');
       _snack('Fehler: $e', err: true);
@@ -334,10 +447,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
   Future<void> _geliefertSetzen(_Karte karte, bool geliefert) async {
     final neu = await _orders.setDelivered(karte.order, geliefert);
     if (mounted) {
-      _snack(geliefert
-          ? 'Ausgeliefert am ${AppUtils.formatDate(neu.deliveredAt!)} – '
-              'die Rechnung fehlt noch.'
-          : 'Lieferung zurückgenommen.');
+      _snack(
+        geliefert
+            ? 'Ausgeliefert am ${AppUtils.formatDate(neu.deliveredAt!)} – '
+                  'die Rechnung fehlt noch.'
+            : 'Lieferung zurückgenommen.',
+      );
     }
     await _load();
   }
@@ -347,8 +462,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Bestellung löschen?'),
-        content: Text('${karte.customer}: '
-            '${OrderService.summaryOf(karte.items)}'),
+        content: Text(
+          '${karte.customer}: '
+          '${OrderService.summaryOf(karte.items)}',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -371,9 +488,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
   /// und Posten. Was ein Beleg kann, kann er dort; hier steht er nur, damit
   /// man ihn findet.
   Future<void> _oeffneBeleg(_Beleg beleg) async {
-    await Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => InvoiceEditScreen(invoiceId: beleg.doc.id),
-    ));
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => InvoiceEditScreen(invoiceId: beleg.doc.id),
+      ),
+    );
     await _load();
   }
 
@@ -416,25 +535,31 @@ class _OrdersScreenState extends State<OrdersScreen> {
             Row(
               children: [
                 Icon(
-                    zuViel.isEmpty
-                        ? Icons.inventory_2_outlined
-                        : Icons.warning_amber_rounded,
-                    size: 16,
-                    color: zuViel.isEmpty ? _peach : _warn),
+                  zuViel.isEmpty
+                      ? Icons.inventory_2_outlined
+                      : Icons.warning_amber_rounded,
+                  size: 16,
+                  color: zuViel.isEmpty ? _peach : _warn,
+                ),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     'Versprochen und frei',
                     style: const TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.w700),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 if (toepfe.isNotEmpty)
-                  Text(JarAvailability.totalLabel(toepfe),
-                      style: const TextStyle(
-                          fontSize: 11,
-                          color: _muted,
-                          fontWeight: FontWeight.w600)),
+                  Text(
+                    JarAvailability.totalLabel(toepfe),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: _muted,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
               ],
             ),
             if (zuViel.isNotEmpty) ...[
@@ -443,9 +568,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 zuViel.length == 1
                     ? 'Bei einer Sorte ist mehr versprochen als da ist.'
                     : 'Bei ${zuViel.length} Sorten ist mehr versprochen '
-                        'als da ist.',
+                          'als da ist.',
                 style: const TextStyle(
-                    fontSize: 11, color: _warn, fontWeight: FontWeight.w600),
+                  fontSize: 11,
+                  color: _warn,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
             for (final topf in toepfe) ...[
@@ -454,8 +582,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
             ],
             if (satz != null) ...[
               const SizedBox(height: 10),
-              Text(satz,
-                  style: const TextStyle(fontSize: 10, color: _muted)),
+              Text(satz, style: const TextStyle(fontSize: 10, color: _muted)),
             ],
           ],
         ),
@@ -470,16 +597,17 @@ class _OrdersScreenState extends State<OrdersScreen> {
   /// versprochen, 60 da" eine Behauptung wäre, die man nicht nachrechnen
   /// kann.
   Widget _topfZeile(JarPool topf) {
-    final farbe = topf.isOversold
-        ? _warn
-        : (topf.isTracked ? _ok : _muted);
+    final farbe = topf.isOversold ? _warn : (topf.isTracked ? _ok : _muted);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: const Color(0xFF18181c),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-            color: topf.isOversold ? _warn.withAlpha(120) : const Color(0x14ffffff)),
+          color: topf.isOversold
+              ? _warn.withAlpha(120)
+              : const Color(0x14ffffff),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -487,41 +615,51 @@ class _OrdersScreenState extends State<OrdersScreen> {
           Row(
             children: [
               Expanded(
-                child: Text(topf.label,
-                    style: const TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.w600),
-                    overflow: TextOverflow.ellipsis),
+                child: Text(
+                  topf.label,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
               const SizedBox(width: 8),
-              Text(topf.freeLabel,
-                  style: TextStyle(
-                      fontSize: 12,
-                      color: farbe,
-                      fontWeight: FontWeight.w700)),
+              Text(
+                topf.freeLabel,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: farbe,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 2),
-          Text('${topf.promisedLabel} versprochen · ${topf.stockLabel}',
-              style: const TextStyle(fontSize: 10, color: _muted)),
+          Text(
+            '${topf.promisedLabel} versprochen · ${topf.stockLabel}',
+            style: const TextStyle(fontSize: 10, color: _muted),
+          ),
         ],
       ),
     );
   }
 
   Color _dueColor(OrderDue due) => switch (due) {
-        OrderDue.overdue => _warn,
-        OrderDue.today => _amber,
-        // „ausgeliefert" und „kein Termin" drängen nicht – was an einer
-        // ausgelieferten Bestellung drängt, ist die Rechnung, und die hat
-        // ihre eigene Zeile.
-        _ => _muted,
-      };
+    OrderDue.overdue => _warn,
+    OrderDue.today => _amber,
+    // „ausgeliefert" und „kein Termin" drängen nicht – was an einer
+    // ausgelieferten Bestellung drängt, ist die Rechnung, und die hat
+    // ihre eigene Zeile.
+    _ => _muted,
+  };
 
   @override
   Widget build(BuildContext context) {
     final sichtbar = _nurOffen ? _offen : [..._offen, ..._erledigt];
-    final belege =
-        _nurOffen ? _belegeOffen : [..._belegeOffen, ..._belegeFertig];
+    final belege = _nurOffen
+        ? _belegeOffen
+        : [..._belegeOffen, ..._belegeFertig];
     // Die Zahlen an den Umschaltern sagen etwas über den ganzen Haufen –
     // sonst zählten sie eine Bestellung nicht mit, die danebensteht.
     final offenGesamt = _offen.length + _belegeOffen.length;
@@ -557,24 +695,30 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     runSpacing: 8,
                     children: [
                       ChoiceChip(
-                        label: Text('offen ($offenGesamt)',
-                            style: const TextStyle(fontSize: 11)),
+                        label: Text(
+                          'offen ($offenGesamt)',
+                          style: const TextStyle(fontSize: 11),
+                        ),
                         selected: _nurOffen,
                         onSelected: (_) => setState(() => _nurOffen = true),
                         selectedColor: _peach,
                         labelStyle: TextStyle(
-                            color: _nurOffen ? Colors.white : null,
-                            fontWeight: _nurOffen ? FontWeight.w600 : null),
+                          color: _nurOffen ? Colors.white : null,
+                          fontWeight: _nurOffen ? FontWeight.w600 : null,
+                        ),
                       ),
                       ChoiceChip(
-                        label: Text('alle ($alleGesamt)',
-                            style: const TextStyle(fontSize: 11)),
+                        label: Text(
+                          'alle ($alleGesamt)',
+                          style: const TextStyle(fontSize: 11),
+                        ),
                         selected: !_nurOffen,
                         onSelected: (_) => setState(() => _nurOffen = false),
                         selectedColor: _peach,
                         labelStyle: TextStyle(
-                            color: !_nurOffen ? Colors.white : null,
-                            fontWeight: !_nurOffen ? FontWeight.w600 : null),
+                          color: !_nurOffen ? Colors.white : null,
+                          fontWeight: !_nurOffen ? FontWeight.w600 : null,
+                        ),
                       ),
                     ],
                   ),
@@ -587,8 +731,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
                           child: ListView(
                             // Das Polster unten wächst mit der Schrift: Der Schwebeknopf
                             // „Bestellung" wird mit ihr größer und deckte sonst die letzte Karte zu.
-                            padding: EdgeInsets.fromLTRB(16, 8, 16,
-                                fabPadding(context)),
+                            padding: EdgeInsets.fromLTRB(
+                              16,
+                              8,
+                              16,
+                              fabPadding(context),
+                            ),
                             children: [
                               _toepfeKarte(),
                               for (final k in sichtbar) _karte(k),
@@ -606,32 +754,31 @@ class _OrdersScreenState extends State<OrdersScreen> {
   }
 
   Widget _leer() => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.shopping_basket_outlined,
-                  size: 40, color: _muted),
-              const SizedBox(height: 12),
-              Text(
-                _nurOffen
-                    ? 'Keine offenen Bestellungen.'
-                    : 'Noch keine Bestellung aufgeschrieben.',
-                style: const TextStyle(color: _muted, fontSize: 13),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Kunde, Sorte, Menge, Termin – mehr braucht eine '
-                'Bestellung nicht.',
-                style: TextStyle(color: _muted, fontSize: 11, height: 1.4),
-                textAlign: TextAlign.center,
-              ),
-            ],
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.shopping_basket_outlined, size: 40, color: _muted),
+          const SizedBox(height: 12),
+          Text(
+            _nurOffen
+                ? 'Keine offenen Bestellungen.'
+                : 'Noch keine Bestellung aufgeschrieben.',
+            style: const TextStyle(color: _muted, fontSize: 13),
+            textAlign: TextAlign.center,
           ),
-        ),
-      );
+          const SizedBox(height: 6),
+          const Text(
+            'Kunde, Sorte, Menge, Termin – mehr braucht eine '
+            'Bestellung nicht.',
+            style: TextStyle(color: _muted, fontSize: 11, height: 1.4),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    ),
+  );
 
   Widget _karte(_Karte k) {
     final erledigt = k.order.isDone || k.isInvoiced;
@@ -640,6 +787,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
     final termin = k.order.deliveredAt ?? k.order.dueDate;
     final wartet = k.needsInvoice ? (k.invoiceWaitDays ?? 0) : null;
     final draengt = wartet != null && OrderService.invoiceOverdue(wartet);
+    // Dasselbe Spiel für das Bargeld. Beides kann nicht gleichzeitig
+    // dastehen: `needsInvoice` schließt den Barfall aus.
+    final bar = k.waitsForCash ? (k.cashWaitDays ?? 0) : null;
+    final barDraengt = bar != null && OrderService.cashOverdue(bar);
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
@@ -651,17 +802,23 @@ class _OrdersScreenState extends State<OrdersScreen> {
             Row(
               children: [
                 Expanded(
-                  child: Text(k.customer,
-                      style: const TextStyle(
-                          fontSize: 14, fontWeight: FontWeight.w700),
-                      overflow: TextOverflow.ellipsis),
+                  child: Text(
+                    k.customer,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
                 if (k.isInvoiced)
                   _marke('abgerechnet', _ok)
                 else if (k.order.isDone)
                   _marke('erledigt', _ok)
                 else if (k.needsInvoice)
-                  _marke('Rechnung fehlt', draengt ? _warn : _amber),
+                  _marke('Rechnung fehlt', draengt ? _warn : _amber)
+                else if (k.waitsForCash)
+                  _marke('wartet auf Bargeld', barDraengt ? _warn : _amber),
               ],
             ),
             const SizedBox(height: 4),
@@ -675,11 +832,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
             Row(
               children: [
                 Icon(
-                    k.order.isDelivered
-                        ? Icons.local_shipping_outlined
-                        : Icons.event_outlined,
-                    size: 13,
-                    color: _dueColor(k.due)),
+                  k.order.isDelivered
+                      ? Icons.local_shipping_outlined
+                      : Icons.event_outlined,
+                  size: 13,
+                  color: _dueColor(k.due),
+                ),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
@@ -716,24 +874,45 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 ),
               ),
             ],
+            if (bar != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                OrderService.cashWaitLabel(bar),
+                style: TextStyle(
+                  fontSize: 11,
+                  color: barDraengt ? _warn : _amber,
+                  fontWeight: barDraengt ? FontWeight.w700 : FontWeight.w600,
+                ),
+              ),
+            ],
             // Die Fehlmenge nur, solange die Gläser noch hier stehen: nach
             // der Lieferung wäre „12 fehlen" eine Falschaussage.
             if (k.isShort && !erledigt && !k.order.isDelivered) ...[
               const SizedBox(height: 4),
-              Text(k.shortLabel,
-                  style: const TextStyle(
-                      fontSize: 10, color: _warn, fontWeight: FontWeight.w600)),
+              Text(
+                k.shortLabel,
+                style: const TextStyle(
+                  fontSize: 10,
+                  color: _warn,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ],
             if ((k.order.note ?? '').isNotEmpty) ...[
               const SizedBox(height: 4),
-              Text(k.order.note!,
-                  style: const TextStyle(
-                      fontSize: 11, color: _muted, height: 1.35)),
+              Text(
+                k.order.note!,
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: _muted,
+                  height: 1.35,
+                ),
+              ),
             ],
             const SizedBox(height: 2),
             Row(
               children: [
-                // Drei Textknöpfe passen auf einem schmalen Handy nicht in
+                // Die Textknöpfe passen auf einem schmalen Handy nicht in
                 // eine Zeile. Im `Wrap` fließen sie in eine zweite, statt
                 // überzulaufen; Ändern und Löschen bleiben rechts.
                 Expanded(
@@ -744,48 +923,102 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         TextButton.icon(
                           onPressed: () => _zurRechnung(k),
                           icon: const Icon(Icons.receipt_outlined, size: 16),
-                          label: const Text('Rechnung daraus machen',
-                              style: TextStyle(fontSize: 11)),
-                        ),
-                        if (k.order.isDelivered)
-                          TextButton(
-                            onPressed: () => _geliefertSetzen(k, false),
-                            child: const Text('nicht geliefert',
-                                style: TextStyle(fontSize: 11)),
-                          )
-                        else
-                          TextButton(
-                            onPressed: () => _geliefertSetzen(k, true),
-                            child: const Text('ausgeliefert',
-                                style: TextStyle(fontSize: 11)),
+                          label: const Text(
+                            'Rechnung daraus machen',
+                            style: TextStyle(fontSize: 11),
                           ),
-                        // Der Knopf sagt, wofür er da ist: Seine Frage war,
-                        // was mit Bestellungen ohne Rechnung passiert –
-                        // „erledigt" allein beantwortet sie nicht.
-                        TextButton(
-                          onPressed: () => _ohneRechnungErledigen(k),
-                          child: const Text('ohne Rechnung erledigt',
-                              style: TextStyle(fontSize: 11)),
                         ),
+                        // Wartet die Bestellung auf Bargeld, ist die Ware
+                        // raus und ausgebucht: Dann gibt es nur noch zwei
+                        // Wege – das Geld ist da, oder der ganze Abgang
+                        // wird zurückgenommen. „Ausgeliefert" und „ohne
+                        // Rechnung erledigt" wären dort falsche
+                        // Versprechen.
+                        if (k.waitsForCash) ...[
+                          TextButton(
+                            onPressed: () => _barBezahlt(k),
+                            child: const Text(
+                              'bar bezahlt',
+                              style: TextStyle(fontSize: 11),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => _wiederOeffnen(k),
+                            child: const Text(
+                              'zurücknehmen',
+                              style: TextStyle(fontSize: 11),
+                            ),
+                          ),
+                        ] else ...[
+                          if (k.order.isDelivered)
+                            TextButton(
+                              onPressed: () => _geliefertSetzen(k, false),
+                              child: const Text(
+                                'nicht geliefert',
+                                style: TextStyle(fontSize: 11),
+                              ),
+                            )
+                          else
+                            TextButton(
+                              onPressed: () => _geliefertSetzen(k, true),
+                              child: const Text(
+                                'ausgeliefert',
+                                style: TextStyle(fontSize: 11),
+                              ),
+                            ),
+                          // Der Knopf sagt, wofür er da ist: Seine Frage
+                          // war, was mit Bestellungen ohne Rechnung
+                          // passiert – „erledigt" allein beantwortet sie
+                          // nicht.
+                          TextButton(
+                            onPressed: () => _ohneRechnungErledigen(k),
+                            child: const Text(
+                              'ohne Rechnung erledigt',
+                              style: TextStyle(fontSize: 11),
+                            ),
+                          ),
+                          // Erst ausgeliefert, dann auf Geld warten: Das
+                          // Blatt sagt „die Ware ist raus", und dieser Weg
+                          // bucht sie aus. An einem Merkzettel, der noch
+                          // nicht geliefert ist, wäre beides eine
+                          // Behauptung – und die Karte stünde gleichzeitig
+                          // auf „überfällig" und „wartet auf Bargeld".
+                          if (k.order.isDelivered)
+                            TextButton(
+                              onPressed: () => _barzahlungAbwarten(k),
+                              child: const Text(
+                                'wartet auf Barzahlung',
+                                style: TextStyle(fontSize: 11),
+                              ),
+                            ),
+                        ],
                       ] else if (k.order.isDone && !k.isInvoiced)
                         TextButton(
                           onPressed: () => _wiederOeffnen(k),
-                          child: const Text('wieder offen',
-                              style: TextStyle(fontSize: 11)),
+                          child: const Text(
+                            'wieder offen',
+                            style: TextStyle(fontSize: 11),
+                          ),
                         ),
                     ],
                   ),
                 ),
                 IconButton(
                   onPressed: () => _aendern(k.order),
-                  icon: const Icon(Icons.edit_outlined,
-                      size: 18, color: _muted),
+                  icon: const Icon(
+                    Icons.edit_outlined,
+                    size: 18,
+                    color: _muted,
+                  ),
                   tooltip: 'Ändern',
                 ),
                 IconButton(
                   onPressed: () => _loeschen(k),
-                  icon: const Icon(Icons.delete_outline,
-                      size: 18, color: _muted),
+                  icon: const Icon(
+                    Icons.delete_outline,
+                    size: 18,
+                    color: _muted,
+                  ),
                   tooltip: 'Löschen',
                 ),
               ],
@@ -801,32 +1034,35 @@ class _OrdersScreenState extends State<OrdersScreen> {
   /// Sie sagt, warum diese Karten anders aussehen und weniger können als die
   /// darüber – ohne diesen Satz wirkt es wie ein Fehler.
   Widget _belegUeberschrift() => Padding(
-        padding: const EdgeInsets.fromLTRB(2, 14, 2, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Divider(height: 1, color: Color(0x22ffffff)),
-            const SizedBox(height: 12),
-            Row(
-              children: const [
-                Icon(Icons.history, size: 14, color: _muted),
-                SizedBox(width: 6),
-                Text('Frühere Bestell-Belege',
-                    style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: _muted)),
-              ],
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Vor der Umstellung als Dokument angelegt – mit Nummer und '
-              'Preisen. Antippen zum Öffnen.',
-              style: TextStyle(fontSize: 10, color: _muted, height: 1.4),
+    padding: const EdgeInsets.fromLTRB(2, 14, 2, 8),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Divider(height: 1, color: Color(0x22ffffff)),
+        const SizedBox(height: 12),
+        Row(
+          children: const [
+            Icon(Icons.history, size: 14, color: _muted),
+            SizedBox(width: 6),
+            Text(
+              'Frühere Bestell-Belege',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: _muted,
+              ),
             ),
           ],
         ),
-      );
+        const SizedBox(height: 4),
+        const Text(
+          'Vor der Umstellung als Dokument angelegt – mit Nummer und '
+          'Preisen. Antippen zum Öffnen.',
+          style: TextStyle(fontSize: 10, color: _muted, height: 1.4),
+        ),
+      ],
+    ),
+  );
 
   /// Ein alter Beleg in der Liste: lesend, und das Antippen führt in seinen
   /// Editor. Kein Liefer-Haken und kein „erledigt" – ein Beleg kennt die
@@ -848,38 +1084,48 @@ class _OrdersScreenState extends State<OrdersScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: Text('${b.doc.invoiceNumber} · ${b.customer}',
-                        style: const TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.w700),
-                        overflow: TextOverflow.ellipsis),
+                    child: Text(
+                      '${b.doc.invoiceNumber} · ${b.customer}',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                   const SizedBox(width: 8),
-                  Text(AppUtils.formatCurrency(b.doc.total),
-                      style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: _peach)),
+                  Text(
+                    AppUtils.formatCurrency(b.doc.total),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: _peach,
+                    ),
+                  ),
                   const SizedBox(width: 8),
-                  _marke(InvoiceModel.statusLabel(stand, b.doc.documentType),
-                      StatusStyle.color(stand)),
+                  _marke(
+                    InvoiceModel.statusLabel(stand, b.doc.documentType),
+                    StatusStyle.color(stand),
+                  ),
                 ],
               ),
               const SizedBox(height: 6),
               Row(
                 children: [
                   Icon(
-                      termin == null
-                          ? Icons.description_outlined
-                          : Icons.event_outlined,
-                      size: 13,
-                      color: _muted),
+                    termin == null
+                        ? Icons.description_outlined
+                        : Icons.event_outlined,
+                    size: 13,
+                    color: _muted,
+                  ),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
                       termin == null
                           ? AppUtils.formatDate(b.doc.date)
                           : '${AppUtils.formatDate(b.doc.date)} · '
-                              'Liefertermin ${AppUtils.formatDate(termin)}',
+                                'Liefertermin ${AppUtils.formatDate(termin)}',
                       style: const TextStyle(fontSize: 11, color: _muted),
                     ),
                   ),
@@ -887,9 +1133,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
               ),
               if (b.invoice != null) ...[
                 const SizedBox(height: 4),
-                Text('abgerechnet · ${b.invoice!.invoiceNumber}',
-                    style: const TextStyle(
-                        fontSize: 11, color: _ok, fontWeight: FontWeight.w600)),
+                Text(
+                  'abgerechnet · ${b.invoice!.invoiceNumber}',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: _ok,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ],
             ],
           ),
@@ -899,15 +1150,16 @@ class _OrdersScreenState extends State<OrdersScreen> {
   }
 
   Widget _marke(String text, Color farbe) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(
-          color: farbe.withAlpha(38),
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Text(text,
-            style: TextStyle(
-                fontSize: 10, color: farbe, fontWeight: FontWeight.w700)),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    decoration: BoxDecoration(
+      color: farbe.withAlpha(38),
+      borderRadius: BorderRadius.circular(6),
+    ),
+    child: Text(
+      text,
+      style: TextStyle(fontSize: 10, color: farbe, fontWeight: FontWeight.w700),
+    ),
+  );
 }
 
 /// Was der Imker im Blatt entschieden hat.
@@ -919,16 +1171,41 @@ enum _Abhaken {
   nur,
 }
 
-/// Das Blatt „Ohne Rechnung vom Tisch".
+/// Das Blatt vor dem Ausbuchen – für beide Wege, die ausbuchen.
 ///
 /// Es legt vor, was gebucht würde, und zwar vollständig: auch die Zeilen,
 /// die **nicht** gebucht werden können, weil die App den Posten nicht führt.
 /// Eine Liste, die nur die Treffer zeigt, sieht aus wie eine vollständige.
+///
+/// Ein Blatt und nicht zwei: Gezeigt wird in beiden Fällen dasselbe – die
+/// Gläser, die Kartons und was dabei nicht gebucht werden kann. Nur die
+/// Worte unterscheiden sich, und die kommen von außen.
 class _DoneSheet extends StatelessWidget {
   final _Karte karte;
   final List<OrderSaleLine> lines;
 
-  const _DoneSheet({required this.karte, required this.lines});
+  /// Die Kartons, die mitgehen – leer, wenn keine geführt werden.
+  final List<OrderCartonLine> cartons;
+
+  /// Ob der Hinweis auf Glasgrößen **ohne** Karton gezeigt wird. Nur, wenn
+  /// der Betrieb Kartons führt – sonst fehlt nichts.
+  final bool showCartonGaps;
+
+  final String title;
+  final String intro;
+  final String bookLabel;
+  final String onlyLabel;
+
+  const _DoneSheet({
+    required this.karte,
+    required this.lines,
+    required this.cartons,
+    required this.showCartonGaps,
+    required this.title,
+    required this.intro,
+    required this.bookLabel,
+    required this.onlyLabel,
+  });
 
   static const _peach = Color(0xFFfda085);
   static const _muted = Color(0xFF8a8a94);
@@ -936,13 +1213,28 @@ class _DoneSheet extends StatelessWidget {
 
   /// Zeilen, zu denen die App keinen Lagerposten kennt.
   List<OrderItemModel> get _ungebucht => [
-        for (final d in karte.coverage)
-          if (d.balance == null && d.item.jars > 0) d.item,
-      ];
+    for (final d in karte.coverage)
+      if (d.balance == null && d.item.jars > 0) d.item,
+  ];
+
+  /// Die Glasgrößen, für die **kein** Karton gebucht wird – weil kein
+  /// Karton-Posten dieser Größe geführt wird oder in den Einstellungen
+  /// keine Zahl dafür steht. Siehe [OrderService.cartonLines].
+  List<String> get _ohneKarton {
+    final gebucht = {for (final k in cartons) k.jarSizeG};
+    final offen = <int>{
+      for (final zeile in karte.items)
+        if (zeile.jars > 0 && !gebucht.contains(zeile.jarSizeG)) zeile.jarSizeG,
+    };
+    return (offen.toList()..sort()).map(JarSizes.labelOf).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final glaeser = lines.fold<int>(0, (s, z) => s + z.jars);
+    final menge = OrderStockAmount(
+      jars: lines.fold<int>(0, (s, z) => s + z.jars),
+      cartons: cartons.fold<int>(0, (s, k) => s + k.cartons),
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       child: SingleChildScrollView(
@@ -952,43 +1244,63 @@ class _DoneSheet extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Expanded(
-                  child: Text('Ohne Rechnung vom Tisch',
-                      style: TextStyle(
-                          fontSize: 15, fontWeight: FontWeight.w700)),
-                ),
-                Text(karte.customer,
+                Expanded(
+                  child: Text(
+                    title,
                     style: const TextStyle(
-                        fontSize: 12,
-                        color: _muted,
-                        fontWeight: FontWeight.w600)),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Text(
+                  karte.customer,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: _muted,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 4),
-            const Text(
-              'Geld in die Hand, kein Beleg. Der Merkzettel verschwindet '
-              'aus „offen".',
-              style: TextStyle(fontSize: 11, color: _muted, height: 1.35),
+            Text(
+              intro,
+              style: const TextStyle(fontSize: 11, color: _muted, height: 1.35),
             ),
             const SizedBox(height: 14),
             Text(
-              lines.isEmpty
+              menge.isEmpty
                   ? 'Aus dem Lager geht nichts:'
-                  : 'Aus dem Lager gehen $glaeser '
-                      '${glaeser == 1 ? 'Glas' : 'Gläser'}:',
+                  : 'Aus dem Lager gehen ${menge.label}:',
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 6),
-            for (final z in lines) _zeile(z.label, z.goesNegative ? z.warning : null),
+            for (final z in lines)
+              _zeile(z.label, z.goesNegative ? z.warning : null),
+            for (final k in cartons)
+              _zeile(k.label, k.goesNegative ? k.warning : null),
             for (final item in _ungebucht)
-              _zeile('${item.label} · ${item.jarsLabel}',
-                  'nicht im Lager geführt – wird nicht gebucht'),
+              _zeile(
+                '${item.label} · ${item.jarsLabel}',
+                'nicht im Lager geführt – wird nicht gebucht',
+              ),
+            // Was ohne Karton reist, muss dastehen: Sonst sucht er den
+            // Abgang im Lager und findet keinen.
+            if (showCartonGaps && _ohneKarton.isNotEmpty)
+              _zeile(
+                _ohneKarton.join(' · '),
+                'kein Karton-Posten oder keine Kartongröße – '
+                'es wird keiner gebucht',
+              ),
             const SizedBox(height: 18),
             ElevatedButton(
               onPressed: () => Navigator.pop(context, _Abhaken.buchen),
               style: ElevatedButton.styleFrom(
-                  backgroundColor: _peach, foregroundColor: Colors.white),
-              child: const Text('Abhaken und buchen'),
+                backgroundColor: _peach,
+                foregroundColor: Colors.white,
+              ),
+              child: Text(bookLabel),
             ),
             const SizedBox(height: 6),
             // Für den Fall, dass er die Gläser längst von Hand ausgebucht
@@ -996,12 +1308,11 @@ class _DoneSheet extends StatelessWidget {
             // vermeidbar.
             TextButton(
               onPressed: () => Navigator.pop(context, _Abhaken.nur),
-              child: const Text('nur abhaken, nichts buchen'),
+              child: Text(onlyLabel),
             ),
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Abbrechen',
-                  style: TextStyle(color: _muted)),
+              child: const Text('Abbrechen', style: TextStyle(color: _muted)),
             ),
           ],
         ),
@@ -1010,18 +1321,20 @@ class _DoneSheet extends StatelessWidget {
   }
 
   Widget _zeile(String text, String? hinweis) => Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('· $text', style: const TextStyle(fontSize: 12)),
-            if (hinweis != null)
-              Padding(
-                padding: const EdgeInsets.only(left: 12, top: 1),
-                child: Text(hinweis,
-                    style: const TextStyle(fontSize: 10.5, color: _warn)),
-              ),
-          ],
-        ),
-      );
+    padding: const EdgeInsets.only(bottom: 6),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('· $text', style: const TextStyle(fontSize: 12)),
+        if (hinweis != null)
+          Padding(
+            padding: const EdgeInsets.only(left: 12, top: 1),
+            child: Text(
+              hinweis,
+              style: const TextStyle(fontSize: 10.5, color: _warn),
+            ),
+          ),
+      ],
+    ),
+  );
 }
