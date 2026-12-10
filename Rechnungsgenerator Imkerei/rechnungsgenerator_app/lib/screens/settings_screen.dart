@@ -18,6 +18,7 @@ import 'label_maker_screen.dart';
 import 'backup_screen.dart';
 import 'purchase_list_screen.dart';
 import 'scan_screen.dart';
+import 'stl_maker_screen.dart';
 import 'stock_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -1216,6 +1217,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 },
                 icon: const Icon(Icons.qr_code_2),
                 label: const Text('Aufkleber machen'),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Hält Papier nicht lange genug – am Stand, am Eimer im '
+              'Kühlraum, am Wärmeschrank? Dann ein Schild zum 3D-Drucken.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const StlMakerScreen()),
+                  );
+                },
+                icon: const Icon(Icons.view_in_ar_outlined),
+                label: const Text('Schild drucken (3D)'),
               ),
             ),
             const SizedBox(height: 32),

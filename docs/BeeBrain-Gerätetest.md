@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 64 · 5. Dezember 2026
+Stand: Build 65 · 10. Dezember 2026
 
 Die Reihenfolge ist die, in der du die App wirklich benutzt: erst
 einrichten, dann Völker, dann Honig, dann verkaufen, dann nachsehen. Wer
@@ -35,6 +35,58 @@ Wenn du nur eine halbe Stunde hast, sind das die zwölf Sachen:
 | 10 | **Die Nummer zählt je Stand (neu in 46)** | Völker → neues Volk → Standort „Zuhause", Aufstellungsort „Wirtschaftsstand": im Feld „Nr." muss die nächste freie Nummer **an diesem Stand** stehen. Aufstellungsort wechseln → die Nummer zählt neu von 1. Eine selbst getippte Zahl bleibt stehen. | |
 | 11 | **Name „1 WS Zuhause" (neu in 46)** | Am Volk ins Feld „Kürzel" „WS" tippen → unter dem Namensfeld steht `Heißt „1 WS Zuhause"`. Ohne Kürzel steht der Aufstellungsort ausgeschrieben da. Das Kürzel gilt für **alle** Völker an diesem Aufstellungsort — prüf das an einem zweiten Volk dort. | |
 | 12 | **Jede Auswahl zeigt nur ihre eigenen Orte (neu in 46)** | Am Volk darf unter „Standort" kein Lagerort („Keller Regal") auftauchen und unter „Aufstellungsort" kein Standort; am Eimer unter „Ort" darf kein Bienenstand auftauchen. Standort und Aufstellungsort kommen von den Völkern, die Lagerorte sind die eigene Liste „Orte". | |
+
+---
+
+## Ganz neu (Build 65) — Schilder zum 3D-Drucken
+
+Papier hält nicht lange genug: am Stand im Regen, am Eimer im Kühlraum, am
+Wärmeschrank unter dem Honig. Dieser Build macht aus einem Volk, einem
+Eimer oder einem Ort eine **STL-Datei**, die du am Rechner druckst.
+
+Der Weg zum Bildschirm: **Mehr → Schild drucken (3D)** (gleich unter
+„Aufkleber machen").
+
+**Dafür brauchst du den Rechner.** Die App erzeugt die Datei und teilt sie;
+gedruckt wird im Slicer. Es reicht, wenn du hier prüfst, dass die Datei
+herauskommt und im Slicer **ohne Reparatur** aufgeht — ein krummes Netz
+meldet der Slicer sofort („nicht wasserdicht", „Löcher gefunden").
+
+| # | Was | So prüfst du es | Notiz |
+|---|---|---|---|
+| 1 | **Der Weg dorthin** | Mehr → ganz unten bei „Scannen"/„Aufkleber machen" der Knopf **„Schild drucken (3D)"**. Darüber steht der Satz, warum: Papier hält am Stand, am Eimer im Kühlraum und am Wärmeschrank nicht. | |
+| 2 | **Der Hinweis steht zuerst da** | Oben die Karte **„Bevor du druckst"**: Der QR-Code steht erhaben, einfarbig gedruckt liest ihn kein Handy, und darunter, dass die App nur die Datei macht. Lies das einmal — es ist der Grund, warum ein Schild misslingen kann. | |
+| 3 | **Ort-Schild mit Code** | Vorlage **„Ort"** → „Was draufsteht" antippen → „Wärmeschrank" wählen. In der Zeile muss der Name stehen und darunter **„QR-Code: …"** mit einer Nummer. Ist am Wärmeschrank schon ein Aufkleber, muss **dieselbe** Nummer dastehen wie dort — zwei verschiedene wären zwei verschiedene Orte. | |
+| 4 | **Stand-Schild ohne Code** | Vorlage **„Stand"** → einen Bienenstand wählen → darunter muss **„ohne QR-Code"** stehen. Das ist Absicht: Ein Standschild sagt, wo man ist, dafür braucht es kein Handy. | |
+| 5 | **Volk und Eimer** | Vorlage **„Volk"** → ein Volk aus der Liste → oben steht die Bezeichnung („#7 · Hausstand"), der Code ist derselbe wie auf der Stockkarte. Dasselbe mit **„Eimer"**: Code groß, darunter Sorte und Jahr — wie auf dem Aufkleber. | |
+| 6 | **Platzhalter: freier Text** | Vorlage **„Platzhalter"** → es erscheint ein **Textfeld**. Tipp `PLATZ 4` ein. Kein Code, nur Text — für einen Platz, auf dem noch nichts steht. | |
+| 7 | **Ein Zeichen, das die Schrift nicht kann** | Im Platzhalter-Feld `PLATZ @ 4` tippen → der Knopf unten wird **grau**, und in Rot steht: „Diese Zeichen kann die Schrift nicht: @". Nimm das `@` weg → der Knopf wird wieder frei. Die Schrift kann A–Z, Umlaute, ß, Zahlen und `- . , : · / + # ( )`. | |
+| 8 | **„So wird es aufgeteilt"** | Sobald etwas gewählt ist, steht die Karte da: ob ein QR-Feld links sitzt und wie groß, und die Schrifthöhe. Mit Code muss „QR-Feld … mm links" stehen, beim Platzhalter „Kein QR-Code". Bei **Eimer** (Code groß, Sorte und Jahr klein) muss zusätzlich „zweite Zeile … mm" dastehen — beim **Platzhalter**, der nur eine Zeile hat, darf das **nicht** dastehen. | |
+| 9 | **Lange Namen werden kleiner geschrieben** | Platzhalter → `WAERMESCHRANK IM KELLER HINTEN` → in der Karte steht in Orange, dass die Schrift kleiner gemacht wurde, damit sie aufs Schild paßt. Kurzer Text → der Satz ist weg. | |
+| 10 | **Die vier Befestigungen schalten die Felder um** | „Zwei Löcher" → das Feld **„Durchmesser der Löcher"**. „Magnet" → **„Magnet, Maß"** und **„Magnet, Dicke"**. „Klemme" → **„Wanddicke der Zarge"** und **„Lippe hinten"**. „Nur Platte" → keines davon. Unter den Knöpfen steht jedes Mal, wie das Teil gedruckt wird (ohne Stützen / Rückseite nach oben / braucht Stützen). | |
+| 11 | **Maße leer lassen schadet nicht** | Mach das Feld „Breite" leer → der Knopf bleibt **frei**, und die Aufteilung steht weiter da. Ein leeres Feld heißt nicht „null Millimeter", sondern „nimm den Wert der Vorlage". | |
+| 12 | **Datei teilen** | „STL-Datei teilen" → der Teilen-Dialog kommt, die Datei heißt z. B. `Schild-Ort-Wärmeschrank.stl`. Schick sie dir selbst (Mail, Cloud) und öffne sie am Rechner. | |
+| 13 | **Am Rechner: geht sie ohne Reparatur auf?** | Datei in den Slicer ziehen. Es darf **keine** Warnung „nicht wasserdicht" / „Netz reparieren" kommen. Die Platte muß so groß sein wie eingetippt (Breite × Höhe), Schrift und Code stehen erhaben darauf. | |
+| 14 | **Zwei Schraublöcher, nicht eines** | Befestigung „Zwei Löcher", teilen, im Slicer ansehen: **links und rechts** je ein Loch, mittig in der Höhe. | |
+| 15 | **Der Magnet paßt in die Tasche** | Befestigung „Magnet", Maß auf dein Magnetmaß stellen (z. B. 10), teilen. Im Slicer: hinten ein **Rahmen**, kein Loch durch die Platte — der Code auf der Vorderseite bleibt ganz. | |
+| 16 | **Die Klemme greift um die Zarge** | Befestigung „Klemme", „Wanddicke der Zarge" auf deine Zarge stellen (meist 20–24), teilen. Im Slicer: oben eine Brücke nach hinten und dahinter eine Lippe nach unten — eine umgedrehte Klammer. Setz die Lippe mal auf 60 bei einem 40 hohen Schild → die App muß das **abweisen** und sagen, warum. | |
+| 17 | **Einmal wirklich drucken** | Ein Ort-Schild mit Code, 0,8 mm Relief. Beim Filamentwechsel die Farbe tauschen, sobald die Platte durch ist — oder hinterher mit einem Stift nachziehen. Dann: **liest dein Handy den Code?** Und öffnet der Scan das richtige Ort-Blatt? | |
+| 18 | **Die Zahlen unten** | Mehr → App-Information: **Build #65**, **Datenbankversion 28**. | |
+
+**Was dieser Build noch nicht kann** — damit du am Gerät nicht danach
+suchst:
+
+* **Kein Vorschaubild.** Du siehst die Maße und die Aufteilung als Text, aber
+  nicht das Schild. Wie es aussieht, zeigt der Slicer.
+* **Nur ein Schild je Datei.** Kein Bogen mit zehn Völkern auf einmal, wie
+  beim Papier-Aufkleber.
+* **Nur Großbuchstaben.** Die Strichschrift kennt keine Kleinbuchstaben —
+  aus „keller regal" wird „KELLER REGAL". Auf drei Meter liest sich das
+  besser, gewollt ist es trotzdem zu wissen.
+* **Die App druckt nicht.** Sie teilt die Datei; der Rest läuft über den
+  Slicer am Rechner.
+* **Der Code wird nicht geprüft.** Ob das gedruckte Schild lesbar ist,
+  entscheidet der Kontrast — und den macht der Drucker, nicht die App.
 
 ---
 
@@ -140,7 +192,7 @@ so und die Nummer bleibt leer.
 | 17 | **Zwei Schilder, ein Ablauf** | Ein zweites Schild ebenfalls auf „Wärmeschrank" → **beide** führen in denselben Ablauf. Zwei verschiedene Dinge behaupten geht nicht mehr. | |
 | 18 | **Ein Fach gibt es nur am Ort** | Im Schild-Dialog als Ziel einen **Bienenstand** wählen → das Feld „Fach" ist **weg** (an einem Stand gibt es keins). Wieder einen Ort wählen → es ist zurück. | |
 | 19 | **Die alten Auswahllisten sind weg** | Mehr → **Auswahllisten anpassen**: **„Lagerort"** und **„Platz am Ort"** dürfen **nicht** mehr dastehen — Orte werden auf ihrem eigenen Bildschirm gepflegt. „Standort" und „Aufstellungsort" (die Bienenstände) bleiben. | |
-| 20 | **Die Zahlen unten** | Mehr → App-Information: **Build #64**, **Datenbankversion 28**. | |
+| 20 | **Die Zahlen unten** | Mehr → App-Information: **Build #65**, **Datenbankversion 28**. | |
 
 **Was dieser Build noch nicht kann** — damit du am Gerät nicht danach
 suchst:
@@ -347,10 +399,11 @@ machen** einen Weg ohne Kamera: Name sagen, Ziel wählen, drucken.
 | 11 | **Lösen nimmt Ort und Platznummer nicht mit** | An einer Zeile das Kettensymbol → „Lösen". Der Aufkleber ist weg, aber der **Ort** und die **Platznummer** bleiben: Steht dort ein Eimer, ist er weiter unter diesem Ort und dieser Nummer zu finden. | |
 | 12 | **Antippen führt aufs Ort-Blatt** | Auf den Namen einer Zeile tippen → das Blatt „Was hier steht" mit Etikett drucken, Teilen und „Chip beschreiben". | |
 
-**Was dieser Build noch nicht kann:** Aufkleber gibt es nur für **Orte**. Für
-Eimer und Völker druckst du weiter an dem Eimer bzw. am Volk — die tragen
-ihre Kennung selbst. Und einen NFC-Chip beschreibt man nach wie vor auf dem
-Ort-Blatt, nicht hier.
+**Was dieser Build noch nicht kann:** Aufkleber aus **Papier** gibt es nur für
+**Orte**. Für Eimer und Völker druckst du weiter an dem Eimer bzw. am Volk —
+die tragen ihre Kennung selbst. Und einen NFC-Chip beschreibt man nach wie
+vor auf dem Ort-Blatt, nicht hier. Ein **gedrucktes Schild** gibt es seit
+Build 65 für alles vier: Mehr → Schild drucken (3D).
 
 ---
 
@@ -904,6 +957,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 | Regal zählt je Ort (neu in 64) | Regal-Code scannen → „Material" zeigt nur, was hier geführt wird, mit dem Bestand dieses Ortes; „im Haus …" steht nur dabei, wenn woanders auch etwas liegt. Eine Entnahme mindert den **Ortsbestand**. „Anderes Material entnehmen" holt einen Posten, der hier noch nicht geführt wird. | |
 | Ort mit Ablauf (48, erweitert in 49, 50 und 52) | Ein Ort-Code führt je nach Ablauf des Ortes: „Wärmeschrank" in den Schrank-Ablauf, „Melitherm" ans Melitherm, „Abfüllplatz" zum Abfüllen, „Regal" ans Regal. Ohne Ablauf bleibt es die Ortsliste. Siehe Build 48 Nr. 1–3, Build 49 Nr. 1–3, Build 50 Nr. 1–3 und Build 52 Nr. 1–7. | |
 | Aufkleber machen (neu in 57) | Mehr → „Aufkleber machen" → „Neuer Aufkleber": Name, dann „Worauf soll der Aufkleber zeigen?" (Ziel und Fach), Nummer leer lassen → der Bogen geht zum Drucker. Der Aufkleber steht danach in der Liste, der Scan führt in seinen Ablauf. Zwei Haken setzen → ein Bogen mit beiden. Siehe Build 57 Nr. 1–12. | |
+| Schild drucken (3D) (neu in 65) | Mehr → „Schild drucken (3D)": Vorlage (Volk, Eimer, Stand, Ort, Platzhalter), Inhalt wählen, Befestigung (Nur Platte, Zwei Löcher, Magnet, Klemme), Maße in Millimeter → „STL-Datei teilen". Die Datei muß im Slicer ohne Reparatur aufgehen. Siehe Build 65 Nr. 1–18. | |
 | Datei hinterlegen | Mehr → Dateien: PDF, Bild, etwas anderes. | |
 | Mappen | „Andere Mappe …" öffnet die Auswahl; wechseln, umbenennen. | |
 | Drucken und teilen | Druckbare Datei → Drucker; nicht druckbare → Satz mit dem Grund und ein anderer Weg. | |
@@ -915,7 +969,7 @@ Zwei Wege hinein: im Lager oben der Lastwagen, oder Mehr → Einkäufe.
 |---|---|---|
 | Fehler melden | Wenn etwas schiefgeht: melden, dann Mehr → Abgelegte Berichte → der Bericht muss dastehen; erneut senden, teilen, kopieren, löschen. | |
 | Lesefehler sichtbar (neu in 58) | Beim Lesen aus der Datenbank schiefgegangen → roter Streifen oben auf dem Start-Bildschirm, antippen führt auf „Beim Lesen schiefgegangen" mit Tabelle, Zeilenkennung und Meldung; „Abhaken" nimmt den Streifen weg. In der Test-App auslösbar über „Lesefehler vortäuschen". Siehe Build 58 Nr. 1–10. | |
-| App-Information (neu in 47) | Muss „BeeBrain" heißen (in der Test-App „BeeBrain Test"), Version 1.0.0, Build #64 und Datenbankversion 28. Die Zeilen „API-Version" und „Status" sind weg. | |
+| App-Information (neu in 47) | Muss „BeeBrain" heißen (in der Test-App „BeeBrain Test"), Version 1.0.0, Build #65 und Datenbankversion 28. Die Zeilen „API-Version" und „Status" sind weg. | |
 | Keine Synchronisierung mehr (neu in 47) | In „Mehr" darf es den Abschnitt „Synchronisierung" samt Knopf nicht mehr geben; beim Verbindungsstatus steht im Flugmodus „Alles liegt auf diesem Gerät …" statt des alten Versprechens. | |
 | Aktualisierung | „Nach neuer Fassung sehen" → entweder „alles aktuell" oder „Herunterladen und installieren". Bricht das Laden ab, darf der Installer nicht aufgehen — siehe Build 49 Nr. 12. | |
 | Verbindungsstatus | Flugmodus an/aus → Punkt und Text schalten um. | |

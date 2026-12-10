@@ -2,7 +2,7 @@ name: beebrain
 description: "BeeBrain – Second Brain für Imker. Völker-Verwaltung, Maßnahmen-Doku, Saisonkalender, Rechnungen/Angebote/Briefe."
 publish_to: 'none'
 
-version: 1.0.0+64
+version: 1.0.0+65
 
 environment:
   sdk: ^3.11.4
@@ -35,6 +35,11 @@ dependencies:
 
   # QR-Code (Imkerei: Volk-Identifikation)
   qr_flutter: ^4.1.0
+
+  # Das Muster des QR-Codes als Matrix — dasselbe Paket, das unter
+  # `qr_flutter` steckt, hier direkt, weil der STL-Generator die Module
+  # einzeln als Quader braucht und kein Bild davon.
+  qr: ^3.0.3
 
   # File Sharing
   share_plus: ^13.3.0
