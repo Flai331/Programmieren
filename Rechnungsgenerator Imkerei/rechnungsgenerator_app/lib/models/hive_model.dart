@@ -14,6 +14,19 @@ class HiveModel {
   final int? queenYear;
   final String? queenOrigin;
 
+  /// Die `id` des Volkes, aus dem dieses hier gebildet wurde – das
+  /// Muttervolk eines Ablegers oder der Schwarmvater.
+  ///
+  /// `null` heißt „nicht von hier": ein zugekauftes Volk, ein fremder
+  /// Schwarm, oder eines, das es schon gab, als die App dazukam. Eine
+  /// Abstammung lässt sich nicht erraten, und ein falsches Muttervolk wäre
+  /// schlimmer als keines.
+  ///
+  /// Kein Fremdschlüssel: `PRAGMA foreign_keys` ist in diesem Projekt aus.
+  /// Wird das Muttervolk gelöscht, leert `DatabaseService.deleteHive` diese
+  /// Spalte bei den Ablegern – sonst zeigte sie ins Leere.
+  final String? motherId;
+
   /// Standort – der Stand, an dem das Volk steht (z.B. „Hausstand").
   final String? location;
 
@@ -33,6 +46,7 @@ class HiveModel {
     required this.qrId,
     this.queenYear,
     this.queenOrigin,
+    this.motherId,
     this.location,
     this.position,
     this.status = 'aktiv',
@@ -89,6 +103,7 @@ class HiveModel {
         'qr_id': qrId,
         'queen_year': queenYear,
         'queen_origin': queenOrigin,
+        'mother_id': motherId,
         'location': location,
         'position': position,
         'status': status,
@@ -105,6 +120,7 @@ class HiveModel {
         qrId: m['qr_id'] as String,
         queenYear: m['queen_year'] as int?,
         queenOrigin: m['queen_origin'] as String?,
+        motherId: m['mother_id'] as String?,
         location: m['location'] as String?,
         position: m['position'] as String?,
         status: (m['status'] as String?) ?? 'aktiv',
@@ -123,6 +139,12 @@ class HiveModel {
     String? qrId,
     int? queenYear,
     String? queenOrigin,
+    String? motherId,
+
+    /// Die Abstammung wieder wegnehmen. Ohne das ginge ein versehentlich
+    /// gesetztes Muttervolk nur noch auf ein anderes zu ändern, nie zurück
+    /// auf „nicht von hier" – und `null` heißt hier „unverändert".
+    bool clearMotherId = false,
     String? location,
     String? position,
     String? status,
@@ -138,6 +160,7 @@ class HiveModel {
         qrId: qrId ?? this.qrId,
         queenYear: queenYear ?? this.queenYear,
         queenOrigin: queenOrigin ?? this.queenOrigin,
+        motherId: clearMotherId ? null : (motherId ?? this.motherId),
         location: location ?? this.location,
         position: position ?? this.position,
         status: status ?? this.status,
@@ -147,10 +170,10 @@ class HiveModel {
       );
 }
 
-/// Die Art eines Volkes – Wirtschaftsvolk, Ableger, MiniPlus.
+/// Die Art eines Volkes – Wirtschaftsvolk, Ableger, Schwarm, MiniPlus.
 ///
-/// **Freier Text mit drei Vorschlägen**, wie die Mappen in der Ablage: Eine
-/// vierte Art (Begattungskästchen, Kunstschwarm) kostet so keine neue
+/// **Freier Text mit vier Vorschlägen**, wie die Mappen in der Ablage: Eine
+/// fünfte Art (Begattungskästchen, Kunstschwarm) kostet so keine neue
 /// Fassung der App. Abgekürzt wird nur, was die App kennt – ein selbst
 /// eingetragener Name steht so da, wie er getippt wurde. Geraten wird
 /// nicht.
@@ -159,10 +182,23 @@ class HiveKinds {
 
   static const String production = 'Wirtschaftsvolk';
   static const String nucleus = 'Ableger';
+
+  /// Ein eingelogierter Schwarm – eigener oder fremder.
+  ///
+  /// Eine eigene Art und nicht „Ableger": Ein Ableger ist gemacht, ein
+  /// Schwarm ist gekommen. Beim eigenen Schwarm steht das Muttervolk dabei,
+  /// beim fremden nicht, und das ist der ganze Unterschied in den Daten.
+  static const String swarm = 'Schwarm';
+
   static const String miniplus = 'MiniPlus';
 
   /// Was zur Auswahl steht, bevor jemand etwas Eigenes einträgt.
-  static const List<String> suggestions = [production, nucleus, miniplus];
+  static const List<String> suggestions = [
+    production,
+    nucleus,
+    swarm,
+    miniplus,
+  ];
 
   /// Wie die Völker heißen, an denen nichts eingetragen ist. Sie fallen
   /// nicht unter den Tisch: Sonst stimmte die Summe über der Spalte nicht,
@@ -182,4 +218,66 @@ class HiveKinds {
         miniplus => 'MP',
         _ => art,
       };
+}
+
+/// Wer von wem abstammt – gerechnet aus `motherId`, nicht gespeichert.
+///
+/// Die Spalte sagt nur, wo ein Volk herkommt. Wohin ein Volk Ableger
+/// abgegeben hat, ist die andere Richtung derselben Angabe: Jede Liste
+/// davon wäre eine zweite Wahrheit, die beim nächsten Löschen auseinander
+/// läuft.
+///
+/// Gerechnet wird über die Liste, die der Bildschirm sowieso geladen hat –
+/// kein eigener Griff in die Datenbank für etwas, das schon dasteht.
+class HiveLineage {
+  HiveLineage._();
+
+  /// Das Volk, aus dem [hive] gebildet wurde, oder `null`.
+  ///
+  /// `null` auch dann, wenn die Spur auf ein Volk zeigt, das nicht in
+  /// [alle] steht: Dann ist das Muttervolk gelöscht, und ein Name, der
+  /// nirgends hinführt, wäre schlimmer als keiner.
+  static HiveModel? motherOf(HiveModel hive, List<HiveModel> alle) {
+    final id = hive.motherId;
+    if (id == null) return null;
+    for (final kandidat in alle) {
+      if (kandidat.id == id) return kandidat;
+    }
+    return null;
+  }
+
+  /// Die Völker, die aus [hive] gebildet wurden – in der Reihenfolge der
+  /// Nummern, wie die Völkerliste selbst.
+  ///
+  /// Kein `firstOrNull` und kein `where().toList()` mit Sortierung: `alle`
+  /// kommt aus `getAllHives()` und ist schon nach Nummer sortiert.
+  static List<HiveModel> childrenOf(HiveModel hive, List<HiveModel> alle) =>
+      alle.where((k) => k.motherId == hive.id).toList(growable: false);
+
+  /// Völker, die als Muttervolk in Frage kommen: alles außer dem Volk
+  /// selbst und seinen eigenen Ablegern.
+  ///
+  /// Sonst könnte ein Volk sein eigener Ableger werden, oder zwei Völker
+  /// einander – und die Abstammung liefe im Kreis.
+  static List<HiveModel> possibleMothers(
+    HiveModel? hive,
+    List<HiveModel> alle,
+  ) {
+    if (hive == null) return alle;
+    final verboten = <String>{hive.id};
+    // Auch Enkel: ein Ableger des Ablegers darf nicht Mutter werden.
+    var gewachsen = true;
+    while (gewachsen) {
+      gewachsen = false;
+      for (final kandidat in alle) {
+        final mutter = kandidat.motherId;
+        if (mutter != null &&
+            verboten.contains(mutter) &&
+            verboten.add(kandidat.id)) {
+          gewachsen = true;
+        }
+      }
+    }
+    return alle.where((k) => !verboten.contains(k.id)).toList(growable: false);
+  }
 }

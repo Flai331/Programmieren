@@ -173,9 +173,12 @@ void main() {
       final db = await openV2();
       addTearDown(db.close);
 
-      // Datensatz im alten Format (ohne die neue Spalte)
+      // Datensatz im alten Format: nur die Spalten, die v2 hatte. Gegen
+      // die Tabelle gefiltert und nicht gegen eine Liste im Test – sonst
+      // bricht diese Zeile bei jeder neuen Spalte im Modell wieder.
+      final v2Spalten = (await columns(db)).toSet();
       final alt = _action(id: 'alt', note: 'vor der Migration').toMap()
-        ..remove('season_task');
+        ..removeWhere((spalte, _) => !v2Spalten.contains(spalte));
       await db.insert('hive_actions', alt);
 
       await DatabaseService.addColumnIfMissing(

@@ -60,6 +60,17 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
   /// vergeben ist.
   bool _nummerVorgeschlagen = false;
 
+  /// Das Volk, aus dem dieses gebildet wurde – `null` heißt „nicht von
+  /// hier" (zugekauft, fremder Schwarm, oder schon da, als die App kam).
+  String? _motherId;
+
+  /// Alle Völker – für das Muttervolk und die Liste der Ableger.
+  ///
+  /// Beides wird daraus gerechnet und nicht geführt: siehe [HiveLineage].
+  /// Die Liste steht hier, weil der Bildschirm sie an zwei Stellen braucht
+  /// und ein zweiter Griff in die Datenbank nichts Neues brächte.
+  List<HiveModel> _alleVoelker = [];
+
   String _qrId = '';
   HiveModel? _current;
   bool _loading = true;
@@ -76,6 +87,7 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
 
   Future<void> _init() async {
     try {
+      _alleVoelker = await _db.getAllHives();
       if (widget.hiveId != null) {
         _current = await _db.getHive(widget.hiveId!);
         if (_current != null) _populate(_current!);
@@ -147,6 +159,7 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
     _notes.text = h.notes ?? '';
     _status = h.status;
     _kind = h.kind;
+    _motherId = h.motherId;
     _qrId = h.qrId;
   }
 
@@ -158,6 +171,7 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
         qrId: _qrId,
         queenYear: int.tryParse(_queenYear.text),
         queenOrigin: _nullable(_queenOrigin.text),
+        motherId: _motherId,
         location: _nullable(_location.text),
         position: _nullable(_position.text),
         status: _status,
@@ -583,6 +597,9 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
           ),
           const SizedBox(height: 16),
 
+          _abstammung(h),
+          const SizedBox(height: 16),
+
           _section('Königin'),
           Row(children: [
             Expanded(
@@ -657,9 +674,294 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
     );
   }
 
-  /// Die Art des Volkes: drei Vorschläge und ein freies Feld.
+  /// Woher das Volk kommt und was aus ihm geworden ist.
   ///
-  /// Freier Text, damit eine vierte Art (Begattungskästchen,
+  /// Beides steht in derselben Angabe: `motherId` zeigt nach oben, und die
+  /// Ableger sind die Völker, deren `motherId` hierher zeigt. Darum stehen
+  /// sie in einem Abschnitt – zwei getrennte wären zwei Hälften derselben
+  /// Sache.
+  Widget _abstammung(HiveModel h) {
+    final mutter = HiveLineage.motherOf(h, _alleVoelker);
+    final kinder = _current == null
+        ? const <HiveModel>[]
+        : HiveLineage.childrenOf(_current!, _alleVoelker);
+    final waehlbar = HiveLineage.possibleMothers(_current, _alleVoelker);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _section('Abstammung'),
+
+        // Kein Dropdown, wenn es nichts zu wählen gibt: Beim ersten Volk
+        // am Stand wäre es eine leere Auswahl, und ein Knopf, der nichts
+        // anbietet, ist ein falsches Versprechen.
+        if (waehlbar.isEmpty)
+          const Text(
+            'Das erste Volk hat kein Muttervolk. Sobald mehr Völker da '
+            'sind, kannst du hier eintragen, aus welchem dieses gebildet '
+            'wurde.',
+            style: TextStyle(fontSize: 12, color: _muted),
+          )
+        else
+          DropdownButtonFormField<String?>(
+            initialValue: _motherId,
+            isExpanded: true,
+            decoration: _deco('Gebildet aus'),
+            items: [
+              const DropdownMenuItem<String?>(
+                child: Text('nicht von hier'),
+              ),
+              for (final v in waehlbar)
+                DropdownMenuItem<String?>(
+                  value: v.id,
+                  child: Text(v.displayLabel, overflow: TextOverflow.ellipsis),
+                ),
+            ],
+            // `null` ist hier eine echte Wahl und nicht „nichts gesagt",
+            // darum `clearMotherId` beim Speichern über `_buildModel`:
+            // dort wird `_motherId` unverändert übernommen.
+            onChanged: (wert) => setState(() => _motherId = wert),
+          ),
+        const Padding(
+          padding: EdgeInsets.only(top: 4, left: 2),
+          child: Text(
+            'Bei einem Ableger das Volk, aus dem er gemacht wurde. Bei '
+            'einem eigenen Schwarm das Volk, aus dem er kam – bei einem '
+            'fremden bleibt es „nicht von hier".',
+            style: TextStyle(fontSize: 11, color: _muted),
+          ),
+        ),
+
+        if (mutter != null) ...[
+          const SizedBox(height: 8),
+          _lineageZeile(
+            icon: Icons.arrow_upward,
+            text: 'aus ${mutter.displayLabel}',
+            onTap: () => _openHive(mutter),
+          ),
+        ],
+
+        if (kinder.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            kinder.length == 1 ? 'Daraus gebildet:' : 'Daraus gebildet '
+                '(${kinder.length}):',
+            style: const TextStyle(fontSize: 11, color: _muted),
+          ),
+          const SizedBox(height: 4),
+          for (final kind in kinder)
+            _lineageZeile(
+              icon: Icons.arrow_downward,
+              text: kind.kind == null
+                  ? kind.displayLabel
+                  : '${kind.displayLabel} · ${kind.kind}',
+              onTap: () => _openHive(kind),
+            ),
+        ],
+
+        // Erst wenn das Volk gespeichert ist: Ein Ableger braucht eine
+        // Mutter, die es in der Datenbank gibt.
+        if (_current != null) ...[
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _ablegerBilden,
+            icon: const Icon(Icons.call_split, size: 18, color: _peach),
+            label: const Text('Ableger bilden',
+                style: TextStyle(color: _peach)),
+            style: OutlinedButton.styleFrom(
+              side: const BorderSide(color: _peach),
+              minimumSize: const Size.fromHeight(44),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// Eine Zeile in der Abstammung – antippbar, führt zum Volk.
+  Widget _lineageZeile({
+    required IconData icon,
+    required String text,
+    required VoidCallback onTap,
+  }) =>
+      InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            children: [
+              Icon(icon, size: 15, color: _peach),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(text, style: const TextStyle(fontSize: 13)),
+              ),
+              const Icon(Icons.chevron_right, size: 16, color: _muted),
+            ],
+          ),
+        ),
+      );
+
+  /// Zu einem anderen Volk springen.
+  ///
+  /// Vorher wird gespeichert: Wer an der Abstammung etwas geändert hat und
+  /// dann auf das Muttervolk tippt, hätte die Änderung sonst verloren, ohne
+  /// dass ihm jemand etwas gesagt hat.
+  Future<void> _openHive(HiveModel ziel) async {
+    if (!await _saveSilently()) return;
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => HiveEditScreen(hiveId: ziel.id)),
+    );
+    if (!mounted) return;
+    // Zurück: Beim Nachbarvolk kann sich die Abstammung geändert haben.
+    _alleVoelker = await _db.getAllHives();
+    await _reloadActions();
+    if (mounted) setState(() {});
+  }
+
+  /// Einen Ableger aus diesem Volk machen.
+  ///
+  /// Das neue Volk entsteht sofort, mit Nummer, Stand und Art schon
+  /// gesetzt – am Stand will man nicht ein Formular ausfüllen, sondern
+  /// weiterarbeiten. Nachbessern kann man danach im Ableger.
+  Future<void> _ablegerBilden() async {
+    final mutter = _current;
+    if (mutter == null) return;
+
+    final nummer = await _db.getNextHiveNumber(
+      location: mutter.location,
+      position: mutter.position,
+    );
+    if (!mounted) return;
+
+    final waben = TextEditingController();
+    var datum = DateTime.now();
+
+    final gemacht = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setzen) => AlertDialog(
+          title: const Text('Ableger bilden'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Aus ${mutter.displayLabel} wird ein Ableger. Er bekommt '
+                'Nummer $nummer am selben Stand und die Art „Ableger".',
+                style: const TextStyle(fontSize: 13),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: waben,
+                keyboardType: TextInputType.number,
+                decoration: _deco('Waben aus dem Muttervolk',
+                    hint: 'wenn du es weißt'),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Steht danach im Verlauf des Muttervolks – damit du beim '
+                'nächsten Griff weißt, wie weit du es geschwächt hast.',
+                style: TextStyle(fontSize: 11, color: _muted),
+              ),
+              const SizedBox(height: 14),
+              InkWell(
+                onTap: () async {
+                  final gewaehlt = await showDatePicker(
+                    context: ctx,
+                    initialDate: datum,
+                    firstDate: DateTime(datum.year - 2),
+                    lastDate: DateTime(datum.year + 1),
+                  );
+                  if (gewaehlt != null) setzen(() => datum = gewaehlt);
+                },
+                child: Row(
+                  children: [
+                    const Icon(Icons.event, size: 16, color: _peach),
+                    const SizedBox(width: 6),
+                    Text(AppUtils.formatDate(datum),
+                        style: const TextStyle(fontSize: 13)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Abbrechen'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _peach,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Bilden'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (gemacht != true) {
+      waben.dispose();
+      return;
+    }
+
+    final anzahlWaben = int.tryParse(waben.text.trim());
+    waben.dispose();
+
+    try {
+      final jetzt = DateTime.now();
+      final ableger = HiveModel(
+        id: const Uuid().v4(),
+        number: nummer,
+        kind: HiveKinds.nucleus,
+        qrId: 'hive-${const Uuid().v4().substring(0, 8)}',
+        // Die Königin des Ablegers ist noch keine: Jahrgang und Herkunft
+        // bleiben leer, bis eine da ist. Die der Mutter zu übernehmen wäre
+        // geraten – und falsch, sobald er sich eine nachschafft.
+        motherId: mutter.id,
+        location: mutter.location,
+        position: mutter.position,
+        createdAt: jetzt,
+      );
+      await _db.insertHive(ableger);
+
+      // Die Maßnahme am Muttervolk: Hier steht die Schwächung, und hier
+      // sucht man sie auch – im Verlauf des Volkes, aus dem etwas weg ist.
+      await _db.insertHiveAction(HiveActionModel(
+        id: const Uuid().v4(),
+        hiveId: mutter.id,
+        date: datum,
+        type: HiveActionTypes.nucleus,
+        note: 'Ableger ${ableger.displayLabel}',
+        framesTaken: anzahlWaben,
+        createdAt: jetzt,
+      ));
+
+      _alleVoelker = await _db.getAllHives();
+      await _reloadActions();
+      if (!mounted) return;
+      setState(() {});
+      _snack('✓ Ableger ${ableger.displayLabel} gebildet');
+      await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => HiveEditScreen(hiveId: ableger.id)),
+      );
+      if (!mounted) return;
+      _alleVoelker = await _db.getAllHives();
+      if (mounted) setState(() {});
+    } catch (e) {
+      _snack('Ableger konnte nicht gebildet werden: $e', err: true);
+    }
+  }
+
+  /// Die Art des Volkes: vier Vorschläge und ein freies Feld.
+  ///
+  /// Freier Text, damit eine fünfte Art (Begattungskästchen,
   /// Kunstschwarm) keine neue Fassung der App kostet. Eine eigene Art
   /// steht als eigener Chip daneben, sonst sähe man nicht, was eingetragen
   /// ist.

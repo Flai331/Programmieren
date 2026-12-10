@@ -28,6 +28,7 @@ class CatalogDefaults {
         Catalogs.stockCategory => _einfach(catalog, StockCategories.catalog),
         Catalogs.stockReason => _buchungsgruende(),
         Catalogs.hiveActionType => _einfach(catalog, HiveActionTypes.catalog),
+        Catalogs.queenStep => _einfach(catalog, QueenSteps.catalog),
         Catalogs.bookingAction => _einfach(catalog, BookingActions.catalog),
         _ => const [],
       };

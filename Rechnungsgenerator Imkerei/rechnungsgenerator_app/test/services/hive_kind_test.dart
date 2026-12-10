@@ -36,9 +36,11 @@ void main() {
     });
   });
 
-  test('die Vorschläge sind die drei aus der Skizze', () {
+  test('die Vorschläge sind die vier aus der Skizze', () {
+    // „Schwarm" steht zwischen Ableger und MiniPlus: Ein Ableger ist
+    // gemacht, ein Schwarm ist gekommen – beides gehört nebeneinander.
     expect(HiveKinds.suggestions,
-        ['Wirtschaftsvolk', 'Ableger', 'MiniPlus']);
+        ['Wirtschaftsvolk', 'Ableger', 'Schwarm', 'MiniPlus']);
   });
 
   test('das Volk trägt die Art durch toMap und zurück', () {

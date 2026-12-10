@@ -40,6 +40,21 @@ class HiveActionModel {
   /// Eingesetztes Mittel, z.B. 'Ameisensäure 60%'
   final String? treatment;
 
+  // ── Königin ─────────────────────────────────────────────────
+  /// Was an der Königin geschehen ist – siehe [QueenSteps].
+  ///
+  /// Eine eigene Spalte und keine Notiz: Aus einer Notiz lässt sich nicht
+  /// ablesen, ob eine Königin schon begattet ist, und genau danach fragt man
+  /// am Stand.
+  final String? queenStep;
+
+  // ── Ableger / Schwarm ───────────────────────────────────────
+  /// Waben, die bei der Ablegerbildung aus diesem Volk gegangen sind.
+  ///
+  /// Steht am **Muttervolk**, nicht am Ableger: Dort ist es die Schwächung,
+  /// und die will man beim nächsten Griff ins Volk wissen.
+  final int? framesTaken;
+
   /// Lokale Dateipfade der angehängten Fotos
   final List<String> photoPaths;
 
@@ -68,6 +83,8 @@ class HiveActionModel {
     this.amount,
     this.unit,
     this.treatment,
+    this.queenStep,
+    this.framesTaken,
     this.photoPaths = const [],
     this.seasonTask,
     required this.createdAt,
@@ -86,7 +103,11 @@ class HiveActionModel {
     final parts = <String>[];
 
     if ((treatment ?? '').isNotEmpty) parts.add(treatment!);
+    if ((queenStep ?? '').isNotEmpty) parts.add(QueenSteps.labelOf(queenStep!));
     if (amount != null) parts.add(_formatAmount(amount!, unit));
+    // „3 Waben abgegeben" und nicht „3 Waben": die Zahl steht am
+    // Muttervolk, und dort sind Waben sonst das, was drin ist.
+    if (framesTaken != null) parts.add('$framesTaken Waben abgegeben');
     if (broodFrames != null) parts.add('$broodFrames Brutwaben');
     if (beeFrames != null) parts.add('$beeFrames Waben besetzt');
     if (queenSeen == true) parts.add('Königin gesehen');
@@ -118,6 +139,8 @@ class HiveActionModel {
         'amount': amount,
         'unit': unit,
         'treatment': treatment,
+        'queen_step': queenStep,
+        'frames_taken': framesTaken,
         'photo_paths': photoPaths.isEmpty ? null : jsonEncode(photoPaths),
         'season_task': seasonTask,
         'created_at': createdAt.toIso8601String(),
@@ -138,6 +161,8 @@ class HiveActionModel {
         amount: (m['amount'] as num?)?.toDouble(),
         unit: m['unit'] as String?,
         treatment: m['treatment'] as String?,
+        queenStep: m['queen_step'] as String?,
+        framesTaken: m['frames_taken'] as int?,
         photoPaths: _photosFromDb(m['photo_paths']),
         seasonTask: m['season_task'] as String?,
         createdAt: DateTime.parse(m['created_at'] as String),
@@ -177,6 +202,8 @@ class HiveActionModel {
     double? amount,
     String? unit,
     String? treatment,
+    String? queenStep,
+    int? framesTaken,
     List<String>? photoPaths,
     String? seasonTask,
     DateTime? createdAt,
@@ -196,6 +223,8 @@ class HiveActionModel {
         amount: amount ?? this.amount,
         unit: unit ?? this.unit,
         treatment: treatment ?? this.treatment,
+        queenStep: queenStep ?? this.queenStep,
+        framesTaken: framesTaken ?? this.framesTaken,
         photoPaths: photoPaths ?? this.photoPaths,
         seasonTask: seasonTask ?? this.seasonTask,
         createdAt: createdAt ?? this.createdAt,
@@ -218,6 +247,15 @@ class HiveActionTypes {
   static const String weighing = 'wiegen';
   static const String swarm = 'schwarmkontrolle';
   static const String queen = 'koenigin';
+
+  /// Am **Muttervolk**: aus diesem Volk wurde ein Ableger gebildet.
+  ///
+  /// Eine eigene Art und keine Notiz an der Durchsicht, weil hier etwas
+  /// steht, was sonst nirgends steht: wie viele Waben rausgegangen sind.
+  /// Das Volk selbst, das dabei entstand, ist ein Volk mit `motherId` –
+  /// siehe `HiveLineage`.
+  static const String nucleus = 'ableger';
+
   static const String combs = 'wabenerneuerung';
   static const String other = 'sonstiges';
 
@@ -230,6 +268,7 @@ class HiveActionTypes {
     weighing,
     swarm,
     queen,
+    nucleus,
     combs,
     other,
   ];
@@ -242,6 +281,7 @@ class HiveActionTypes {
     weighing: 'Wiegen',
     swarm: 'Schwarmkontrolle',
     queen: 'Königin',
+    nucleus: 'Ableger gebildet',
     combs: 'Wabenerneuerung',
     other: 'Sonstiges',
   };
@@ -281,4 +321,81 @@ class HiveActionTypes {
 
   /// Typen mit Angabe des eingesetzten Mittels.
   static bool hasTreatment(String type) => type == varroa;
+
+  /// Typen mit einem Schritt an der Königin – siehe [QueenSteps].
+  static bool hasQueenStep(String type) => type == queen;
+
+  /// Typen, bei denen Waben aus dem Volk gegangen sind.
+  static bool hasFramesTaken(String type) => type == nucleus;
+}
+
+/// Was an der Königin geschehen ist: der Weg von der Zelle bis zur
+/// legenden Königin.
+///
+/// **Ein Verzeichnis und keine feste Liste**, weil jeder anders züchtet: wer
+/// Königinnen zukauft, braucht „Zelle gegeben" nie und blendet es aus; wer
+/// mit Begattungskästchen arbeitet, braucht jeden Schritt.
+///
+/// Warum überhaupt ein Feld und nicht die Notiz: Aus einer Notiz lässt sich
+/// nicht ablesen, ob eine Königin schon begattet ist. Am Stand ist das die
+/// Frage, mit der man vor dem Volk steht.
+class QueenSteps {
+  QueenSteps._();
+
+  static const String cellGiven = 'zelle_gegeben';
+  static const String hatched = 'geschluepft';
+  static const String introduced = 'zugesetzt';
+  static const String mated = 'begattet';
+  static const String marked = 'gezeichnet';
+  static const String laying = 'weiselrichtig';
+  static const String replaced = 'umgeweiselt';
+  static const String queenless = 'weisellos';
+
+  /// Reihenfolge der Auswahl in der Werkseinstellung: der Weg, den eine
+  /// Königin nimmt. „Umgeweiselt" und „weisellos" stehen am Ende, weil sie
+  /// nicht Teil des Wegs sind, sondern ihn beenden.
+  static const List<String> defaultAll = [
+    cellGiven,
+    hatched,
+    introduced,
+    mated,
+    marked,
+    laying,
+    replaced,
+    queenless,
+  ];
+
+  static const Map<String, String> defaultLabels = {
+    cellGiven: 'Zelle gegeben',
+    hatched: 'geschlüpft',
+    introduced: 'zugesetzt',
+    mated: 'begattet',
+    marked: 'gezeichnet',
+    laying: 'weiselrichtig gesehen',
+    replaced: 'umgeweiselt',
+    queenless: 'weisellos',
+  };
+
+  static final SimpleCatalog catalog = SimpleCatalog(
+    name: Catalogs.queenStep,
+    defaultKeys: defaultAll,
+    defaultLabels: defaultLabels,
+  );
+
+  static List<String> get all => catalog.keys;
+
+  static String labelOf(String step) => catalog.labelOf(step);
+
+  /// Schritte, nach denen eine **neue** Königin im Volk sitzt.
+  ///
+  /// Nur dann zieht die App Jahrgang und Herkunft ans Volk nach: Das Volk
+  /// führt die Königin, die es jetzt hat, die Maßnahmen führen die
+  /// Geschichte. „Begattet" und „gezeichnet" sind dieselbe Königin, die
+  /// schon dasteht – da wäre ein Nachziehen eine Änderung ohne Anlass.
+  ///
+  /// Das entscheidet der Code und nicht das Verzeichnis: Es hängt daran,
+  /// was der Schritt bedeutet, nicht daran, wie er heißt. Ein selbst
+  /// angelegter Schritt zieht darum nichts nach.
+  static bool bringsNewQueen(String? step) =>
+      step == introduced || step == replaced;
 }

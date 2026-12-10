@@ -125,6 +125,7 @@ class PersonalizationService {
     StockCategories.catalog.apply(entries(Catalogs.stockCategory));
     StockReasons.catalog.apply(entries(Catalogs.stockReason));
     HiveActionTypes.catalog.apply(entries(Catalogs.hiveActionType));
+    QueenSteps.catalog.apply(entries(Catalogs.queenStep));
     BookingActions.catalog.apply(entries(Catalogs.bookingAction));
   }
 
@@ -141,6 +142,7 @@ class PersonalizationService {
     StockCategories.catalog.useDefaults();
     StockReasons.catalog.useDefaults();
     HiveActionTypes.catalog.useDefaults();
+    QueenSteps.catalog.useDefaults();
     BookingActions.catalog.useDefaults();
   }
 

@@ -51,12 +51,24 @@ class _HiveActionEditScreenState extends State<HiveActionEditScreen> {
   final _amount = TextEditingController();
   final _unit = TextEditingController();
   final _treatment = TextEditingController();
+  final _framesTaken = TextEditingController();
 
   String _type = HiveActionTypes.inspection;
   DateTime _date = DateTime.now();
   int? _temper;
   bool _queenSeen = false;
   bool _swarmCells = false;
+
+  /// Welcher Schritt an der Königin – `null`, solange nichts gewählt ist.
+  String? _queenStep;
+
+  /// Jahrgang und Herkunft der neuen Königin, wenn eine zugesetzt wurde.
+  ///
+  /// Stehen hier und nicht nur am Volk, weil der Imker sie beim Zusetzen
+  /// zur Hand hat. Beim Speichern ziehen sie ans Volk nach – dort führt die
+  /// App die Königin, die jetzt drinsitzt.
+  final _newQueenYear = TextEditingController();
+  final _newQueenOrigin = TextEditingController();
 
   /// Dateinamen in der App-Ablage
   List<String> _photos = [];
@@ -111,6 +123,8 @@ class _HiveActionEditScreenState extends State<HiveActionEditScreen> {
         : AppUtils.formatNumber(a.amount!);
     _unit.text = a.unit ?? HiveActionTypes.defaultUnitOf(a.type);
     _treatment.text = a.treatment ?? '';
+    _queenStep = a.queenStep;
+    _framesTaken.text = a.framesTaken?.toString() ?? '';
     _temper = a.temper;
     _queenSeen = a.queenSeen ?? false;
     _swarmCells = a.swarmCells ?? false;
@@ -124,6 +138,8 @@ class _HiveActionEditScreenState extends State<HiveActionEditScreen> {
     final metrics = HiveActionTypes.hasColonyMetrics(_type);
     final withAmount = HiveActionTypes.hasAmount(_type);
     final withTreatment = HiveActionTypes.hasTreatment(_type);
+    final withQueenStep = HiveActionTypes.hasQueenStep(_type);
+    final withFrames = HiveActionTypes.hasFramesTaken(_type);
     return HiveActionModel(
       id: _current?.id ?? const Uuid().v4(),
       hiveId: widget.hiveId,
@@ -140,6 +156,8 @@ class _HiveActionEditScreenState extends State<HiveActionEditScreen> {
       amount: withAmount ? AppUtils.parseNumber(_amount.text) : null,
       unit: withAmount ? _nullable(_unit.text) : null,
       treatment: withTreatment ? _nullable(_treatment.text) : null,
+      queenStep: withQueenStep ? _queenStep : null,
+      framesTaken: withFrames ? int.tryParse(_framesTaken.text) : null,
       photoPaths: _photos,
       seasonTask: _seasonTask,
       createdAt: _current?.createdAt ?? DateTime.now(),
@@ -165,6 +183,10 @@ class _HiveActionEditScreenState extends State<HiveActionEditScreen> {
       if (!mounted) return;
       _snack('✓ Maßnahme gespeichert');
 
+      // Sitzt jetzt eine andere Königin im Volk, zieht das Volk nach.
+      await _offerQueenUpdate(action);
+      if (!mounted) return;
+
       // Erst speichern, dann das Lager anbieten. Nie automatisch buchen:
       // Was ins Lager geht, entscheidet der Imker.
       if (action.type == HiveActionTypes.harvest) {
@@ -180,6 +202,84 @@ class _HiveActionEditScreenState extends State<HiveActionEditScreen> {
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
+  }
+
+  // ── Anschluss ans Volk ─────────────────────────────────────────
+
+  /// Nach einem Zusetzen oder Umweiseln anbieten, Jahrgang und Herkunft
+  /// ans Volk zu schreiben.
+  ///
+  /// **Mit Rückfrage und nicht von allein:** Am Volk steht die Königin, mit
+  /// der man rechnet – wer die ändert, soll es gesehen haben. Angeboten
+  /// wird nur, was sich wirklich ändert; sonst käme eine Frage ohne Anlass.
+  ///
+  /// Nur beim Anlegen, wie beim Eimer nach der Ernte: Wer eine alte
+  /// Maßnahme korrigiert, will nicht die heutige Königin überschreiben.
+  Future<void> _offerQueenUpdate(HiveActionModel action) async {
+    if (_current != null) return;
+    if (!QueenSteps.bringsNewQueen(action.queenStep)) return;
+
+    final jahr = int.tryParse(_newQueenYear.text.trim());
+    final herkunft = _nullable(_newQueenOrigin.text);
+    if (jahr == null && herkunft == null) return;
+
+    final volk = await _db.getHive(widget.hiveId);
+    if (volk == null || !mounted) return;
+
+    // Steht es schon so da, gibt es nichts nachzuziehen.
+    final neuesJahr = jahr ?? volk.queenYear;
+    final neueHerkunft = herkunft ?? volk.queenOrigin;
+    if (neuesJahr == volk.queenYear && neueHerkunft == volk.queenOrigin) {
+      return;
+    }
+
+    final teile = <String>[
+      if (jahr != null) 'Jahrgang $jahr',
+      if (herkunft != null) herkunft,
+    ];
+
+    final ja = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Königin am Volk nachziehen?'),
+        content: Text(
+          'Am Volk steht ${_queenHeute(volk)}. Soll dort künftig '
+          '${teile.join(' · ')} stehen?',
+          style: const TextStyle(fontSize: 13, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Nein, so lassen'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _peach,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Nachziehen'),
+          ),
+        ],
+      ),
+    );
+
+    if (ja != true) return;
+    await _db.updateHive(volk.copyWith(
+      queenYear: neuesJahr,
+      queenOrigin: neueHerkunft,
+      updatedAt: DateTime.now(),
+    ));
+    if (mounted) _snack('✓ Königin am Volk nachgezogen');
+  }
+
+  /// Wie die Königin am Volk heute dasteht – für die Rückfrage.
+  String _queenHeute(HiveModel volk) {
+    final teile = <String>[
+      if (volk.queenYear != null) 'Jahrgang ${volk.queenYear}',
+      if ((volk.queenOrigin ?? '').isNotEmpty) volk.queenOrigin!,
+    ];
+    return teile.isEmpty ? 'keine Königin' : teile.join(' · ');
   }
 
   // ── Anschluss ans Lager ────────────────────────────────────────
@@ -506,6 +606,8 @@ class _HiveActionEditScreenState extends State<HiveActionEditScreen> {
     final metrics = HiveActionTypes.hasColonyMetrics(_type);
     final withAmount = HiveActionTypes.hasAmount(_type);
     final withTreatment = HiveActionTypes.hasTreatment(_type);
+    final withQueenStep = HiveActionTypes.hasQueenStep(_type);
+    final withFrames = HiveActionTypes.hasFramesTaken(_type);
 
     return Scaffold(
       appBar: AppBar(
@@ -683,6 +785,87 @@ class _HiveActionEditScreenState extends State<HiveActionEditScreen> {
             const SizedBox(height: 16),
           ],
 
+          // ── Königin ──
+          if (withQueenStep) ...[
+            _section('Was ist passiert'),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final schritt in QueenSteps.all)
+                  ChoiceChip(
+                    label: Text(QueenSteps.labelOf(schritt)),
+                    selected: _queenStep == schritt,
+                    // Nochmal antippen nimmt die Wahl zurück: Ohne das
+                    // ließe sich ein versehentlich gesetzter Schritt nur
+                    // noch gegen einen anderen tauschen.
+                    onSelected: (sel) => setState(
+                        () => _queenStep = sel ? schritt : null),
+                    selectedColor: _peach,
+                    labelStyle: TextStyle(
+                      color: _queenStep == schritt ? Colors.white : null,
+                      fontWeight:
+                          _queenStep == schritt ? FontWeight.w600 : null,
+                    ),
+                  ),
+              ],
+            ),
+
+            // Jahrgang und Herkunft nur dann, wenn eine neue Königin
+            // dazukommt. Bei „begattet" oder „gezeichnet" sitzt dieselbe
+            // Königin schon im Volk – da wären die Felder eine Frage ohne
+            // Anlass.
+            if (QueenSteps.bringsNewQueen(_queenStep)) ...[
+              const SizedBox(height: 14),
+              Row(children: [
+                Expanded(
+                  child: TextField(
+                    controller: _newQueenYear,
+                    keyboardType: TextInputType.number,
+                    decoration: _deco('Jahrgang'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 2,
+                  child: NamePickerField(
+                    feld: NameFields.queenOrigin,
+                    wert: _newQueenOrigin.text,
+                    decoration:
+                        _deco('Herkunft', hint: 'z.B. Eigenzucht'),
+                    onChanged: (wert) =>
+                        setState(() => _newQueenOrigin.text = wert ?? ''),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 4),
+              const Text(
+                'Beim Speichern fragt die App, ob das ans Volk soll. Dort '
+                'steht die Königin, mit der du rechnest.',
+                style: TextStyle(fontSize: 11, color: _muted),
+              ),
+            ],
+            const SizedBox(height: 16),
+          ],
+
+          // ── Waben (Ableger gebildet) ──
+          if (withFrames) ...[
+            _section('Waben'),
+            TextField(
+              controller: _framesTaken,
+              keyboardType: TextInputType.number,
+              decoration: _deco('Waben aus dem Muttervolk',
+                  hint: 'wenn du es weißt'),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Wie weit du dieses Volk geschwächt hast. Das Volk, das '
+              'daraus entstand, steht am Volk unter „Abstammung".',
+              style: TextStyle(fontSize: 11, color: _muted),
+            ),
+            const SizedBox(height: 16),
+          ],
+
           // ── Menge (Fütterung / Ernte / Behandlung) ──
           if (withAmount) ...[
             _section('Menge'),
@@ -821,6 +1004,9 @@ class _HiveActionEditScreenState extends State<HiveActionEditScreen> {
     _amount.dispose();
     _unit.dispose();
     _treatment.dispose();
+    _framesTaken.dispose();
+    _newQueenYear.dispose();
+    _newQueenOrigin.dispose();
     super.dispose();
   }
 }

@@ -117,7 +117,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 28;
+  static const int _dbVersion = 29;
 
   /// Die Fassung des Schemas, die diese App anlegt und auf die sie hochzieht.
   static int get schemaVersion => _dbVersion;
@@ -229,6 +229,22 @@ class DatabaseService {
       await createStockPlaces(db);
       await readShelfWithdrawalPlaces(db);
     }
+    if (oldVersion < 29) {
+      await addLineageColumns(db);
+    }
+  }
+
+  /// Abstammung und Königinnen-Schritt.
+  ///
+  /// Drei Spalten, kein Umbau: Ein Ableger ist schon heute ein Volk wie
+  /// jedes andere, es fehlte nur die Angabe, woher er kam. Alte Völker
+  /// bleiben darum ohne Muttervolk stehen – das ist richtig so, denn woher
+  /// sie kamen, weiß die App nicht und soll es nicht raten.
+  @visibleForTesting
+  Future<void> addLineageColumns(Database db) async {
+    await addColumnIfMissing(db, 'hives', 'mother_id', 'TEXT');
+    await addColumnIfMissing(db, 'hive_actions', 'queen_step', 'TEXT');
+    await addColumnIfMissing(db, 'hive_actions', 'frames_taken', 'INTEGER');
   }
 
   /// DDL der Orte, an denen ein Lagerposten geführt wird.
@@ -1176,6 +1192,8 @@ class DatabaseService {
         amount REAL,
         unit TEXT,
         treatment TEXT,
+        queen_step TEXT,
+        frames_taken INTEGER,
         photo_paths TEXT,
         season_task TEXT,
         created_at TEXT,
@@ -1645,6 +1663,9 @@ class DatabaseService {
         qr_id TEXT UNIQUE,
         queen_year INTEGER,
         queen_origin TEXT,
+        -- Das Volk, aus dem dieses gebildet wurde. Kein REFERENCES: PRAGMA
+        -- foreign_keys ist aus, geräumt wird in deleteHive.
+        mother_id TEXT,
         location TEXT,
         position TEXT,
         status TEXT DEFAULT 'aktiv',
@@ -2179,6 +2200,16 @@ class DatabaseService {
     // Maßnahmen hängen am Volk und werden mitgelöscht (Fremdschlüssel sind
     // in sqflite standardmäßig nicht aktiv, deshalb explizit).
     await db.delete('hive_actions', where: 'hive_id = ?', whereArgs: [id]);
+    // Die Ableger bleiben – nur ihre Spur zum Muttervolk wird geleert.
+    // Ein Ableger ist ein Volk, das am Stand steht; dass seine Mutter
+    // gelöscht wurde, ist kein Grund, ihn mitzunehmen. Ohne diese Zeile
+    // zeigte er auf ein Volk, das es nicht mehr gibt.
+    await db.update(
+      'hives',
+      {'mother_id': null},
+      where: 'mother_id = ?',
+      whereArgs: [id],
+    );
     await db.delete('hives', where: 'id = ?', whereArgs: [id]);
     FeedbackService.logDbOperation('DELETE', 'hives', id: id);
   }

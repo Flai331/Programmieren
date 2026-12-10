@@ -136,6 +136,11 @@ class Catalogs {
   static const String stockReason = 'lager_grund';
   static const String hiveActionType = 'massnahme_art';
 
+  /// Die Schritte an der Königin – siehe `QueenSteps`. Ein Verzeichnis und
+  /// keine feste Liste, weil jeder anders züchtet: wer zukauft, braucht
+  /// „Zelle gegeben" nie und blendet es aus.
+  static const String queenStep = 'koenigin_schritt';
+
   /// Die Handlungen, zu denen Buchungsregeln gehören – siehe
   /// `BookingActions`. Ein Verzeichnis wie die anderen, damit eigene
   /// Handlungen keine zweite Verwaltung brauchen.
@@ -150,6 +155,7 @@ class Catalogs {
     stockCategory,
     stockReason,
     hiveActionType,
+    queenStep,
     bookingAction,
   ];
 
@@ -161,6 +167,7 @@ class Catalogs {
     stockCategory: 'Lager-Kategorien',
     stockReason: 'Buchungsgründe',
     hiveActionType: 'Maßnahmen am Volk',
+    queenStep: 'Schritte an der Königin',
     bookingAction: 'Handlungen am Lager',
   };
 
@@ -178,6 +185,9 @@ class Catalogs {
     stockReason: 'Warum etwas ins Lager kam oder hinausging. Jeder Grund muss '
         'sagen, in welche Richtung er zählt.',
     hiveActionType: 'Die Arten von Einträgen in der Stockkarte.',
+    queenStep: 'Was an der Königin geschehen ist. Die Reihenfolge ist der '
+        'Weg von der Zelle bis zur legenden Königin. Beim Zusetzen zieht die '
+        'App Jahrgang und Herkunft ans Volk nach.',
     bookingAction: 'Arbeiten, bei denen das Lager mitbucht. Was dabei '
         'abgeht und entsteht, steht unter „Buchungsregeln".',
   };
