@@ -7,6 +7,11 @@
 // dem Markdown danach hinterher.
 //
 // Aufruf:  node docs/geraetetest-pdf.mjs
+//          node docs/geraetetest-pdf.mjs BeeBrain-Funktionen
+//
+// Ohne Argument wird der Gerätetest gedruckt. Mit Argument das Dokument
+// dieses Namens aus `docs/` — der Satz ist für beide derselbe, und ein
+// zweites Skript daneben wäre dasselbe Skript zweimal.
 //
 // Zwei Schritte, beide ohne Netz: pandoc macht HTML daraus, Chromium
 // druckt es. Das CSS steht hier und nicht in einer zweiten Datei, weil es
@@ -24,9 +29,15 @@ import {createRequire} from 'node:module';
 const {chromium} = createRequire(import.meta.url)('playwright');
 
 const hier = dirname(fileURLToPath(import.meta.url));
-const quelle = join(hier, 'BeeBrain-Gerätetest.md');
-const ziel = join(hier, 'BeeBrain-Gerätetest.pdf');
-const titel = 'BeeBrain Geraetetest';
+const name = process.argv[2] ?? 'BeeBrain-Gerätetest';
+const quelle = join(hier, `${name}.md`);
+const ziel = join(hier, `${name}.pdf`);
+// Die Fußzeile wird aus dem Namen gebildet: „BeeBrain-Gerätetest" →
+// „BeeBrain · Gerätetest". Der Bindestrich ist die Trennstelle, mehr
+// braucht es nicht.
+const teile = name.split('-');
+const fussnote = teile.join(' · ');
+const titel = teile.join(' ');
 
 // Für den Ausdruck in A4 geschrieben, nicht für den Bildschirm: schmale
 // Ränder, damit die Tabellen nicht brechen, eine Notizspalte zum
@@ -101,10 +112,10 @@ await seite.pdf({
   footerTemplate:
       '<div style="width:100%;font-size:7pt;color:#777;' +
       'font-family:Arial,sans-serif;text-align:center;">' +
-      'BeeBrain · Gerätetest · Seite <span class="pageNumber"></span>' +
+      `${fussnote} · Seite <span class="pageNumber"></span>` +
       ' von <span class="totalPages"></span></div>',
 });
 await browser.close();
 
-console.log(`✓ BeeBrain-Gerätetest.pdf geschrieben ` +
+console.log(`✓ ${name}.pdf geschrieben ` +
     `(${Math.round(statSync(ziel).size / 1024)} KB)`);
