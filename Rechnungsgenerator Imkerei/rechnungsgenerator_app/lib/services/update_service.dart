@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ffi';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -55,9 +56,16 @@ class UpdateInfo {
   /// gemeint ist: Die Test-App soll sich mit der Test-App aktualisieren,
   /// die echte mit der echten. Vorgabe ist die laufende Installation; die
   /// Prüfungen setzen den Wert selbst.
+  ///
+  /// `nur64Bit` sagt, ob das Gerät 64-Bit ist. Dann bekommt das kleinere
+  /// Paket den Vorzug: Es trägt dieselbe Nummer und denselben Schlüssel,
+  /// lässt aber die 32-Bit-Bibliotheken weg und ist darum ein Drittel
+  /// kleiner — über Mobilfunk der Unterschied zwischen ankommen und
+  /// abbrechen. Vorgabe ist das laufende Gerät.
   static UpdateInfo? fromRelease(
     Map<String, dynamic> release, {
     bool? fuerTestApp,
+    bool? nur64Bit,
   }) {
     final rohtag = release['tag_name'];
     if (rohtag is! String) return null;
@@ -72,10 +80,11 @@ class UpdateInfo {
 
     final anhaenge = release['assets'];
     if (anhaenge is! List) return null;
-    // An einer Veröffentlichung hängen zwei Pakete: `BeeBrain-build-<N>.apk`
-    // und `BeeBrain-Test-build-<N>.apk`. Jede Installation nimmt ihr eigenes
-    // — sie tragen verschiedene Paketnamen und stehen nebeneinander auf dem
-    // Gerät, das falsche wäre also nicht einmal ein Update.
+    // An einer Veröffentlichung hängen die Pakete `BeeBrain-build-<N>.apk`,
+    // `BeeBrain-64bit-build-<N>.apk` und `BeeBrain-Test-build-<N>.apk`. Jede
+    // Installation nimmt ihr eigenes — die Test-App trägt einen eigenen
+    // Paketnamen und steht neben der echten auf dem Gerät, das falsche wäre
+    // also nicht einmal ein Update.
     final istTest = fuerTestApp ?? kIstTestApp;
     final apks = anhaenge.whereType<Map>().where((anhang) {
       final name = anhang['name'];
@@ -85,16 +94,18 @@ class UpdateInfo {
       return klein.contains('-test-') == istTest;
     }).toList();
 
-    // Genau eines. Keines heißt: nichts zu installieren (etwa ein Release,
-    // dem nur ein .aab anhängt, oder eine Fassung von vor der Test-App).
-    // Mehrere heißt: Die Wahl wäre geraten, und das falsche Paket zu
-    // installieren ist schlimmer, als zu sagen, dass es nicht geht.
-    if (apks.length != 1) return null;
+    final gewaehlt = _passendesPaket(apks, nur64Bit ?? istGeraet64Bit);
 
-    final url = apks.single['browser_download_url'];
+    // Keines heißt: nichts zu installieren (etwa ein Release, dem nur ein
+    // .aab anhängt, oder eine Fassung von vor der Test-App). Bleibt die
+    // Wahl offen, wird nicht geraten: Das falsche Paket zu installieren ist
+    // schlimmer, als zu sagen, dass es nicht geht.
+    if (gewaehlt == null) return null;
+
+    final url = gewaehlt['browser_download_url'];
     if (url is! String || url.isEmpty) return null;
 
-    final groesse = apks.single['size'];
+    final groesse = gewaehlt['size'];
     final hinweise = release['body'];
 
     return UpdateInfo(
@@ -104,6 +115,37 @@ class UpdateInfo {
       sizeInBytes: groesse is int ? groesse : 0,
       notes: hinweise is String ? hinweise.trim() : '',
     );
+  }
+
+  /// Ob das laufende Gerät 64-Bit ist.
+  ///
+  /// `Abi.current()` kommt aus der Dart-Laufzeit und sagt, für welche
+  /// Architektur die laufende App gebaut ist — also nicht, was das Gerät
+  /// könnte, sondern was es gerade ausführt. Genau das ist die Frage: Ein
+  /// 64-Bit-Paket läuft nur dort, wo auch die laufende Fassung 64-Bit ist.
+  static bool get istGeraet64Bit => Abi.current() == Abi.androidArm64;
+
+  /// Das Paket, das auf dieses Gerät gehört.
+  ///
+  /// Eines allein ist die Antwort, ohne weitere Frage. Sonst entscheidet
+  /// der Name: `-64bit-` läuft nur auf 64-Bit, das universale überall.
+  /// Bleiben danach mehrere übrig, wird nicht geraten.
+  static Map? _passendesPaket(List<Map> apks, bool geraet64Bit) {
+    if (apks.length == 1) return apks.single;
+
+    bool ist64(Map a) =>
+        (a['name'] as String).toLowerCase().contains('-64bit-');
+
+    if (geraet64Bit) {
+      final klein = apks.where(ist64).toList();
+      if (klein.length == 1) return klein.single;
+    }
+
+    // Auf einem 64-Bit-Gerät läuft auch das universale Paket — die
+    // Veröffentlichungen bis Build 70 haben nur dieses. Andersherum gilt
+    // das nicht, darum steht der Rückfall hier und nicht oben.
+    final universal = apks.where((a) => !ist64(a)).toList();
+    return universal.length == 1 ? universal.single : null;
   }
 }
 

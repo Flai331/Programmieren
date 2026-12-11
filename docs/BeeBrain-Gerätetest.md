@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 70 · 11. Dezember 2026
+Stand: Build 71 · 11. Dezember 2026
 
 **Dieses Blatt geht von null durch ein ganzes Bienenjahr.** Du fängst mit
 einer leeren App an, richtest den Betrieb ein, legst Völker an — von jeder
@@ -29,6 +29,30 @@ Android → Einstellungen → Anzeige → Schriftgröße auf die größte Stufe
 (findest du dort nur drei Stufen, geh über Bedienungshilfen → Anzeige →
 Schriftgröße). Dann prüfst du beim Durchgehen die große Schrift mit, ohne
 einen zweiten Durchlauf. Am Ende zurückstellen.
+
+---
+
+## Ganz neu (Build 71) — ein kleineres Paket zum Laden
+
+Das Paket war 75 MB groß und brach über Mobilfunk beim Laden ab. Jetzt hängt
+an jeder Veröffentlichung **zusätzlich ein kleineres Paket** mit rund 50 MB:
+`BeeBrain-64bit-build-71.apk`. Es lässt die Teile für alte 32-Bit-Geräte weg
+— dein Handy braucht sie nicht. Beide tragen dieselbe Buildnummer und
+dieselbe Signatur, du kannst also jederzeit zwischen ihnen wechseln, in
+beide Richtungen, ohne vorher zu löschen.
+
+| # | Was du tust | Was dastehen muss | ✓ |
+|---|---|---|---|
+| N1 | Auf GitHub die Veröffentlichung **build-71** öffnen | Drei Dateien zum Laden: `BeeBrain-build-71.apk` (rund 75 MB), `BeeBrain-64bit-build-71.apk` (rund 50 MB) und `BeeBrain-Test-build-71.apk`. | |
+| N2 | Das **64bit**-Paket laden und installieren | Der Download läuft durch. Die Installation ersetzt die vorhandene App ohne Rückfrage nach dem Löschen — und deine Daten sind alle noch da. | |
+| N3 | In der App: Mehr → App-Information | **Build #71**, Datenbankversion **32**. | |
+| N4 | Mehr → **Nach Aktualisierung suchen** (noch auf Build 70) | Es wird Build 71 angeboten, und zwar mit der **kleineren Größe** (rund 50 MB, nicht 75). Das ist die Probe darauf, dass die App am Gerät das richtige Paket wählt. | |
+| N5 | In der Test-App dasselbe | Die Test-App bietet weiter ihr eigenes Paket an (rund 75 MB) — für sie gibt es kein kleines. | |
+
+**Das kann dieser Build noch nicht:** Für die Test-App gibt es kein kleines
+Paket; sie ist der seltenere Fall und bleibt beim universalen. Und wenn der
+Download trotzdem abbricht, hilft nur der Weg über den Rechner — die App
+kann einen abgebrochenen Download nicht fortsetzen.
 
 ---
 
@@ -190,7 +214,7 @@ an (Teil 2 macht es gründlich).
 | 30 | **Eine alte Maßnahme ändern fragt nicht** | Die Maßnahme aus Nr. 28 wieder aufmachen, Notiz ändern, speichern → **keine** Rückfrage. Wer eine alte Maßnahme berichtigt, will nicht die heutige Königin überschreiben. | |
 | 31 | **Waben nur beim Ableger** | Maßnahme → Art **„Ableger gebildet"** → Abschnitt **„Waben"** mit „Waben aus dem Muttervolk". Bei jeder anderen Art darf er **nicht** da sein. Umgekehrt: „Was ist passiert" gibt es nur bei Art „Königin". | |
 | 32 | **Die Schritte sind deine Liste** | Mehr → Verzeichnisse → **„Schritte an der Königin"**: alle acht stehen da, lassen sich umbenennen, umsortieren, ausblenden, und du kannst eigene anlegen. Blende „Zelle gegeben" aus → am Maßnahmen-Bildschirm ist der Chip weg. **Aber:** Jahrgang und Herkunft zieht die App nur bei „zugesetzt" und „umgeweiselt" nach, nicht bei einem selbst angelegten Schritt — das hängt daran, was der Schritt bedeutet, nicht wie er heißt. | |
-| 33 | **Die Zahlen unten** | Mehr → App-Information: **Build #70**, **Datenbankversion 32**. | |
+| 33 | **Die Zahlen unten** | Mehr → App-Information: **Build #71**, **Datenbankversion 32**. | |
 
 **Das kann dieser Build noch nicht:** Ablegerbildung und Königinnenzucht
 stehen **nicht** in „Jetzt im Bienenjahr" — die Saison-Liste kennt sie noch
@@ -368,7 +392,7 @@ Das, was nicht an einem Monat hängt. Geh es am Ende durch.
 | 116 | **Fehlerberichte** | Mehr → Fehlerberichte: abgelegte Berichte kopieren, per Mail schicken, löschen. Erscheint am Start-Bildschirm **„Beim Lesen schiefgegangen"**, muss dort stehen, welche Daten es waren. | |
 | 117 | **Daten aus dem Rechnungsgenerator** | Mehr → Daten übernehmen: Absender, Bankdaten, Farben. Das Logo geht nur über eine Datei. | |
 | 118 | **Aktualisierung** | Mehr → Aktualisierung: nach einer neuen Fassung suchen. Sie darf sich **nur auf Knopfdruck** installieren, nie von allein. | |
-| 119 | **Die Zahlen am Ende** | Mehr → App-Information: Name **BeeBrain** (in der Test-App „BeeBrain Test"), Version **1.0.0**, Build **#70**, Datenbankversion **32**. Die Zeilen „API-Version" und „Status" sind weg. | |
+| 119 | **Die Zahlen am Ende** | Mehr → App-Information: Name **BeeBrain** (in der Test-App „BeeBrain Test"), Version **1.0.0**, Build **#71**, Datenbankversion **32**. Die Zeilen „API-Version" und „Status" sind weg. | |
 | 120 | **Zurücklesen** | Mehr → Zurücklesen → die Datei aus Nr. 51: Es muss **vorher fragen**, dass der Bestand ersetzt wird. Danach ist die App im Stand von Teil 1 — das ist die Probe, dass die Sicherung trägt. **Mach das zuletzt**, es wirft diesen Durchgang weg. | |
 | 121 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build mit großer Schrift. | |
 

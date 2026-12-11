@@ -14,9 +14,10 @@ name: BeeBrain APK
 #
 # Der Release-Bau allein brachte wenig, weil R8 Java-Code verkleinert und
 # der nur 0,9 MB ausmacht. Die Architekturen machen die Größe — siehe beim
-# Bau-Schritt und in android/app/build.gradle.kts. Ein Paket für alle
-# Geräte, 64-Bit wie 32-Bit; getrennte Pakete je Architektur wären
-# kleiner, aber dann müsste die App das richtige auswählen.
+# Bau-Schritt und in android/app/build.gradle.kts. Veröffentlicht werden
+# ein universales Paket für 64-Bit wie 32-Bit und daneben ein kleineres nur
+# für 64-Bit; welches gemeint ist, entscheidet UpdateInfo.fromRelease in
+# lib/services/update_service.dart am Gerät.
 #
 # Signiert wird mit dem Schlüssel aus den Repo-Secrets. Das ist die
 # Voraussetzung dafür, dass eine neue Fassung eine installierte ersetzen
@@ -188,7 +189,20 @@ jobs:
         # eigenen Daten. Beide stehen nebeneinander auf dem Gerät, und die
         # Test-App kann sich ohne Sorge zurücksetzen lassen. Siehe
         # android/app/build.gradle.kts und lib/build_info.dart.
+        #
+        # Dazu ein drittes Paket, nur 64-Bit: 75 MB über Mobilfunk brechen
+        # beim Laden ab, und die 32-Bit-Bibliotheken braucht ein Handy von
+        # 2015 oder jünger nie. Es wird als Erstes gebaut, weil der nächste
+        # Lauf dieselbe Datei überschreibt. Kein --split-per-abi: das setzt
+        # die Fassungsnummer auf 1000 + Nummer, und dann ließe sich das
+        # universale Paket nicht mehr darüber installieren. So tragen alle
+        # drei dieselbe Nummer und denselben Schlüssel und können sich
+        # gegenseitig ersetzen.
         run: |
+          flutter build apk --release --flavor echt \
+            --target-platform android-arm64
+          mv build/app/outputs/flutter-apk/app-echt-release.apk \
+            build/app/outputs/flutter-apk/app-echt-release-64.apk
           flutter build apk --release --flavor echt \
             --target-platform android-arm64,android-arm
           flutter build apk --release --flavor pruef \
@@ -199,12 +213,15 @@ jobs:
         run: |
           nummer="${{ steps.fassung.outputs.nummer }}"
           echt="BeeBrain-build-$nummer.apk"
+          klein="BeeBrain-64bit-build-$nummer.apk"
           pruef="BeeBrain-Test-build-$nummer.apk"
           cp "build/app/outputs/flutter-apk/app-echt-release.apk" "$echt"
+          cp "build/app/outputs/flutter-apk/app-echt-release-64.apk" "$klein"
           cp "build/app/outputs/flutter-apk/app-pruef-release.apk" "$pruef"
           echo "name=$echt" >> "$GITHUB_OUTPUT"
+          echo "kleinname=$klein" >> "$GITHUB_OUTPUT"
           echo "testname=$pruef" >> "$GITHUB_OUTPUT"
-          ls -lh "$echt" "$pruef"
+          ls -lh "$echt" "$klein" "$pruef"
 
       - name: APK bereitstellen
         uses: actions/upload-artifact@v4
@@ -232,19 +249,35 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NUMMER: ${{ steps.fassung.outputs.nummer }}
           APK: ${{ steps.apk.outputs.name }}
+          KLEIN_APK: ${{ steps.apk.outputs.kleinname }}
           TEST_APK: ${{ steps.apk.outputs.testname }}
         run: |
           tag="build-$NUMMER"
           if gh release view "$tag" >/dev/null 2>&1; then
-            echo "::notice::Release $tag gibt es schon, es wurde nichts veröffentlicht. Für eine neue Fassung die Build-Nummer erhöhen."
+            # Vorhandene Pakete nicht austauschen: Wer das alte geladen hat,
+            # soll dieselbe Datei behalten. Nur was fehlt, kommt dazu — so
+            # bekommt ein Release auch dann ein neues Paket, wenn es erst
+            # nach seiner Veröffentlichung dazugekommen ist.
+            da="$(gh release view "$tag" --json assets --jq '.assets[].name')"
+            neu=0
+            for datei in "$APK" "$KLEIN_APK" "$TEST_APK"; do
+              if ! printf '%s\n' "$da" | grep -qxF "$datei"; then
+                gh release upload "$tag" "$datei"
+                echo "Nachgeliefert: $datei"
+                neu=1
+              fi
+            done
+            if [ "$neu" = "0" ]; then
+              echo "::notice::Release $tag gibt es schon mit allen Paketen, es wurde nichts veröffentlicht. Für eine neue Fassung die Build-Nummer erhöhen."
+            fi
             exit 0
           fi
           # Kein --prerelease: Die API-Abfrage releases/latest, in der die App
           # nachsieht, überspringt Vorab-Veröffentlichungen.
           hinweise="$(git log -1 --pretty=%B | sed '/^Co-Authored-By:/d; /^Claude-Session:/d')"
-          gh release create "$tag" "$APK" "$TEST_APK" \
+          gh release create "$tag" "$APK" "$KLEIN_APK" "$TEST_APK" \
             --target "$GITHUB_SHA" \
             --title "BeeBrain Build #$NUMMER" \
             --latest \
             --notes "$hinweise"
-          echo "Veröffentlicht: $tag mit $APK und $TEST_APK"
+          echo "Veröffentlicht: $tag mit $APK, $KLEIN_APK und $TEST_APK"
