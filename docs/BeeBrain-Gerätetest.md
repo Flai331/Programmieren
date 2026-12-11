@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 73 · 11. Dezember 2026
+Stand: Build 74 · 11. Dezember 2026
 
 **Dieses Blatt geht von null durch ein ganzes Bienenjahr.** Du fängst mit
 einer leeren App an, richtest den Betrieb ein, legst Völker an — von jeder
@@ -24,11 +24,104 @@ Worten, was anders soll. Was da steht, wird zum nächsten Build.
 erfundenen Völkern und Rechnungen arbeiten und danach aufräumen, ohne an
 deine echten Daten zu kommen.
 
+**Hast du noch Build 70 oder älter drauf, aktualisiert sich die App nicht
+selbst.** Sie sagt dann: „Der neuesten Veröffentlichung hängt kein
+installierbares Paket an." Der Grund sitzt in der alten Fassung: Sie
+verlangt **genau ein** passendes Paket, und seit Build 71 hängen zwei an
+jeder Veröffentlichung (das universale und das kleinere 64-Bit-Paket).
+Installier **einmal von Hand** — danach läuft die Aktualisierung wieder
+von selbst:
+
+> github.com/Flai331/Programmieren/releases → neuestes `build-N` →
+> `BeeBrain-64bit-build-N.apk` (klein, ~42 MB) oder `BeeBrain-build-N.apk`
+> (universal, ~72 MB), für die Prüfung die Datei mit `-Test-` im Namen.
+
 **Stell die Schrift einmal groß** und lass sie es die ganze Prüfung über:
 Android → Einstellungen → Anzeige → Schriftgröße auf die größte Stufe
 (findest du dort nur drei Stufen, geh über Bedienungshilfen → Anzeige →
 Schriftgröße). Dann prüfst du beim Durchgehen die große Schrift mit, ohne
 einen zweiten Durchlauf. Am Ende zurückstellen.
+
+---
+
+## Ganz neu (Build 74) — Frühjahrsvorbereitung in einem Gang
+
+Im Frühjahr fährt man nicht viermal zum Stand: Auswintern, Waben tauschen,
+Schiede setzen und Honigraum geben passiert mit demselben Anhänger. Darum
+gibt es in der Saison jetzt **eine Gruppe** mit **einer Packliste** für den
+ganzen Gang — zusammengefasst, gegen das Lager gehalten, und **Erledigtes
+fällt heraus**: Ist der Wabentausch durch, kommen die Mittelwände nicht mehr
+mit.
+
+Dazu zwei Änderungen am Imkerjahr: **„Schiede setzen"** ist ein eigener
+Schritt geworden (März–Mai), und der **Drohnenrahmen** kommt jetzt dort
+dazu, wo er hingehört — beim **Honigraum**, in einem Griff. Der eigene
+Schritt heißt deshalb **„Drohnenrahmen ausschneiden"** (Mai–Juli), denn das
+Ausschneiden ist die Arbeit, die sich alle drei Wochen wiederholt.
+
+**Nichts davon ist gespeichert.** Die Gruppe nennt nur Aufgabennamen;
+Fortschritt, Packliste und Fehlmengen werden gerechnet. Die Haken an der
+Packliste gelten für den laufenden Gang und sind beim nächsten Öffnen weg —
+die Liste richtet sich dann ohnehin neu nach dem, was offen ist.
+
+**Du prüfst das im Dezember, also im Vorlauf.** Die Gruppe steht erst im
+März an; bis dahin erscheint sie unter **„Vorher besorgen"** — als
+Einkaufsliste für den ganzen Bestand. Was nur im März–Mai zu sehen ist,
+steht unten dabei.
+
+Für diesen Abschnitt brauchst du: **mindestens zwei aktive Völker** und
+**einen Lagerposten „Mittelwände"** mit einem Bestand, der **knapp** ist
+(z.B. Stückzahl 5 bei 3 Völkern — gebraucht werden 4 je Volk).
+
+| # | Was du tust | Was dastehen muss | ✓ |
+|---|---|---|---|
+| N1 | Mehr → App-Information | **Build #74**, Datenbankversion **34** (unverändert — dieser Build legt keine Tabelle an). | |
+| N2 | Reiter **Saison** aufmachen | Oben nach der Monatszeile ein neuer Abschnitt **„Vorher besorgen (1)"** mit einer Karte **„Frühjahrsvorbereitung"**. Rechts oben an der Karte **„ab März"**, darunter **„Packliste für alle 〈n〉 Völker"**. **Kein Fortschrittsbalken** — der neue Durchgang hat nicht angefangen. | |
+| N3 | Die Karte antippen | Der Bildschirm **„Frühjahrsvorbereitung"**. Oben der Satz, worum es geht, darunter eine Karte **„Ab März"** mit: **„Das steht noch nicht an – die Liste ist zum Besorgen. Gerechnet wird mit allen 〈n〉 Völkern, weil der neue Durchgang bei null anfängt; was im letzten Jahr gemacht wurde, zählt hier nicht."** | |
+| N4 | Abschnitt **Packliste** | Darüber **„Für alle 4 Arbeiten an 〈n〉 Völkern"**. Darunter **zehn** Posten mit Kästchen: Stockmeißel, Smoker + Rauchmaterial, Futterteig, Ersatzwaben, Mittelwände, Schiede, Honigraum-Zarge, Absperrgitter, Rähmchen, Drohnenrahmen. | |
+| N5 | Die Mengen rechts prüfen | Je Volk: Futterteig **1 kg**, Ersatzwaben **2 Stk**, Mittelwände **4 Stk**, Schiede **2 Stk**, Zarge **1 Stk**, Gitter **1 Stk**, Rähmchen **10 Stk**, Drohnenrahmen **1 Stk** — also bei 3 Völkern 3 kg, 6, 12, 6, 3, 3, 30, 3. Beim **Stockmeißel** und beim **Smoker** steht **keine Menge**: Werkzeug kommt einmal mit. | |
+| N6 | Der Stockmeißel | Er steht in **drei** der vier Arbeiten — auf der Liste aber nur **einmal**. Genau das ist der Sinn der Gruppe. | |
+| N7 | Die Zeile **Mittelwände** | Klein darunter in Rot: **„5 Stk im Lager · 〈x〉 Stk fehlen"**, die Menge rechts ist **rot** und daneben ein Warndreieck. Unter der Liste ein roter Kasten **„Das reicht nicht:"** mit **„Mittelwände: 〈x〉 Stk"**. | |
+| N8 | Im roten Kasten auf **„Mittelwände"** tippen | Der Lagerposten öffnet sich. Bestand hochsetzen (Zugang buchen), zurück → die Zeile ist **grün/grau** statt rot, und der rote Kasten ist weg. | |
+| N9 | Einen Posten mit Schaden ansehen | Melde am Posten „Mittelwände" einen Schaden (Mehr → Lager → Schaden melden). In der Packliste steht dann **„〈n〉 Stk im Lager · 〈m〉 Stk kaputt"**, und **gerechnet wird ohne das Kaputte** — eine kaputte Mittelwand kann man nicht einsetzen. | |
+| N10 | Ein Posten, den das Lager nicht führt | Bei **Smoker + Rauchmaterial** (oder was du nicht als Lagerposten hast) steht **keine** Unterzeile. Unbekannt ist **keine** Fehlmenge — die App weiß darüber einfach nichts. | |
+| N11 | Ein Kästchen abhaken | Der Posten wird **durchgestrichen** und grau. Zurück und wieder hinein → der Haken ist **weg**. So soll es sein: die Haken sind für den Gang, nicht für die Ewigkeit. | |
+| N12 | Abschnitt **Arbeiten (4)** | Vier Zeilen in dieser Reihenfolge: **Auswinterung / Frühjahrsdurchsicht**, **Alte Waben austauschen**, **Schiede setzen**, **Honigraum aufsetzen**. Im Vorlauf steht unter jeder nur ihr Zeitraum (**„März – Mai"** usw.) und **kein Pfeil** — antippen tut hier nichts, weil der Stand des neuen Durchgangs noch nicht existiert. | |
+| N13 | Weiter nach unten | **Kein** Abschnitt „Noch offen je Volk" — im Vorlauf wäre das bei jedem Volk alles, und das steht schon oben. | |
+| N14 | Zurück in die Saison, Abschnitt **„Jetzt dran"** | Im Dezember: **Restentmilbung**. Der Abschnitt **„In einem Gang"** ist **nicht** da — richtig, im Dezember fährt man nicht zur Frühjahrsvorbereitung. | |
+
+**Die beiden Katalog-Änderungen und der laufende Gang sind erst im Frühjahr
+zu sehen.** Am schnellsten prüfst du sie, indem du am Handy das Datum
+einmal auf **15. März** stellst (Android → Einstellungen → System → Datum
+und Uhrzeit, „Automatisch" aus), die App neu aufmachst und danach
+zurückstellst.
+
+| # | Was du tust | Was dastehen muss | ✓ |
+|---|---|---|---|
+| N15 | Saison im **März** | Der Abschnitt **„In einem Gang (1)"** steht **ganz oben**, vor „Jetzt dran". An der Karte ein **Fortschrittsbalken** und **„0 von 〈4 × n〉 Handgriffen"**, rechts **„〈n〉 Völker offen"**. „Vorher besorgen" ist weg. | |
+| N16 | Die Karte antippen | Oben die Fortschrittskarte: **„0 von 〈4 × n〉 Handgriffen"** und darunter **„4 Arbeiten × 〈n〉 Völker"**. Über der Packliste jetzt: **„Für 〈4 × n〉 offene Arbeiten · Erledigtes ist nicht dabei"**. Die vier Arbeiten haben jetzt **einen Pfeil**. | |
+| N17 | **Honigraum aufsetzen** antippen | Die Beschreibung endet mit: **„Dabei kommt der Drohnenrahmen in den Brutraum – beides in einem Griff, sonst muss man das Volk zweimal öffnen."** Im Material steht **Drohnenrahmen 1 Stk je Volk**. | |
+| N18 | **Schiede setzen** antippen | Ein eigener Schritt, März–Mai: **„Den Sitz auf die Volksstärke einengen: Schiede neben die besetzten Waben, Leerwaben heraus."**, Material **Schiede 2 Stk je Volk** und **Stockmeißel**. Beim **Wabentausch** stehen die Schiede **nicht mehr** im Material — sonst wären sie doppelt gezählt. | |
+| N19 | Eine Arbeit antippen (z.B. **Alte Waben austauschen**) | Die gewohnte Aufgabenseite mit den Völkern. Dort bei **allen** Völkern abhaken, zurück → die Gruppe rechnet neu: der Balken rückt, und in der Packliste sind die **Mittelwände weg**. Der **Stockmeißel bleibt** — die Schiede brauchen ihn noch. | |
+| N20 | Abschnitt **„Noch offen je Volk"** | Je Volk eine Zeile mit Name, darunter die noch offenen Arbeiten mit **„ · "** verbunden (z.B. **„Schiede setzen · Honigraum aufsetzen"**), rechts die Anzahl. **Wer am meisten vor sich hat, steht oben**; bei gleichem Stand nach Name. | |
+| N21 | Alles abhaken | Oben grün **„abgeschlossen"**, der Balken voll, die Packliste sagt **„Nichts mehr offen – es muss nichts mit."**, und unten steht **„Bei allen Völkern ist alles erledigt"**. In der Saisonliste rutscht die Karte **unter** die offenen. | |
+| N22 | Datum auf **15. Juni** stellen, Saison aufmachen | Unter „Jetzt dran" steht **„Drohnenrahmen ausschneiden"** (Mai–Juli) — **nicht mehr** „Drohnenrahmen geben". Antippen: **„Den verdeckelten Baurahmen alle drei Wochen ausschneiden – sonst schlüpfen die Milben wieder aus."**, Material **Stockmeißel** und **Eimer für Drohnenbrut**. Danach das Datum zurückstellen. | |
+
+**Was dieser Build noch nicht kann:**
+
+* **Nur eine Gruppe.** Die Frühjahrsvorbereitung. Sommer (Schwarmkontrolle,
+  Drohnenrahmen) und Herbst (Behandlung, Einfüttern, Einwintern) sind noch
+  einzelne Aufgaben.
+* **Die Haken an der Packliste werden nicht gespeichert.** Wer die App
+  zuklappt, fängt beim Packen von vorn an.
+* **Es gibt keinen Zettel zum Ausdrucken** und kein Teilen der Packliste.
+* **Der Vorlauf rechnet mit dem heutigen Bestand**, nicht mit den Völkern,
+  die du im Frühjahr haben willst. Dafür ist die Einkaufsliste aus Build 73
+  da („Völker geplant").
+* **Eine frei eingetragene Wabenmaßnahme hakt Wabentausch *und* Schiede ab**
+  — beides ist Arbeit an den Waben, und ohne Zuordnung kann die App sie
+  nicht trennen. Trag die beiden aus der Saison-Ansicht heraus ein, dann
+  bleiben sie getrennt.
 
 ---
 
@@ -50,7 +143,7 @@ gewogenes Volk mit Zielgewicht** (Ziel steht in Mehr → Zielgewicht).
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| N1 | Mehr → App-Information | **Build #73**, Datenbankversion **34**. | |
+| N1 | Mehr → App-Information | **Build #74**, Datenbankversion **34**. | |
 | N2 | Mehr → Lager → den Posten „Beuten" öffnen | Ein neuer Abschnitt **„Reparaturbedürftig"** unter den Orten, darin **„Alles in Ordnung."** und ein Knopf **„Schaden melden"**. | |
 | N3 | **„Schaden melden"** antippen | Ein Fenster: Menge (steht auf `1`), **„Was ist kaputt?"** mit blassem Beispiel „Boden morsch", **„Wo?"** (nur wenn der Posten Orte hat) und Notiz. | |
 | N4 | Menge `3`, „Boden morsch", Ort wählen, melden | Oben im Abschnitt rot: **„3 Stk nicht einsatzbereit — 7 Stk nutzbar"**, darunter die Zeile **„3 Stk · Boden morsch"** mit **„Heute gemeldet"** und dem Ort, dazu ein Haken- und ein Papierkorb-Symbol. | |
@@ -122,7 +215,7 @@ schalten. Dann ist sie 7 Tage überfällig.
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| N1 | Mehr → App-Information | **Build #73**, Datenbankversion **34** — die Zahlen des Builds, der gerade drauf ist. | |
+| N1 | Mehr → App-Information | **Build #74**, Datenbankversion **34** — die Zahlen des Builds, der gerade drauf ist. | |
 | N2 | Rechnungen, Chip **alle** | An der überfälligen Karte eine **rote Zeile** mit Uhr-Symbol: **„überfällig seit 7 Tagen · noch nichts verschickt"**, mit einem Pfeil rechts. Unten an der Karte ein neuer Knopf **„Zahlungserinnerung"**. | |
 | N3 | Start-Bildschirm aufmachen | Unter „Rechnungen gestellt" eine **rote Zeile „Rechnungen überfällig 1"**. Antippen führt in die Rechnungsliste. (Steht keine Rechnung überfällig, ist die Zeile gar nicht da — keine rote Null.) | |
 | N4 | Die rote Zeile an der Karte antippen | Ein Fenster „Rechnung …": **„Fällig war sie am 〈Datum〉 – überfällig seit 7 Tagen."**, darunter **„Noch nichts verschickt."** und unten **„Zahlungserinnerung steht ab 〈Fälligkeit + 7 Tage〉 an."** Schließen. | |
@@ -175,7 +268,7 @@ wechseln, in beide Richtungen, ohne vorher zu löschen.
 |---|---|---|---|
 | N1 | Auf GitHub die Veröffentlichung **build-71** öffnen | Drei Dateien zum Laden: `BeeBrain-build-71.apk` (72 MB), `BeeBrain-64bit-build-71.apk` (51 MB) und `BeeBrain-Test-build-71.apk`. | |
 | N2 | Das **64bit**-Paket laden und installieren | Der Download läuft durch. Die Installation ersetzt die vorhandene App ohne Rückfrage nach dem Löschen — und deine Daten sind alle noch da. | |
-| N3 | In der App: Mehr → App-Information | **Build #73**, Datenbankversion **34** — die Zahlen des Builds, der gerade drauf ist. | |
+| N3 | In der App: Mehr → App-Information | **Build #74**, Datenbankversion **34** — die Zahlen des Builds, der gerade drauf ist. | |
 | N4 | Mehr → **Nach Aktualisierung suchen** (noch auf Build 70) | Es wird Build 71 angeboten, und zwar mit der **kleineren Größe** (51 MB, nicht 72). Das ist die Probe darauf, dass die App am Gerät das richtige Paket wählt. | |
 | N5 | In der Test-App dasselbe | Die Test-App bietet weiter ihr eigenes Paket an (72 MB) — für sie gibt es kein kleines. | |
 
@@ -344,7 +437,7 @@ an (Teil 2 macht es gründlich).
 | 30 | **Eine alte Maßnahme ändern fragt nicht** | Die Maßnahme aus Nr. 28 wieder aufmachen, Notiz ändern, speichern → **keine** Rückfrage. Wer eine alte Maßnahme berichtigt, will nicht die heutige Königin überschreiben. | |
 | 31 | **Waben nur beim Ableger** | Maßnahme → Art **„Ableger gebildet"** → Abschnitt **„Waben"** mit „Waben aus dem Muttervolk". Bei jeder anderen Art darf er **nicht** da sein. Umgekehrt: „Was ist passiert" gibt es nur bei Art „Königin". | |
 | 32 | **Die Schritte sind deine Liste** | Mehr → Verzeichnisse → **„Schritte an der Königin"**: alle acht stehen da, lassen sich umbenennen, umsortieren, ausblenden, und du kannst eigene anlegen. Blende „Zelle gegeben" aus → am Maßnahmen-Bildschirm ist der Chip weg. **Aber:** Jahrgang und Herkunft zieht die App nur bei „zugesetzt" und „umgeweiselt" nach, nicht bei einem selbst angelegten Schritt — das hängt daran, was der Schritt bedeutet, nicht wie er heißt. | |
-| 33 | **Die Zahlen unten** | Mehr → App-Information: **Build #73**, **Datenbankversion 34**. | |
+| 33 | **Die Zahlen unten** | Mehr → App-Information: **Build #74**, **Datenbankversion 34**. | |
 
 **Das kann dieser Build noch nicht:** Ablegerbildung und Königinnenzucht
 stehen **nicht** in „Jetzt im Bienenjahr" — die Saison-Liste kennt sie noch
@@ -418,24 +511,27 @@ und die Saison-Aufgaben zeigen erst mit mehreren, ob sie stimmen.
 Ab hier geht es der Reihe nach durchs Jahr. Das Geschäft steht an der
 Stelle, wo es anfällt.
 
-## März / April — Auswinterung und Wabentausch
+## März / April — Auswinterung, Wabentausch, Schiede
 
 | # | Was | So prüfst du es | Notiz |
 |---|---|---|---|
-| 61 | **Jetzt im Bienenjahr** | Start-Bildschirm → Karte „Jetzt im Bienenjahr": Für März/April müssen **Auswinterung** und **Alte Waben austauschen** dastehen, darunter „Als Nächstes" die zwei Folgemonate. Steht gerade ein anderer Monat an, tippe die Aufgabe über die Saison-Liste an. | |
+| 61 | **Jetzt im Bienenjahr** | Start-Bildschirm → Karte „Jetzt im Bienenjahr": Für März/April müssen **Auswinterung**, **Alte Waben austauschen** und **Schiede setzen** dastehen, darunter „Als Nächstes" die zwei Folgemonate. Steht gerade ein anderer Monat an, tippe die Aufgabe über die Saison-Liste an. | |
+| 61a | **In einem Gang** | Saison-Liste → ganz oben der Abschnitt **„In einem Gang"** mit **„Frühjahrsvorbereitung"**: eine Packliste für alle vier Frühjahrsarbeiten. Vor März steht sie unter **„Vorher besorgen"** (siehe den Block „Ganz neu (Build 74)" oben). | |
 | 62 | **Eine Aufgabe aufmachen** | „Auswinterung" antippen: Es müssen **alle Völker mit ihrem Stand** dastehen, dazu die **Packliste** (Stockmeißel, Smoker, Futterteig 1 kg je Volk, Ersatzwaben 2 Stück je Volk) und **„Das fehlt im Lager"** mit dem Weg dorthin. | |
 | 63 | **Durchsicht eintragen** | An einem Volk → Maßnahme → Art **„Durchsicht"** → Brutwaben `4`, besetzte Waben `7`, Sanftmut `4`, Königin gesehen ✓, Schwarmzellen aus, Foto anhängen, Notiz → speichern. Im Verlauf muss die Zeile mit allen Zahlen dastehen. | |
 | 64 | **Wabentausch mit Lagerabgang** | Maßnahme → Art **„Wabenerneuerung"** → speichern: Die App muss fragen, ob sie **Mittelwände** abbuchen soll. Ja → im Lager müssen sie fehlen. | |
+| 64a | **Schiede setzen** | Saison-Liste → **„Schiede setzen"** (eigener Schritt seit Build 74, März–Mai): Packliste **Schiede 2 Stück je Volk** und **Stockmeißel**. Beim Wabentausch stehen die Schiede **nicht** mehr mit. Trag den Schritt **aus der Saison-Ansicht heraus** ein — dann bleibt er vom Wabentausch getrennt. | |
 | 65 | **Honig zukaufen — mit Beleg** | Mehr → Lager → oben der Lastwagen → Lieferant, Betrag brutto, 7 %, **Beleg fotografieren**, Ort „Keller" → Karte **„Honig zugekauft"**: Sorte, Anzahl Eimer, kg je Eimer, Preis je Eimer → speichern. Im Honiglager müssen die Eimer stehen, jeder mit eigenem Code; am Eimer die Zeile **„Aus der Lieferung von …"**. Danach Reiter Stats → Abschnitt „Honig": Der Zukauf muss in Euro **und je kg** dastehen. | |
 | 66 | **Honig zukaufen — ohne Beleg** | Für den Honig, zu dem es keine Rechnung gibt: Mehr → Honiglager → Eimer anlegen → Herkunft **„Gekauft"**, Imker eintragen, **Gesamtpreis oder €/kg** eintippen — das andere rechnet sich. Dieser Eimer hat **keine** Lieferungs-Zeile. In den Ausgaben muss er unter **„dazu Honigzukauf"** stehen, der aus Nr. 65 unter **„darin Honigzukauf"**. | |
 | 66a | **Material liefern lassen** | Dieselbe Maske, diesmal **Lagerposten**: Rechnungsnummer, 19 %, Haken „bezahlt" aus, zwei Zeilen mit Posten, Menge und Preis → speichern. Dann: Liegt die Ware im Lager? Kam die Frage **„Preis im Lager mitziehen?"**, und steht danach der **Netto**-Preis am Posten? | |
 | 67 | **Ein Brief** | Reiter Briefe → neuer Brief an den Honiglieferanten: Empfänger, Zusatzzeile, Betreff, Anrede, Text, Gruß, Faltmarken **aus** → speichern → zurück → wieder aufmachen: Text **und** die Faltmarken-Einstellung müssen dastehen. Dann drucken oder als PDF senden. | |
 
-## April / Mai — Drohnenrahmen und Honigraum
+## April / Mai — Honigraum mit Drohnenrahmen
 
 | # | Was | So prüfst du es | Notiz |
 |---|---|---|---|
-| 68 | **Drohnenrahmen und Honigraum** | Saison-Liste → „Drohnenrahmen einsetzen" und „Honigraum aufsetzen": Packliste prüfen (Drohnenrahmen 1 je Volk; Honigraum-Zarge, Absperrgitter, 10 Rähmchen je Volk). Dann je Volk eine Maßnahme eintragen. | |
+| 68 | **Honigraum aufsetzen** | Saison-Liste → „Honigraum aufsetzen": In der Beschreibung muss stehen, dass **der Drohnenrahmen dabei mit in den Brutraum** kommt, und in der Packliste **Honigraum-Zarge, Absperrgitter, 10 Rähmchen und 1 Drohnenrahmen je Volk**. Dann je Volk eine Maßnahme eintragen. | |
+| 68a | **Drohnenrahmen ausschneiden** | Ab **Mai** steht in der Saison-Liste **„Drohnenrahmen ausschneiden"** (Mai–Juli) — das ist die wiederkehrende Arbeit, nicht das Einsetzen. Packliste: **Stockmeißel** und **Eimer für Drohnenbrut**. | |
 | 69 | **Material kommt vor der Ernte** | Mehr → Lager → Lieferung eintragen (wie Nr. 66), diesmal 500 g-Gläser und Kartons. Prüf, dass der Bestand am **Ort** ankommt, den du angibst, und dass die Gläser danach am Start-Bildschirm nicht mehr unter „Unter Mindestbestand" stehen. | |
 
 ## Mai / Juni — Schwarmkontrolle, Ableger, Königinnen, Schwärme
@@ -526,7 +622,7 @@ Das, was nicht an einem Monat hängt. Geh es am Ende durch.
 | 116 | **Fehlerberichte** | Mehr → Fehlerberichte: abgelegte Berichte kopieren, per Mail schicken, löschen. Erscheint am Start-Bildschirm **„Beim Lesen schiefgegangen"**, muss dort stehen, welche Daten es waren. | |
 | 117 | **Daten aus dem Rechnungsgenerator** | Mehr → Daten übernehmen: Absender, Bankdaten, Farben. Das Logo geht nur über eine Datei. | |
 | 118 | **Aktualisierung** | Mehr → Aktualisierung: nach einer neuen Fassung suchen. Sie darf sich **nur auf Knopfdruck** installieren, nie von allein. | |
-| 119 | **Die Zahlen am Ende** | Mehr → App-Information: Name **BeeBrain** (in der Test-App „BeeBrain Test"), Version **1.0.0**, Build **#73**, Datenbankversion **34**. Die Zeilen „API-Version" und „Status" sind weg. | |
+| 119 | **Die Zahlen am Ende** | Mehr → App-Information: Name **BeeBrain** (in der Test-App „BeeBrain Test"), Version **1.0.0**, Build **#74**, Datenbankversion **34**. Die Zeilen „API-Version" und „Status" sind weg. | |
 | 120 | **Zurücklesen** | Mehr → Zurücklesen → die Datei aus Nr. 51: Es muss **vorher fragen**, dass der Bestand ersetzt wird. Danach ist die App im Stand von Teil 1 — das ist die Probe, dass die Sicherung trägt. **Mach das zuletzt**, es wirft diesen Durchgang weg. | |
 | 121 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build mit großer Schrift. | |
 
@@ -537,10 +633,12 @@ Das, was nicht an einem Monat hängt. Geh es am Ende durch.
 Damit du am Gerät nicht danach suchst:
 
 * **Ablegerbildung und Königinnenzucht stehen nicht im Bienenjahr.** Die
-  Saison-Liste kennt zehn Aufgaben (Auswinterung, Wabentausch,
-  Drohnenrahmen, Honigraum, Schwarmkontrolle, Honigernte, Varroa Sommer,
-  Einfütterung, Wintervorbereitung, Restentmilbung) — Ableger und Zucht
-  gehen über das Volk.
+  Saison-Liste kennt elf Aufgaben (Auswinterung, Wabentausch, Schiede
+  setzen, Drohnenrahmen ausschneiden, Honigraum, Schwarmkontrolle,
+  Honigernte, Varroa Sommer, Einfütterung, Wintervorbereitung,
+  Restentmilbung) — Ableger und Zucht gehen über das Volk.
+* **Nur eine Gruppe „in einem Gang".** Die Frühjahrsvorbereitung. Für
+  Sommer und Herbst gibt es die Aufgaben einzeln.
 * **Keine Zuchtserie.** Jeder Schritt an der Königin steht am Volk, an dem
   er passiert ist. „Zehn Zellen aus Volk 3" gibt es als eigene Liste nicht.
 * **Kein Kalender.** „Jetzt im Bienenjahr" geht nach Monat, nicht nach

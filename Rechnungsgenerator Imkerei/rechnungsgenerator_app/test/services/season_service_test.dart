@@ -93,7 +93,7 @@ void main() {
   });
 
   group('Erledigt-Erkennung', () {
-    final drohnen = SeasonCatalog.byId('drohnenrahmen')!;
+    final schiede = SeasonCatalog.byId('schiede')!;
     final waben = SeasonCatalog.byId('wabentausch')!;
 
     test('freie Maßnahme zählt über ihre Art', () {
@@ -101,20 +101,20 @@ void main() {
           hiveId: 'h1',
           date: DateTime(2026, 4, 10),
           type: HiveActionTypes.combs);
-      expect(drohnen.isFulfilledBy(a), isTrue);
+      expect(schiede.isFulfilledBy(a), isTrue);
       expect(waben.isFulfilledBy(a), isTrue);
     });
 
     test('zugeordnete Maßnahme zählt nur für ihre Aufgabe', () {
       // Der eigentliche Grund für das Feld: beide Aufgaben sind eine
-      // Wabenerneuerung im Frühjahr und wären sonst nicht zu trennen.
+      // Wabenarbeit im Frühjahr und wären sonst nicht zu trennen.
       final a = _action(
         hiveId: 'h1',
         date: DateTime(2026, 4, 10),
         type: HiveActionTypes.combs,
-        seasonTask: 'drohnenrahmen',
+        seasonTask: 'schiede',
       );
-      expect(drohnen.isFulfilledBy(a), isTrue);
+      expect(schiede.isFulfilledBy(a), isTrue);
       expect(waben.isFulfilledBy(a), isFalse);
     });
 
@@ -123,7 +123,7 @@ void main() {
           hiveId: 'h1',
           date: DateTime(2026, 4, 10),
           type: HiveActionTypes.feeding);
-      expect(drohnen.isFulfilledBy(a), isFalse);
+      expect(schiede.isFulfilledBy(a), isFalse);
     });
   });
 
@@ -222,6 +222,9 @@ void main() {
     });
 
     test('zwei Aufgaben gleicher Art bleiben getrennt', () {
+      // Wabentausch und Schiede setzen laufen beide März–Mai und sind beide
+      // eine Wabenarbeit – ohne die Aufgaben-Id wäre das eine nicht vom
+      // anderen zu unterscheiden.
       final alle = SeasonService.buildStatuses(
         hives: [_hive('h1')],
         actions: [
@@ -229,12 +232,12 @@ void main() {
             hiveId: 'h1',
             date: DateTime(2026, 4, 20),
             type: HiveActionTypes.combs,
-            seasonTask: 'drohnenrahmen',
+            seasonTask: 'schiede',
           ),
         ],
         reference: DateTime(2026, 4, 25),
       );
-      expect(_statusOf(alle, 'drohnenrahmen').doneCount, 1);
+      expect(_statusOf(alle, 'schiede').doneCount, 1);
       expect(_statusOf(alle, 'wabentausch').doneCount, 0);
     });
   });

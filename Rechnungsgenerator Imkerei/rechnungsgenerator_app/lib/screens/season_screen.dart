@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../services/season_service.dart';
+import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
+import 'season_bundle_screen.dart';
 import 'season_task_detail_screen.dart';
 
 /// Saisonale Arbeitslisten: Was steht im Imkerjahr gerade an, und bei wie
@@ -20,11 +22,6 @@ class _SeasonScreenState extends State<SeasonScreen> {
 
   final _service = SeasonService();
   late Future<List<SeasonTaskStatus>> _future;
-
-  static const _monthNames = [
-    'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
-    'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember',
-  ];
 
   @override
   void initState() {
@@ -50,7 +47,17 @@ class _SeasonScreenState extends State<SeasonScreen> {
     if (changed == true) _reload();
   }
 
-  String _monthLabel(int month) => _monthNames[month - 1];
+  Future<void> _openBundle(SeasonBundleStatus status) async {
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SeasonBundleScreen(status: status),
+      ),
+    );
+    if (changed == true) _reload();
+  }
+
+  String _monthLabel(int month) => AppUtils.monthName(month);
 
   String _windowLabel(SeasonTask t) => t.startMonth == t.endMonth
       ? _monthLabel(t.startMonth)
@@ -85,6 +92,10 @@ class _SeasonScreenState extends State<SeasonScreen> {
         final alle = snap.data ?? const <SeasonTaskStatus>[];
         final anstehend = SeasonService.due(alle);
         final kommend = SeasonService.upcoming(alle, heute);
+        final alleGruppen = SeasonService.buildBundles(alle);
+        final gruppen = SeasonService.dueBundles(alleGruppen);
+        final gruppenVorlauf =
+            SeasonService.upcomingBundles(alleGruppen, heute);
         final voelker = alle.isEmpty ? 0 : alle.first.total;
 
         if (voelker == 0) {
@@ -121,6 +132,22 @@ class _SeasonScreenState extends State<SeasonScreen> {
                   style: const TextStyle(fontSize: 12, color: _muted)),
               const SizedBox(height: 12),
 
+              // Gruppen zuerst: Wer zum Stand fährt, will eine Packliste für
+              // den ganzen Gang und nicht vier einzelne.
+              if (gruppen.isNotEmpty) ...[
+                _header('In einem Gang', gruppen.length),
+                for (final g in gruppen) _bundleCard(g),
+                const SizedBox(height: 20),
+              ],
+
+              // Der Vorlauf: Mittelwände und Schiede bestellt man nicht in
+              // der Woche, in der man sie einsetzt.
+              if (gruppenVorlauf.isNotEmpty) ...[
+                _header('Vorher besorgen', gruppenVorlauf.length),
+                for (final g in gruppenVorlauf) _bundleCard(g),
+                const SizedBox(height: 20),
+              ],
+
               _header('Jetzt dran', anstehend.length),
               if (anstehend.isEmpty)
                 _hint('In diesem Monat steht nichts an')
@@ -154,6 +181,85 @@ class _SeasonScreenState extends State<SeasonScreen> {
               style: const TextStyle(fontSize: 12, color: _muted)),
         ),
       );
+
+  /// Eine Gruppe: eine Packliste für mehrere Arbeiten.
+  Widget _bundleCard(SeasonBundleStatus g) {
+    final fertig = g.isComplete;
+    final farbe = fertig ? _green : _peach;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: InkWell(
+        onTap: () => _openBundle(g),
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.checklist_rtl, size: 18, color: farbe),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      g.bundle.title,
+                      style: const TextStyle(
+                          fontSize: 14, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  Text(
+                      g.isPreview
+                          ? 'ab ${_monthLabel(g.previewMonth!)}'
+                          : '${g.tasks.length} Arbeiten',
+                      style: const TextStyle(fontSize: 10, color: _muted)),
+                ],
+              ),
+              // Im Vorlauf gibt es keinen Fortschritt: Der neue Durchgang
+              // hat nicht begonnen, und der alte sagt nichts über ihn.
+              if (!g.isPreview) ...[
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: g.progress,
+                    minHeight: 6,
+                    backgroundColor: const Color(0xFF26262c),
+                    valueColor: AlwaysStoppedAnimation(farbe),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      g.isPreview
+                          ? (g.hiveCount == 1
+                              ? 'Packliste für dein Volk'
+                              : 'Packliste für alle ${g.hiveCount} Völker')
+                          : fertig
+                              ? 'Alles erledigt'
+                              : '${g.doneCount} von ${g.total} Handgriffen',
+                      style: const TextStyle(fontSize: 11, color: _muted),
+                    ),
+                  ),
+                  if (!fertig && !g.isPreview) ...[
+                    const SizedBox(width: 8),
+                    Text('${g.openHives.length} Völker offen',
+                        style: const TextStyle(
+                            fontSize: 11,
+                            color: _peach,
+                            fontWeight: FontWeight.w600)),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _taskCard(SeasonTaskStatus s, {bool dimmed = false}) {
     final fertig = s.isComplete;

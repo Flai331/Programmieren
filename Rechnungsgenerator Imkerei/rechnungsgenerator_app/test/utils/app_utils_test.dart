@@ -183,5 +183,19 @@ void main() {
         expect(AppUtils.parseQuantity('Karton'), isNull);
       });
     });
+
+    group('monthName', () {
+      test('1 ist Januar, 12 ist Dezember', () {
+        expect(AppUtils.monthName(1), 'Januar');
+        expect(AppUtils.monthName(3), 'März');
+        expect(AppUtils.monthName(12), 'Dezember');
+      });
+
+      test('alle zwölf Monate sind verschieden', () {
+        final namen = [for (var m = 1; m <= 12; m++) AppUtils.monthName(m)];
+        expect(namen.toSet().length, 12);
+        expect(namen.every((n) => n.isNotEmpty), isTrue);
+      });
+    });
   });
 }

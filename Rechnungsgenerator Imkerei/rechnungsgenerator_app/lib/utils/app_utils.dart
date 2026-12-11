@@ -32,6 +32,18 @@ class AppUtils {
   static String weekdayTime(DateTime wann) =>
       '${_wochentage[wann.weekday - 1]} ${formatTime(wann)}';
 
+  static const List<String> _monate = [
+    'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
+    'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember',
+  ];
+
+  /// Der Monatsname zu 1–12: „März".
+  ///
+  /// Steht hier und nicht in der Saison-Ansicht, weil auch der Vorlauf einer
+  /// Gruppe einen Monat anschreibt – und zweimal dieselbe Liste wäre eine
+  /// Stelle zu viel, an der ein Monat falsch heißen kann.
+  static String monthName(int month) => _monate[month - 1];
+
   /// Eine Menge mit ihrer Einheit: „12,5 kg", „300 Stk".
   ///
   /// Eine leere Einheit gibt nur die Zahl – „12,5 " mit Leerzeichen am Ende

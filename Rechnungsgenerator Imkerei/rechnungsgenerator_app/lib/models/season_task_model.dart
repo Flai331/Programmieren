@@ -137,25 +137,40 @@ class SeasonCatalog {
       actionType: HiveActionTypes.combs,
       description:
           'Dunkle Waben aus dem Brutraum nehmen und durch Mittelwände '
-          'ersetzen, Schiede setzen.',
+          'ersetzen.',
       material: [
         PackItem('Mittelwände', perHive: 4, unit: 'Stk'),
+        PackItem('Stockmeißel'),
+      ],
+    ),
+    SeasonTask(
+      id: 'schiede',
+      title: 'Schiede setzen',
+      startMonth: 3,
+      endMonth: 5,
+      actionType: HiveActionTypes.combs,
+      description:
+          'Den Sitz auf die Volksstärke einengen: Schiede neben die '
+          'besetzten Waben, Leerwaben heraus.',
+      material: [
         PackItem('Schiede', perHive: 2, unit: 'Stk'),
         PackItem('Stockmeißel'),
       ],
     ),
     SeasonTask(
+      // Eingesetzt wird der Drohnenrahmen beim Honigraum – hier geht es nur
+      // ums Ausschneiden, und das ist die Arbeit, die sich wiederholt.
       id: 'drohnenrahmen',
-      title: 'Drohnenrahmen einsetzen',
-      startMonth: 4,
-      endMonth: 5,
+      title: 'Drohnenrahmen ausschneiden',
+      startMonth: 5,
+      endMonth: 7,
       actionType: HiveActionTypes.combs,
       description:
-          'Baurahmen als Varroa-Falle in den Brutraum hängen und regelmäßig '
-          'ausschneiden.',
+          'Den verdeckelten Baurahmen alle drei Wochen ausschneiden – sonst '
+          'schlüpfen die Milben wieder aus.',
       material: [
-        PackItem('Drohnenrahmen', perHive: 1, unit: 'Stk'),
         PackItem('Stockmeißel'),
+        PackItem('Eimer für Drohnenbrut'),
       ],
     ),
     SeasonTask(
@@ -165,11 +180,14 @@ class SeasonCatalog {
       endMonth: 5,
       actionType: HiveActionTypes.other,
       description:
-          'Bei einsetzender Tracht den Honigraum mit Absperrgitter geben.',
+          'Bei einsetzender Tracht den Honigraum mit Absperrgitter geben. '
+          'Dabei kommt der Drohnenrahmen in den Brutraum – beides in einem '
+          'Griff, sonst muss man das Volk zweimal öffnen.',
       material: [
         PackItem('Honigraum-Zarge', perHive: 1, unit: 'Stk'),
         PackItem('Absperrgitter', perHive: 1, unit: 'Stk'),
         PackItem('Rähmchen', perHive: 10, unit: 'Stk'),
+        PackItem('Drohnenrahmen', perHive: 1, unit: 'Stk'),
       ],
     ),
     SeasonTask(

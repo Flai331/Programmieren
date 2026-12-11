@@ -175,11 +175,15 @@ class StockCoverage {
   /// Fehlt etwas? Nur beurteilbar, wenn eine Menge gebraucht wird UND der
   /// Posten im Lager geführt wird. Ein unbekannter Posten gilt nicht als
   /// Fehlmenge – die App weiß dann einfach nichts darüber.
+  ///
+  /// Gerechnet wird mit [StockBalance.usable], wie beim Mindestbestand:
+  /// Eine kaputte Beute kann man nicht mitnehmen, und eine Packliste, die
+  /// sie mitzählt, schickt einen ohne Ersatz zum Stand.
   bool get isShort {
     final brauche = required;
     final b = balance;
     if (brauche == null || b == null) return false;
-    return b.quantity < brauche;
+    return b.usable < brauche;
   }
 
   bool get isUnknown => balance == null;
@@ -187,13 +191,17 @@ class StockCoverage {
   /// Fehlmenge, 0 wenn genug da oder nicht beurteilbar.
   double get missing {
     if (!isShort) return 0;
-    return required! - balance!.quantity;
+    return required! - balance!.usable;
   }
 
-  /// z.B. „20 Stk im Lager" oder „nicht im Lager geführt".
-  String get stockLabel => balance == null
-      ? 'nicht im Lager geführt'
-      : '${balance!.quantityLabel} im Lager';
+  /// z.B. „20 Stk im Lager", mit Schäden „20 Stk im Lager · 4 Stk kaputt".
+  String get stockLabel {
+    final b = balance;
+    if (b == null) return 'nicht im Lager geführt';
+    if (!b.hasRepairs) return '${b.quantityLabel} im Lager';
+    return '${b.quantityLabel} im Lager · '
+        '${AppUtils.formatQuantity(b.inRepair, b.unit)} kaputt';
+  }
 }
 
 /// Vorschlag, eine Maßnahme ins Lager zu buchen.
