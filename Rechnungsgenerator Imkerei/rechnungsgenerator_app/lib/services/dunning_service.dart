@@ -1,4 +1,5 @@
 import '../models/models.dart';
+import '../utils/app_utils.dart';
 
 /// Eine Rechnung, die nicht bezahlt ist, mit allem, was dazu schon
 /// hinausgegangen ist.
@@ -70,10 +71,11 @@ class DunningCase {
     if (nextStage == null) return null;
     final letzte = lastSentAt;
     if (letzte == null) {
-      return _tag(invoice.dueDate)
+      return AppUtils.dayStart(invoice.dueDate)
           .add(Duration(days: DunningSchedule.graceDays));
     }
-    return _tag(letzte).add(Duration(days: DunningSchedule.stepDays));
+    return AppUtils.dayStart(letzte)
+        .add(Duration(days: DunningSchedule.stepDays));
   }
 
   /// „überfällig seit 12 Tagen" – für die Rechnungsliste.
@@ -92,10 +94,6 @@ class DunningCase {
         : '${stufe.label} verschickt';
   }
 }
-
-/// Auf den Tag heruntergeschnitten – Uhrzeiten spielen beim Mahnen keine
-/// Rolle.
-DateTime _tag(DateTime wann) => DateTime(wann.year, wann.month, wann.day);
 
 /// Wer gemahnt werden muss, und mit welchem Text.
 ///
@@ -121,8 +119,8 @@ class DunningService {
   /// 23:00 fällig war, ist morgen einen Tag überfällig, nicht erst
   /// übermorgen.
   static int overdueDays(InvoiceModel invoice, DateTime now) {
-    final faellig = _tag(invoice.dueDate);
-    final heute = _tag(now);
+    final faellig = AppUtils.dayStart(invoice.dueDate);
+    final heute = AppUtils.dayStart(now);
     return heute.difference(faellig).inDays;
   }
 

@@ -11,6 +11,7 @@ import 'booking_rules_screen.dart';
 import 'purchase_edit_screen.dart';
 import 'run_action_screen.dart';
 import 'stock_item_screen.dart';
+import 'supply_screen.dart';
 
 /// Lager: alle Posten mit ihrem Bestand.
 class StockScreen extends StatefulWidget {
@@ -52,6 +53,10 @@ class _StockScreenState extends State<StockScreen> {
   /// ist. Das ist eine andere Frage als [_onlyLow]: nachlegen, nicht
   /// nachkaufen.
   bool _onlyRefill = false;
+
+  /// Nur Posten mit offenen Schäden. Wieder eine andere Frage: reparieren,
+  /// nicht kaufen und nicht nachlegen.
+  bool _onlyRepair = false;
 
   @override
   void initState() {
@@ -109,6 +114,7 @@ class _StockScreenState extends State<StockScreen> {
       if (_category != null && b.item.category != _category) return false;
       if (_onlyLow && !b.isBelowMinimum) return false;
       if (_onlyRefill && b.placesBelowMinimum.isEmpty) return false;
+      if (_onlyRepair && !b.hasRepairs) return false;
       if (suche.isEmpty) return true;
       return b.item.matchKey.contains(suche) ||
           StockItemModel.normalizeName(b.item.categoryLabel).contains(suche);
@@ -130,6 +136,7 @@ class _StockScreenState extends State<StockScreen> {
     final sichtbar = _visible;
     final knapp = StockService.belowMinimum(_all);
     final nachlegen = StockService.placesBelowMinimum(_all);
+    final reparatur = _all.where((b) => b.hasRepairs).toList();
     final wert = StockService.totalValue(_all);
 
     return Scaffold(
@@ -145,6 +152,17 @@ class _StockScreenState extends State<StockScreen> {
               await Navigator.of(context).push<bool>(MaterialPageRoute(
                 builder: (_) => const PurchaseEditScreen(),
               ));
+              if (mounted) await _load();
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.calculate_outlined),
+            tooltip: 'Futter und Einkauf',
+            onPressed: () async {
+              await Navigator.of(context).push<bool>(MaterialPageRoute(
+                builder: (_) => const SupplyScreen(),
+              ));
+              // Dort kann ein Posten geöffnet und gebucht worden sein.
               if (mounted) await _load();
             },
           ),
@@ -203,7 +221,8 @@ class _StockScreenState extends State<StockScreen> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    _filterChips(knapp.length, nachlegen.length),
+                    _filterChips(knapp.length, nachlegen.length,
+                        reparatur.length),
                     const SizedBox(height: 12),
                   ],
                   if (_all.isEmpty)
@@ -267,7 +286,8 @@ class _StockScreenState extends State<StockScreen> {
       );
 
   // ── Filterleiste ───────────────────────────────────────────────
-  Widget _filterChips(int knappeAnzahl, int nachlegenAnzahl) {
+  Widget _filterChips(
+      int knappeAnzahl, int nachlegenAnzahl, int reparaturAnzahl) {
     // Nur Warengruppen zeigen, in denen tatsächlich etwas liegt – eine
     // leere Gruppe anzutippen hilft niemandem.
     final vorhanden = StockCategories.all
@@ -302,6 +322,17 @@ class _StockScreenState extends State<StockScreen> {
             onSelected: (v) => setState(() => _onlyRefill = v),
             selectedColor: _peach.withAlpha(51),
             checkmarkColor: _peach,
+          ),
+        // Und die dritte Frage: reparieren. Rot wie „Knapp", denn ein
+        // kaputtes Teil fehlt genauso – nur dass es Arbeit braucht und
+        // keinen Einkauf.
+        if (reparaturAnzahl > 0)
+          FilterChip(
+            label: Text('Reparatur ($reparaturAnzahl)'),
+            selected: _onlyRepair,
+            onSelected: (v) => setState(() => _onlyRepair = v),
+            selectedColor: _red.withAlpha(51),
+            checkmarkColor: _red,
           ),
         ChoiceChip(
           label: const Text('Alle'),
@@ -388,7 +419,7 @@ class _StockScreenState extends State<StockScreen> {
                     if (knapp)
                       Text(
                           'es fehlen '
-                          '${StockBalance.formatQuantity(b.shortfall, b.unit)}',
+                          '${AppUtils.formatQuantity(b.shortfall, b.unit)}',
                           style: const TextStyle(
                               fontSize: 9,
                               color: _red,
@@ -396,7 +427,7 @@ class _StockScreenState extends State<StockScreen> {
                     else if (b.item.hasMinimum)
                       Text(
                           'min. '
-                          '${StockBalance.formatQuantity(b.item.minQuantity!, b.unit)}',
+                          '${AppUtils.formatQuantity(b.item.minQuantity!, b.unit)}',
                           style: const TextStyle(fontSize: 9, color: _muted)),
                   ],
                 ),
@@ -407,6 +438,15 @@ class _StockScreenState extends State<StockScreen> {
                 ],
               ],
             ),
+            if (b.hasRepairs) ...[
+              const SizedBox(height: 4),
+              Text(
+                  '${AppUtils.formatQuantity(b.inRepair, b.unit)} in '
+                  'Reparatur · ${AppUtils.formatQuantity(b.usable, b.unit)} '
+                  'nutzbar',
+                  style: const TextStyle(
+                      fontSize: 10, color: _red, fontWeight: FontWeight.w600)),
+            ],
             if (b.places.isNotEmpty) ...[
               const SizedBox(height: 4),
               _orteZeile(b),

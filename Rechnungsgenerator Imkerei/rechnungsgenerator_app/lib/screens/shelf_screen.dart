@@ -287,7 +287,7 @@ class _ShelfScreenState extends State<ShelfScreen> {
         place: widget.place,
       );
       await _laden();
-      _snack('${StockBalance.formatQuantity(menge, posten.unit)} '
+      _snack('${AppUtils.formatQuantity(menge, posten.unit)} '
           '${posten.name} entnommen.');
     } on ArgumentError catch (e) {
       _snack('${e.message}', err: true);
@@ -532,7 +532,7 @@ class _ShelfScreenState extends State<ShelfScreen> {
             ort.quantityLabel,
             if (knapp)
               'nachlegen: '
-                  '${StockBalance.formatQuantity(ort.shortfall, ort.unit)}',
+                  '${AppUtils.formatQuantity(ort.shortfall, ort.unit)}',
             // Nur, wenn woanders auch etwas liegt: Steht alles hier, wäre
             // „im Haus" dieselbe Zahl ein zweites Mal.
             if ((b.quantity - ort.quantity).abs() > 0.0001)

@@ -363,10 +363,10 @@ class _HiveActionEditScreenState extends State<HiveActionEditScreen> {
                   vorschlag.isUpdate
                       ? 'Diese Maßnahme ist schon gebucht, aber mit einer '
                           'anderen Menge. Soll die Buchung auf '
-                          '${StockBalance.formatQuantity(menge.abs(), ziel.unit)} '
+                          '${AppUtils.formatQuantity(menge.abs(), ziel.unit)} '
                           'geändert werden?'
                       : '${action.typeLabel}: '
-                          '${StockBalance.formatQuantity(menge.abs(), ziel.unit)} '
+                          '${AppUtils.formatQuantity(menge.abs(), ziel.unit)} '
                           '${menge < 0 ? 'abbuchen' : 'zubuchen'}?',
                   style: const TextStyle(fontSize: 13, height: 1.4),
                 ),
@@ -416,7 +416,7 @@ class _HiveActionEditScreenState extends State<HiveActionEditScreen> {
           action: action, itemId: ziel.item.id, quantity: menge);
       if (!mounted) return;
       _snack('✓ ${ziel.name}: '
-          '${StockBalance.formatQuantity(menge, ziel.unit)}');
+          '${AppUtils.formatQuantity(menge, ziel.unit)}');
     } catch (e) {
       _snack('Lagerbuchung fehlgeschlagen: $e', err: true);
     }

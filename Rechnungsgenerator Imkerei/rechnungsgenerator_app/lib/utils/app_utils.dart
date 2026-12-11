@@ -32,6 +32,25 @@ class AppUtils {
   static String weekdayTime(DateTime wann) =>
       '${_wochentage[wann.weekday - 1]} ${formatTime(wann)}';
 
+  /// Eine Menge mit ihrer Einheit: „12,5 kg", „300 Stk".
+  ///
+  /// Eine leere Einheit gibt nur die Zahl – „12,5 " mit Leerzeichen am Ende
+  /// wäre ein sichtbarer Fehler. Steht hier und nicht am Lagerbestand,
+  /// weil auch die Vorschau und die Einkaufsliste Mengen anschreiben.
+  static String formatQuantity(double value, String unit) {
+    final zahl = formatNumber(value);
+    return unit.isEmpty ? zahl : '$zahl $unit';
+  }
+
+  /// Der Tagesanfang – Uhrzeit weg, Datum bleibt.
+  ///
+  /// Für alles, was in **ganzen Tagen** gerechnet wird: Eine Rechnung, die
+  /// heute um 23:00 fällig war, ist morgen einen Tag überfällig und nicht
+  /// erst übermorgen. Ohne das Abschneiden hinge die Zahl daran, zu welcher
+  /// Uhrzeit man hinsieht.
+  static DateTime dayStart(DateTime wann) =>
+      DateTime(wann.year, wann.month, wann.day);
+
   static DateTime? parseDate(String dateStr) {
     try {
       return DateFormat('dd.MM.yyyy').parse(dateStr);

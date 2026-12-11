@@ -34,3 +34,4 @@ export 'warmer_flow.dart';
 export 'melitherm_flow.dart';
 export 'tapo_klap.dart';
 export 'tapo_service.dart';
+export 'supply_service.dart';

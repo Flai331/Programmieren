@@ -553,7 +553,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
                       ),
                     ),
                     subtitle: Text(
-                      '${StockBalance.formatQuantity(z.quantity, z.balance.unit)} '
+                      '${AppUtils.formatQuantity(z.quantity, z.balance.unit)} '
                       'von ${z.balance.quantityLabel}'
                       '${z.exceedsStock ? ' · mehr als vorhanden' : ''}',
                       style: TextStyle(

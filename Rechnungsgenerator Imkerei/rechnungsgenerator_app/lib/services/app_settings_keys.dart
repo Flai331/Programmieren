@@ -86,6 +86,17 @@ class AppTexts {
   /// damit diese Datei ohne Abhängigkeiten bleibt).
   static const String hiveTargetWeights = 'stockgewicht_ziel';
 
+  /// Wieviel Stockgewicht ein Kilo Futtermittel bringt, z.B. `0,75`.
+  ///
+  /// **Werkseinstellung ist nichts.** Zucker, Sirup und Fertigfutter
+  /// bringen unterschiedlich viel, und das hängt am Mittel und am Volk.
+  /// Steht nichts da, bleibt der Futterbedarf in Kilo Gewicht stehen – das
+  /// ist weniger, aber es ist wahr.
+  ///
+  /// Gelesen wird sie über `FeedYield.feedFor` (hier ohne Verweis, damit
+  /// diese Datei ohne Abhängigkeiten bleibt).
+  static const String feedYield = 'futter_ausbeute';
+
   /// Die Adresse des Tapo-Steckers am Wärmeschrank, z.B. `192.168.1.42`.
   ///
   /// Von Hand, weil es im Netz keine Suche gibt, die wir nicht auch

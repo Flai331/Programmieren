@@ -24,11 +24,19 @@ class PlaceStock {
   /// Die Einheit des Postens – zum Anschreiben der Menge.
   final String unit;
 
+  /// Was hier offen in Reparatur liegt. Es liegt noch da, ist aber nicht
+  /// einsatzbereit – siehe [usable].
+  final double inRepair;
+
   const PlaceStock({
     required this.row,
     required this.quantity,
     required this.unit,
+    this.inRepair = 0,
   });
+
+  /// Was hier einsatzbereit liegt.
+  double get usable => quantity - inRepair;
 
   /// „Keller Regal" – der Ortsname.
   String get place => row.place;
@@ -38,18 +46,22 @@ class PlaceStock {
 
   /// Unter dem Mindestbestand **dieses Ortes**? Ohne gesetzten
   /// Mindestbestand nie.
+  ///
+  /// Gerechnet wird mit [usable]: Eine kaputte Beute im Regal macht den
+  /// Mindestbestand nicht voll, und eine Warnung, die sie mitzählt, wäre
+  /// eine falsche Entwarnung.
   bool get isBelowMinimum =>
-      row.hasMinimum && quantity < row.minQuantity!;
+      row.hasMinimum && usable < row.minQuantity!;
 
   /// Was hier bis zum Mindestbestand fehlt, 0 wenn er erreicht ist.
   double get shortfall {
     if (!row.hasMinimum) return 0;
-    final fehlt = row.minQuantity! - quantity;
+    final fehlt = row.minQuantity! - usable;
     return fehlt > 0 ? fehlt : 0;
   }
 
   /// z.B. „300 Stk"
-  String get quantityLabel => StockBalance.formatQuantity(quantity, unit);
+  String get quantityLabel => AppUtils.formatQuantity(quantity, unit);
 }
 
 /// Ein Lagerposten mit seinem errechneten Bestand.
@@ -67,11 +79,24 @@ class StockBalance {
   /// in [unplaced].
   final List<PlaceStock> places;
 
+  /// Was von diesem Posten offen in Reparatur ist, über alle Orte.
+  ///
+  /// Nicht abgebucht: Das Teil steht noch im Schuppen. Was einsatzbereit
+  /// ist, sagt [usable].
+  final double inRepair;
+
   const StockBalance({
     required this.item,
     required this.quantity,
     this.places = const [],
+    this.inRepair = 0,
   });
+
+  /// Was einsatzbereit da ist – Bestand minus die offenen Schäden.
+  double get usable => quantity - inRepair;
+
+  /// Liegt etwas in Reparatur?
+  bool get hasRepairs => inRepair > 0.0001;
 
   String get name => item.displayName;
   String get unit => item.unit;
@@ -106,27 +131,31 @@ class StockBalance {
   bool get isEmpty => quantity <= 0;
 
   /// Unter dem Mindestbestand? Ohne gesetzten Mindestbestand nie.
+  ///
+  /// Gerechnet mit [usable] und nicht mit dem Bestand: Zehn Beuten, von
+  /// denen drei ein Loch haben, sind sieben – und wer nachlegen muss, soll
+  /// das erfahren.
   bool get isBelowMinimum =>
-      item.hasMinimum && quantity < item.minQuantity!;
+      item.hasMinimum && usable < item.minQuantity!;
 
   /// Fehlmenge bis zum Mindestbestand, 0 wenn er erreicht ist.
   double get shortfall {
     if (!item.hasMinimum) return 0;
-    final fehlt = item.minQuantity! - quantity;
+    final fehlt = item.minQuantity! - usable;
     return fehlt > 0 ? fehlt : 0;
   }
 
   /// Wert des Bestands, null ohne hinterlegten Preis.
+  ///
+  /// Über den **ganzen** Bestand, auch über das, was in Reparatur liegt:
+  /// Eine Beute mit Loch ist nach dem Flicken wieder eine Beute. Um wieviel
+  /// sie heute weniger wert ist, weiß niemand, und eine geschätzte
+  /// Abschreibung wäre eine erfundene Zahl.
   double? get value =>
       item.pricePerUnit == null ? null : item.pricePerUnit! * quantity;
 
   /// z.B. „12,5 kg"
-  String get quantityLabel => formatQuantity(quantity, unit);
-
-  static String formatQuantity(double value, String unit) {
-    final zahl = AppUtils.formatNumber(value);
-    return unit.isEmpty ? zahl : '$zahl $unit';
-  }
+  String get quantityLabel => AppUtils.formatQuantity(quantity, unit);
 }
 
 /// Abgleich eines Packlisten-Postens mit dem Lager.
@@ -325,11 +354,13 @@ class StockService {
     final balances = await _db.getStockBalances();
     final places = await _db.getStockItemPlaces();
     final placeBalances = await _db.getStockBalancesByPlace();
+    final repairs = await _db.getRepairs();
     return buildBalances(
       items: items,
       balances: balances,
       places: places,
       placeBalances: placeBalances,
+      repairs: repairs,
     );
   }
 
@@ -343,11 +374,13 @@ class StockService {
     final balances = await _db.getStockBalances();
     final places = await _db.getStockItemPlaces(itemId: itemId);
     final placeBalances = await _db.getStockBalancesByPlace();
+    final repairs = await _db.getRepairs(itemId: itemId);
     return buildBalances(
       items: [item],
       balances: balances,
       places: places,
       placeBalances: placeBalances,
+      repairs: repairs,
     ).first;
   }
 
@@ -355,11 +388,16 @@ class StockService {
   ///
   /// [placeBalances] kommt aus [DatabaseService.getStockBalancesByPlace]:
   /// je Posten der Bestand je Ort, der Ortsname klein geschrieben.
+  ///
+  /// [repairs] darf alle Schäden enthalten, auch die erledigten und die
+  /// anderer Posten: Was zählt, entscheidet `RepairTally` – an einer
+  /// Stelle, damit der Bildschirm und die Warnung nie auseinanderlaufen.
   static List<StockBalance> buildBalances({
     required List<StockItemModel> items,
     required Map<String, double> balances,
     List<StockItemPlaceModel> places = const [],
     Map<String, Map<String, double>> placeBalances = const {},
+    List<RepairModel> repairs = const [],
   }) {
     final jePosten = <String, List<StockItemPlaceModel>>{};
     for (final zeile in places) {
@@ -370,6 +408,7 @@ class StockService {
         StockBalance(
           item: item,
           quantity: balances[item.id] ?? 0,
+          inRepair: RepairTally.openForItem(repairs, item.id),
           places: [
             for (final zeile in jePosten[item.id] ?? const [])
               PlaceStock(
@@ -378,6 +417,8 @@ class StockService {
                         ?[zeile.place.trim().toLowerCase()] ??
                     0,
                 unit: item.unit,
+                inRepair:
+                    RepairTally.openAtPlace(repairs, item.id, zeile.place),
               ),
           ],
         ),
@@ -598,9 +639,9 @@ class StockService {
     if (quantity - verfuegbar > 0.0001) {
       throw ArgumentError(her.isEmpty
           ? 'Ohne Ort liegen nur '
-              '${StockBalance.formatQuantity(verfuegbar, stand.unit)}.'
+              '${AppUtils.formatQuantity(verfuegbar, stand.unit)}.'
           : 'In „$her" liegen nur '
-              '${StockBalance.formatQuantity(verfuegbar, stand.unit)}.');
+              '${AppUtils.formatQuantity(verfuegbar, stand.unit)}.');
     }
 
     final kennung = const Uuid().v4();

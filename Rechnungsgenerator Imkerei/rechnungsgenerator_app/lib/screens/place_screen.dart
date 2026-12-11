@@ -5,6 +5,7 @@ import '../services/database_service.dart';
 import '../services/pdf_label_service.dart';
 import '../services/scan_service.dart';
 import '../services/stock_service.dart';
+import '../utils/app_utils.dart';
 import '../utils/label_sharing.dart';
 import '../widgets/chip_write_button.dart';
 import '../widgets/scan_codes_card.dart';
@@ -224,7 +225,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                               e.ort.quantityLabel,
                               if (e.ort.isBelowMinimum)
                                 'nachlegen: '
-                                    '${StockBalance.formatQuantity(e.ort.shortfall, e.ort.unit)}',
+                                    '${AppUtils.formatQuantity(e.ort.shortfall, e.ort.unit)}',
                               if (e.ort.row.placeNumber != null)
                                 'Fach ${e.ort.row.placeNumber}',
                             ].join(' · '),

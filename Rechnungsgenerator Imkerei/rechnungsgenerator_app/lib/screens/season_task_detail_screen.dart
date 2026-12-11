@@ -270,7 +270,7 @@ class _SeasonTaskDetailScreenState extends State<SeasonTaskDetailScreen> {
     final String? unterzeile;
     if (c.isShort) {
       unterzeile = '${c.stockLabel} · '
-          '${StockBalance.formatQuantity(c.missing, c.balance!.unit)} fehlen';
+          '${AppUtils.formatQuantity(c.missing, c.balance!.unit)} fehlen';
     } else if (!c.isUnknown) {
       unterzeile = c.stockLabel;
     } else {
@@ -357,7 +357,7 @@ class _SeasonTaskDetailScreenState extends State<SeasonTaskDetailScreen> {
                           Expanded(
                             child: Text(
                               '${c.label}: '
-                              '${StockBalance.formatQuantity(c.missing, c.balance!.unit)}',
+                              '${AppUtils.formatQuantity(c.missing, c.balance!.unit)}',
                               style: const TextStyle(
                                   fontSize: 11, height: 1.4),
                             ),

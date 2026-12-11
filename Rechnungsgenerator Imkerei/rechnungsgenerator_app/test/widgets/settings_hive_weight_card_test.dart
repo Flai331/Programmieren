@@ -104,7 +104,8 @@ void main() {
 
     expect(find.textContaining('alle → 18,5 kg'), findsOneWidget);
     expect(find.textContaining('Ableger → 9 kg'), findsOneWidget);
-    expect(find.textContaining('Leer heißt'), findsNothing);
+    // Eng gefasst: die Futterausbeute-Karte darunter sagt auch „Leer heißt".
+    expect(find.textContaining('Leer heißt: kein Ziel'), findsNothing);
   });
 
   testWidgets('ohne allgemeine Zahl steht da, wen das nicht trifft',

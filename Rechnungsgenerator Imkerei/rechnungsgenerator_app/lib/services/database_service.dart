@@ -117,7 +117,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 33;
+  static const int _dbVersion = 34;
 
   /// Die Fassung des Schemas, die diese App anlegt und auf die sie hochzieht.
   static int get schemaVersion => _dbVersion;
@@ -244,7 +244,38 @@ class DatabaseService {
     if (oldVersion < 33) {
       await addReminderTable(db);
     }
+    if (oldVersion < 34) {
+      await addRepairTable(db);
+    }
   }
+
+  /// Das Material, das da ist, aber nicht benutzt werden kann.
+  ///
+  /// Eine eigene Tabelle und keine Spalte am Posten: Ein Posten kann
+  /// mehrere Schäden gleichzeitig haben, jeder mit eigener Menge, eigenem
+  /// Ort und eigenem Datum. Was einsatzbereit ist, wird daraus abgeleitet
+  /// und nicht gespeichert – siehe `RepairTally`.
+  @visibleForTesting
+  Future<void> addRepairTable(Database db) async {
+    await db.execute(repairsTableSql);
+  }
+
+  /// DDL der Reparaturtabelle. Als Konstante, damit Neuanlage, Migration
+  /// und Test dasselbe Schema bekommen.
+  @visibleForTesting
+  static const String repairsTableSql = '''
+      CREATE TABLE IF NOT EXISTS repairs (
+        id TEXT PRIMARY KEY,
+        item_id TEXT,
+        quantity REAL,
+        place TEXT,
+        problem TEXT,
+        reported_at TEXT,
+        fixed_at TEXT,
+        note TEXT,
+        created_at TEXT
+      )
+    ''';
 
   /// Die verschickten Zahlungserinnerungen und Mahnungen.
   ///
@@ -1753,6 +1784,7 @@ class DatabaseService {
 
     await db.execute(sendersTableSql);
     await db.execute(remindersTableSql);
+    await db.execute(repairsTableSql);
 
     await db.execute('''
       CREATE TABLE hives (
@@ -2593,8 +2625,48 @@ class DatabaseService {
     await db.delete('stock_movements', where: 'item_id = ?', whereArgs: [id]);
     await db
         .delete('stock_item_places', where: 'item_id = ?', whereArgs: [id]);
+    await db.delete('repairs', where: 'item_id = ?', whereArgs: [id]);
     await db.delete('stock_items', where: 'id = ?', whereArgs: [id]);
     FeedbackService.logDbOperation('DELETE', 'stock_items', id: id);
+  }
+
+  // ── Reparaturen ────────────────────────────────────────────────
+
+  /// Alle Schäden, der jüngste zuerst – oder die eines Postens.
+  ///
+  /// Offen und erledigt kommen zusammen: Welche offen sind, entscheidet
+  /// `RepairTally` an einer Stelle, und zwei Abfragen für dieselbe Frage
+  /// wären zwei Stellen zum Vergessen.
+  Future<List<RepairModel>> getRepairs({String? itemId}) => readList(
+        operation: 'getRepairs',
+        table: 'repairs',
+        query: (db) => db.query(
+          'repairs',
+          where: itemId == null ? null : 'item_id = ?',
+          whereArgs: itemId == null ? null : [itemId],
+          orderBy: 'reported_at DESC, id',
+        ),
+        build: RepairModel.fromMap,
+      );
+
+  Future<void> insertRepair(RepairModel schaden) async {
+    final db = await database;
+    await db.insert('repairs', schaden.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace);
+    FeedbackService.logDbOperation('INSERT', 'repairs', id: schaden.id);
+  }
+
+  Future<void> updateRepair(RepairModel schaden) async {
+    final db = await database;
+    await db.update('repairs', schaden.toMap(),
+        where: 'id = ?', whereArgs: [schaden.id]);
+    FeedbackService.logDbOperation('UPDATE', 'repairs', id: schaden.id);
+  }
+
+  Future<void> deleteRepair(String id) async {
+    final db = await database;
+    await db.delete('repairs', where: 'id = ?', whereArgs: [id]);
+    FeedbackService.logDbOperation('DELETE', 'repairs', id: id);
   }
 
   // ── Die Orte eines Lagerpostens ────────────────────────────────
@@ -2729,6 +2801,30 @@ class DatabaseService {
         ),
         build: StockMovementModel.fromMap,
       );
+
+  /// Alle Abgänge, die als Verbrauch gelten – für die Hochrechnung.
+  ///
+  /// Die Auswahl der Gründe steht in `SupplyForecast.consumptionReasons`
+  /// und wird hier **übergeben**, nicht zum zweiten Mal hingeschrieben.
+  /// Gefiltert wird in der Abfrage und nicht nachträglich: Über die Jahre
+  /// hat ein Betrieb Zehntausende Buchungen, und für eine Einkaufsliste
+  /// braucht niemand die Verkäufe.
+  Future<List<StockMovementModel>> getConsumptionMovements(
+      List<String> reasons) {
+    if (reasons.isEmpty) return Future.value(const []);
+    final platzhalter = List.filled(reasons.length, '?').join(', ');
+    return readList(
+      operation: 'getConsumptionMovements',
+      table: 'stock_movements',
+      query: (db) => db.query(
+        'stock_movements',
+        where: 'reason IN ($platzhalter) AND quantity < 0',
+        whereArgs: reasons,
+        orderBy: 'date DESC',
+      ),
+      build: StockMovementModel.fromMap,
+    );
+  }
 
   Future<void> insertStockMovement(StockMovementModel movement) async {
     final db = await database;
@@ -3543,6 +3639,7 @@ class DatabaseService {
     await db.delete('articles');
     await db.delete('stock_movements');
     await db.delete('stock_item_places');
+    await db.delete('repairs');
     await db.delete('stock_items');
     await db.delete('honey_bucket_events');
     await db.delete('honey_buckets');

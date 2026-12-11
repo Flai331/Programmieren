@@ -590,7 +590,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       overflow: TextOverflow.ellipsis),
                   Text(
                       '${b.quantityLabel} da · '
-                      'min. ${StockBalance.formatQuantity(b.item.minQuantity!, b.unit)}',
+                      'min. ${AppUtils.formatQuantity(b.item.minQuantity!, b.unit)}',
                       style: const TextStyle(
                           fontSize: 10, color: Color(0xFF8a8a94))),
                 ],
@@ -606,7 +606,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 border: Border.all(color: rot, width: 1),
               ),
               child: Text(
-                  '${StockBalance.formatQuantity(b.shortfall, b.unit)} fehlen',
+                  '${AppUtils.formatQuantity(b.shortfall, b.unit)} fehlen',
                   style: const TextStyle(
                       fontSize: 10, color: rot, fontWeight: FontWeight.w600)),
             ),
@@ -650,7 +650,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       overflow: TextOverflow.ellipsis),
                   Text(
                       '${ort.label}: ${ort.quantityLabel} · '
-                      'min. ${StockBalance.formatQuantity(ort.row.minQuantity!, ort.unit)}',
+                      'min. ${AppUtils.formatQuantity(ort.row.minQuantity!, ort.unit)}',
                       style: const TextStyle(
                           fontSize: 10, color: Color(0xFF8a8a94)),
                       overflow: TextOverflow.ellipsis),
@@ -667,7 +667,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 border: Border.all(color: pfirsich, width: 1),
               ),
               child: Text(
-                  '${StockBalance.formatQuantity(ort.shortfall, ort.unit)} '
+                  '${AppUtils.formatQuantity(ort.shortfall, ort.unit)} '
                   'nachlegen',
                   style: const TextStyle(
                       fontSize: 10,

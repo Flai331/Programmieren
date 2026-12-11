@@ -33,3 +33,6 @@ export 'cash_entry_model.dart';
 export 'stored_file_model.dart';
 export 'payment_reminder_model.dart';
 export 'dunning.dart';
+export 'repair_model.dart';
+export 'feed_need.dart';
+export 'supply_forecast.dart';

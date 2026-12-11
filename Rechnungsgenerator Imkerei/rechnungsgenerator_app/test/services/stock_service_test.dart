@@ -131,6 +131,40 @@ void main() {
       expect(ohne.shortfall, 0);
     });
 
+    test('was in Reparatur liegt, macht den Mindestbestand nicht voll', () {
+      // Zehn Beuten im Regal, vier davon kaputt: Es sind sechs
+      // einsatzbereit, und der Mindestbestand von acht ist nicht erreicht.
+      // Eine Entwarnung, die das Kaputte mitzählt, wäre falsch.
+      final knapp = StockBalance(
+        item: _item(id: 'b', name: 'Beuten', minQuantity: 8),
+        quantity: 10,
+        inRepair: 4,
+      );
+
+      expect(knapp.usable, 6);
+      expect(knapp.isBelowMinimum, isTrue);
+      expect(knapp.shortfall, 2);
+    });
+
+    test('auch am Ort zählt nur das Einsatzbereite', () {
+      final ort = PlaceStock(
+        row: StockItemPlaceModel(
+          id: 'p1',
+          itemId: 'b',
+          place: 'Schuppen',
+          minQuantity: 8,
+          createdAt: DateTime(2026, 3, 1),
+        ),
+        quantity: 10,
+        unit: 'Stk',
+        inRepair: 4,
+      );
+
+      expect(ort.usable, 6);
+      expect(ort.isBelowMinimum, isTrue);
+      expect(ort.shortfall, 2);
+    });
+
     test('die größte Fehlmenge steht oben', () {
       final alle = [
         StockBalance(

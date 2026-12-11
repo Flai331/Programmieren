@@ -130,6 +130,7 @@ class PersonalizationService {
     });
     CartonSizes.apply(_texte[AppTexts.cartonSizes]);
     HiveTargetWeights.apply(_texte[AppTexts.hiveTargetWeights]);
+    FeedYield.apply(_texte[AppTexts.feedYield]);
     StockCategories.catalog.apply(entries(Catalogs.stockCategory));
     StockReasons.catalog.apply(entries(Catalogs.stockReason));
     HiveActionTypes.catalog.apply(entries(Catalogs.hiveActionType));
@@ -149,6 +150,7 @@ class PersonalizationService {
     DunningTemplates.useDefaults();
     CartonSizes.useDefaults();
     HiveTargetWeights.useDefaults();
+    FeedYield.useDefaults();
     StockCategories.catalog.useDefaults();
     StockReasons.catalog.useDefaults();
     HiveActionTypes.catalog.useDefaults();

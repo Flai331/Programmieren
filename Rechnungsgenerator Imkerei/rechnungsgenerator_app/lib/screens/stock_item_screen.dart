@@ -74,6 +74,10 @@ class _StockItemScreenState extends State<StockItemScreen> {
   StockBalance? _stand;
   List<StockMovementModel> _movements = [];
 
+  /// Die Schäden dieses Postens, offene und erledigte. Welche offen sind,
+  /// entscheidet `RepairTally` – an einer Stelle.
+  List<RepairModel> _repairs = const [];
+
   /// Die Gesamtmenge – die Zahl, mit der die Inventur rechnet.
   double get _balance => _stand?.quantity ?? 0;
 
@@ -187,6 +191,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
     if (id == null) return;
     final bewegungen = await _db.getStockMovements(id, limit: 50);
     final stand = await _stock.loadBalance(id);
+    final schaeden = await _db.getRepairs(itemId: id);
     // Die Namen stehen in `customers`; an der Buchung steht nur die
     // Kennung. Umbenannt wird damit an einer Stelle, und die Buchung
     // zieht mit.
@@ -199,6 +204,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
     setState(() {
       _movements = bewegungen;
       _stand = stand;
+      _repairs = schaeden;
       _customerNames = kunden;
     });
   }
@@ -661,7 +667,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
           children: [
             Text(
               'Wie viel ist tatsächlich da? Gebucht wird die Differenz zu '
-              '${StockBalance.formatQuantity(_balance, item.unit)} – '
+              '${AppUtils.formatQuantity(_balance, item.unit)} – '
               'der alte Bestand bleibt damit nachvollziehbar.',
               style: const TextStyle(fontSize: 11, color: _muted, height: 1.4),
             ),
@@ -829,9 +835,9 @@ class _StockItemScreenState extends State<StockItemScreen> {
                 Text(
                   her.isEmpty
                       ? 'Ohne Ort liegen '
-                          '${StockBalance.formatQuantity(verfuegbar, item.unit)}.'
+                          '${AppUtils.formatQuantity(verfuegbar, item.unit)}.'
                       : 'In „$her" liegen '
-                          '${StockBalance.formatQuantity(verfuegbar, item.unit)}.',
+                          '${AppUtils.formatQuantity(verfuegbar, item.unit)}.',
                   style: const TextStyle(
                       fontSize: 11, color: _muted, height: 1.4),
                 ),
@@ -905,7 +911,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
       _dirty = true;
       await _loadMovements();
       if (mounted) {
-        _snack('✓ ${StockBalance.formatQuantity(menge, item.unit)} '
+        _snack('✓ ${AppUtils.formatQuantity(menge, item.unit)} '
             'nach „$hin"');
       }
     } on ArgumentError catch (e) {
@@ -936,7 +942,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
                 'zurücknehmen? Beide Buchungen gehen weg, und das Material '
                 'steht wieder, wo es vorher stand.'
             : '${m.reasonLabel} '
-                '${StockBalance.formatQuantity(m.quantity, _current!.unit)} '
+                '${AppUtils.formatQuantity(m.quantity, _current!.unit)} '
                 'vom ${AppUtils.formatDate(m.date)} wirklich löschen?'),
         actions: [
           TextButton(
@@ -1028,6 +1034,12 @@ class _StockItemScreenState extends State<StockItemScreen> {
           if (!neu) ...[
             _section('Orte'),
             _orteBlock(),
+            const SizedBox(height: 18),
+          ],
+
+          if (!neu) ...[
+            _section('Reparaturbedürftig'),
+            _repairBlock(),
             const SizedBox(height: 18),
           ],
 
@@ -1324,7 +1336,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
     final Widget? hinweis = stand.isBelowMinimum
         ? Text(
             'es fehlen '
-            '${StockBalance.formatQuantity(stand.shortfall, item.unit)}',
+            '${AppUtils.formatQuantity(stand.shortfall, item.unit)}',
             style: const TextStyle(
                 fontSize: 11, color: _red, fontWeight: FontWeight.w600),
           )
@@ -1482,14 +1494,14 @@ class _StockItemScreenState extends State<StockItemScreen> {
         if (knapp)
           Text(
             'es fehlen '
-            '${StockBalance.formatQuantity(ort.shortfall, ort.unit)}',
+            '${AppUtils.formatQuantity(ort.shortfall, ort.unit)}',
             style: const TextStyle(
                 fontSize: 10, color: _red, fontWeight: FontWeight.w600),
           )
         else if (ort.row.hasMinimum)
           Text(
             'min. '
-            '${StockBalance.formatQuantity(ort.row.minQuantity!, ort.unit)}',
+            '${AppUtils.formatQuantity(ort.row.minQuantity!, ort.unit)}',
             style: const TextStyle(fontSize: 10, color: _muted),
           ),
       ],
@@ -1586,7 +1598,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
               ),
               const SizedBox(width: 8),
               Text(
-                StockBalance.formatQuantity(stand.unplaced, stand.unit),
+                AppUtils.formatQuantity(stand.unplaced, stand.unit),
                 style: TextStyle(
                     fontSize: 13,
                     color: zuViel ? _red : _muted,
@@ -1624,6 +1636,310 @@ class _StockItemScreenState extends State<StockItemScreen> {
   /// nebeneinander. Gemessen wird gegen die Schriftskala: Was bei
   /// gewöhnlicher Schrift reicht, reicht bei doppelter nicht.
   static const double _movementSideBySide = 250;
+
+  // ── Reparaturen ────────────────────────────────────────────────
+
+  /// Was kaputt ist, und was davon schon wieder gut ist.
+  ///
+  /// Die offenen stehen oben und ganz: Danach wird gehandelt. Die
+  /// erledigten stehen darunter als Zeile, damit man sieht, was schon
+  /// geflickt wurde, ohne dass sie die Liste füllen.
+  Widget _repairBlock() {
+    final item = _current!;
+    final offen = RepairTally.open(_repairs);
+    final erledigt = _repairs.where((r) => !r.isOpen).toList();
+    final heute = DateTime.now();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (offen.isEmpty)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 8),
+            child: Text('Alles in Ordnung.',
+                style: TextStyle(fontSize: 13, color: _muted)),
+          )
+        else ...[
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              '${AppUtils.formatQuantity(RepairTally.openForItem(_repairs, item.id), item.unit)} '
+              'nicht einsatzbereit — '
+              '${AppUtils.formatQuantity(_stand?.usable ?? 0, item.unit)} '
+              'nutzbar',
+              style: const TextStyle(
+                  fontSize: 13, color: _red, fontWeight: FontWeight.w600),
+            ),
+          ),
+          for (final schaden in offen) _repairRow(schaden, heute),
+        ],
+        if (erledigt.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 8),
+            child: Text(
+                '${erledigt.length} ${erledigt.length == 1 ? 'Schaden' : 'Schäden'} '
+                'erledigt',
+                style: const TextStyle(fontSize: 12, color: _muted)),
+          ),
+        OutlinedButton.icon(
+          onPressed: _schadenMelden,
+          icon: const Icon(Icons.build_outlined, size: 16),
+          label: const Text('Schaden melden'),
+        ),
+      ],
+    );
+  }
+
+  Widget _repairRow(RepairModel schaden, DateTime heute) {
+    final item = _current!;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 6),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                      '${AppUtils.formatQuantity(schaden.quantity, item.unit)} '
+                      '· ${schaden.problem}',
+                      style: const TextStyle(
+                          fontSize: 15, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 2),
+                  Text(
+                      [
+                        schaden.statusLine(heute),
+                        if ((schaden.place ?? '').trim().isNotEmpty)
+                          schaden.place!.trim(),
+                      ].join(' · '),
+                      style: const TextStyle(fontSize: 12, color: _muted)),
+                  if ((schaden.note ?? '').trim().isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(schaden.note!.trim(),
+                          style: const TextStyle(
+                              fontSize: 12, color: _muted)),
+                    ),
+                ],
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.check, size: 20, color: _green),
+              tooltip: 'Erledigt',
+              onPressed: () => _schadenErledigt(schaden),
+            ),
+            IconButton(
+              icon: const Icon(Icons.delete_outline, size: 20, color: _red),
+              tooltip: 'Löschen',
+              onPressed: () => _schadenLoeschen(schaden),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Einen Schaden melden: Menge, was kaputt ist, wo es liegt.
+  ///
+  /// Mehr als der Bestand kann nicht kaputt sein – sonst stünde am Posten
+  /// eine negative nutzbare Menge, und die wäre keine Auskunft.
+  Future<void> _schadenMelden() async {
+    final item = _current;
+    if (item == null) return;
+    final mengeCtrl = TextEditingController(text: '1');
+    final problemCtrl = TextEditingController();
+    final notizCtrl = TextEditingController();
+    String? ort = _stand?.places.isNotEmpty == true
+        ? _stand!.places.first.place
+        : null;
+    String? fehler;
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, neuZeichnen) => AlertDialog(
+          title: const Text('Schaden melden'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: mengeCtrl,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    labelText: 'Menge',
+                    suffixText: item.unit,
+                    errorText: fehler,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: problemCtrl,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    labelText: 'Was ist kaputt?',
+                    hintText: 'Boden morsch',
+                  ),
+                ),
+                if (_stand?.places.isNotEmpty == true) ...[
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String?>(
+                    initialValue: ort,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Wo?'),
+                    items: [
+                      const DropdownMenuItem<String?>(
+                          value: null, child: Text('ohne Ort')),
+                      for (final o in _stand!.places)
+                        DropdownMenuItem<String?>(
+                            value: o.place, child: Text(o.label)),
+                    ],
+                    onChanged: (wahl) => neuZeichnen(() => ort = wahl),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                TextField(
+                  controller: notizCtrl,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(labelText: 'Notiz'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Abbrechen')),
+            TextButton(
+              onPressed: () {
+                final menge = AppUtils.parseNumber(mengeCtrl.text);
+                if (menge == null || menge <= 0) {
+                  neuZeichnen(() => fehler = 'Eine Menge über 0.');
+                  return;
+                }
+                final schon = RepairTally.openForItem(_repairs, item.id);
+                if (menge + schon > (_stand?.quantity ?? 0) + 0.0001) {
+                  neuZeichnen(() => fehler =
+                      'Mehr als da ist: Bestand '
+                      '${AppUtils.formatQuantity(_stand?.quantity ?? 0, item.unit)}, '
+                      'davon schon '
+                      '${AppUtils.formatQuantity(schon, item.unit)} gemeldet.');
+                  return;
+                }
+                if (problemCtrl.text.trim().isEmpty) {
+                  neuZeichnen(() => fehler = 'Was ist kaputt?');
+                  return;
+                }
+                Navigator.pop(ctx, true);
+              },
+              child: const Text('Melden'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || !mounted) return;
+
+    final jetzt = DateTime.now();
+    await _db.insertRepair(RepairModel(
+      id: const Uuid().v4(),
+      itemId: item.id,
+      quantity: AppUtils.parseNumber(mengeCtrl.text)!,
+      place: ort,
+      problem: problemCtrl.text.trim(),
+      reportedAt: jetzt,
+      note: _nullable(notizCtrl.text),
+      createdAt: jetzt,
+    ));
+    if (!mounted) return;
+    _snack('✓ Schaden gemeldet');
+    await _loadMovements();
+  }
+
+  /// Einen Schaden abhaken – geflickt oder ausgemustert.
+  ///
+  /// **Ausgemustert bucht ab.** Was weggeworfen wird, ist nicht mehr da,
+  /// und ein Bestand, der es weiter führt, wäre falsch. Geflickt bucht
+  /// nichts: Das Teil war immer da, es ist nur wieder zu gebrauchen.
+  Future<void> _schadenErledigt(RepairModel schaden) async {
+    final item = _current;
+    if (item == null) return;
+    final weg = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Erledigt'),
+        content: Text('Was ist mit '
+            '${AppUtils.formatQuantity(schaden.quantity, item.unit)} '
+            '„${schaden.problem}" passiert?'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Abbrechen')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, 'ausgemustert'),
+            child: const Text('Ausgemustert',
+                style: TextStyle(color: _red)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, 'geflickt'),
+            child: const Text('Geflickt',
+                style: TextStyle(color: _green)),
+          ),
+        ],
+      ),
+    );
+    if (weg == null || !mounted) return;
+
+    await _db.updateRepair(schaden.fixedOn(DateTime.now()));
+    if (weg == 'ausgemustert') {
+      await _stock.book(
+        itemId: item.id,
+        quantity: -schaden.quantity,
+        reason: StockReasons.loss,
+        date: DateTime.now(),
+        place: schaden.place,
+        note: 'Ausgemustert: ${schaden.problem}',
+      );
+    }
+    if (!mounted) return;
+    _snack(weg == 'ausgemustert'
+        ? '✓ Ausgemustert und abgebucht'
+        : '✓ Als geflickt abgehakt');
+    await _loadMovements();
+  }
+
+  /// Eine Meldung wegnehmen, die nicht hätte sein sollen.
+  ///
+  /// Das ist nicht dasselbe wie „erledigt": Hier war nie etwas kaputt.
+  Future<void> _schadenLoeschen(RepairModel schaden) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Meldung löschen'),
+        content: const Text(
+            'Die Meldung verschwindet ganz — für ein geflicktes Teil ist '
+            'der Haken richtig, nicht das Löschen.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Abbrechen')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Löschen', style: TextStyle(color: _red)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await _db.deleteRepair(schaden.id);
+    if (!mounted) return;
+    _snack('Meldung gelöscht');
+    await _loadMovements();
+  }
 
   Widget _movementRow(StockMovementModel m) {
     final zugang = m.isInbound;
@@ -1664,7 +1980,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
 
     final menge = Text(
       '${zugang ? '+' : ''}'
-      '${StockBalance.formatQuantity(m.quantity, einheit)}',
+      '${AppUtils.formatQuantity(m.quantity, einheit)}',
       style: TextStyle(
           fontSize: 13, color: farbe, fontWeight: FontWeight.w700),
     );

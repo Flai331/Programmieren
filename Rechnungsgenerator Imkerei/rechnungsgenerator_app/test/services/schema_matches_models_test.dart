@@ -50,6 +50,7 @@ void main() {
     'payment_reminder_model.dart': 'payment_reminders',
     'place_model.dart': 'places',
     'purchase_model.dart': 'purchases',
+    'repair_model.dart': 'repairs',
     'scan_code_model.dart': 'scan_codes',
     'sender_model.dart': 'senders',
     'stock_item_model.dart': 'stock_items',

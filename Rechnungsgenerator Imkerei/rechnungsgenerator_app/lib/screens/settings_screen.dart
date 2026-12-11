@@ -21,6 +21,7 @@ import 'purchase_list_screen.dart';
 import 'scan_screen.dart';
 import 'stl_maker_screen.dart';
 import 'stock_screen.dart';
+import 'supply_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({Key? key}) : super(key: key);
@@ -49,6 +50,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// Die Kartongrößen als Text: `250:20, 500:12, 1000:6`.
   late TextEditingController _kartonCtrl;
   late TextEditingController _zielGewichtCtrl;
+  late TextEditingController _futterCtrl;
   bool _patternSaving = false;
 
   /// Läuft das Zurücksetzen der Test-App gerade?
@@ -124,6 +126,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _zielGewichtCtrl = TextEditingController(
       text: PersonalizationService().text(AppTexts.hiveTargetWeights, ''),
     );
+    // Auch hier keine Vorgabe: Wieviel ein Kilo Futter bringt, hängt am
+    // Mittel, und eine Zahl, die niemand eingetragen hat, würde zum
+    // Einkaufszettel.
+    _futterCtrl = TextEditingController(
+      text: PersonalizationService().text(AppTexts.feedYield, ''),
+    );
     _recomputePreview();
     _patternCtrl.addListener(_updatePreview);
     FeedbackService.logScreenLoad('Settings');
@@ -136,6 +144,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _patternCtrl.dispose();
     _kartonCtrl.dispose();
     _zielGewichtCtrl.dispose();
+    _futterCtrl.dispose();
     _tapoHostCtrl.dispose();
     _tapoMailCtrl.dispose();
     _tapoPassCtrl.dispose();
@@ -524,6 +533,91 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
       );
+
+  /// Wieviel Stockgewicht ein Kilo Futtermittel bringt.
+  ///
+  /// Damit rechnet der Futterbedarf aus Kilo Gewicht Kilo Futter. Steht
+  /// nichts da, bleibt es bei Kilo Gewicht – und das sagt der Bildschirm
+  /// dort auch, statt eine Zahl zu erfinden.
+  Widget _buildFeedYieldCard() => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: _futterCtrl,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(
+                  labelText: 'Futterausbeute in kg Gewicht je kg Futter',
+                  hintText: '0,75',
+                  helperText: 'Was ein Kilo deines Futters am Volk bringt',
+                  border: OutlineInputBorder(),
+                ),
+                style: const TextStyle(fontSize: 13),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _futterHinweis(),
+                style: const TextStyle(
+                    fontSize: 11, color: Color(0xFF8a8a94)),
+              ),
+              const SizedBox(height: 10),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton(
+                  onPressed: _futterSpeichern,
+                  child: const Text('Speichern'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  /// Was aus dem Feld gelesen würde, mit einem Beispiel zum Nachrechnen.
+  String _futterHinweis() {
+    if (_futterCtrl.text.trim().isEmpty) {
+      return 'Leer heißt: Im Futterbedarf steht nur das fehlende Stockgewicht '
+          'in kg, keine Futtermenge – die wird nicht geraten.';
+    }
+    final gelesen = FeedYield.parse(_futterCtrl.text);
+    if (gelesen == null) {
+      return 'Daraus lässt sich keine Ausbeute lesen – erlaubt sind '
+          '${AppUtils.formatNumber(FeedYield.min)} bis '
+          '${AppUtils.formatNumber(FeedYield.max)}.';
+    }
+    final fuerZehn = 10 / gelesen;
+    return 'Gelesen wird ${AppUtils.formatNumber(gelesen)} — für 10 kg '
+        'Gewicht sind das ${AppUtils.formatNumber(fuerZehn)} kg Futter.';
+  }
+
+  Future<void> _futterSpeichern() async {
+    final text = _futterCtrl.text.trim();
+    try {
+      await PersonalizationService().setText(AppTexts.feedYield, text);
+      if (!mounted) return;
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('✓ Futterausbeute gespeichert'),
+          backgroundColor: Color(0xFF4ade80),
+        ),
+      );
+      FeedbackService.logUserAction('Futterausbeute gespeichert',
+          context: {'text': text});
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Fehler: $e'),
+          backgroundColor: const Color(0xFFff6b7a),
+        ),
+      );
+    }
+  }
 
   /// Was aus dem Feld gelesen würde – damit ein Tippfehler auffällt, bevor
   /// gespeichert wird. Es nennt, was **gerade** durchkommt, nicht, was im
@@ -1122,6 +1216,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 label: const Text('Einkäufe'),
               ),
             ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const SupplyScreen()),
+                  );
+                },
+                icon: const Icon(Icons.calculate_outlined),
+                label: const Text('Futter und Einkauf'),
+              ),
+            ),
             const SizedBox(height: 32),
 
             // ── Ablage ────────────────────────────────────────────
@@ -1231,6 +1338,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const SizedBox(height: 12),
             _buildHiveWeightCard(),
+            const SizedBox(height: 10),
+            _buildFeedYieldCard(),
             const SizedBox(height: 32),
 
             // ── Wärmeschrank ──────────────────────────────────────
@@ -1608,6 +1717,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _patternCtrl.text = InvoiceNumberGenerator.defaultPattern;
       _kartonCtrl.text = CartonSizes.asText;
       _zielGewichtCtrl.text = '';
+      _futterCtrl.text = '';
       _tapoHostCtrl.text = '';
       _tapoMailCtrl.text = '';
       _tapoPassCtrl.text = '';

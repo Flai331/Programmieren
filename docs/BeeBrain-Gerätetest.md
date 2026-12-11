@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 72 · 11. Dezember 2026
+Stand: Build 73 · 11. Dezember 2026
 
 **Dieses Blatt geht von null durch ein ganzes Bienenjahr.** Du fängst mit
 einer leeren App an, richtest den Betrieb ein, legst Völker an — von jeder
@@ -32,6 +32,76 @@ einen zweiten Durchlauf. Am Ende zurückstellen.
 
 ---
 
+## Ganz neu (Build 73) — Reparaturbedürftig, Futterbedarf, Einkaufsliste
+
+Drei Dinge, die zusammengehören: **was kaputt ist** zählt nicht mehr als
+Bestand, **wieviel Futter die Völker brauchen** rechnet sich aus den
+Wiegungen, und **was fürs nächste Jahr eingekauft werden muss** aus dem
+Verbrauch des letzten.
+
+**Gespeichert ist fast nichts.** Nutzbar = Bestand minus offene Schäden.
+Futterbedarf = Ziel minus letzte Wiegung. Einkaufsliste = Verbrauch je Volk
+× geplante Völker minus was da ist. Jede Zahl lässt sich nachrechnen.
+
+Für diesen Abschnitt brauchst du: **einen Lagerposten mit Bestand** (z.B.
+Beuten, Stückzahl 10, Mindestbestand 8, Preis je Stück), **ein paar
+Abgänge mit Grund „Verbrauch"** in einem Jahr, und **mindestens ein
+gewogenes Volk mit Zielgewicht** (Ziel steht in Mehr → Zielgewicht).
+
+| # | Was du tust | Was dastehen muss | ✓ |
+|---|---|---|---|
+| N1 | Mehr → App-Information | **Build #73**, Datenbankversion **34**. | |
+| N2 | Mehr → Lager → den Posten „Beuten" öffnen | Ein neuer Abschnitt **„Reparaturbedürftig"** unter den Orten, darin **„Alles in Ordnung."** und ein Knopf **„Schaden melden"**. | |
+| N3 | **„Schaden melden"** antippen | Ein Fenster: Menge (steht auf `1`), **„Was ist kaputt?"** mit blassem Beispiel „Boden morsch", **„Wo?"** (nur wenn der Posten Orte hat) und Notiz. | |
+| N4 | Menge `3`, „Boden morsch", Ort wählen, melden | Oben im Abschnitt rot: **„3 Stk nicht einsatzbereit — 7 Stk nutzbar"**, darunter die Zeile **„3 Stk · Boden morsch"** mit **„Heute gemeldet"** und dem Ort, dazu ein Haken- und ein Papierkorb-Symbol. | |
+| N5 | Mehr als da ist melden (z.B. `20`) | Das Fenster lässt es **nicht** durch: rot am Mengenfeld **„Mehr als da ist: Bestand 10 Stk, davon schon 3 Stk gemeldet."** | |
+| N6 | „Was ist kaputt?" leer lassen und melden | Rot: **„Was ist kaputt?"** — ohne Schaden geht keine Meldung durch. | |
+| N7 | Zurück ins Lager (Liste) | An der Zeile „Beuten" eine **rote Zeile „3 Stk in Reparatur · 7 Stk nutzbar"**. Oben in der Filterleiste ein neuer roter Chip **„Reparatur (1)"**. | |
+| N8 | Den Chip **„Reparatur"** antippen | Nur Posten mit offenen Schäden bleiben stehen. Noch einmal antippen → alle wieder da. | |
+| N9 | Mindestbestand prüfen | Der Mindestbestand war `8`, nutzbar sind `7` → der Posten steht jetzt **unter Mindestbestand** (rot, „es fehlen 1 Stk"), obwohl 10 im Regal liegen. Genau so soll es sein: 3 davon sind kaputt. | |
+| N10 | Am Posten den **Haken** am Schaden antippen | Ein Fenster „Erledigt": **„Was ist mit 3 Stk „Boden morsch" passiert?"** mit **„Ausgemustert"** (rot) und **„Geflickt"** (grün). | |
+| N11 | **„Geflickt"** wählen | Meldung „✓ Als geflickt abgehakt". Der Abschnitt zeigt wieder „Alles in Ordnung." und darunter **„1 Schaden erledigt"**. Der **Bestand bleibt 10** — geflickt wird nichts abgebucht. | |
+| N12 | Noch einen Schaden melden (`2`, „Deckel verzogen") und diesmal **„Ausgemustert"** | Meldung „✓ Ausgemustert und abgebucht". Der **Bestand sinkt auf 8**, und in den Buchungen steht ein Abgang mit Grund **Schwund** und der Notiz **„Ausgemustert: Deckel verzogen"**. | |
+| N13 | Einen Schaden melden und den **Papierkorb** antippen | Ein Fenster: **„Die Meldung verschwindet ganz — für ein geflicktes Teil ist der Haken richtig, nicht das Löschen."** Nach dem Löschen ist die Zeile weg und der Bestand **unverändert**. | |
+| N14 | Mehr → Lager → oben das **Rechner-Symbol** (oder Mehr → **„Futter und Einkauf"**) | Ein Bildschirm mit zwei Reitern: **„Futterbedarf"** und **„Einkaufsliste"**. | |
+| N15 | Reiter **Futterbedarf** | Oben drei Zahlen: **Völker**, **brauchen Futter**, **am Ziel**. Darunter, wenn etwas fehlt: **„Es fehlen 〈x〉 kg Gewicht"**. | |
+| N16 | Der graue Kasten darunter | Solange keine Futterausbeute eingetragen ist: **„Wieviel Futter das ist, steht erst da, wenn in den Einstellungen unter „Futterausbeute" eingetragen ist, wieviel Gewicht ein Kilo deines Futters bringt."** Keine erfundene Kilo-Zahl. | |
+| N17 | Mehr → **Futterausbeute** (unter Zielgewicht) | Ein Feld **„Futterausbeute in kg Gewicht je kg Futter"** mit Beispiel `0,75`. Trag `0,5` ein → der Hinweis darunter sagt: **„Gelesen wird 0,5 — für 10 kg Gewicht sind das 20 kg Futter."** Speichern. | |
+| N18 | `2` eintragen (über der Grenze) | **„Daraus lässt sich keine Ausbeute lesen – erlaubt sind 0,1 bis 1."** Dasselbe bei Buchstaben. Leeren → **„Leer heißt: Im Futterbedarf steht nur das fehlende Stockgewicht in kg, keine Futtermenge – die wird nicht geraten."** | |
+| N19 | Zurück auf Futterbedarf (mit `0,5` gespeichert) | Unter den fehlenden Kilo steht jetzt in Pfirsich **„Dafür etwa 〈doppelt so viel〉 kg Futter"**, und der graue Kasten ist weg. | |
+| N20 | Die Völkerliste darunter | Nach **Stand** gruppiert, je Stand „Zusammen 〈x〉 kg". Je Volk der Name, der Satz **„Zuletzt 〈x〉 kg am 〈Datum〉 · Ziel 〈y〉 kg · 〈z〉 kg fehlen"** und rechts die fehlenden Kilo. Völker ohne Stand stehen **am Ende** unter „Ohne Stand". | |
+| N21 | Am Volk nach der Wiegung füttern (Maßnahme „Fütterung", `10` kg) und zurück | An der Volkszeile eine **grüne** Zeile **„seit dem Wiegen 10 kg gegeben"**. Die fehlenden Kilo bleiben **unverändert** — ein Kilo Sirup ist kein Kilo Stockgewicht, das sagt nur die Waage. | |
+| N22 | Ein Volk ohne Wiegung | Ganz unten der Abschnitt **„Ohne Zahl (n)"** mit dem Grund: **„noch nicht gewogen"** bzw. **„kein Zielgewicht"** — bei beidem mit „ · " verbunden. Antippen führt ans Volk. | |
+| N23 | Eine Volkszeile antippen | Das Volk öffnet sich. Zurück → die Zahlen sind **neu gerechnet** (wiegst du dort, ändert sich der Bedarf sofort). | |
+| N24 | Reiter **Einkaufsliste** | Oben der Satz, auf dem alles beruht: **„Aus 〈Jahr〉 · 〈n〉 Völker heute · geplant 〈n〉"**, darunter zwei Felder: **„Verbrauch aus"** (Jahr zum Auswählen) und **„Völker geplant"**. | |
+| N25 | Die Liste darunter | Je Posten: der Name, darunter klein **„18 kg · 1,5 kg je Volk"** (der Verbrauch des Jahres und je Volk), darunter **„Brauchen 24 kg · 6 kg da · 18 kg kaufen"**. Rechts die Kaufmenge und, wenn ein Preis hinterlegt ist, der Betrag. | |
+| N26 | Ein Posten, der reicht | Statt „kaufen" steht grün **„reicht"**, und rechts steht keine Menge. Zu kaufende Posten stehen **oben**, darin das Teuerste zuerst. | |
+| N27 | **„Völker geplant"** auf eine größere Zahl setzen und Eingabe abschließen | Die ganze Liste rechnet neu: mehr Völker, mehr Bedarf. `0` oder Buchstaben werden **nicht** übernommen (eine Liste für null Völker wäre überall 0). | |
+| N28 | **„Verbrauch aus"** auf ein anderes Jahr stellen | Die Liste rechnet aus dem Verbrauch dieses Jahres. Angeboten werden nur Jahre, in denen **wirklich** etwas verbraucht wurde. | |
+| N29 | Die Summe über der Liste | **„〈n〉 Posten nachkaufen"** und darunter **„Zusammen 〈Betrag〉"**. Hat ein zu kaufender Posten **keinen Preis**, steht dahinter **„〈n〉 davon ohne Preis — nicht darin enthalten"**. Keine Summe, die stillschweigend die Hälfte auslässt. | |
+| N30 | Einen Posten mit Schaden ansehen | In der Zeile steht zusätzlich **„〈x〉 in Reparatur"**, und die Kaufmenge rechnet **ohne** das Kaputte. | |
+| N31 | Eine Postenzeile antippen | Der Lagerposten öffnet sich. Zurück → die Liste ist neu gerechnet. | |
+| N32 | Verkauf prüfen | Verkauf eine Rechnung mit Gläsern (Grund **Verkauf**) → die Gläser erscheinen **nicht** auf der Einkaufsliste. Gezählt wird nur, was an die Völker geht: Verbrauch, Eigenbedarf, Schwund. | |
+| N33 | Mehr → **Alles löschen** | Danach stehen Lager, Futterbedarf und Einkaufsliste leer da — mit dem Satz „Noch kein Verbrauch" bzw. „Noch keine Völker", nicht mit einer leeren Seite. | |
+
+### Das kann dieser Build noch nicht
+
+* **Der Futterbedarf zieht Fütterungen nicht ab.** Er zeigt sie daneben an.
+  Wieviel von einem Kilo Sirup als Gewicht ankommt, weiß nur die Waage —
+  nach dem Füttern also noch einmal wiegen.
+* **Die Einkaufsliste rechnet mit der heutigen Völkerzahl.** Wieviele Völker
+  im Basisjahr standen, steht nirgends. Darum steht die Zahl, mit der
+  gerechnet wird, über der Liste.
+* **Kein Mittelwert über mehrere Jahre.** Ein Jahr ist die Grundlage; du
+  wählst, welches.
+* **Reparaturen haben keinen Termin und keine Erinnerung.** Es steht nur da,
+  seit wann der Schaden offen ist.
+* **Der Lagerwert zählt Kaputtes mit.** Eine Beute mit Loch ist nach dem
+  Flicken wieder eine Beute; um wieviel sie heute weniger wert ist, weiß
+  niemand.
+
+---
+
 ## Ganz neu (Build 72) — Zahlungserinnerungen und Mahnungen
 
 Eine gestellte Rechnung, deren Zahlungsziel vorbei ist, sagt das jetzt
@@ -52,7 +122,7 @@ schalten. Dann ist sie 7 Tage überfällig.
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| N1 | Mehr → App-Information | **Build #72**, Datenbankversion **33**. | |
+| N1 | Mehr → App-Information | **Build #73**, Datenbankversion **34** — die Zahlen des Builds, der gerade drauf ist. | |
 | N2 | Rechnungen, Chip **alle** | An der überfälligen Karte eine **rote Zeile** mit Uhr-Symbol: **„überfällig seit 7 Tagen · noch nichts verschickt"**, mit einem Pfeil rechts. Unten an der Karte ein neuer Knopf **„Zahlungserinnerung"**. | |
 | N3 | Start-Bildschirm aufmachen | Unter „Rechnungen gestellt" eine **rote Zeile „Rechnungen überfällig 1"**. Antippen führt in die Rechnungsliste. (Steht keine Rechnung überfällig, ist die Zeile gar nicht da — keine rote Null.) | |
 | N4 | Die rote Zeile an der Karte antippen | Ein Fenster „Rechnung …": **„Fällig war sie am 〈Datum〉 – überfällig seit 7 Tagen."**, darunter **„Noch nichts verschickt."** und unten **„Zahlungserinnerung steht ab 〈Fälligkeit + 7 Tage〉 an."** Schließen. | |
@@ -105,7 +175,7 @@ wechseln, in beide Richtungen, ohne vorher zu löschen.
 |---|---|---|---|
 | N1 | Auf GitHub die Veröffentlichung **build-71** öffnen | Drei Dateien zum Laden: `BeeBrain-build-71.apk` (72 MB), `BeeBrain-64bit-build-71.apk` (51 MB) und `BeeBrain-Test-build-71.apk`. | |
 | N2 | Das **64bit**-Paket laden und installieren | Der Download läuft durch. Die Installation ersetzt die vorhandene App ohne Rückfrage nach dem Löschen — und deine Daten sind alle noch da. | |
-| N3 | In der App: Mehr → App-Information | **Build #72**, Datenbankversion **33** — die Zahlen des Builds, der gerade drauf ist. | |
+| N3 | In der App: Mehr → App-Information | **Build #73**, Datenbankversion **34** — die Zahlen des Builds, der gerade drauf ist. | |
 | N4 | Mehr → **Nach Aktualisierung suchen** (noch auf Build 70) | Es wird Build 71 angeboten, und zwar mit der **kleineren Größe** (51 MB, nicht 72). Das ist die Probe darauf, dass die App am Gerät das richtige Paket wählt. | |
 | N5 | In der Test-App dasselbe | Die Test-App bietet weiter ihr eigenes Paket an (72 MB) — für sie gibt es kein kleines. | |
 
@@ -274,7 +344,7 @@ an (Teil 2 macht es gründlich).
 | 30 | **Eine alte Maßnahme ändern fragt nicht** | Die Maßnahme aus Nr. 28 wieder aufmachen, Notiz ändern, speichern → **keine** Rückfrage. Wer eine alte Maßnahme berichtigt, will nicht die heutige Königin überschreiben. | |
 | 31 | **Waben nur beim Ableger** | Maßnahme → Art **„Ableger gebildet"** → Abschnitt **„Waben"** mit „Waben aus dem Muttervolk". Bei jeder anderen Art darf er **nicht** da sein. Umgekehrt: „Was ist passiert" gibt es nur bei Art „Königin". | |
 | 32 | **Die Schritte sind deine Liste** | Mehr → Verzeichnisse → **„Schritte an der Königin"**: alle acht stehen da, lassen sich umbenennen, umsortieren, ausblenden, und du kannst eigene anlegen. Blende „Zelle gegeben" aus → am Maßnahmen-Bildschirm ist der Chip weg. **Aber:** Jahrgang und Herkunft zieht die App nur bei „zugesetzt" und „umgeweiselt" nach, nicht bei einem selbst angelegten Schritt — das hängt daran, was der Schritt bedeutet, nicht wie er heißt. | |
-| 33 | **Die Zahlen unten** | Mehr → App-Information: **Build #72**, **Datenbankversion 33**. | |
+| 33 | **Die Zahlen unten** | Mehr → App-Information: **Build #73**, **Datenbankversion 34**. | |
 
 **Das kann dieser Build noch nicht:** Ablegerbildung und Königinnenzucht
 stehen **nicht** in „Jetzt im Bienenjahr" — die Saison-Liste kennt sie noch
@@ -405,6 +475,7 @@ Das Herz des Jahres — und das, was Build 67 neu kann.
 |---|---|---|---|
 | 89 | **Varroabehandlung** | Saison-Liste → „Varroabehandlung (Sommer)" → Packliste (Ameisensäure 200 ml je Volk, Schwammtuch, Schutzbrille, Bodenschieber). Dann am Volk Maßnahme → Art **„Varroabehandlung"** → Mittel „Ameisensäure 60 %", Menge `200`, Einheit ml → speichern → die App muss fragen, ob sie das Mittel **abbuchen** soll. | |
 | 90 | **Einfütterung** | Maßnahme → Art **„Fütterung"** → Menge `15`, Einheit kg → abbuchen lassen. Prüf im Lager, dass der Futtersirup fehlt. | |
+| 90a | **Futterbedarf** | Mehr → **Futter und Einkauf** → Reiter Futterbedarf: je Stand „Zusammen 〈x〉 kg", je Volk „Zuletzt … · Ziel … · 〈z〉 kg fehlen". Völker ohne Wiegung oder ohne Ziel stehen unten unter „Ohne Zahl" mit dem Grund. Mit eingetragener **Futterausbeute** steht daneben, wieviel Futter das wäre. Nach dem Füttern: die grüne Zeile „seit dem Wiegen … gegeben" erscheint, die fehlenden Kilo bleiben — erst das Wiegen ändert sie. | |
 | 91 | **Rechnungen schreiben** | Reiter Rechng. → Neu → **Rechnung** → Kunde aus dem Adressbuch, zwei Positionen aus den Artikeln → die **Vorschau läuft mit** → aufziehen → speichern, als Mail senden, teilen, drucken. Die App muss fragen, ob sie die **Gläser gleich abbuchen** soll. | |
 | 92 | **Status weiterschalten** | Rechnungen → Chips alle / Entwurf / versandt / bezahlt. Eine Rechnung von Entwurf bis bezahlt durchschalten — auch vom Start-Bildschirm aus. | |
 | 92a | **Überfällig und mahnen** | An einer gestellten Rechnung das Datum so zurückstellen, dass das Zahlungsziel vorbei ist → rote Zeile an der Karte („überfällig seit … Tagen"), rote Zeile auf dem Start-Bildschirm, Knopf **„Zahlungserinnerung"**. Durch alle drei Stufen gehen (Erinnerung, 1., 2. Mahnung) — einmal verschicken, einmal von Hand vermerken, einmal zurücknehmen. Nach der 2. Mahnung ist der Knopf weg, der Verlauf bleibt. Auf **bezahlt** schalten → alles weg. | |
@@ -423,6 +494,7 @@ Das Herz des Jahres — und das, was Build 67 neu kann.
 | 100 | **Vorjahresvergleich** | Trag an einem Volk eine Wiegung mit einem Datum **im Vorjahr** ein → im Stockgewicht muss der Vergleich zum Vorjahr erscheinen. | |
 | 101 | **Handlung ausführen** | Mehr → **Buchungsregeln** ansehen: welche Posten abgehen, welche entstehen, Menge je Stück, je Glasgröße getrennt. Dann Mehr → **Handlung ausführen** → Wachs einschmelzen oder Kerzen ziehen: Stückzahl, Größe, Sorte → gebucht wird, was die Regel vorgibt. | |
 | 102 | **Inventur** | Mehr → Lager → an einem Posten **Inventur**: gezählten Bestand eintragen → die App bucht die **Differenz**. Die Buchung muss sich zurücknehmen lassen. | |
+| 102a | **Reparaturbedürftig** | Am Lagerposten → Abschnitt **Reparaturbedürftig** → „Schaden melden": Menge, was kaputt ist, wo. Danach steht im Lager „〈x〉 in Reparatur · 〈y〉 nutzbar", der Chip **Reparatur** filtert darauf, und der **Mindestbestand rechnet mit der nutzbaren Menge**. Abhaken: **Geflickt** bucht nichts, **Ausgemustert** bucht als Schwund ab. Mehr melden als da ist, geht nicht. | |
 | 103 | **Umlagern** | Einen Posten von „Keller Regal" an einen anderen Ort umlagern → beide Orte müssen danach stimmen. Ein Posten darf an **mehreren** Orten liegen. | |
 | 104 | **Am Ort nachsehen** | Mehr → Orte → „Keller Regal" → **Am Ort**: welche Eimer hier stehen, welches Material hier liegt, welche Völker hier sind — alles gerechnet aus den Buchungen. Mit Etikett zum Drucken. | |
 
@@ -432,6 +504,7 @@ Das Herz des Jahres — und das, was Build 67 neu kann.
 |---|---|---|---|
 | 105 | **Restentmilbung** | Saison-Liste → „Restentmilbung" (brutfreie Zeit, **nur einmal je Winter**) → Packliste (Oxalsäure 50 ml je Volk) → je Volk eine Maßnahme „Varroabehandlung" → abbuchen lassen. | |
 | 106 | **Die Auswertung im Ganzen** | Reiter Stats von oben nach unten: **Zusammen** (Rechnungen und Kasse, Monate), **Honig** (je Sorte abgefüllt und im Eimer, Zukauf, Durchschnitt, Top-Kunden), **Stockgewicht**, **Ausgaben** (Einkäufe des Jahres, je Lieferant, Vorsteuer, noch offen, und der Honigzukauf getrennt in „darin" und „dazu"). Die Jahresliste oben muss alle Jahre zeigen, in denen etwas passiert ist. | |
+| 106a | **Einkaufsliste fürs nächste Jahr** | Mehr → **Futter und Einkauf** → Reiter Einkaufsliste: Oben die Grundlage („Aus 〈Jahr〉 · 〈n〉 Völker heute · geplant 〈n〉"), je Posten der Verbrauch des Jahres und je Volk, dazu „Brauchen … · … da · … kaufen" (oder grün „reicht"). Die geplante Völkerzahl ändern → alles rechnet neu. Die Summe sagt, wenn Posten **ohne Preis** nicht darin enthalten sind. Verkaufte Gläser stehen **nicht** darauf. | |
 | 107 | **Offene Posten und Nachlegen** | Start-Bildschirm: **Offene Rechnungen, Bestellungen, Angebote** — Status mit einem Tipp weiterschalten. Außerdem **Nachlegen** und **Unter Mindestbestand** (dafür einen Posten unter den Mindestbestand buchen). | |
 
 ---
@@ -449,11 +522,11 @@ Das, was nicht an einem Monat hängt. Geh es am Ende durch.
 | 112 | **Schild drucken (3D)** | Mehr → Schild drucken (3D): Vorlage (Volk, Eimer, Stand, Ort, Platzhalter), Inhalt wählen, Befestigung (Nur Platte, Zwei Löcher, Magnet, Klemme), Maße in Millimeter → **STL-Datei teilen**. Die Datei muss im Slicer **ohne Reparatur** aufgehen. | |
 | 113 | **Dateien** | Mehr → Dateien: eine Mappe anlegen, ein PDF und ein Foto hinterlegen → drucken, öffnen, teilen, umbenennen, Notiz, Mappe wechseln, löschen. Eine hinterlegte Datei ist eine **Kopie** — das Original bleibt, wo es war. Prüf auch, was bei einer Datei passiert, die nicht druckbar ist. | |
 | 114 | **Verzeichnisse** | Mehr → Verzeichnisse: Zustände, Honigsorten, Lager-Kategorien, Buchungsgründe, **Maßnahmen am Volk**, **Schritte an der Königin**, Handlungen am Lager. Je Verzeichnis: umbenennen, umsortieren, Farbe, eigener Eintrag, ausblenden, **auf Werk zurücksetzen**. | |
-| 115 | **Weitere Einstellungen** | Mehr: **Wann ein Eimer leer ist** (Tara in Gramm), **Wärmeschrank** (Stunden erstes Mal, Stunden danach, ab wann „zu lange drin"), **Bestellungen** (nach wie vielen Tagen „Rechnung fehlt", Gläser je Karton), **Mahnwesen** (Tage ab Fälligkeit, Abstand zur nächsten Stufe, die drei Texte). | |
+| 115 | **Weitere Einstellungen** | Mehr: **Wann ein Eimer leer ist** (Tara in Gramm), **Wärmeschrank** (Stunden erstes Mal, Stunden danach, ab wann „zu lange drin"), **Bestellungen** (nach wie vielen Tagen „Rechnung fehlt", Gläser je Karton), **Mahnwesen** (Tage ab Fälligkeit, Abstand zur nächsten Stufe, die drei Texte), **Futterausbeute** (kg Gewicht je kg Futter). | |
 | 116 | **Fehlerberichte** | Mehr → Fehlerberichte: abgelegte Berichte kopieren, per Mail schicken, löschen. Erscheint am Start-Bildschirm **„Beim Lesen schiefgegangen"**, muss dort stehen, welche Daten es waren. | |
 | 117 | **Daten aus dem Rechnungsgenerator** | Mehr → Daten übernehmen: Absender, Bankdaten, Farben. Das Logo geht nur über eine Datei. | |
 | 118 | **Aktualisierung** | Mehr → Aktualisierung: nach einer neuen Fassung suchen. Sie darf sich **nur auf Knopfdruck** installieren, nie von allein. | |
-| 119 | **Die Zahlen am Ende** | Mehr → App-Information: Name **BeeBrain** (in der Test-App „BeeBrain Test"), Version **1.0.0**, Build **#72**, Datenbankversion **33**. Die Zeilen „API-Version" und „Status" sind weg. | |
+| 119 | **Die Zahlen am Ende** | Mehr → App-Information: Name **BeeBrain** (in der Test-App „BeeBrain Test"), Version **1.0.0**, Build **#73**, Datenbankversion **34**. Die Zeilen „API-Version" und „Status" sind weg. | |
 | 120 | **Zurücklesen** | Mehr → Zurücklesen → die Datei aus Nr. 51: Es muss **vorher fragen**, dass der Bestand ersetzt wird. Danach ist die App im Stand von Teil 1 — das ist die Probe, dass die Sicherung trägt. **Mach das zuletzt**, es wirft diesen Durchgang weg. | |
 | 121 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build mit großer Schrift. | |
 
