@@ -2095,6 +2095,18 @@ class DatabaseService {
     return result.map((map) => InvoiceItemModel.fromMap(map)).toList();
   }
 
+  /// Alle Belegposten in einer Abfrage.
+  ///
+  /// Für die Schnellrechnung: sie liest aus allen Rechnungen ab, welche
+  /// Posten die üblichen sind. Je Beleg einzeln zu fragen wären bei
+  /// zweihundert Rechnungen zweihundert Abfragen.
+  Future<List<InvoiceItemModel>> getAllInvoiceItems() => readList(
+        operation: 'getAllInvoiceItems',
+        table: 'invoice_items',
+        query: (db) => db.query('invoice_items', orderBy: 'created_at ASC'),
+        build: InvoiceItemModel.fromMap,
+      );
+
   Future<void> updateInvoiceItem(InvoiceItemModel item) async {
     final db = await database;
     await db.update(

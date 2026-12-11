@@ -35,3 +35,4 @@ export 'melitherm_flow.dart';
 export 'tapo_klap.dart';
 export 'tapo_service.dart';
 export 'supply_service.dart';
+export 'quick_invoice_service.dart';

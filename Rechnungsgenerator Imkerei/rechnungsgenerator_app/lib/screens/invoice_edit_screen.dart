@@ -13,6 +13,7 @@ import '../widgets/gradient_button.dart';
 import '../widgets/feedback_actions.dart';
 import '../widgets/cached_picture.dart';
 import '../widgets/customer_picker.dart';
+import '../widgets/stock_sale_prompt.dart';
 import 'company_screen.dart';
 import 'pdf_preview_screen.dart';
 import 'design_customizer_screen.dart';
@@ -83,27 +84,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
   /// Bestellung tauschen dessen Kürzel gegen ihr eigenes: gleiche
   /// KUNDENNR-Logik, aber eine eigene laufende Zählung, denn das Kürzel
   /// trennt die {NR}-Folge von der der Rechnungen.
-  String _numberPattern() {
-    // Seit v8 aus den App-Einstellungen statt von der Firma: so gilt das
-    // eingestellte Format auch, bevor Firmendaten angelegt sind.
-    final base = PersonalizationService().text(
-      AppTexts.invoiceNumberPattern,
-      InvoiceNumberGenerator.defaultPattern,
-    );
-    if (_isInvoice) return base;
-    return InvoiceNumberGenerator.withCode(
-      base,
-      InvoiceNumberGenerator.codeFor(_docType),
-    );
-  }
+  String _numberPattern() => DocumentService.numberPatternFor(_docType);
 
   /// Worauf ausgewichen wird, wenn das eingestellte Format nicht taugt:
   /// je Typ auf dessen Vorgabe, sonst bliebe das Kürzel weg.
-  String _patternFallback() {
-    if (_isQuote) return InvoiceNumberGenerator.quoteDefaultPattern;
-    if (_isOrder) return InvoiceNumberGenerator.orderDefaultPattern;
-    return InvoiceNumberGenerator.defaultPattern;
-  }
+  String _patternFallback() => DocumentService.numberFallbackFor(_docType);
 
   // ── Tab 2: Absender ─────────────────────────────────────────
   // Hier stehen keine Firmenfelder mehr. Bis Build 69 lag die ganze Firma
@@ -496,132 +481,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
 
   /// Nach dem Speichern anbieten, die verkauften Gläser abzubuchen.
   ///
-  /// Ein Angebot, nie automatisch: Rechnungsposten sind Freitext, und die
-  /// Zuordnung über den Namen ist ein Vorschlag. Stillschweigend Bestand
-  /// abzubuchen würde überraschen – und wäre bei einem Fehltreffer falsch.
-  ///
-  /// Angebote bleiben außen vor: Ein Angebot ist kein Verkauf.
-  Future<void> _offerStockSale(InvoiceModel invoice) async {
-    if (!_isInvoice) return;
-
-    final vorschlag = await StockService().suggestSale(
-      invoiceId: invoice.id,
-      items: _items,
-    );
-    if (vorschlag == null || !mounted) return;
-
-    // Vorauswahl: alle gefundenen Zeilen. Abwählen ist möglich, denn ein
-    // Namenstreffer muss nicht bedeuten, dass es derselbe Posten ist.
-    final gewaehlt = {for (final z in vorschlag.lines) z.line.id: true};
-
-    final ja = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          title: Text(
-            vorschlag.alreadyBooked
-                ? 'Lagerbuchung nachziehen?'
-                : 'Aus dem Lager abbuchen?',
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  vorschlag.alreadyBooked
-                      ? 'Diese Rechnung ist schon gebucht, aber mit anderen '
-                            'Mengen. Soll die Buchung der Rechnung folgen?'
-                      : 'Diese Posten der Rechnung passen zu Lagerposten. '
-                            'Abbuchen?',
-                  style: const TextStyle(fontSize: 13, height: 1.4),
-                ),
-                const SizedBox(height: 12),
-                for (final z in vorschlag.lines)
-                  CheckboxListTile(
-                    value: gewaehlt[z.line.id] ?? false,
-                    onChanged: (v) =>
-                        setLocal(() => gewaehlt[z.line.id] = v ?? false),
-                    controlAffinity: ListTileControlAffinity.leading,
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      z.balance.name,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    subtitle: Text(
-                      '${AppUtils.formatQuantity(z.quantity, z.balance.unit)} '
-                      'von ${z.balance.quantityLabel}'
-                      '${z.exceedsStock ? ' · mehr als vorhanden' : ''}',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: z.exceedsStock
-                            ? const Color(0xFFff6b7a)
-                            : const Color(0xFF8a8a94),
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Die Zuordnung geht über den Namen des Postens. Passt sie '
-                  'nicht, Haken weg.',
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: Color(0xFF8a8a94),
-                    height: 1.4,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Nicht buchen'),
-            ),
-            ElevatedButton(
-              onPressed: gewaehlt.values.any((v) => v)
-                  ? () => Navigator.pop(ctx, true)
-                  : null,
-              child: Text(vorschlag.alreadyBooked ? 'Nachziehen' : 'Buchen'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (ja != true) return;
-
-    final zeilen = vorschlag.lines
-        .where((z) => gewaehlt[z.line.id] == true)
-        .toList(growable: false);
-    if (zeilen.isEmpty) return;
-
-    try {
-      await StockService().bookSale(
-        invoiceId: invoice.id,
-        lines: zeilen,
-        date: invoice.date,
-      );
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '✓ ${zeilen.length} '
-            '${zeilen.length == 1 ? "Posten" : "Posten"} abgebucht',
-          ),
-        ),
-      );
-    } catch (e) {
-      FeedbackService.logError(e.toString(), context: 'offerStockSale');
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Lagerbuchung fehlgeschlagen: $e')),
-      );
-    }
-  }
+  /// Derselbe Dialog wie in der Schnellrechnung – er steht in
+  /// `widgets/stock_sale_prompt.dart`, weil beide Wege dieselbe Rechnung
+  /// anlegen und dasselbe anbieten müssen.
+  Future<void> _offerStockSale(InvoiceModel invoice) =>
+      offerStockSale(context: context, invoice: invoice, items: _items);
 
   // ── PDF-Vorschau (separater Screen) ─────────────────────────
   Future<void> _previewPdf() async {

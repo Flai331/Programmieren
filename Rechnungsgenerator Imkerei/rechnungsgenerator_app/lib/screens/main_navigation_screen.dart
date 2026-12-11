@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/models.dart';
+import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
 import '../widgets/feedback_actions.dart';
 import 'screens.dart';
@@ -169,6 +170,19 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           children: [
             const SizedBox(height: 8),
             ListTile(
+              leading: const Icon(Icons.bolt_outlined, color: _peach),
+              title: const Text('Schnellrechnung'),
+              subtitle: const Text(
+                'Kunde, die üblichen Posten antippen, fertig',
+                style: TextStyle(fontSize: 11, color: Color(0xFF8a8a94)),
+              ),
+              onTap: () {
+                Navigator.pop(ctx);
+                FeedbackService.logUserAction('Schnellrechnung (FAB)');
+                _schnellrechnung();
+              },
+            ),
+            ListTile(
               leading: const Icon(Icons.receipt_outlined, color: _peach),
               title: const Text('Neue Rechnung'),
               onTap: () {
@@ -216,6 +230,33 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             ),
             const SizedBox(height: 8),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// Die Schnellrechnung – und danach die Nachricht, dass sie steht.
+  ///
+  /// Der Beleg wird nicht gleich geöffnet: Am Hoftor ist er mit der
+  /// Barzahlung fertig, und wer ihn doch braucht, hat den Knopf in der
+  /// Nachricht.
+  Future<void> _schnellrechnung() async {
+    final navigator = Navigator.of(context);
+    final beleg = await navigator.push<InvoiceModel>(
+      MaterialPageRoute(builder: (_) => const QuickInvoiceScreen()),
+    );
+    if (beleg == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('✓ Rechnung ${beleg.invoiceNumber} · '
+            '${AppUtils.formatCurrency(beleg.total)}'),
+        action: SnackBarAction(
+          label: 'Öffnen',
+          onPressed: () => navigator.push(
+            MaterialPageRoute(
+              builder: (_) => InvoiceEditScreen(invoiceId: beleg.id),
+            ),
+          ),
         ),
       ),
     );

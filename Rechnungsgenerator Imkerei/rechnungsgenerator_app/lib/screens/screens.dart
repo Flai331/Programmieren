@@ -7,6 +7,7 @@ export 'statistics_screen.dart';
 // Existing screens (Flutter-App Features)
 export 'invoice_list_screen.dart';
 export 'invoice_edit_screen.dart';
+export 'quick_invoice_screen.dart';
 export 'address_book_screen.dart';
 export 'settings_screen.dart';
 export 'report_list_screen.dart';

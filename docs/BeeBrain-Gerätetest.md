@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 74 · 11. Dezember 2026
+Stand: Build 75 · 11. Dezember 2026
 
 **Dieses Blatt geht von null durch ein ganzes Bienenjahr.** Du fängst mit
 einer leeren App an, richtest den Betrieb ein, legst Völker an — von jeder
@@ -44,6 +44,74 @@ einen zweiten Durchlauf. Am Ende zurückstellen.
 
 ---
 
+## Ganz neu (Build 75) — Schnellrechnung
+
+Am Hoftor steht jemand mit dem Geld in der Hand. Der Rechnungs-Editor kann
+alles — vier Reiter, Vorschau, Absender, Layout — und genau das ist dann zu
+viel. Darum gibt es jetzt den **Schnellweg**: Kunde wählen, die üblichen
+Posten antippen, Rechnung steht.
+
+**Welche Posten die üblichen sind, pflegst du nicht.** Es wird aus deinen
+Rechnungen abgelesen: was du oft verkauft hast, steht vorn, und was
+**dieser** Kunde schon gekauft hat, steht ganz vorn — beim Händler der
+Karton, beim Nachbarn das Glas. Dazu kommen die Posten aus der
+**Artikelliste**, auch die, die noch nie auf einer Rechnung standen.
+
+**Auch die Menge je Tipp kommt aus der Vergangenheit.** Wer Honig immer im
+Zwölferkarton abgibt, legt mit einem Tipp zwölf Gläser dazu und nicht eines.
+
+**Der Preis ist der aus der Artikelliste** — das ist der, den du pflegst.
+Weicht der zuletzt wirklich verkaufte davon ab, steht er klein darunter.
+Keiner der beiden wird stillschweigend genommen.
+
+Für diesen Abschnitt brauchst du: **zwei Kunden** im Adressbuch, **zwei
+Artikel** in der Artikelliste und **eine Rechnung**, die schon geschrieben
+ist (aus Nr. 91 im Jahresdurchlauf) — ohne Vergangenheit hat der Schnellweg
+nichts abzulesen.
+
+| # | Was du tust | Was dastehen muss | ✓ |
+|---|---|---|---|
+| S1 | Mehr → App-Information | **Build #75**, Datenbankversion **34** (unverändert — dieser Build legt keine Tabelle an). | |
+| S2 | Reiter **Artikel** → zwei anlegen | **„Glas 500 g"**, Menge `1`, Einheit `Stk`, Preis `5,50`, Steuer `7`. Und **„Karton Honig"**, Menge `12`, Einheit `Stk`, Preis `60,00`, Steuer `7`. | |
+| S3 | Den **Plus-Knopf** unten antippen | Im Blatt steht **„Schnellrechnung"** als **erster** Eintrag, darunter klein „Kunde, die üblichen Posten antippen, fertig". | |
+| S4 | Antippen | Der Dialog **„Kunde auswählen"** kommt **sofort** — ohne dass du ihn suchen musst. Ganz oben ein **Suchfeld**, darunter die Überschrift **„ZULETZT ABGERECHNET"** mit dem Kunden aus Nr. 91, dann **„ALLE KUNDEN"**. | |
+| S5 | Ins Suchfeld zwei Buchstaben tippen | Nur noch die Treffer, **eine** Liste ohne die beiden Überschriften. Das Kreuz rechts leert die Suche wieder. | |
+| S6 | Einen Kunden wählen | Der Bildschirm **„Schnellrechnung"**. Oben eine Karte mit dem Namen, darunter **PLZ und Ort**, rechts **„Ändern"**. | |
+| S7 | Die Liste darunter | Überschrift **„Die üblichen Posten – 〈Kundenname〉 zuerst"**, darunter der Satz „Antippen legt dazu. Was hier steht, kommt aus den vergangenen Rechnungen und aus der Artikelliste." Dann die Posten: die aus Nr. 91 verkauften **vor** den neuen Artikeln. | |
+| S8 | Die Zeile **Karton Honig** | Unter dem Namen: **„60,00 € je Stk · ein Tipp: 12 Stk"**. Bei „Glas 500 g" steht nur **„5,50 € je Stk"** — ein Tipp ist eines, und das muss nicht dastehen. | |
+| S9 | **Glas 500 g** antippen | Die Zeile wird **grün** hinterlegt, rechts erscheinen ein **Minus**, die Menge **„1 Stk"** und das Plus. Unten links **„5,50 €"** und **„1 Posten · Preise brutto"**. | |
+| S10 | Noch zweimal antippen | **„3 Stk"**, unten **„16,50 €"**. Dann **Karton Honig** einmal antippen: **„12 Stk"**, unten **„76,50 €"** und **„2 Posten"**. | |
+| S11 | Beim Glas auf **Minus** | **„2 Stk"**, Summe **„71,00 €"**. Weiter bis **0**: die Menge und das Minus sind weg, die Zeile ist **nicht mehr grün**, und unten stehen wieder **„1 Posten"**. | |
+| S12 | Haken **„Bar bezahlt"** setzen | Darunter der Satz „Dann steht die Rechnung gleich auf „bezahlt" und trägt keine Zahlungsfrist." | |
+| S13 | **„Rechnung anlegen"** | Passt ein Posten zu einem Lagerposten, kommt die gewohnte Frage **„Aus dem Lager abbuchen?"** — dieselbe wie im Editor, mit Haken je Zeile. Danach unten die Nachricht **„✓ Rechnung 〈Nummer〉 · 〈Betrag〉"** mit dem Knopf **„Öffnen"**. Du bist wieder, wo du vorher warst. | |
+| S14 | Auf **„Öffnen"** tippen | Der Rechnungs-Editor mit dieser Rechnung: Nummer, heutiges Datum, der Kunde, die Posten mit den Mengen von eben. Der Haken **„bar bezahlt"** ist gesetzt, der Stand ist **bezahlt**. | |
+| S15 | Zurück → Reiter **Rechng.** | Die Rechnung steht in der Liste, Stand **bezahlt**. Ohne den Haken aus S12 stünde dort **Entwurf**. | |
+| S16 | Noch einmal Schnellrechnung, **derselbe** Kunde | Die eben verkauften Posten stehen jetzt **vorn** — der Schnellweg hat mitgelernt, ohne dass du etwas gepflegt hast. | |
+| S17 | Schnellrechnung, **anderer** Kunde | Jetzt stehen **dessen** Posten vorn. Hat er noch nichts gekauft, ist die Reihenfolge die allgemeine (häufigster zuerst, bei Gleichstand der jüngste). | |
+| S18 | Artikelliste: **Glas 500 g** auf `6,00` ändern | In der Schnellrechnung steht **„6,00 € je Stk"** und klein darunter in Orange **„zuletzt verkauft zu 5,50 €"**. Gerechnet wird mit **6,00 €** — der gepflegte Preis gilt, aber du siehst den Unterschied. | |
+| S19 | Nichts antippen | **„Rechnung anlegen"** ist **grau** und tut nichts. Eine Rechnung ohne Posten gibt es nicht. | |
+| S20 | Den Kunden über **„Ändern"** wechseln | Die gewählten Mengen **bleiben** stehen — wer den Kunden korrigiert, soll nicht neu tippen. Nur die Reihenfolge der Posten richtet sich neu. | |
+| S21 | Mehr → Einstellungen → **Rechnungsnummern** → Format auf `RE-{KUNDE:3}-{JAHR}-{NR:3}` | Schnellrechnung anlegen → die Nummer trägt das **Kundenkürzel**, z.B. `RE-MEY-2026-001`. Im gewohnten Editor steht dort `XXX`, weil dort die Nummer vor der Kundenwahl entsteht. Danach das Format zurückstellen. | |
+| S22 | **Frische App** (Mehr → alles löschen), dann Schnellrechnung | Statt der Liste steht **„Noch keine üblichen Posten"** mit der Erklärung und dem Knopf **„Zur Artikelliste"**. Artikel anlegen, zurück → die Knöpfe sind da. Der Knopf „Rechnung anlegen" fehlt, solange es nichts zum Antippen gibt. | |
+
+**Was dieser Build noch nicht kann:**
+
+* **Keine Angebote und keine Bestellungen** über den Schnellweg — nur
+  Rechnungen. Für die anderen bleibt der Editor.
+* **Kein Posten von Hand.** Was nicht in der Artikelliste steht und noch nie
+  verkauft wurde, gibt es hier nicht; dafür ist der Editor da (oder du legst
+  den Artikel einmal an).
+* **Keine Menge zum Eintippen.** Zwölf Gläser sind ein Tipp auf einen
+  Zwölferposten oder zwölf Tipps — eine Zahlentastatur gibt es nicht.
+* **Kein Rabatt, kein freier Preis.** Der Preis kommt aus der Artikelliste
+  bzw. vom letzten Verkauf; ändern geht nur im Editor.
+* **Der Beleg wird nicht verschickt und nicht gedruckt.** Die Rechnung
+  steht; Mail, Teilen und PDF sind im Editor, über „Öffnen".
+* **Die halb getippte Rechnung wird nicht gemerkt.** Wer den Bildschirm
+  verlässt, ohne anzulegen, fängt neu an — es ist ja nichts verkauft.
+
+---
+
 ## Ganz neu (Build 74) — Frühjahrsvorbereitung in einem Gang
 
 Im Frühjahr fährt man nicht viermal zum Stand: Auswintern, Waben tauschen,
@@ -75,7 +143,7 @@ Für diesen Abschnitt brauchst du: **mindestens zwei aktive Völker** und
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| N1 | Mehr → App-Information | **Build #74**, Datenbankversion **34** (unverändert — dieser Build legt keine Tabelle an). | |
+| N1 | Mehr → App-Information | **Build #75**, Datenbankversion **34** (unverändert — dieser Build legt keine Tabelle an). | |
 | N2 | Reiter **Saison** aufmachen | Oben nach der Monatszeile ein neuer Abschnitt **„Vorher besorgen (1)"** mit einer Karte **„Frühjahrsvorbereitung"**. Rechts oben an der Karte **„ab März"**, darunter **„Packliste für alle 〈n〉 Völker"**. **Kein Fortschrittsbalken** — der neue Durchgang hat nicht angefangen. | |
 | N3 | Die Karte antippen | Der Bildschirm **„Frühjahrsvorbereitung"**. Oben der Satz, worum es geht, darunter eine Karte **„Ab März"** mit: **„Das steht noch nicht an – die Liste ist zum Besorgen. Gerechnet wird mit allen 〈n〉 Völkern, weil der neue Durchgang bei null anfängt; was im letzten Jahr gemacht wurde, zählt hier nicht."** | |
 | N4 | Abschnitt **Packliste** | Darüber **„Für alle 4 Arbeiten an 〈n〉 Völkern"**. Darunter **zehn** Posten mit Kästchen: Stockmeißel, Smoker + Rauchmaterial, Futterteig, Ersatzwaben, Mittelwände, Schiede, Honigraum-Zarge, Absperrgitter, Rähmchen, Drohnenrahmen. | |
@@ -143,7 +211,7 @@ gewogenes Volk mit Zielgewicht** (Ziel steht in Mehr → Zielgewicht).
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| N1 | Mehr → App-Information | **Build #74**, Datenbankversion **34**. | |
+| N1 | Mehr → App-Information | **Build #75**, Datenbankversion **34**. | |
 | N2 | Mehr → Lager → den Posten „Beuten" öffnen | Ein neuer Abschnitt **„Reparaturbedürftig"** unter den Orten, darin **„Alles in Ordnung."** und ein Knopf **„Schaden melden"**. | |
 | N3 | **„Schaden melden"** antippen | Ein Fenster: Menge (steht auf `1`), **„Was ist kaputt?"** mit blassem Beispiel „Boden morsch", **„Wo?"** (nur wenn der Posten Orte hat) und Notiz. | |
 | N4 | Menge `3`, „Boden morsch", Ort wählen, melden | Oben im Abschnitt rot: **„3 Stk nicht einsatzbereit — 7 Stk nutzbar"**, darunter die Zeile **„3 Stk · Boden morsch"** mit **„Heute gemeldet"** und dem Ort, dazu ein Haken- und ein Papierkorb-Symbol. | |
@@ -215,7 +283,7 @@ schalten. Dann ist sie 7 Tage überfällig.
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| N1 | Mehr → App-Information | **Build #74**, Datenbankversion **34** — die Zahlen des Builds, der gerade drauf ist. | |
+| N1 | Mehr → App-Information | **Build #75**, Datenbankversion **34** — die Zahlen des Builds, der gerade drauf ist. | |
 | N2 | Rechnungen, Chip **alle** | An der überfälligen Karte eine **rote Zeile** mit Uhr-Symbol: **„überfällig seit 7 Tagen · noch nichts verschickt"**, mit einem Pfeil rechts. Unten an der Karte ein neuer Knopf **„Zahlungserinnerung"**. | |
 | N3 | Start-Bildschirm aufmachen | Unter „Rechnungen gestellt" eine **rote Zeile „Rechnungen überfällig 1"**. Antippen führt in die Rechnungsliste. (Steht keine Rechnung überfällig, ist die Zeile gar nicht da — keine rote Null.) | |
 | N4 | Die rote Zeile an der Karte antippen | Ein Fenster „Rechnung …": **„Fällig war sie am 〈Datum〉 – überfällig seit 7 Tagen."**, darunter **„Noch nichts verschickt."** und unten **„Zahlungserinnerung steht ab 〈Fälligkeit + 7 Tage〉 an."** Schließen. | |
@@ -268,7 +336,7 @@ wechseln, in beide Richtungen, ohne vorher zu löschen.
 |---|---|---|---|
 | N1 | Auf GitHub die Veröffentlichung **build-71** öffnen | Drei Dateien zum Laden: `BeeBrain-build-71.apk` (72 MB), `BeeBrain-64bit-build-71.apk` (51 MB) und `BeeBrain-Test-build-71.apk`. | |
 | N2 | Das **64bit**-Paket laden und installieren | Der Download läuft durch. Die Installation ersetzt die vorhandene App ohne Rückfrage nach dem Löschen — und deine Daten sind alle noch da. | |
-| N3 | In der App: Mehr → App-Information | **Build #74**, Datenbankversion **34** — die Zahlen des Builds, der gerade drauf ist. | |
+| N3 | In der App: Mehr → App-Information | **Build #75**, Datenbankversion **34** — die Zahlen des Builds, der gerade drauf ist. | |
 | N4 | Mehr → **Nach Aktualisierung suchen** (noch auf Build 70) | Es wird Build 71 angeboten, und zwar mit der **kleineren Größe** (51 MB, nicht 72). Das ist die Probe darauf, dass die App am Gerät das richtige Paket wählt. | |
 | N5 | In der Test-App dasselbe | Die Test-App bietet weiter ihr eigenes Paket an (72 MB) — für sie gibt es kein kleines. | |
 
@@ -437,7 +505,7 @@ an (Teil 2 macht es gründlich).
 | 30 | **Eine alte Maßnahme ändern fragt nicht** | Die Maßnahme aus Nr. 28 wieder aufmachen, Notiz ändern, speichern → **keine** Rückfrage. Wer eine alte Maßnahme berichtigt, will nicht die heutige Königin überschreiben. | |
 | 31 | **Waben nur beim Ableger** | Maßnahme → Art **„Ableger gebildet"** → Abschnitt **„Waben"** mit „Waben aus dem Muttervolk". Bei jeder anderen Art darf er **nicht** da sein. Umgekehrt: „Was ist passiert" gibt es nur bei Art „Königin". | |
 | 32 | **Die Schritte sind deine Liste** | Mehr → Verzeichnisse → **„Schritte an der Königin"**: alle acht stehen da, lassen sich umbenennen, umsortieren, ausblenden, und du kannst eigene anlegen. Blende „Zelle gegeben" aus → am Maßnahmen-Bildschirm ist der Chip weg. **Aber:** Jahrgang und Herkunft zieht die App nur bei „zugesetzt" und „umgeweiselt" nach, nicht bei einem selbst angelegten Schritt — das hängt daran, was der Schritt bedeutet, nicht wie er heißt. | |
-| 33 | **Die Zahlen unten** | Mehr → App-Information: **Build #74**, **Datenbankversion 34**. | |
+| 33 | **Die Zahlen unten** | Mehr → App-Information: **Build #75**, **Datenbankversion 34**. | |
 
 **Das kann dieser Build noch nicht:** Ablegerbildung und Königinnenzucht
 stehen **nicht** in „Jetzt im Bienenjahr" — die Saison-Liste kennt sie noch
@@ -573,6 +641,7 @@ Das Herz des Jahres — und das, was Build 67 neu kann.
 | 90 | **Einfütterung** | Maßnahme → Art **„Fütterung"** → Menge `15`, Einheit kg → abbuchen lassen. Prüf im Lager, dass der Futtersirup fehlt. | |
 | 90a | **Futterbedarf** | Mehr → **Futter und Einkauf** → Reiter Futterbedarf: je Stand „Zusammen 〈x〉 kg", je Volk „Zuletzt … · Ziel … · 〈z〉 kg fehlen". Völker ohne Wiegung oder ohne Ziel stehen unten unter „Ohne Zahl" mit dem Grund. Mit eingetragener **Futterausbeute** steht daneben, wieviel Futter das wäre. Nach dem Füttern: die grüne Zeile „seit dem Wiegen … gegeben" erscheint, die fehlenden Kilo bleiben — erst das Wiegen ändert sie. | |
 | 91 | **Rechnungen schreiben** | Reiter Rechng. → Neu → **Rechnung** → Kunde aus dem Adressbuch, zwei Positionen aus den Artikeln → die **Vorschau läuft mit** → aufziehen → speichern, als Mail senden, teilen, drucken. Die App muss fragen, ob sie die **Gläser gleich abbuchen** soll. | |
+| 91a | **Schnellrechnung** | Plus-Knopf → **Schnellrechnung**: Kunde wählen (zuletzt abgerechnete stehen oben), die üblichen Posten antippen, Haken **bar bezahlt**, **Rechnung anlegen**. Die Rechnung steht sofort auf **bezahlt**; die Lagerfrage kommt wie im Editor. Die Posten und ihre Mengen kommen aus deinen bisherigen Rechnungen und aus der Artikelliste — siehe den Block „Ganz neu (Build 75)" oben. | |
 | 92 | **Status weiterschalten** | Rechnungen → Chips alle / Entwurf / versandt / bezahlt. Eine Rechnung von Entwurf bis bezahlt durchschalten — auch vom Start-Bildschirm aus. | |
 | 92a | **Überfällig und mahnen** | An einer gestellten Rechnung das Datum so zurückstellen, dass das Zahlungsziel vorbei ist → rote Zeile an der Karte („überfällig seit … Tagen"), rote Zeile auf dem Start-Bildschirm, Knopf **„Zahlungserinnerung"**. Durch alle drei Stufen gehen (Erinnerung, 1., 2. Mahnung) — einmal verschicken, einmal von Hand vermerken, einmal zurücknehmen. Nach der 2. Mahnung ist der Knopf weg, der Verlauf bleibt. Auf **bezahlt** schalten → alles weg. | |
 | 93 | **Bestellungen (Kundenwünsche)** | Mehr → Bestellungen → anlegen: Kunde, Zeilen mit Sorte und Gläsern je Größe, Wunschtermin (spätestens), geplanter Liefertermin, Notiz. Dann den Stand durchschalten: geplant → nicht geliefert → ausgeliefert → abgerechnet → erledigt. | |
@@ -622,7 +691,7 @@ Das, was nicht an einem Monat hängt. Geh es am Ende durch.
 | 116 | **Fehlerberichte** | Mehr → Fehlerberichte: abgelegte Berichte kopieren, per Mail schicken, löschen. Erscheint am Start-Bildschirm **„Beim Lesen schiefgegangen"**, muss dort stehen, welche Daten es waren. | |
 | 117 | **Daten aus dem Rechnungsgenerator** | Mehr → Daten übernehmen: Absender, Bankdaten, Farben. Das Logo geht nur über eine Datei. | |
 | 118 | **Aktualisierung** | Mehr → Aktualisierung: nach einer neuen Fassung suchen. Sie darf sich **nur auf Knopfdruck** installieren, nie von allein. | |
-| 119 | **Die Zahlen am Ende** | Mehr → App-Information: Name **BeeBrain** (in der Test-App „BeeBrain Test"), Version **1.0.0**, Build **#74**, Datenbankversion **34**. Die Zeilen „API-Version" und „Status" sind weg. | |
+| 119 | **Die Zahlen am Ende** | Mehr → App-Information: Name **BeeBrain** (in der Test-App „BeeBrain Test"), Version **1.0.0**, Build **#75**, Datenbankversion **34**. Die Zeilen „API-Version" und „Status" sind weg. | |
 | 120 | **Zurücklesen** | Mehr → Zurücklesen → die Datei aus Nr. 51: Es muss **vorher fragen**, dass der Bestand ersetzt wird. Danach ist die App im Stand von Teil 1 — das ist die Probe, dass die Sicherung trägt. **Mach das zuletzt**, es wirft diesen Durchgang weg. | |
 | 121 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build mit großer Schrift. | |
 
@@ -645,6 +714,9 @@ Damit du am Gerät nicht danach suchst:
   Termin. Einen Termin für den 12. Mai kann man nicht setzen.
 * **Keine Spracheingabe**, kein Blühkalender, kein Auslesen von Bestellungen
   aus WhatsApp oder Mail — alles offline, alles von Hand.
+* **Die Schnellrechnung kann nur Rechnungen** — keine Angebote, keine
+  Bestellungen, keinen Posten von Hand und keinen freien Preis. Dafür ist
+  der Rechnungs-Editor da.
 * **Meldungen** gibt es nur für den Wärmeschrank, über den Stecker. Ohne
   Stecker kommt keine.
 * **Ableger kommen an denselben Stand.** Steht er woanders, stell den

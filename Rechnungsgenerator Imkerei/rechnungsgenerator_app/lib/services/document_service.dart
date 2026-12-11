@@ -172,6 +172,35 @@ class DocumentService {
   /// Rechnung fordert Geld, das längst da ist.
   static bool showsDueDate({required bool barBezahlt}) => !barBezahlt;
 
+  /// Das Nummernformat für diesen Dokumenttyp.
+  ///
+  /// Grundlage ist das eingestellte Format. Seit v8 steht es in den
+  /// App-Einstellungen und nicht mehr an der Firma: so gilt es auch, bevor
+  /// Firmendaten angelegt sind.
+  ///
+  /// Für Angebot und Bestellung tritt deren Kürzel an die Stelle des
+  /// Rechnungskürzels – aus „RE-" wird „AN-", nicht „AN-RE-".
+  ///
+  /// Hier und nicht im Editor, weil drei Stellen eine Nummer brauchen: der
+  /// Editor, [convertToInvoice] und die Schnellrechnung. Stünde die Regel
+  /// dreimal, trüge dieselbe Rechnung je nach Weg ein anderes Format.
+  static String numberPatternFor(String documentType) {
+    final base = PersonalizationService().text(
+        AppTexts.invoiceNumberPattern, InvoiceNumberGenerator.defaultPattern);
+    if (documentType == 'invoice') return base;
+    return InvoiceNumberGenerator.withCode(
+        base, InvoiceNumberGenerator.codeFor(documentType));
+  }
+
+  /// Worauf ausgewichen wird, wenn das eingestellte Format nicht taugt: je
+  /// Typ auf dessen Vorgabe, sonst bliebe das Kürzel weg.
+  static String numberFallbackFor(String documentType) =>
+      switch (documentType) {
+        'quote' => InvoiceNumberGenerator.quoteDefaultPattern,
+        'order' => InvoiceNumberGenerator.orderDefaultPattern,
+        _ => InvoiceNumberGenerator.defaultPattern,
+      };
+
   /// Betreff für den Versand.
   ///
   /// Derselbe Beleg geht aus dem Editor und aus der Liste raus; stünde der
@@ -199,13 +228,10 @@ class DocumentService {
   /// Abrechnen noch die Bestellung – sie zu verwandeln hieße, den Beleg zu
   /// verlieren, auf den sich der Kunde beruft.
   Future<InvoiceModel> convertToInvoice(InvoiceModel quelle) async {
-    // Das Format steht seit v8 in den App-Einstellungen, nicht mehr an der
-    // Firma — es gilt also auch, bevor Firmendaten angelegt sind.
-    final format = PersonalizationService().text(
-        AppTexts.invoiceNumberPattern, InvoiceNumberGenerator.defaultPattern);
     final kunde = await _db.getCustomer(quelle.customerId);
     final nummer = InvoiceNumberGenerator.generate(
-      pattern: format,
+      pattern: numberPatternFor('invoice'),
+      fallback: numberFallbackFor('invoice'),
       existingNumbers: await _db.getAllInvoiceNumbers(),
       customerName: kunde?.name,
       customerNumber: kunde?.customerNumber,
