@@ -70,8 +70,9 @@ schalten. Dann ist sie 7 Tage überfällig.
 | N16 | **„1. Mahnung"** in der Textliste antippen | Der Standardtext steht im Feld, darunter die Platzhalter mit Erklärung. Hänge `Viele Grüße, {kunde}` an → speichern: Die Zeile sagt jetzt **„eigener Text"**. Beim nächsten Mahnen steht dein Satz da, mit dem Kundennamen eingesetzt. | |
 | N17 | Denselben Text wieder **ganz leer** machen → speichern | Meldung **„1. Mahnung: wieder die Vorgabe"**, die Zeile steht wieder auf **„Vorgabe"**. | |
 | N18 | Android → Einstellungen → Apps → BeeBrain → Benachrichtigungen | Es gibt jetzt **zwei** Kanäle: **„Wärmeschrank"** und **„Zahlungen"**. Du kannst den einen abschalten und den anderen behalten. | |
-| N19 | Auf GitHub die Veröffentlichung **build-72** öffnen | Weiter drei Dateien. Das **64bit**-Paket ist jetzt **kleiner als die 51 MB von Build 71** — die Größe steht in der Liste. Installieren: ersetzt die vorhandene App, die Daten sind alle noch da. | |
-| N20 | Alles löschen (Test-App) | Danach ist auch der Mahnverlauf weg: Rechnung neu anlegen, überfällig machen → **„noch nichts verschickt"**. | |
+| N19 | Auf GitHub die Veröffentlichung **build-72** öffnen | Weiter drei Dateien. Das **64bit**-Paket ist jetzt **42 MB** groß (in Build 71 waren es 51 MB) — es lässt nun auch die 32-Bit-Teile der Zusatzpakete weg. Installieren: ersetzt die vorhandene App, die Daten sind alle noch da. | |
+| N20 | Mehr → **Nach Aktualisierung suchen**, noch auf Build 71 | Es wird Build 72 mit **42 MB** angeboten, nicht mit 72. | |
+| N21 | Alles löschen (Test-App) | Danach ist auch der Mahnverlauf weg: Rechnung neu anlegen, überfällig machen → **„noch nichts verschickt"**. | |
 
 **Das kann dieser Build noch nicht:**
 
