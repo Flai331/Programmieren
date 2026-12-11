@@ -110,13 +110,6 @@ void main() {
       expect(plan.jars, 10);
       expect(plan.nominalKg, 5);
       expect(plan.difference, closeTo(0.2, 0.0001));
-      expect(plan.isPlausible, isTrue);
-    });
-
-    test('erkennt eine unplausible Eingabe', () {
-      // 20 kg in 10 Gläser à 500 g geht nicht auf.
-      final plan = HoneyService.planBottling(jarSizeG: 500, kg: 20, jars: 10);
-      expect(plan.isPlausible, isFalse);
     });
 
     test('kommt ohne Angaben und ohne Glasgröße zurecht', () {

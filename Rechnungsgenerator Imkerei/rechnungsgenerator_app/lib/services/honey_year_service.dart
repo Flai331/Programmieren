@@ -88,6 +88,14 @@ class HoneyYear {
   final double purchasedKg;
   final double purchasedTotal;
 
+  /// Der Teil von [purchasedTotal], der an einer Lieferung hängt
+  /// ([HoneyBucketModel.purchaseId]).
+  ///
+  /// Er steckt damit **schon** in den Ausgaben des Jahres, denn dort zählt
+  /// der Rechnungsbetrag der Lieferung. Die Auswertung schreibt deshalb
+  /// „darin" statt „dazu" – sonst sähe die Ausgabe größer aus, als sie war.
+  final double purchasedLinkedTotal;
+
   /// Wie viele gekaufte Eimer keinen Preis tragen. Steht dabei, damit die
   /// Euro-Summe nicht größer aussieht, als sie belegt ist – geraten wird
   /// nicht.
@@ -103,8 +111,13 @@ class HoneyYear {
     required this.currentKg,
     required this.purchasedKg,
     required this.purchasedTotal,
+    required this.purchasedLinkedTotal,
     required this.withoutPrice,
   });
+
+  /// Der Zukauf, der in den Ausgaben **nicht** steht: von Hand angelegte
+  /// Eimer ohne Lieferung dahinter.
+  double get purchasedLooseTotal => purchasedTotal - purchasedLinkedTotal;
 
   /// In diesem Jahr kam kein Honig – dann hat der Abschnitt nichts zu
   /// zeigen.
@@ -148,6 +161,7 @@ class HoneyYearService {
     var imEimer = 0.0;
     var zukaufKg = 0.0;
     var zukaufEuro = 0.0;
+    var zukaufMitBeleg = 0.0;
     var ohnePreis = 0;
 
     for (final stand in jahr) {
@@ -177,6 +191,7 @@ class HoneyYearService {
         ohnePreis++;
       } else {
         zukaufEuro += preis;
+        if (eimer.purchaseId != null) zukaufMitBeleg += preis;
       }
       final wer = (eimer.beekeeper ?? '').trim();
       final zeile = jeImker[wer.toLowerCase()];
@@ -215,6 +230,7 @@ class HoneyYearService {
       currentKg: imEimer,
       purchasedKg: zukaufKg,
       purchasedTotal: zukaufEuro,
+      purchasedLinkedTotal: zukaufMitBeleg,
       withoutPrice: ohnePreis,
     );
   }

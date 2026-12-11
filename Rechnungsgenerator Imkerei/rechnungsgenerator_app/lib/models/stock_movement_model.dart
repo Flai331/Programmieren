@@ -183,42 +183,10 @@ class StockMovementModel {
     return sauber.isEmpty ? null : sauber;
   }
 
-  StockMovementModel copyWith({
-    String? id,
-    String? itemId,
-    DateTime? date,
-    double? quantity,
-    String? reason,
-    String? place,
-    String? note,
-    String? hiveActionId,
-    String? invoiceId,
-    String? purchaseId,
-    String? honeyEventId,
-    String? orderId,
-    String? customerId,
-    String? transferId,
-    double? unitCost,
-    DateTime? createdAt,
-  }) =>
-      StockMovementModel(
-        id: id ?? this.id,
-        itemId: itemId ?? this.itemId,
-        date: date ?? this.date,
-        quantity: quantity ?? this.quantity,
-        reason: reason ?? this.reason,
-        place: place ?? this.place,
-        note: note ?? this.note,
-        hiveActionId: hiveActionId ?? this.hiveActionId,
-        invoiceId: invoiceId ?? this.invoiceId,
-        purchaseId: purchaseId ?? this.purchaseId,
-        honeyEventId: honeyEventId ?? this.honeyEventId,
-        orderId: orderId ?? this.orderId,
-        customerId: customerId ?? this.customerId,
-        transferId: transferId ?? this.transferId,
-        unitCost: unitCost ?? this.unitCost,
-        createdAt: createdAt ?? this.createdAt,
-      );
+  // Ein `copyWith` gibt es hier nicht: Eine Buchung wird nicht geändert,
+  // sondern gelöscht und neu geschrieben – der Bestand ist die Summe seiner
+  // Bewegungen, und eine still berichtigte Bewegung wäre ein Bestand, den
+  // niemand nachrechnen kann.
 }
 
 /// Buchungsgründe. Sie tragen die Bedeutung einer Bewegung – das Vorzeichen

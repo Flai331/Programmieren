@@ -721,15 +721,21 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
   /// Was das Jahr gekostet hat – aus den Einkäufen, nichts neu gerechnet.
   ///
-  /// Der Honigzukauf steht hier **nicht** in der Summe, sondern nur als
-  /// Hinweis: Er hängt an den Eimern und steht im Honig-Abschnitt. Ist
-  /// derselbe Zukauf auch als Einkauf eingetragen, zählte er sonst doppelt.
+  /// Der Honigzukauf steht hier **nicht** in der Summe, sondern als Zeile
+  /// daneben – und zwar in zwei Fassungen, damit nichts doppelt zählt:
+  ///
+  /// * Honig, der über eine Lieferung eingetragen wurde, steckt im
+  ///   Rechnungsbetrag dieser Lieferung und damit schon in „eingekauft" –
+  ///   er steht als „darin".
+  /// * Honig an einem von Hand angelegten Eimer hat keinen Beleg in der
+  ///   App und fehlt in den Ausgaben – er steht als „dazu".
   Widget _ausgaben() {
     final summe = PurchaseService.yearTotal(_einkaeufe, _jahr);
     final vorsteuer = PurchaseService.vatTotal(_einkaeufe, _jahr);
     final offen = PurchaseService.openTotal(_einkaeufe, _jahr);
     final lieferanten = PurchaseService.bySupplier(_einkaeufe, _jahr);
-    final zukauf = _honigJahr.purchasedTotal;
+    final belegt = _honigJahr.purchasedLinkedTotal;
+    final lose = _honigJahr.purchasedLooseTotal;
 
     return Card(
       child: Padding(
@@ -796,12 +802,21 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                   ),
                 ),
             ],
-            if (zukauf > 0)
+            if (belegt > 0)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: Text(
-                  'dazu Honigzukauf: ${AppUtils.formatCurrency(zukauf)} – '
-                  'siehe Honig',
+                  'darin Honigzukauf: ${AppUtils.formatCurrency(belegt)} – '
+                  'über eine Lieferung eingetragen, siehe Honig',
+                  style: const TextStyle(fontSize: 11, color: _gold),
+                ),
+              ),
+            if (lose > 0)
+              Padding(
+                padding: EdgeInsets.only(top: belegt > 0 ? 4 : 10),
+                child: Text(
+                  'dazu Honigzukauf: ${AppUtils.formatCurrency(lose)} – '
+                  'an Eimern ohne Lieferung, siehe Honig',
                   style: const TextStyle(fontSize: 11, color: _gold),
                 ),
               ),

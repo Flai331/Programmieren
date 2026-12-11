@@ -23,6 +23,7 @@ import '../widgets/origin_fields.dart';
 import '../widgets/chip_write_button.dart';
 import '../widgets/place_prompt.dart';
 import '../widgets/scan_codes_card.dart';
+import 'purchase_edit_screen.dart';
 
 /// Ein Eimer Honig: was drin ist, in welchem Zustand, wo er steht.
 ///
@@ -78,6 +79,11 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
   bool _schrankBeschaeftigt = false;
 
   HoneyBucketModel? _bucket;
+
+  /// Die Lieferung, aus der dieser Eimer kam – nur bei zugekauftem Honig,
+  /// der über den Einkauf eingetragen wurde. Null heißt: kein Beleg in der
+  /// App, und dann steht hier auch keine Zeile.
+  PurchaseModel? _lieferung;
   double _bottledKg = 0;
   double _withdrawnKg = 0;
 
@@ -120,9 +126,13 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
       final withdrawn = await _db.getWithdrawnKgPerBucket();
       final rest = await _db.getRemainderKgPerBucket();
       final events = await _db.getHoneyEvents(widget.bucketId);
+      final beleg = bucket?.purchaseId == null
+          ? null
+          : await _db.getPurchase(bucket!.purchaseId!);
       if (!mounted) return;
       setState(() {
         _bucket = bucket;
+        _lieferung = beleg;
         _bottledKg = bottled[widget.bucketId] ?? 0;
         _withdrawnKg = withdrawn[widget.bucketId] ?? 0;
         _remainderKg = rest[widget.bucketId] ?? 0;
@@ -940,6 +950,7 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
 
             _section('Honig'),
             _facts(bucket),
+            _lieferungZeile(),
             Align(
               alignment: Alignment.centerRight,
               child: TextButton.icon(
@@ -1955,6 +1966,50 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  /// Die Spur zur Lieferung, aus der dieser Eimer kam.
+  ///
+  /// Nur bei zugekauftem Honig, der über den Einkauf eingetragen wurde: Ein
+  /// Eimer von Hand hat keinen Beleg, und ein Verweis ins Leere wäre ein
+  /// falsches Versprechen. Antippen öffnet die Lieferung; kommt man zurück,
+  /// wird neu geladen, weil dort Imker und Datum geändert sein können.
+  Widget _lieferungZeile() {
+    final beleg = _lieferung;
+    if (beleg == null) return const SizedBox.shrink();
+    final wer = beleg.supplier;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: InkWell(
+        onTap: () async {
+          await Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => PurchaseEditScreen(purchaseId: beleg.id)));
+          if (mounted) _load();
+        },
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+          child: Row(
+            children: [
+              const Icon(Icons.local_shipping_outlined,
+                  size: 15, color: _peach),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  wer == null
+                      ? 'Aus der Lieferung vom '
+                          '${AppUtils.formatDate(beleg.date)}'
+                      : 'Aus der Lieferung von $wer vom '
+                          '${AppUtils.formatDate(beleg.date)}',
+                  style: const TextStyle(fontSize: 12, color: _peach),
+                ),
+              ),
+              const Icon(Icons.chevron_right, size: 16, color: _muted),
+            ],
+          ),
+        ),
       ),
     );
   }

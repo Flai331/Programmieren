@@ -117,7 +117,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 30;
+  static const int _dbVersion = 31;
 
   /// Die Fassung des Schemas, die diese App anlegt und auf die sie hochzieht.
   static int get schemaVersion => _dbVersion;
@@ -235,6 +235,19 @@ class DatabaseService {
     if (oldVersion < 30) {
       await addCashPendingColumn(db);
     }
+    if (oldVersion < 31) {
+      await addBucketPurchaseColumn(db);
+    }
+  }
+
+  /// Die Spur vom Eimer zur Lieferung.
+  ///
+  /// Eine Spalte, kein Umbau: Eimer, die vor diesem Schritt angelegt
+  /// wurden, haben keinen Beleg in der App, und welche Lieferung dazu
+  /// gehörte, weiß sie nicht – geraten wird nicht.
+  @visibleForTesting
+  Future<void> addBucketPurchaseColumn(Database db) async {
+    await addColumnIfMissing(db, 'honey_buckets', 'purchase_id', 'TEXT');
   }
 
   /// Das Warten auf Bargeld.
@@ -1410,6 +1423,7 @@ class DatabaseService {
         location TEXT,
         place_number INTEGER,
         price_total REAL,
+        purchase_id TEXT,
         label_photo TEXT,
         note TEXT,
         created_at TEXT,
@@ -2762,12 +2776,29 @@ class DatabaseService {
   /// Die Buchungen gehören zum Einkauf, nicht zum Lager: bliebe eine
   /// zurück, zeigte das Lager einen Zugang ohne Beleg und ohne Weg, ihn
   /// loszuwerden – `isLinked` sperrt das Löschen am Posten ja gerade.
+  /// Die zugekauften Eimer dagegen **bleiben**: Der Honig steht im Keller,
+  /// auch wenn der Beleg weg ist. Sie verlieren nur ihre Spur zur
+  /// Lieferung, wie ein Ableger sein Muttervolk verliert.
   Future<void> deletePurchase(String id) async {
     final db = await database;
     await deleteStockMovementsForPurchase(id);
+    await db.update('honey_buckets', {'purchase_id': null},
+        where: 'purchase_id = ?', whereArgs: [id]);
     await db.delete('purchases', where: 'id = ?', whereArgs: [id]);
     FeedbackService.logDbOperation('DELETE', 'purchases', id: id);
   }
+
+  /// Die Eimer, die aus dieser Lieferung entstanden sind – der zuerst
+  /// angelegte zuerst, damit die Codes in der Reihenfolge stehen, in der
+  /// sie vergeben wurden.
+  Future<List<HoneyBucketModel>> getHoneyBucketsForPurchase(String id) =>
+      readList(
+        operation: 'getHoneyBucketsForPurchase',
+        table: 'honey_buckets',
+        query: (db) => db.query('honey_buckets',
+            where: 'purchase_id = ?', whereArgs: [id], orderBy: 'number ASC'),
+        build: HoneyBucketModel.fromMap,
+      );
 
   // ============ ORDER OPERATIONS (Bestellungen als Merkzettel) ============
 

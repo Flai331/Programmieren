@@ -203,8 +203,68 @@ class BottlingPlan {
   /// Differenz zwischen Entnahme und nominalem Gewicht – der Verlust beim
   /// Abfüllen, wenn positiv.
   double get difference => kg - nominalKg;
+}
 
-  bool get isPlausible => difference.abs() <= nominalKg * 0.1 + 0.05;
+/// Eine Zeile zugekauften Honigs auf einer Lieferung: so viele Eimer
+/// derselben Sorte, jeder so schwer, jeder zu diesem Preis.
+///
+/// **Eine Zeile, mehrere Eimer:** Wer drei Eimer Sommerblüte vom selben
+/// Kollegen holt, tippt nicht dreimal dasselbe. Jeder Eimer bekommt
+/// trotzdem seinen eigenen Datensatz mit eigenem Code – er steht ja auch
+/// einzeln im Keller und wird einzeln abgefüllt.
+///
+/// Der Preis steht **je Eimer**, nicht je Zeile: So wird nichts geteilt und
+/// nichts gerundet, und am Eimer steht genau die Zahl, die er gekostet hat.
+class HoneyPurchaseLine {
+  /// Sortenschlüssel, siehe [HoneyVarieties].
+  final String variety;
+
+  /// Freier Sortenname – nur bei [HoneyVarieties.other] sinnvoll.
+  final String? varietyName;
+
+  /// Wie viele Eimer dieser Art geliefert wurden.
+  final int count;
+
+  /// Einwaage je Eimer in kg. Sie ist auch das Gebinde: Was der Kollege
+  /// als 25er verkauft, wiegt gewogen 24,8 – und gerechnet wird mit dem,
+  /// was auf der Waage stand.
+  final double filledKg;
+
+  /// Was **ein** Eimer gekostet hat, brutto. Null heißt „kein Preis
+  /// angegeben" – nicht 0 €.
+  final double? pricePerBucket;
+
+  const HoneyPurchaseLine({
+    required this.variety,
+    this.varietyName,
+    required this.count,
+    required this.filledKg,
+    this.pricePerBucket,
+  });
+
+  /// Wie viel Honig die Zeile bringt.
+  double get kg => count * filledKg;
+
+  /// Was die Zeile kostet, oder `null`, wenn kein Preis dasteht.
+  double? get total {
+    final preis = pricePerBucket;
+    return preis == null ? null : count * preis;
+  }
+
+  /// Was die Zeilen zusammen kosten – `null`, solange an keiner ein Preis
+  /// steht. „0,00 €" wäre etwas anderes als „kein Preis angegeben", wie
+  /// bei den Lagerposten der Lieferung.
+  static double? sum(Iterable<HoneyPurchaseLine> lines) {
+    double summe = 0;
+    var gab = false;
+    for (final zeile in lines) {
+      final wert = zeile.total;
+      if (wert == null) continue;
+      summe += wert;
+      gab = true;
+    }
+    return gab ? summe : null;
+  }
 }
 
 /// Was ein zugekaufter Eimer gekostet hat – beide Seiten derselben Zahl.
@@ -367,6 +427,7 @@ class HoneyService {
     String? location,
     int? placeNumber,
     double? priceTotal,
+    String? purchaseId,
     String? labelPhoto,
     String? note,
   }) async {
@@ -390,6 +451,7 @@ class HoneyService {
       location: location,
       placeNumber: placeNumber,
       priceTotal: priceTotal,
+      purchaseId: purchaseId,
       labelPhoto: labelPhoto,
       note: note,
       createdAt: DateTime.now(),
@@ -409,6 +471,50 @@ class HoneyService {
       'kg': filledKg.toString(),
     });
     return bucket;
+  }
+
+  /// Die zugekauften Eimer einer Lieferung anlegen.
+  ///
+  /// **Nur anlegen, nie ersetzen.** Die Lagerposten einer Lieferung weichen
+  /// beim zweiten Speichern den neuen ([StockService.bookPurchase]) – ein
+  /// Eimer darf das nicht: An ihm hängen Verlauf, Abfüllungen und ein Code,
+  /// der mit Permanentmarker auf dem Deckel steht. Darum legt diese Methode
+  /// nur dazu, und der Editor zeigt die schon entstandenen Eimer als
+  /// Bestand statt als Eingabefelder.
+  ///
+  /// Der Imker ist der Lieferant der Rechnung: eine zweite Eingabe für
+  /// denselben Namen wäre eine zweite Wahrheit. Das Datum ist das
+  /// Lieferdatum – bei gekauftem Honig heißt `harvest_date` „Kaufdatum"
+  /// ([HoneyOrigins.dateLabelOf]).
+  ///
+  /// Der Zustand ist der Anfang der Kette („geschleudert"), wie beim Anlegen
+  /// von Hand. Was der Kollege schon gemacht hat, weiß die App nicht; gesetzt
+  /// wird es am Eimer.
+  Future<List<HoneyBucketModel>> createPurchasedBuckets({
+    required String purchaseId,
+    required DateTime date,
+    required List<HoneyPurchaseLine> lines,
+    String? beekeeper,
+    String? location,
+  }) async {
+    final eimer = <HoneyBucketModel>[];
+    for (final zeile in lines) {
+      if (zeile.count <= 0 || zeile.filledKg <= 0) continue;
+      for (var i = 0; i < zeile.count; i++) {
+        eimer.add(await createBucket(
+          variety: zeile.variety,
+          varietyName: zeile.varietyName,
+          origin: HoneyOrigins.bought,
+          beekeeper: beekeeper,
+          harvestDate: date,
+          filledKg: zeile.filledKg,
+          location: location,
+          priceTotal: zeile.pricePerBucket,
+          purchaseId: purchaseId,
+        ));
+      }
+    }
+    return eimer;
   }
 
   // ── Ändern ─────────────────────────────────────────────────────

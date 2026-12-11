@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 68 · 10. Dezember 2026
+Stand: Build 69 · 11. Dezember 2026
 
 **Dieses Blatt geht von null durch ein ganzes Bienenjahr.** Du fängst mit
 einer leeren App an, richtest den Betrieb ein, legst Völker an — von jeder
@@ -29,6 +29,42 @@ Android → Einstellungen → Anzeige → Schriftgröße auf die größte Stufe
 (findest du dort nur drei Stufen, geh über Bedienungshilfen → Anzeige →
 Schriftgröße). Dann prüfst du beim Durchgehen die große Schrift mit, ohne
 einen zweiten Durchlauf. Am Ende zurückstellen.
+
+---
+
+## Ganz neu (Build 69) — Honig zukaufen über die Lieferung
+
+Zugekauften Honig musstest du zweimal eintippen: einmal als Einkauf (damit
+der Betrag in den Ausgaben steht), einmal als Eimer im Honiglager (damit der
+Honig da ist). Jetzt gibt es in der Lieferung eine Karte **„Honig
+zugekauft"**: Sorte, Anzahl Eimer, Kilo je Eimer, Preis je Eimer — und
+daraus werden Eimer mit eigenem Code. Dazu trennt die Auswertung den Zukauf
+**mit** Beleg von dem **ohne**, damit die Ausgaben nichts doppelt zählen.
+
+| # | Was | So prüfst du es | Notiz |
+|---|---|---|---|
+| 1 | **Die Karte ist da** | Mehr → Lager → oben der Lastwagen → neue Lieferung: Zwischen „Beleg" und „Posten" muss die Karte **„Honig zugekauft"** stehen, mit dem Satz „Aus jeder Zeile werden Eimer im Honiglager, jeder mit eigenem Code. Imker und Kaufdatum kommen von oben." | |
+| 2 | **Ein Ort für die ganze Lieferung** | Oben im Kopf (nicht mehr unten bei den Posten) muss das Feld **„Wohin geliefert"** stehen, mit dem Satz „Ein Ort für die ganze Lieferung – Posten wie Eimer." Wähle „Keller". | |
+| 3 | **Eine Zeile Honig eintragen** | Lieferant `Imkerei Degen`, Datum heute, Betrag brutto `340`, 7 %, dann **„Honig zugekauft"** antippen: Sorte **Sommerblüte**, Eimer `4`, kg je Eimer `24,8`, Preis je Eimer `85`. Unter der Zeile muss **„4 Eimer, zusammen 99,2 kg · 340,00 €"** erscheinen. | |
+| 4 | **Die Zeilensumme zählt den Honig mit** | Unten bei den Posten muss die Zeilensumme die 340 € **enthalten** (also „Zeilen 340,00 € · Rechnung 340,00 €"). Trag jetzt noch einen Lagerposten mit Preis dazu — die Summe muss um dessen Betrag wachsen. | |
+| 5 | **Speichern macht Eimer** | Speichern → Mehr → Honiglager: Dort müssen **vier** Eimer stehen, Sorte Sommerblüte, jeder **24,8 kg**, jeder mit **eigenem Code**, Herkunft **„Gekauft"**, Imker **Imkerei Degen**, Lagerplatz **Keller**. | |
+| 6 | **Der Preis steht je Eimer** | Einen der vier aufmachen: Unter „Honig" muss **85,00 €** als Preis dastehen — nicht 340 €. Vier mal 85 ist die Lieferung, 85 ist der Eimer. | |
+| 7 | **Die Spur zur Lieferung** | An demselben Eimer, unter den Stammdaten: die Zeile **„Aus der Lieferung von Imkerei Degen vom …"** mit Lastwagen-Symbol. Antippen → die Lieferung geht auf. Zurück → der Eimer steht wieder da. | |
+| 8 | **Von Hand angelegte Eimer haben die Zeile nicht** | Mehr → Honiglager → Eimer anlegen, Herkunft „Gekauft", Imker eintragen → speichern → aufmachen: Die Lieferungs-Zeile darf **nicht** dastehen. Es gibt keinen Beleg, und die App erfindet keinen. | |
+| 9 | **Die Lieferung zeigt ihre Eimer** | Die Lieferung aus Nr. 3 wieder aufmachen: In der Karte „Honig zugekauft" muss **„Daraus sind 4 Eimer geworden, 99,2 kg:"** stehen, darunter die vier Codes mit Sorte, Kilo und Preis, und der Satz, dass ein Eimer im Honiglager geändert wird, nicht hier. Die **Eingabezeile ist leer** — sie kommt nicht zurück. | |
+| 10 | **Zweimal speichern legt dazu, nicht drüber** | In derselben Lieferung noch eine Zeile Honig: **1** Eimer, `25` kg, ohne Preis → speichern → wieder aufmachen: Jetzt stehen **fünf** Eimer da. Die ersten vier müssen **dieselben Codes** haben wie vorher. (Anders als die Lagerposten, die beim zweiten Speichern ersetzt werden — an einem Eimer hängt der Code auf dem Deckel.) | |
+| 11 | **Ohne Preis bleibt ohne Preis** | Der fünfte Eimer muss in der Liste mit **„ohne Preis"** dastehen, und im Honiglager darf an ihm **kein** Preis stehen — keine 0,00 €. | |
+| 12 | **Der Beleg geht, der Honig bleibt** | In der Lieferung oben **löschen**: Die Frage muss sagen, dass die **5 zugekauften Eimer im Honiglager bleiben, nur ohne Lieferung dahinter**. Löschen → Mehr → Honiglager: Die fünf Eimer sind **noch da**. Einen aufmachen: die Lieferungs-Zeile ist **weg**. | |
+| 13 | **Die Ausgaben zählen nicht doppelt** | Reiter Stats → Abschnitt **Ausgaben**: Unter der Jahressumme müssen jetzt **zwei** Zeilen stehen können — **„darin Honigzukauf: …"** für den Honig, der an einer Lieferung hängt (er steckt schon in der Summe), und **„dazu Honigzukauf: …"** für Eimer ohne Lieferung (der kommt obendrauf). Nach Nr. 12 hängt keiner mehr an einer Lieferung, also darf nur noch „dazu" dastehen. | |
+| 14 | **Eine leere Zeile macht keinen Eimer** | Neue Lieferung → „Honig zugekauft" → Zeile dazu, aber **Anzahl oder kg leer lassen** → speichern: Es darf **kein** Eimer entstehen. | |
+
+**Das kann dieser Build noch nicht:** Eine Zeile zugekauften Honigs lässt
+sich nach dem Speichern **nicht mehr ändern** — die Eimer sind entstanden,
+und geändert oder gelöscht werden sie im **Honiglager**, einzeln. Der
+Zustand der neuen Eimer ist **„Geschleudert"**, also der Anfang der Kette:
+Was der Kollege schon gemacht hat, weiß die App nicht, und sie rät nicht.
+Und der Zukauf hat **keine eigene Warengruppe im Lager** — zugekaufter Honig
+ist ein Eimer, kein Lagerposten.
 
 ---
 
@@ -104,7 +140,7 @@ an (Teil 2 macht es gründlich).
 | 30 | **Eine alte Maßnahme ändern fragt nicht** | Die Maßnahme aus Nr. 28 wieder aufmachen, Notiz ändern, speichern → **keine** Rückfrage. Wer eine alte Maßnahme berichtigt, will nicht die heutige Königin überschreiben. | |
 | 31 | **Waben nur beim Ableger** | Maßnahme → Art **„Ableger gebildet"** → Abschnitt **„Waben"** mit „Waben aus dem Muttervolk". Bei jeder anderen Art darf er **nicht** da sein. Umgekehrt: „Was ist passiert" gibt es nur bei Art „Königin". | |
 | 32 | **Die Schritte sind deine Liste** | Mehr → Verzeichnisse → **„Schritte an der Königin"**: alle acht stehen da, lassen sich umbenennen, umsortieren, ausblenden, und du kannst eigene anlegen. Blende „Zelle gegeben" aus → am Maßnahmen-Bildschirm ist der Chip weg. **Aber:** Jahrgang und Herkunft zieht die App nur bei „zugesetzt" und „umgeweiselt" nach, nicht bei einem selbst angelegten Schritt — das hängt daran, was der Schritt bedeutet, nicht wie er heißt. | |
-| 33 | **Die Zahlen unten** | Mehr → App-Information: **Build #68**, **Datenbankversion 30**. | |
+| 33 | **Die Zahlen unten** | Mehr → App-Information: **Build #69**, **Datenbankversion 31**. | |
 
 **Das kann dieser Build noch nicht:** Ablegerbildung und Königinnenzucht
 stehen **nicht** in „Jetzt im Bienenjahr" — die Saison-Liste kennt sie noch
@@ -186,8 +222,9 @@ Stelle, wo es anfällt.
 | 62 | **Eine Aufgabe aufmachen** | „Auswinterung" antippen: Es müssen **alle Völker mit ihrem Stand** dastehen, dazu die **Packliste** (Stockmeißel, Smoker, Futterteig 1 kg je Volk, Ersatzwaben 2 Stück je Volk) und **„Das fehlt im Lager"** mit dem Weg dorthin. | |
 | 63 | **Durchsicht eintragen** | An einem Volk → Maßnahme → Art **„Durchsicht"** → Brutwaben `4`, besetzte Waben `7`, Sanftmut `4`, Königin gesehen ✓, Schwarmzellen aus, Foto anhängen, Notiz → speichern. Im Verlauf muss die Zeile mit allen Zahlen dastehen. | |
 | 64 | **Wabentausch mit Lagerabgang** | Maßnahme → Art **„Wabenerneuerung"** → speichern: Die App muss fragen, ob sie **Mittelwände** abbuchen soll. Ja → im Lager müssen sie fehlen. | |
-| 65 | **Honig zukaufen** | Mehr → Honiglager → Eimer anlegen → Herkunft **„Gekauft"**, Imker eintragen, **Gesamtpreis oder €/kg** eintippen — das andere rechnet sich. Danach Reiter Stats → Abschnitt „Honig": Der Zukauf muss in Euro **und je kg** dastehen. | |
-| 66 | **Die Lieferung dazu eintragen** | Mehr → Lager → oben der Lastwagen → Lieferant, Rechnungsnummer, Betrag brutto, 19 %, Haken „bezahlt" aus, **Beleg fotografieren**, zwei Zeilen mit Posten, Menge, Preis und Ort → speichern. Dann: Liegt die Ware im Lager? Kam die Frage **„Preis im Lager mitziehen?"**, und steht danach der **Netto**-Preis am Posten? | |
+| 65 | **Honig zukaufen — mit Beleg** | Mehr → Lager → oben der Lastwagen → Lieferant, Betrag brutto, 7 %, **Beleg fotografieren**, Ort „Keller" → Karte **„Honig zugekauft"**: Sorte, Anzahl Eimer, kg je Eimer, Preis je Eimer → speichern. Im Honiglager müssen die Eimer stehen, jeder mit eigenem Code; am Eimer die Zeile **„Aus der Lieferung von …"**. Danach Reiter Stats → Abschnitt „Honig": Der Zukauf muss in Euro **und je kg** dastehen. | |
+| 66 | **Honig zukaufen — ohne Beleg** | Für den Honig, zu dem es keine Rechnung gibt: Mehr → Honiglager → Eimer anlegen → Herkunft **„Gekauft"**, Imker eintragen, **Gesamtpreis oder €/kg** eintippen — das andere rechnet sich. Dieser Eimer hat **keine** Lieferungs-Zeile. In den Ausgaben muss er unter **„dazu Honigzukauf"** stehen, der aus Nr. 65 unter **„darin Honigzukauf"**. | |
+| 66a | **Material liefern lassen** | Dieselbe Maske, diesmal **Lagerposten**: Rechnungsnummer, 19 %, Haken „bezahlt" aus, zwei Zeilen mit Posten, Menge und Preis → speichern. Dann: Liegt die Ware im Lager? Kam die Frage **„Preis im Lager mitziehen?"**, und steht danach der **Netto**-Preis am Posten? | |
 | 67 | **Ein Brief** | Reiter Briefe → neuer Brief an den Honiglieferanten: Empfänger, Zusatzzeile, Betreff, Anrede, Text, Gruß, Faltmarken **aus** → speichern → zurück → wieder aufmachen: Text **und** die Faltmarken-Einstellung müssen dastehen. Dann drucken oder als PDF senden. | |
 
 ## April / Mai — Drohnenrahmen und Honigraum
@@ -259,7 +296,7 @@ Das Herz des Jahres — und das, was Build 67 neu kann.
 | # | Was | So prüfst du es | Notiz |
 |---|---|---|---|
 | 105 | **Restentmilbung** | Saison-Liste → „Restentmilbung" (brutfreie Zeit, **nur einmal je Winter**) → Packliste (Oxalsäure 50 ml je Volk) → je Volk eine Maßnahme „Varroabehandlung" → abbuchen lassen. | |
-| 106 | **Die Auswertung im Ganzen** | Reiter Stats von oben nach unten: **Zusammen** (Rechnungen und Kasse, Monate), **Honig** (je Sorte abgefüllt und im Eimer, Zukauf, Durchschnitt, Top-Kunden), **Stockgewicht**, **Ausgaben** (Einkäufe des Jahres, je Lieferant, Vorsteuer, noch offen). Die Jahresliste oben muss alle Jahre zeigen, in denen etwas passiert ist. | |
+| 106 | **Die Auswertung im Ganzen** | Reiter Stats von oben nach unten: **Zusammen** (Rechnungen und Kasse, Monate), **Honig** (je Sorte abgefüllt und im Eimer, Zukauf, Durchschnitt, Top-Kunden), **Stockgewicht**, **Ausgaben** (Einkäufe des Jahres, je Lieferant, Vorsteuer, noch offen, und der Honigzukauf getrennt in „darin" und „dazu"). Die Jahresliste oben muss alle Jahre zeigen, in denen etwas passiert ist. | |
 | 107 | **Offene Posten und Nachlegen** | Start-Bildschirm: **Offene Rechnungen, Bestellungen, Angebote** — Status mit einem Tipp weiterschalten. Außerdem **Nachlegen** und **Unter Mindestbestand** (dafür einen Posten unter den Mindestbestand buchen). | |
 
 ---
@@ -281,7 +318,7 @@ Das, was nicht an einem Monat hängt. Geh es am Ende durch.
 | 116 | **Fehlerberichte** | Mehr → Fehlerberichte: abgelegte Berichte kopieren, per Mail schicken, löschen. Erscheint am Start-Bildschirm **„Beim Lesen schiefgegangen"**, muss dort stehen, welche Daten es waren. | |
 | 117 | **Daten aus dem Rechnungsgenerator** | Mehr → Daten übernehmen: Absender, Bankdaten, Farben. Das Logo geht nur über eine Datei. | |
 | 118 | **Aktualisierung** | Mehr → Aktualisierung: nach einer neuen Fassung suchen. Sie darf sich **nur auf Knopfdruck** installieren, nie von allein. | |
-| 119 | **Die Zahlen am Ende** | Mehr → App-Information: Name **BeeBrain** (in der Test-App „BeeBrain Test"), Version **1.0.0**, Build **#68**, Datenbankversion **30**. Die Zeilen „API-Version" und „Status" sind weg. | |
+| 119 | **Die Zahlen am Ende** | Mehr → App-Information: Name **BeeBrain** (in der Test-App „BeeBrain Test"), Version **1.0.0**, Build **#69**, Datenbankversion **31**. Die Zeilen „API-Version" und „Status" sind weg. | |
 | 120 | **Zurücklesen** | Mehr → Zurücklesen → die Datei aus Nr. 51: Es muss **vorher fragen**, dass der Bestand ersetzt wird. Danach ist die App im Stand von Teil 1 — das ist die Probe, dass die Sicherung trägt. **Mach das zuletzt**, es wirft diesen Durchgang weg. | |
 | 121 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build mit großer Schrift. | |
 

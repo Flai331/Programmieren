@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 
 import '../models/models.dart';
 import '../services/database_service.dart';
+import '../services/honey_service.dart';
 import '../services/place_service.dart';
 import '../services/purchase_service.dart';
 import '../services/stock_service.dart';
@@ -63,6 +64,32 @@ class _Zeile {
   }
 }
 
+/// Eine Zeile zugekauften Honigs im Editor.
+///
+/// Anders als die Lagerzeilen oben kommt diese **nicht** beim Öffnen
+/// zurück: Aus ihr sind Eimer geworden, und die stehen darüber als
+/// Bestand. Was hier steht, legt beim Speichern neue Eimer an.
+class _HonigZeile {
+  String variety = HoneyVarieties.summer;
+  final TextEditingController sortenname;
+  final TextEditingController anzahl;
+  final TextEditingController kg;
+  final TextEditingController preis;
+
+  _HonigZeile()
+      : sortenname = TextEditingController(),
+        anzahl = TextEditingController(text: '1'),
+        kg = TextEditingController(),
+        preis = TextEditingController();
+
+  void dispose() {
+    sortenname.dispose();
+    anzahl.dispose();
+    kg.dispose();
+    preis.dispose();
+  }
+}
+
 class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
   final _db = DatabaseService();
   final _stock = StockService();
@@ -74,6 +101,14 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
   PurchaseModel? _current;
   List<StockItemModel> _posten = const [];
   final List<_Zeile> _zeilen = [];
+
+  /// Die Eimer, die aus dieser Lieferung schon entstanden sind. Bestand,
+  /// keine Eingabe: siehe [HoneyService.createPurchasedBuckets].
+  List<HoneyBucketModel> _eimer = const [];
+
+  /// Neu einzutragender Zukauf. Beim Öffnen leer – was schon angelegt ist,
+  /// steht in [_eimer].
+  final List<_HonigZeile> _honig = [];
 
   String? _lieferant;
   DateTime _datum = DateTime.now();
@@ -113,6 +148,9 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
     for (final z in _zeilen) {
       z.dispose();
     }
+    for (final z in _honig) {
+      z.dispose();
+    }
     super.dispose();
   }
 
@@ -121,10 +159,12 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
     final orte = await PlaceService(_db).storing();
     PurchaseModel? einkauf;
     String? ort;
+    var eimer = const <HoneyBucketModel>[];
     final zeilen = <_Zeile>[];
     final id = widget.purchaseId;
     if (id != null) {
       einkauf = await _db.getPurchase(id);
+      eimer = await _db.getHoneyBucketsForPurchase(id);
       for (final b in await _db.getStockMovementsForPurchase(id)) {
         // Der Ort der Lieferung steht an ihren Buchungen. Die erste, die
         // einen trägt, gibt ihn her – alle tragen denselben.
@@ -139,11 +179,22 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
         ));
       }
     }
+    // Hat die Lieferung keine Lagerzeile, steht ihr Ort an den Eimern: auch
+    // zugekaufter Honig kommt irgendwo hin.
+    if (ort == null) {
+      for (final e in eimer) {
+        if (e.location != null) {
+          ort = e.location;
+          break;
+        }
+      }
+    }
     if (!mounted) return;
     setState(() {
       _posten = posten;
       _orte = orte;
       _ort = ort;
+      _eimer = eimer;
       _current = einkauf;
       if (einkauf != null) {
         _lieferant = einkauf.supplier;
@@ -185,8 +236,31 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
     return liste;
   }
 
+  /// Die Honigzeilen als Vorlage für neue Eimer. Zeilen ohne Anzahl oder
+  /// ohne Einwaage fallen weg – ein Eimer ohne Inhalt ist kein Eimer.
+  List<HoneyPurchaseLine> _honigDaten() {
+    final liste = <HoneyPurchaseLine>[];
+    for (final z in _honig) {
+      final anzahl = AppUtils.parseNumber(z.anzahl.text)?.round() ?? 0;
+      final kg = AppUtils.parseNumber(z.kg.text);
+      if (anzahl <= 0 || kg == null || kg <= 0) continue;
+      final name = z.sortenname.text.trim();
+      liste.add(HoneyPurchaseLine(
+        variety: z.variety,
+        varietyName: name.isEmpty ? null : name,
+        count: anzahl,
+        filledKg: kg,
+        pricePerBucket: AppUtils.parseNumber(z.preis.text),
+      ));
+    }
+    return liste;
+  }
+
   /// Was die Zeilen zusammen kosten – null, solange an keiner ein Preis
   /// steht. „0,00 €" wäre etwas anderes als „kein Preis angegeben".
+  ///
+  /// Der Honig zählt mit: Er steht auf derselben Rechnung wie die Gläser,
+  /// und die Zeile unter der Karte vergleicht mit dem Rechnungsbetrag.
   double? get _zeilenSumme {
     double summe = 0;
     var gab = false;
@@ -194,6 +268,17 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
       final wert = z.total;
       if (wert == null) continue;
       summe += wert;
+      gab = true;
+    }
+    for (final eimer in _eimer) {
+      final preis = eimer.priceTotal;
+      if (preis == null) continue;
+      summe += preis;
+      gab = true;
+    }
+    final honig = HoneyPurchaseLine.sum(_honigDaten());
+    if (honig != null) {
+      summe += honig;
       gab = true;
     }
     return gab ? summe : null;
@@ -252,6 +337,19 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
           lines: zeilen,
           date: _datum,
           place: _ort);
+      // Die Eimer entstehen **nach** dem Einkauf: Sie tragen seine
+      // Kennung, und die muss in der Datenbank stehen, bevor jemand auf
+      // sie zeigt.
+      final honig = _honigDaten();
+      if (honig.isNotEmpty) {
+        await HoneyService().createPurchasedBuckets(
+          purchaseId: einkauf.id,
+          date: _datum,
+          lines: honig,
+          beekeeper: _lieferant,
+          location: _ort,
+        );
+      }
       for (final p in preise) {
         if (!uebernehmen.contains(p.item.id)) continue;
         await _db.updateStockItem(
@@ -331,11 +429,20 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Lieferung löschen'),
-        content: Text(zeilen == 0
-            ? 'Die Lieferung verschwindet.'
-            : 'Die Lieferung verschwindet, und ihre $zeilen '
-                '${zeilen == 1 ? 'Buchung geht' : 'Buchungen gehen'} im '
-                'Lager mit.'),
+        content: Text([
+          zeilen == 0
+              ? 'Die Lieferung verschwindet.'
+              : 'Die Lieferung verschwindet, und ihre $zeilen '
+                  '${zeilen == 1 ? 'Buchung geht' : 'Buchungen gehen'} im '
+                  'Lager mit.',
+          // Die Eimer bleiben: Der Honig steht im Keller, auch ohne Beleg.
+          if (_eimer.isNotEmpty)
+            _eimer.length == 1
+                ? 'Der zugekaufte Eimer ${_eimer.first.code} bleibt im '
+                    'Honiglager, nur ohne Lieferung dahinter.'
+                : 'Die ${_eimer.length} zugekauften Eimer bleiben im '
+                    'Honiglager, nur ohne Lieferung dahinter.',
+        ].join('\n\n')),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -427,6 +534,8 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
                 _kopf(),
                 const SizedBox(height: 12),
                 _belegKarte(),
+                const SizedBox(height: 12),
+                _honigKarte(),
                 const SizedBox(height: 12),
                 _postenKarte(),
               ],
@@ -522,6 +631,36 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
                     style: const TextStyle(fontSize: 11, color: _muted),
                   ),
                 ),
+              if (_orte.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String?>(
+                  initialValue: _ort,
+                  isExpanded: true,
+                  decoration: _deko('Wohin geliefert'),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('— ohne Ort —'),
+                    ),
+                    for (final o in _orte)
+                      DropdownMenuItem<String?>(
+                        value: o.name,
+                        child: Text(o.name,
+                            maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: (wert) => setState(() => _ort = wert),
+                ),
+                const Padding(
+                  padding: EdgeInsets.only(top: 6),
+                  child: Text(
+                    'Ein Ort für die ganze Lieferung – Posten wie Eimer. '
+                    'Was woandershin soll, lagerst du danach am Posten um; '
+                    'der Platz im Regal steht am Eimer.',
+                    style: TextStyle(fontSize: 11, color: _muted, height: 1.3),
+                  ),
+                ),
+              ],
               const SizedBox(height: 4),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -617,6 +756,181 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
         ),
       );
 
+  /// Zugekaufter Honig: oben die Eimer, die schon daraus geworden sind,
+  /// darunter die Zeilen für neue.
+  Widget _honigKarte() {
+    final kg = _eimer.fold<double>(0, (s, e) => s + e.filledKg);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Honig zugekauft',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            const Text(
+              'Aus jeder Zeile werden Eimer im Honiglager, jeder mit '
+              'eigenem Code. Imker und Kaufdatum kommen von oben.',
+              style: TextStyle(fontSize: 11, color: _muted, height: 1.3),
+            ),
+            if (_eimer.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(
+                _eimer.length == 1
+                    ? 'Daraus ist 1 Eimer geworden, '
+                        '${AppUtils.formatNumber(kg)} kg:'
+                    : 'Daraus sind ${_eimer.length} Eimer geworden, '
+                        '${AppUtils.formatNumber(kg)} kg:',
+                style: const TextStyle(fontSize: 12),
+              ),
+              const SizedBox(height: 4),
+              for (final e in _eimer)
+                Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${e.code} · ${e.varietyLabel} · '
+                          '${AppUtils.formatNumber(e.filledKg)} kg',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      Text(
+                        e.priceTotal == null
+                            ? 'ohne Preis'
+                            : AppUtils.formatCurrency(e.priceTotal!),
+                        style: const TextStyle(fontSize: 11, color: _muted),
+                      ),
+                    ],
+                  ),
+                ),
+              const Padding(
+                padding: EdgeInsets.only(top: 6),
+                child: Text(
+                  'Ein Eimer wird im Honiglager geändert oder gelöscht, '
+                  'nicht hier: an ihm hängen Verlauf und Abfüllungen.',
+                  style: TextStyle(fontSize: 11, color: _muted, height: 1.3),
+                ),
+              ),
+            ],
+            for (var i = 0; i < _honig.length; i++) ...[
+              const SizedBox(height: 10),
+              _honigZeile(i),
+            ],
+            const SizedBox(height: 4),
+            TextButton.icon(
+              onPressed: () => setState(() => _honig.add(_HonigZeile())),
+              icon: const Icon(Icons.add, size: 18),
+              label: Text(_honig.isEmpty && _eimer.isEmpty
+                  ? 'Honig zugekauft'
+                  : 'Zeile dazu'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _honigZeile(int i) {
+    final z = _honig[i];
+    final anzahl = AppUtils.parseNumber(z.anzahl.text)?.round() ?? 0;
+    final kg = AppUtils.parseNumber(z.kg.text);
+    final preis = AppUtils.parseNumber(z.preis.text);
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        border: Border.all(color: const Color(0x22000000)),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  initialValue: z.variety,
+                  isExpanded: true,
+                  decoration: _deko('Sorte'),
+                  items: [
+                    for (final s in HoneyVarieties.all)
+                      DropdownMenuItem(
+                        value: s,
+                        child: Text(HoneyVarieties.labelOf(s),
+                            style: const TextStyle(fontSize: 13),
+                            overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: (wert) => setState(
+                      () => z.variety = wert ?? HoneyVarieties.summer),
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.close, size: 18, color: _muted),
+                tooltip: 'Zeile entfernen',
+                onPressed: () => setState(() {
+                  _honig.removeAt(i).dispose();
+                }),
+              ),
+            ],
+          ),
+          if (z.variety == HoneyVarieties.other) ...[
+            const SizedBox(height: 8),
+            TextField(
+              controller: z.sortenname,
+              decoration: _deko('Welche Sorte', hinweis: 'z.B. Phacelia'),
+            ),
+          ],
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: z.anzahl,
+                  keyboardType: TextInputType.number,
+                  decoration: _deko('Eimer', hinweis: 'Anzahl'),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  controller: z.kg,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: _deko('kg je Eimer', hinweis: 'gewogen'),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: z.preis,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration:
+                _deko('Preis je Eimer (€)', hinweis: 'brutto, optional'),
+            onChanged: (_) => setState(() {}),
+          ),
+          if (anzahl > 1 && kg != null && kg > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                preis == null
+                    ? '$anzahl Eimer, zusammen '
+                        '${AppUtils.formatNumber(anzahl * kg)} kg'
+                    : '$anzahl Eimer, zusammen '
+                        '${AppUtils.formatNumber(anzahl * kg)} kg · '
+                        '${AppUtils.formatCurrency(anzahl * preis)}',
+                style: const TextStyle(fontSize: 11, color: _muted),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _postenKarte() {
     final summe = _zeilenSumme;
     final brutto = AppUtils.parseNumber(_brutto.text);
@@ -637,35 +951,6 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
                       'ist in Ordnung: Porto, Werkzeug, Kursgebühr.',
               style: const TextStyle(fontSize: 11, color: _muted, height: 1.3),
             ),
-            if (_posten.isNotEmpty && _orte.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              DropdownButtonFormField<String?>(
-                initialValue: _ort,
-                isExpanded: true,
-                decoration: _deko('Wohin geliefert'),
-                items: [
-                  const DropdownMenuItem<String?>(
-                    value: null,
-                    child: Text('— ohne Ort —'),
-                  ),
-                  for (final o in _orte)
-                    DropdownMenuItem<String?>(
-                      value: o.name,
-                      child: Text(o.name,
-                          maxLines: 1, overflow: TextOverflow.ellipsis),
-                    ),
-                ],
-                onChanged: (wert) => setState(() => _ort = wert),
-              ),
-              const Padding(
-                padding: EdgeInsets.only(top: 6),
-                child: Text(
-                  'Ein Ort für die ganze Lieferung. Was woandershin soll, '
-                  'lagerst du danach am Posten um.',
-                  style: TextStyle(fontSize: 11, color: _muted, height: 1.3),
-                ),
-              ),
-            ],
             const SizedBox(height: 10),
             for (var i = 0; i < _zeilen.length; i++) ...[
               _zeile(i),

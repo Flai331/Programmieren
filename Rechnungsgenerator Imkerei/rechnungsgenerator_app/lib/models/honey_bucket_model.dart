@@ -88,6 +88,15 @@ class HoneyBucketModel {
   /// siehe [pricePerKg].
   final double? priceTotal;
 
+  /// Die Lieferung, aus der dieser Eimer kam – siehe [PurchaseModel].
+  ///
+  /// Nur bei zugekauftem Honig gesetzt, und nur, wenn er über den Einkauf
+  /// eingetragen wurde: Ein Eimer, der von Hand angelegt wird, hat keinen
+  /// Beleg, und die App erfindet keinen. Wird die Lieferung gelöscht,
+  /// bleibt der Eimer stehen und verliert nur diese Spur – der Honig im
+  /// Keller verschwindet nicht mit dem Beleg.
+  final String? purchaseId;
+
   /// Dateiname des Fotos vom handgeschriebenen Etikett (siehe PhotoStorage).
   final String? labelPhoto;
 
@@ -114,6 +123,7 @@ class HoneyBucketModel {
     this.location,
     this.placeNumber,
     this.priceTotal,
+    this.purchaseId,
     this.labelPhoto,
     this.note,
     required this.createdAt,
@@ -208,6 +218,7 @@ class HoneyBucketModel {
         'location': location,
         'place_number': placeNumber,
         'price_total': priceTotal,
+        'purchase_id': purchaseId,
         'label_photo': labelPhoto,
         'note': note,
         'created_at': createdAt.toIso8601String(),
@@ -236,6 +247,7 @@ class HoneyBucketModel {
         location: m['location'] as String?,
         placeNumber: (m['place_number'] as num?)?.toInt(),
         priceTotal: (m['price_total'] as num?)?.toDouble(),
+        purchaseId: m['purchase_id'] as String?,
         labelPhoto: m['label_photo'] as String?,
         note: m['note'] as String?,
         createdAt: DateTime.parse(m['created_at'] as String),
@@ -275,6 +287,8 @@ class HoneyBucketModel {
     bool clearPlaceNumber = false,
     double? priceTotal,
     bool clearPriceTotal = false,
+    String? purchaseId,
+    bool clearPurchaseId = false,
     String? labelPhoto,
     String? note,
     bool clearNote = false,
@@ -311,6 +325,9 @@ class HoneyBucketModel {
             ? null
             : (placeNumber ?? this.placeNumber),
         priceTotal: clearPriceTotal ? null : (priceTotal ?? this.priceTotal),
+        // Die Spur zur Lieferung muss sich lösen lassen: Wird der Beleg
+        // gelöscht, bleibt der Eimer – siehe [purchaseId].
+        purchaseId: clearPurchaseId ? null : (purchaseId ?? this.purchaseId),
         labelPhoto: labelPhoto ?? this.labelPhoto,
         note: clearNote ? null : (note ?? this.note),
         createdAt: createdAt ?? this.createdAt,
