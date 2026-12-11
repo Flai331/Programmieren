@@ -136,10 +136,21 @@ android {
 //
 // Nur für Release: Ein Debug-Bau behält alle Architekturen, damit er im
 // Emulator läuft.
+//
+// Mit `-Pbeebrain.nur64bit=true` fliegt auch armeabi-v7a heraus. Das ist
+// der Bau des kleinen Pakets in .github/workflows/beebrain-apk.yml: Dort
+// ließ `--target-platform android-arm64` allein noch 10,1 MB 32-Bit übrig
+// — gemessen an Build 71, wieder ML Kits OCR-Pipeline und barhopper. Für
+// das universale Paket bleibt die Eigenschaft ungesetzt.
+val nur64Bit = project.findProperty("beebrain.nur64bit") == "true"
+
 androidComponents {
     onVariants(selector().withBuildType("release")) { variante ->
         variante.packaging.jniLibs.excludes.add("**/x86_64/**")
         variante.packaging.jniLibs.excludes.add("**/x86/**")
+        if (nur64Bit) {
+            variante.packaging.jniLibs.excludes.add("**/armeabi-v7a/**")
+        }
     }
 }
 

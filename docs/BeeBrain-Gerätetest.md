@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 71 · 11. Dezember 2026
+Stand: Build 72 · 11. Dezember 2026
 
 **Dieses Blatt geht von null durch ein ganzes Bienenjahr.** Du fängst mit
 einer leeren App an, richtest den Betrieb ein, legst Völker an — von jeder
@@ -32,22 +32,81 @@ einen zweiten Durchlauf. Am Ende zurückstellen.
 
 ---
 
-## Ganz neu (Build 71) — ein kleineres Paket zum Laden
+## Ganz neu (Build 72) — Zahlungserinnerungen und Mahnungen
 
-Das Paket war 75 MB groß und brach über Mobilfunk beim Laden ab. Jetzt hängt
-an jeder Veröffentlichung **zusätzlich ein kleineres Paket** mit rund 50 MB:
-`BeeBrain-64bit-build-71.apk`. Es lässt die Teile für alte 32-Bit-Geräte weg
-— dein Handy braucht sie nicht. Beide tragen dieselbe Buildnummer und
-dieselbe Signatur, du kannst also jederzeit zwischen ihnen wechseln, in
-beide Richtungen, ohne vorher zu löschen.
+Eine gestellte Rechnung, deren Zahlungsziel vorbei ist, sagt das jetzt
+selbst: in der Rechnungsliste rot an der Karte, auf dem Start-Bildschirm als
+Zeile, und das Handy meldet sich, wenn der nächste Schritt ansteht. Drei
+Stufen — **Zahlungserinnerung**, **1. Mahnung**, **2. Mahnung** —, jede mit
+einem Text, der vor dem Verschicken noch dasteht und sich ändern lässt.
+Danach ist in der App Schluss; was weiter kommt, ist ein Mahnverfahren.
+
+**Nichts davon ist gespeichert.** Überfällig rechnet die App aus
+Fälligkeitstag und den verschickten Stufen. Setzt du die Rechnung auf
+bezahlt, ist alles sofort weg — ohne Aufräumen.
+
+Für diesen Abschnitt brauchst du **eine überfällige Rechnung**. Leg sie
+dafür an: Rechnung → Datum **drei Wochen zurück** stellen, Zahlungsziel
+`14` Tage, Kunde mit E-Mail-Adresse, speichern, Stand auf **gestellt**
+schalten. Dann ist sie 7 Tage überfällig.
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| N1 | Auf GitHub die Veröffentlichung **build-71** öffnen | Drei Dateien zum Laden: `BeeBrain-build-71.apk` (rund 75 MB), `BeeBrain-64bit-build-71.apk` (rund 50 MB) und `BeeBrain-Test-build-71.apk`. | |
+| N1 | Mehr → App-Information | **Build #72**, Datenbankversion **33**. | |
+| N2 | Rechnungen, Chip **alle** | An der überfälligen Karte eine **rote Zeile** mit Uhr-Symbol: **„überfällig seit 7 Tagen · noch nichts verschickt"**, mit einem Pfeil rechts. Unten an der Karte ein neuer Knopf **„Zahlungserinnerung"**. | |
+| N3 | Start-Bildschirm aufmachen | Unter „Rechnungen gestellt" eine **rote Zeile „Rechnungen überfällig 1"**. Antippen führt in die Rechnungsliste. (Steht keine Rechnung überfällig, ist die Zeile gar nicht da — keine rote Null.) | |
+| N4 | Die rote Zeile an der Karte antippen | Ein Fenster „Rechnung …": **„Fällig war sie am 〈Datum〉 – überfällig seit 7 Tagen."**, darunter **„Noch nichts verschickt."** und unten **„Zahlungserinnerung steht ab 〈Fälligkeit + 7 Tage〉 an."** Schließen. | |
+| N5 | Den Knopf **„Zahlungserinnerung"** antippen | Der Text steht schon da, **mit eingesetzten Werten**: die Rechnungsnummer, das Rechnungsdatum, der Betrag, der Fälligkeitstag und `7` als Tageszahl — keine geschweiften Klammern mehr. Darunter die Wahl **„Verschicken" / „Von Hand"** und ein Feld **„Notiz (kommt nicht mit hinaus)"**. | |
+| N6 | Auf **„Von Hand"** stellen | Der Satz darunter wechselt zu **„Angerufen, am Stand angesprochen – die Stufe wird nur vermerkt, es geht nichts hinaus."**, und der Knopf heißt jetzt **„Vermerken"**. | |
+| N7 | Notiz `am Telefon zugesagt für Freitag` eintippen → **Vermerken** | Meldung **„Zahlungserinnerung vermerkt"**. Die rote Zeile heißt jetzt **„… · Zahlungserinnerung verschickt"**, und der Knopf unten heißt **„1. Mahnung"**. | |
+| N8 | Die rote Zeile wieder antippen | Im Verlauf steht **„Zahlungserinnerung · 〈heute〉 · von Hand"** und darunter deine Notiz. Unten: **„1. Mahnung steht ab 〈heute + 10 Tage〉 an."** | |
+| N9 | Im Verlauf den **Rückgängig-Pfeil** an der Zeile antippen | Rückfrage **„Zahlungserinnerung zurücknehmen"** mit dem Datum und dem Satz, dass eine verschickte Mail dadurch nicht zurückkommt. **Zurücknehmen** → Meldung, und die Karte steht wieder auf **„noch nichts verschickt"**, der Knopf wieder auf „Zahlungserinnerung". | |
+| N10 | Noch einmal **„Zahlungserinnerung"**, diesmal **Verschicken** | Oben steht **„Als Mail an 〈Adresse〉, die Rechnung im Anhang."** Antippen → das Mail-Programm öffnet sich, Betreff **„Zahlungserinnerung zur Rechnung 〈Nummer〉"**, dein Text im Rumpf, **die Rechnung als PDF im Anhang**. Zurück in BeeBrain: die Stufe ist vermerkt, im Verlauf steht als Weg **„als Mail"**. | |
+| N11 | Eine zweite überfällige Rechnung bei einem Kunden **ohne** E-Mail-Adresse | Im Mahn-Fenster steht **„Beim Kunden steht keine E-Mail-Adresse – es geht über das Teilen-Blatt, die Rechnung liegt im Anhang."** Verschicken → das Android-Teilen-Blatt kommt. Im Verlauf steht danach **„geteilt"**, nicht „als Mail". | |
+| N12 | Die Rechnung auf **bezahlt** schalten | Rote Zeile weg, Mahn-Knopf weg, die Zeile auf dem Start-Bildschirm weg oder eins weniger. Zurück auf **gestellt** → alles wieder da, **mit dem Verlauf von vorher**. | |
+| N13 | Mehr → Einstellungen → Abschnitt **Mahnwesen** | Zwei Zahlen: **„Erinnern ab Fälligkeit" 7 Tage** und **„Abstand zur nächsten Stufe" 10 Tage**. Darunter die drei Texte, alle auf **„Vorgabe"**, und die Zeile mit den Platzhaltern. | |
+| N14 | „Erinnern ab Fälligkeit" antippen, `0` eintragen | Wird angenommen (null Tage heißt: am Fälligkeitstag selbst). Dann `400` versuchen → **„Zwischen 0 und 365 Tage, bitte als ganze Zahl"**. Wieder auf `7` stellen. | |
+| N15 | „Abstand zur nächsten Stufe" antippen, `0` eintragen | Wird **nicht** angenommen: **„Zwischen 1 und 365 Tage…"** — zwei Stufen am selben Tag gibt es nicht. | |
+| N16 | **„1. Mahnung"** in der Textliste antippen | Der Standardtext steht im Feld, darunter die Platzhalter mit Erklärung. Hänge `Viele Grüße, {kunde}` an → speichern: Die Zeile sagt jetzt **„eigener Text"**. Beim nächsten Mahnen steht dein Satz da, mit dem Kundennamen eingesetzt. | |
+| N17 | Denselben Text wieder **ganz leer** machen → speichern | Meldung **„1. Mahnung: wieder die Vorgabe"**, die Zeile steht wieder auf **„Vorgabe"**. | |
+| N18 | Android → Einstellungen → Apps → BeeBrain → Benachrichtigungen | Es gibt jetzt **zwei** Kanäle: **„Wärmeschrank"** und **„Zahlungen"**. Du kannst den einen abschalten und den anderen behalten. | |
+| N19 | Auf GitHub die Veröffentlichung **build-72** öffnen | Weiter drei Dateien. Das **64bit**-Paket ist jetzt **kleiner als die 51 MB von Build 71** — die Größe steht in der Liste. Installieren: ersetzt die vorhandene App, die Daten sind alle noch da. | |
+| N20 | Alles löschen (Test-App) | Danach ist auch der Mahnverlauf weg: Rechnung neu anlegen, überfällig machen → **„noch nichts verschickt"**. | |
+
+**Das kann dieser Build noch nicht:**
+
+* **Die Meldung kommt nur, wenn die App zwischendurch einmal offen war.**
+  Die Weckzeit wird beim Starten der App gesetzt — und nur für eine
+  Rechnung, die **schon** überfällig ist und deren nächster Schritt noch
+  bevorsteht. Lag der Tag schon in der Vergangenheit, kommt für ihn keine
+  Meldung nach; sichtbar ist die Rechnung dann trotzdem, rot in der Liste
+  und auf dem Start-Bildschirm.
+* **Keine Mahngebühr und keine Verzugszinsen.** Die Mahnung nennt nur den
+  Rechnungsbetrag.
+* **Teilzahlungen gibt es nicht.** Eine Rechnung ist offen oder bezahlt;
+  „500 € von 800 € sind da" lässt sich nicht eintragen, und die Mahnung
+  rechnet nichts ab.
+* **Nach der 2. Mahnung ist Schluss** — kein Mahnbescheid, keine
+  Übergabe an ein Verfahren. Der Verlauf bleibt aber ansehbar.
+
+---
+
+## Ganz neu (Build 71) — ein kleineres Paket zum Laden
+
+Das Paket war 72 MB groß und brach über Mobilfunk beim Laden ab. Jetzt hängt
+an jeder Veröffentlichung **zusätzlich ein kleineres Paket**:
+`BeeBrain-64bit-build-71.apk` mit 51 MB. Es lässt die Flutter-Teile für alte
+32-Bit-Geräte weg — dein Handy braucht sie nicht. Beide tragen dieselbe
+Buildnummer und dieselbe Signatur, du kannst also jederzeit zwischen ihnen
+wechseln, in beide Richtungen, ohne vorher zu löschen.
+
+| # | Was du tust | Was dastehen muss | ✓ |
+|---|---|---|---|
+| N1 | Auf GitHub die Veröffentlichung **build-71** öffnen | Drei Dateien zum Laden: `BeeBrain-build-71.apk` (72 MB), `BeeBrain-64bit-build-71.apk` (51 MB) und `BeeBrain-Test-build-71.apk`. | |
 | N2 | Das **64bit**-Paket laden und installieren | Der Download läuft durch. Die Installation ersetzt die vorhandene App ohne Rückfrage nach dem Löschen — und deine Daten sind alle noch da. | |
-| N3 | In der App: Mehr → App-Information | **Build #71**, Datenbankversion **32**. | |
-| N4 | Mehr → **Nach Aktualisierung suchen** (noch auf Build 70) | Es wird Build 71 angeboten, und zwar mit der **kleineren Größe** (rund 50 MB, nicht 75). Das ist die Probe darauf, dass die App am Gerät das richtige Paket wählt. | |
-| N5 | In der Test-App dasselbe | Die Test-App bietet weiter ihr eigenes Paket an (rund 75 MB) — für sie gibt es kein kleines. | |
+| N3 | In der App: Mehr → App-Information | **Build #72**, Datenbankversion **33** — die Zahlen des Builds, der gerade drauf ist. | |
+| N4 | Mehr → **Nach Aktualisierung suchen** (noch auf Build 70) | Es wird Build 71 angeboten, und zwar mit der **kleineren Größe** (51 MB, nicht 72). Das ist die Probe darauf, dass die App am Gerät das richtige Paket wählt. | |
+| N5 | In der Test-App dasselbe | Die Test-App bietet weiter ihr eigenes Paket an (72 MB) — für sie gibt es kein kleines. | |
 
 **Das kann dieser Build noch nicht:** Für die Test-App gibt es kein kleines
 Paket; sie ist der seltenere Fall und bleibt beim universalen. Und wenn der
@@ -214,7 +273,7 @@ an (Teil 2 macht es gründlich).
 | 30 | **Eine alte Maßnahme ändern fragt nicht** | Die Maßnahme aus Nr. 28 wieder aufmachen, Notiz ändern, speichern → **keine** Rückfrage. Wer eine alte Maßnahme berichtigt, will nicht die heutige Königin überschreiben. | |
 | 31 | **Waben nur beim Ableger** | Maßnahme → Art **„Ableger gebildet"** → Abschnitt **„Waben"** mit „Waben aus dem Muttervolk". Bei jeder anderen Art darf er **nicht** da sein. Umgekehrt: „Was ist passiert" gibt es nur bei Art „Königin". | |
 | 32 | **Die Schritte sind deine Liste** | Mehr → Verzeichnisse → **„Schritte an der Königin"**: alle acht stehen da, lassen sich umbenennen, umsortieren, ausblenden, und du kannst eigene anlegen. Blende „Zelle gegeben" aus → am Maßnahmen-Bildschirm ist der Chip weg. **Aber:** Jahrgang und Herkunft zieht die App nur bei „zugesetzt" und „umgeweiselt" nach, nicht bei einem selbst angelegten Schritt — das hängt daran, was der Schritt bedeutet, nicht wie er heißt. | |
-| 33 | **Die Zahlen unten** | Mehr → App-Information: **Build #71**, **Datenbankversion 32**. | |
+| 33 | **Die Zahlen unten** | Mehr → App-Information: **Build #72**, **Datenbankversion 33**. | |
 
 **Das kann dieser Build noch nicht:** Ablegerbildung und Königinnenzucht
 stehen **nicht** in „Jetzt im Bienenjahr" — die Saison-Liste kennt sie noch
@@ -347,6 +406,7 @@ Das Herz des Jahres — und das, was Build 67 neu kann.
 | 90 | **Einfütterung** | Maßnahme → Art **„Fütterung"** → Menge `15`, Einheit kg → abbuchen lassen. Prüf im Lager, dass der Futtersirup fehlt. | |
 | 91 | **Rechnungen schreiben** | Reiter Rechng. → Neu → **Rechnung** → Kunde aus dem Adressbuch, zwei Positionen aus den Artikeln → die **Vorschau läuft mit** → aufziehen → speichern, als Mail senden, teilen, drucken. Die App muss fragen, ob sie die **Gläser gleich abbuchen** soll. | |
 | 92 | **Status weiterschalten** | Rechnungen → Chips alle / Entwurf / versandt / bezahlt. Eine Rechnung von Entwurf bis bezahlt durchschalten — auch vom Start-Bildschirm aus. | |
+| 92a | **Überfällig und mahnen** | An einer gestellten Rechnung das Datum so zurückstellen, dass das Zahlungsziel vorbei ist → rote Zeile an der Karte („überfällig seit … Tagen"), rote Zeile auf dem Start-Bildschirm, Knopf **„Zahlungserinnerung"**. Durch alle drei Stufen gehen (Erinnerung, 1., 2. Mahnung) — einmal verschicken, einmal von Hand vermerken, einmal zurücknehmen. Nach der 2. Mahnung ist der Knopf weg, der Verlauf bleibt. Auf **bezahlt** schalten → alles weg. | |
 | 93 | **Bestellungen (Kundenwünsche)** | Mehr → Bestellungen → anlegen: Kunde, Zeilen mit Sorte und Gläsern je Größe, Wunschtermin (spätestens), geplanter Liefertermin, Notiz. Dann den Stand durchschalten: geplant → nicht geliefert → ausgeliefert → abgerechnet → erledigt. | |
 | 94 | **Versprochen und frei** | Mehr bestellen, als im Lager liegt → am Start-Bildschirm muss **„Mehr versprochen als da"** erscheinen, und an der Bestellung die Warnung „Versprochen und frei". | |
 | 95 | **Rechnung aus der Bestellung** | An einer Bestellung → **Rechnung daraus machen**: Kunde und Zeilen gehen mit. An einer anderen → **ohne Rechnung erledigen** (Geld ging in die Hand), einmal **mit** und einmal **ohne** Lagerbuchung. | |
@@ -388,11 +448,11 @@ Das, was nicht an einem Monat hängt. Geh es am Ende durch.
 | 112 | **Schild drucken (3D)** | Mehr → Schild drucken (3D): Vorlage (Volk, Eimer, Stand, Ort, Platzhalter), Inhalt wählen, Befestigung (Nur Platte, Zwei Löcher, Magnet, Klemme), Maße in Millimeter → **STL-Datei teilen**. Die Datei muss im Slicer **ohne Reparatur** aufgehen. | |
 | 113 | **Dateien** | Mehr → Dateien: eine Mappe anlegen, ein PDF und ein Foto hinterlegen → drucken, öffnen, teilen, umbenennen, Notiz, Mappe wechseln, löschen. Eine hinterlegte Datei ist eine **Kopie** — das Original bleibt, wo es war. Prüf auch, was bei einer Datei passiert, die nicht druckbar ist. | |
 | 114 | **Verzeichnisse** | Mehr → Verzeichnisse: Zustände, Honigsorten, Lager-Kategorien, Buchungsgründe, **Maßnahmen am Volk**, **Schritte an der Königin**, Handlungen am Lager. Je Verzeichnis: umbenennen, umsortieren, Farbe, eigener Eintrag, ausblenden, **auf Werk zurücksetzen**. | |
-| 115 | **Weitere Einstellungen** | Mehr: **Wann ein Eimer leer ist** (Tara in Gramm), **Wärmeschrank** (Stunden erstes Mal, Stunden danach, ab wann „zu lange drin"), **Bestellungen** (nach wie vielen Tagen „Rechnung fehlt", Gläser je Karton). | |
+| 115 | **Weitere Einstellungen** | Mehr: **Wann ein Eimer leer ist** (Tara in Gramm), **Wärmeschrank** (Stunden erstes Mal, Stunden danach, ab wann „zu lange drin"), **Bestellungen** (nach wie vielen Tagen „Rechnung fehlt", Gläser je Karton), **Mahnwesen** (Tage ab Fälligkeit, Abstand zur nächsten Stufe, die drei Texte). | |
 | 116 | **Fehlerberichte** | Mehr → Fehlerberichte: abgelegte Berichte kopieren, per Mail schicken, löschen. Erscheint am Start-Bildschirm **„Beim Lesen schiefgegangen"**, muss dort stehen, welche Daten es waren. | |
 | 117 | **Daten aus dem Rechnungsgenerator** | Mehr → Daten übernehmen: Absender, Bankdaten, Farben. Das Logo geht nur über eine Datei. | |
 | 118 | **Aktualisierung** | Mehr → Aktualisierung: nach einer neuen Fassung suchen. Sie darf sich **nur auf Knopfdruck** installieren, nie von allein. | |
-| 119 | **Die Zahlen am Ende** | Mehr → App-Information: Name **BeeBrain** (in der Test-App „BeeBrain Test"), Version **1.0.0**, Build **#71**, Datenbankversion **32**. Die Zeilen „API-Version" und „Status" sind weg. | |
+| 119 | **Die Zahlen am Ende** | Mehr → App-Information: Name **BeeBrain** (in der Test-App „BeeBrain Test"), Version **1.0.0**, Build **#72**, Datenbankversion **33**. Die Zeilen „API-Version" und „Status" sind weg. | |
 | 120 | **Zurücklesen** | Mehr → Zurücklesen → die Datei aus Nr. 51: Es muss **vorher fragen**, dass der Bestand ersetzt wird. Danach ist die App im Stand von Teil 1 — das ist die Probe, dass die Sicherung trägt. **Mach das zuletzt**, es wirft diesen Durchgang weg. | |
 | 121 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build mit großer Schrift. | |
 

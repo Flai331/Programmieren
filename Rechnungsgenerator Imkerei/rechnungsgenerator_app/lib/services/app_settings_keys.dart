@@ -36,6 +36,21 @@ class AppNumbers {
   /// Gelesen wird sie über `BucketRemainder.grams` (hier ohne Verweis, damit
   /// diese Datei ohne Abhängigkeiten bleibt).
   static const String remainderG = 'eimer_rest_g';
+
+  /// Wie viele Tage nach der Fälligkeit die App an eine Rechnung erinnert.
+  ///
+  /// Null wäre am Fälligkeitstag selbst – auch das ist erlaubt, denn
+  /// manchmal will man genau das. Gelesen wird sie über
+  /// `DunningSchedule.graceDays` (hier ohne Verweis, damit diese Datei ohne
+  /// Abhängigkeiten bleibt).
+  static const String dunningGraceDays = 'mahnung_frist_tage';
+
+  /// Wie viele Tage zwischen zwei Mahnstufen liegen sollen.
+  ///
+  /// Nicht dasselbe wie die Frist oben: Die erste Erinnerung richtet sich
+  /// nach der Fälligkeit, die nächste Stufe nach der vorigen Mahnung.
+  /// Gelesen über `DunningSchedule.stepDays`.
+  static const String dunningStepDays = 'mahnung_abstand_tage';
 }
 
 /// Die Namen der einstellbaren Texte. Siehe [AppNumbers].
@@ -95,4 +110,19 @@ class AppTexts {
   /// erst der Handschlag verrät, welche das Gerät will.
   static const String tapoAuthV2 = 'tapo_auth_v2';
   static const String tapoAuthV1 = 'tapo_auth_v1';
+
+  /// Der Text der Zahlungserinnerung.
+  ///
+  /// Drei eigene Einträge und nicht ein Text mit Trennzeichen: Die Stufen
+  /// stehen fest (`DunningStage` kennt genau diese drei), anders als die
+  /// Glasgrößen oder die Beutenarten. Welche Platzhalter es gibt, steht bei
+  /// `DunningTemplates` (hier ohne Verweis, damit diese Datei ohne
+  /// Abhängigkeiten bleibt).
+  static const String dunningTextReminder = 'mahnung_text_erinnerung';
+
+  /// Der Text der 1. Mahnung. Siehe [dunningTextReminder].
+  static const String dunningTextFirst = 'mahnung_text_erste';
+
+  /// Der Text der 2. Mahnung. Siehe [dunningTextReminder].
+  static const String dunningTextSecond = 'mahnung_text_zweite';
 }

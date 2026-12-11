@@ -277,6 +277,143 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       );
 
+  /// Die beiden Fristen des Mahnwesens.
+  ///
+  /// Zwei Zahlen und nicht eine: Die erste Erinnerung richtet sich nach der
+  /// Fälligkeit der Rechnung, die nächste Stufe nach der vorigen Mahnung –
+  /// siehe [DunningSchedule].
+  Widget _buildDunningCard() => Card(
+        child: Column(
+          children: [
+            _zahlZeile(
+              titel: 'Erinnern ab Fälligkeit',
+              wert: DunningSchedule.graceDays,
+              name: AppNumbers.dunningGraceDays,
+              vorgabe: DunningSchedule.defaultGraceDays,
+              einheit: 'Tage',
+              einheitLang: 'Tage',
+              min: DunningSchedule.minGraceDays,
+              max: DunningSchedule.maxDays,
+            ),
+            const Divider(height: 1),
+            _zahlZeile(
+              titel: 'Abstand zur nächsten Stufe',
+              wert: DunningSchedule.stepDays,
+              name: AppNumbers.dunningStepDays,
+              vorgabe: DunningSchedule.defaultStepDays,
+              einheit: 'Tage',
+              einheitLang: 'Tage',
+              min: DunningSchedule.minStepDays,
+              max: DunningSchedule.maxDays,
+            ),
+          ],
+        ),
+      );
+
+  /// Die drei Texte: Zahlungserinnerung, 1. und 2. Mahnung.
+  Widget _buildDunningTextsCard() => Card(
+        child: Column(
+          children: [
+            for (final stufe in DunningStage.values) ...[
+              if (stufe != DunningStage.values.first)
+                const Divider(height: 1),
+              ListTile(
+                dense: true,
+                title: Text(stufe.label,
+                    style: const TextStyle(fontSize: 13)),
+                subtitle: Text(
+                  PersonalizationService()
+                          .text(DunningTemplates.keyOf(stufe), '')
+                          .trim()
+                          .isEmpty
+                      ? 'Vorgabe'
+                      : 'eigener Text',
+                  style: const TextStyle(
+                      fontSize: 10, color: Color(0xFF8a8a94)),
+                ),
+                trailing: const Icon(Icons.edit, size: 18),
+                onTap: () => _editMahnText(stufe),
+              ),
+            ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+              child: Text(
+                'Platzhalter: ${DunningTemplates.placeholders.join(', ')}. '
+                'Ein leeres Feld bedeutet die Vorgabe.',
+                style: const TextStyle(
+                    fontSize: 11, color: Color(0xFF8a8a94)),
+              ),
+            ),
+          ],
+        ),
+      );
+
+  /// Einen Mahntext bearbeiten.
+  ///
+  /// Vorbelegt mit dem, was gerade gilt – auch wenn das die Vorgabe ist:
+  /// Ein leeres Feld wäre kein Anfang, und abändern ist leichter als neu
+  /// tippen. Leer gemacht gilt wieder die Vorgabe.
+  Future<void> _editMahnText(DunningStage stufe) async {
+    final ctrl = TextEditingController(text: DunningTemplates.of(stufe));
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(stufe.label),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: ctrl,
+                maxLines: 12,
+                minLines: 6,
+                keyboardType: TextInputType.multiline,
+                style: const TextStyle(fontSize: 13),
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 10),
+              for (final platzhalter
+                  in DunningTemplates.placeholderHelp.entries)
+                Text(
+                  '${platzhalter.key} – ${platzhalter.value}',
+                  style: const TextStyle(
+                      fontSize: 10, color: Color(0xFF8a8a94)),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Abbrechen')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Speichern')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+
+    final text = ctrl.text.trim();
+    await PersonalizationService()
+        .setText(DunningTemplates.keyOf(stufe), text);
+    if (!mounted) return;
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(text.isEmpty
+            ? '${stufe.label}: wieder die Vorgabe'
+            : '${stufe.label} gespeichert'),
+      ),
+    );
+    FeedbackService.logUserAction('Mahntext gespeichert',
+        context: {'stufe': stufe.name, 'eigen': '${text.isNotEmpty}'});
+  }
+
   /// Wieviele Gläser je Glasgröße in einen Karton gehen.
   ///
   /// Ein Textfeld und nicht drei Zahlenzeilen: Welche Glasgrößen es gibt,
@@ -477,6 +614,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required int vorgabe,
     String einheit = 'h',
     String einheitLang = 'Stunden',
+    int min = 1,
     int max = 500,
   }) =>
       ListTile(
@@ -498,6 +636,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           vorgabe: vorgabe,
           einheit: einheit,
           einheitLang: einheitLang,
+          min: min,
           max: max,
         ),
       );
@@ -509,6 +648,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required int vorgabe,
     required String einheit,
     required String einheitLang,
+    required int min,
     required int max,
   }) async {
     final ctrl = TextEditingController(text: '$wert');
@@ -550,11 +690,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (ok != true) return;
 
     final neu = int.tryParse(ctrl.text.trim());
-    if (neu == null || neu < 1 || neu > max) {
+    // Die untere Grenze ist nicht überall eins: Bei der Mahnfrist sind null
+    // Tage eine Ansage – wer am Fälligkeitstag selbst erinnern will, soll
+    // das können.
+    if (neu == null || neu < min || neu > max) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-            content: Text('Zwischen 1 und $max $einheitLang, bitte als '
+            content: Text('Zwischen $min und $max $einheitLang, bitte als '
                 'ganze Zahl')),
       );
       return;
@@ -1164,6 +1307,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const SizedBox(height: 12),
             _buildCartonCard(),
+            const SizedBox(height: 32),
+
+            // ── Mahnwesen ─────────────────────────────────────────
+            const Text(
+              'Mahnwesen',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Eine gestellte Rechnung wird nach ihrem Zahlungsziel '
+              'überfällig – das steht an der Rechnung selbst. Die erste '
+              'Erinnerung rechnet von diesem Tag an, jede weitere Stufe '
+              'vom Tag der vorigen Mahnung. Nach der 2. Mahnung ist in der '
+              'App Schluss.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+            ),
+            const SizedBox(height: 12),
+            _buildDunningCard(),
+            const SizedBox(height: 12),
+            const Text(
+              'Die Texte, die beim Mahnen vorgeschlagen werden. Vor dem '
+              'Verschicken stehen sie noch einmal da und lassen sich '
+              'ändern.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+            ),
+            const SizedBox(height: 12),
+            _buildDunningTextsCard(),
             const SizedBox(height: 32),
 
             // ── Fehlerberichte ────────────────────────────────────

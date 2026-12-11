@@ -1,11 +1,13 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:uuid/uuid.dart';
 import '../services/services.dart';
 import '../services/pdf_service.dart';
 import '../models/models.dart';
 import '../utils/utils.dart';
 import '../utils/feedback_service.dart';
+import '../widgets/dunning_prompt.dart';
 import 'invoice_edit_screen.dart';
 
 /// Die Belege: Rechnungen und Angebote.
@@ -52,6 +54,13 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
   /// dabei kurz auf den Ladezustand zurückfallen.
   late Future<List<InvoiceModel>> _invoicesFuture;
 
+  /// Die verschickten Mahnstufen, nach Rechnung geschlagen.
+  ///
+  /// Einmal für die ganze Liste und nicht je Karte: eine Abfrage statt einer
+  /// pro Zeile. Solange sie noch nicht da sind, steht an den Karten nur der
+  /// Stand – überfällig ist eine Rechnung dann schon, gemahnt noch nicht.
+  List<PaymentReminderModel> _reminders = [];
+
   @override
   void initState() {
     super.initState();
@@ -60,6 +69,13 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
     _docType = _bekannterTyp(widget.initialDocType);
     _invoicesFuture =
         FeedbackService.measure('Rechnungen laden', _dbService.getAllInvoices);
+    _loadReminders();
+  }
+
+  Future<void> _loadReminders() async {
+    final stufen = await _dbService.getAllReminders();
+    if (!mounted) return;
+    setState(() => _reminders = stufen);
   }
 
   @override
@@ -73,6 +89,7 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
         _docType = _bekannterTyp(widget.initialDocType);
         _invoicesFuture = _dbService.getAllInvoices();
       });
+      _loadReminders();
     }
   }
 
@@ -82,6 +99,7 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
     setState(() {
       _invoicesFuture = _dbService.getAllInvoices();
     });
+    _loadReminders();
   }
 
   /// Beschriftung eines Stands im gerade gezeigten Dokumenttyp.
@@ -95,32 +113,11 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
 
   Future<void> _shareInvoice(InvoiceModel invoice) async {
     try {
-      final companies = await _dbService.getAllCompanies();
-      if (companies.isEmpty) return;
-      final company = companies.first;
       final customer = await _dbService.getCustomer(invoice.customerId);
-      if (customer == null) return;
-      final items = await _dbService.getInvoiceItems(invoice.id);
-      final design = await _dbService.getDesignSettings(company.id) ??
-          DesignSettingsModel(
-            id: 'default',
-            companyId: company.id,
-            createdAt: DateTime.now(),
-          );
-
-      final pdf = await PdfService().generateInvoicePdf(
-        invoice: invoice,
-        company:
-            (await DocumentService().printedCompany(invoice.senderId, company))!,
-        customer: customer,
-        items: items,
-        designSettings: design,
-      );
-      final bytes = await pdf.save();
-      final label = invoice.documentLabel;
-      final tempDir = await getTemporaryDirectory();
-      final file = File('${tempDir.path}/${label}_${invoice.invoiceNumber}.pdf');
-      await file.writeAsBytes(bytes);
+      if (customer == null) {
+        throw StateError('Zu diesem Beleg steht kein Kunde.');
+      }
+      final file = await _invoicePdfFile(invoice);
       // Steht beim Kunden eine Adresse, geht der Beleg als Mail – mit der
       // Adresse schon im Empfängerfeld. Sonst über das Teilen-Blatt.
       final weg = await MailService.sendDocument(
@@ -152,12 +149,182 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
     }
   }
 
+  /// Mahnen: Stufe wählen lassen, verschicken, vermerken.
+  ///
+  /// Die Stufe wird **nicht** gewählt, sondern abgeleitet: Welche als
+  /// nächste kommt, sagt [DunningCase.nextStage]. Eine Auswahl wäre eine
+  /// Einladung, die erste Mahnung zu überspringen.
+  Future<void> _mahnen(DunningCase fall) async {
+    final stufe = fall.nextStage;
+    if (stufe == null) return;
+
+    final kunde = await _dbService.getCustomer(fall.invoice.customerId);
+    if (!mounted) return;
+    if (kunde == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Zu dieser Rechnung steht kein Kunde – ohne '
+              'Empfänger lässt sich nicht mahnen.')));
+      return;
+    }
+
+    final wahl = await showDunningPrompt(
+      context,
+      fall: fall,
+      stage: stufe,
+      customer: kunde.name,
+      email: kunde.email,
+    );
+    if (wahl == null || !mounted) return;
+
+    try {
+      var weg = DunningRoute.byHand;
+      if (wahl.send) {
+        // Die Rechnung selbst geht mit: Ohne sie müsste der Kunde die Mail
+        // mit einem Beleg von vor drei Wochen zusammenlegen.
+        final datei = await _invoicePdfFile(fall.invoice);
+        final gegangen = await MailService.sendDocument(
+          datei: datei,
+          betreff: DunningTemplates.subjectFor(
+              stufe, fall.invoice.invoiceNumber),
+          text: wahl.text,
+          email: kunde.email,
+        );
+        // Vermerkt wird, was wirklich passiert ist – nicht, was gewollt war.
+        weg = gegangen == SendRoute.mail
+            ? DunningRoute.mail
+            : DunningRoute.shared;
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(
+                  MailService.routeMessage(gegangen, kunde.email))));
+        }
+      }
+
+      final jetzt = DateTime.now();
+      await _dbService.insertReminder(PaymentReminderModel(
+        id: const Uuid().v4(),
+        invoiceId: fall.invoice.id,
+        stage: stufe,
+        sentAt: jetzt,
+        route: weg,
+        note: wahl.note,
+        createdAt: jetzt,
+      ));
+      // Der nächste Termin hängt an dieser Stufe – also neu setzen.
+      await DunningAlarms().reregister(db: _dbService);
+      _reload();
+      if (mounted && !wahl.send) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${stufe.label} vermerkt')),
+        );
+      }
+      FeedbackService.logUserAction('Gemahnt', context: {
+        'stufe': stufe.name,
+        'weg': weg.code,
+        'rechnung': fall.invoice.invoiceNumber,
+      });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Fehler: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
+  /// Den Mahnverlauf zeigen – und eine Stufe zurücknehmen, wenn der Imker
+  /// sie dort zurücknimmt.
+  ///
+  /// Zurückgefragt wird vorher: Eine zurückgenommene Stufe verschiebt den
+  /// nächsten Termin, und das soll nicht aus Versehen passieren.
+  Future<void> _mahnverlauf(DunningCase fall) async {
+    final weg = await showDunningHistory(context, fall: fall);
+    if (weg == null || !mounted) return;
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('${weg.stage.label} zurücknehmen'),
+        content: Text(
+            'Die Stufe vom ${AppUtils.formatDate(weg.sentAt)} wird aus dem '
+            'Verlauf genommen. Die Mail, die hinausgegangen ist, holt das '
+            'nicht zurück – danach steht die Rechnung wieder bei '
+            '${weg.stage.label}.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Abbrechen')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Zurücknehmen',
+                style: TextStyle(color: Color(0xFFff6b7a))),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+
+    try {
+      await _dbService.deleteReminder(weg.id);
+      await DunningAlarms().reregister(db: _dbService);
+      _reload();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${weg.stage.label} zurückgenommen')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Fehler: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
+  /// Die Rechnung als PDF-Datei – dieselbe, die auch beim Senden entsteht.
+  Future<File> _invoicePdfFile(InvoiceModel invoice) async {
+    final companies = await _dbService.getAllCompanies();
+    if (companies.isEmpty) {
+      throw StateError('Ohne Betriebsdaten lässt sich kein Beleg drucken.');
+    }
+    final company = companies.first;
+    final customer = await _dbService.getCustomer(invoice.customerId);
+    if (customer == null) {
+      throw StateError('Zu dieser Rechnung steht kein Kunde.');
+    }
+    final items = await _dbService.getInvoiceItems(invoice.id);
+    final design = await _dbService.getDesignSettings(company.id) ??
+        DesignSettingsModel(
+          id: 'default',
+          companyId: company.id,
+          createdAt: DateTime.now(),
+        );
+    final pdf = await PdfService().generateInvoicePdf(
+      invoice: invoice,
+      company:
+          (await DocumentService().printedCompany(invoice.senderId, company))!,
+      customer: customer,
+      items: items,
+      designSettings: design,
+    );
+    final bytes = await pdf.save();
+    final tempDir = await getTemporaryDirectory();
+    final file = File(
+        '${tempDir.path}/${invoice.documentLabel}_${invoice.invoiceNumber}.pdf');
+    await file.writeAsBytes(bytes);
+    return file;
+  }
+
   Future<void> _cycleStatus(InvoiceModel invoice) async {
     // Zyklus je Dokumenttyp
     final order = invoice.statusOrder;
     final idx = order.indexOf(invoice.normalizedStatus);
     final next = order[(idx + 1) % order.length];
     await _dbService.updateInvoiceStatus(invoice.id, next);
+    // Bezahlt heißt: keine Meldung mehr. Und zurück auf „gestellt" heißt:
+    // wieder eine.
+    await DunningAlarms().reregister(db: _dbService);
     _reload();
   }
 
@@ -256,6 +423,17 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
             : typeInvoices
                 .where((i) => i.normalizedStatus == _filter)
                 .toList();
+
+        // Überfällig ist nichts Gespeichertes, sondern gerechnet: Zahlungsziel
+        // der Rechnung plus die verschickten Stufen. Einmal für die ganze
+        // Liste, damit die Regel nicht in jeder Karte steht.
+        final faelle = {
+          for (final fall in DunningService.overdue(
+            invoices: typeInvoices,
+            reminders: _reminders,
+          ))
+            fall.invoice.id: fall,
+        };
 
         return Column(
           children: [
@@ -405,6 +583,14 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
                                       ? null
                                       : () => _convertToInvoice(
                                           invoice, allInvoices),
+                                  dunning: faelle[invoice.id],
+                                  onDun: faelle[invoice.id]?.nextStage == null
+                                      ? null
+                                      : () => _mahnen(faelle[invoice.id]!),
+                                  onDunHistory: faelle[invoice.id] == null
+                                      ? null
+                                      : () => _mahnverlauf(
+                                          faelle[invoice.id]!),
                                 );
                               },
                             ),
@@ -442,6 +628,9 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
     if (ok != true) return;
 
     try {
+      // Vor dem Löschen: Die Weckzeit hängt an der Kennung, und die ist
+      // hinterher nicht mehr zu holen.
+      await DunningAlarms().cancelFor(invoice.id);
       await _dbService.deleteInvoice(invoice.id);
       _reload();
       if (mounted) {
@@ -469,6 +658,18 @@ class InvoiceListCard extends StatelessWidget {
   final VoidCallback onStatusTap;
   final VoidCallback? onConvert; // nur für Angebote und Bestellungen
 
+  /// Der Mahnstand dieser Rechnung – `null`, solange sie nicht überfällig
+  /// ist. Nichts davon ist gespeichert, siehe [DunningCase].
+  final DunningCase? dunning;
+
+  /// Mahnen – `null`, wenn nichts mehr ansteht: nach der 2. Mahnung ist in
+  /// der App Schluss. Ein Knopf, der dann nichts täte, wäre schlimmer als
+  /// keiner.
+  final VoidCallback? onDun;
+
+  /// Den Mahnverlauf ansehen – hinter der roten Zeile.
+  final VoidCallback? onDunHistory;
+
   /// Die Nummer der Rechnung, die aus diesem Dokument entstanden ist –
   /// `null`, solange keine da ist. Daran hängt der Vermerk „Abgerechnet".
   final String? invoicedAs;
@@ -484,6 +685,9 @@ class InvoiceListCard extends StatelessWidget {
     required this.onStatusTap,
     this.onConvert,
     this.invoicedAs,
+    this.dunning,
+    this.onDun,
+    this.onDunHistory,
   }) : super(key: key);
 
   @override
@@ -523,6 +727,37 @@ class InvoiceListCard extends StatelessWidget {
                             style: const TextStyle(
                                 fontSize: 12, color: Color(0xFF8a8a94)),
                           ),
+                        if (dunning != null) ...[
+                          const SizedBox(height: 4),
+                          // Antippbar: dahinter stehen die verschickten
+                          // Stufen mit Datum, Weg und Notiz – sonst wäre
+                          // die Notiz nirgends wieder zu lesen.
+                          InkWell(
+                            onTap: onDunHistory,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.schedule,
+                                    size: 12, color: Color(0xFFff6b7a)),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    '${dunning!.overdueLabel} · '
+                                    '${dunning!.stageLabel}',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                        fontSize: 11,
+                                        color: Color(0xFFff6b7a),
+                                        fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                                const SizedBox(width: 2),
+                                const Icon(Icons.chevron_right,
+                                    size: 14, color: Color(0xFFff6b7a)),
+                              ],
+                            ),
+                          ),
+                        ],
                         if (invoicedAs != null) ...[
                           const SizedBox(height: 4),
                           Row(
@@ -609,6 +844,12 @@ class InvoiceListCard extends StatelessWidget {
                       onPressed: onConvert,
                       icon: const Icon(Icons.swap_horiz, size: 16),
                       label: const Text('→ Rechnung'),
+                    ),
+                  if (onDun != null)
+                    TextButton.icon(
+                      onPressed: onDun,
+                      icon: const Icon(Icons.gavel, size: 16),
+                      label: Text(dunning!.nextStage!.label),
                     ),
                   TextButton.icon(
                     onPressed: onDelete,

@@ -22,6 +22,24 @@ enum WarmerAlarmKind {
   zuLang,
 }
 
+/// Unter welchem Namen eine Meldung in den Android-Einstellungen steht.
+///
+/// Die Kennungen müssen Wort für Wort denen in `WarmerAlarms.kt`
+/// (`MELDEKANAL_*`) entsprechen; Name und Beschreibung stehen dort, weil der
+/// Receiver auch meldet, wenn die App nicht läuft.
+///
+/// Zwei Kanäle, damit der Imker das eine abschalten und das andere behalten
+/// kann – und damit über einer Zahlungserinnerung nicht „Wärmeschrank"
+/// steht.
+enum AlarmChannel {
+  warmer('waermeschrank'),
+  payments('zahlungen');
+
+  const AlarmChannel(this.id);
+
+  final String id;
+}
+
 /// Meldet, wenn ein Eimer im Wärmeschrank fertig ist – oder zu lange steht.
 ///
 /// Die Weckzeit setzt Android, die Meldung baut eigenes Kotlin
@@ -84,6 +102,7 @@ class WarmerAlarms {
     required DateTime dueAt,
     required String title,
     required String text,
+    AlarmChannel alarmChannel = AlarmChannel.warmer,
     DateTime? now,
   }) async {
     if (!available) return false;
@@ -97,6 +116,7 @@ class WarmerAlarms {
             'dueAtMillis': dueAt.millisecondsSinceEpoch,
             'title': title,
             'text': text,
+            'channel': alarmChannel.id,
           }) ??
           false;
     } catch (e) {

@@ -488,4 +488,51 @@ void main() {
           reason: 'und der auf v13 – der Merkzettel');
     });
   });
+
+  // Fremdschlüssel sind in dieser App aus, `ON DELETE CASCADE` feuert also
+  // nie. Was beim Löschen mitgeht, muss von Hand mitgehen – und genau das
+  // steht hier.
+  group('Eine gelöschte Rechnung nimmt ihre Mahnungen mit', () {
+    Future<void> mahnung(String id, String zuRechnung) =>
+        datenbank.insertReminder(PaymentReminderModel(
+          id: id,
+          invoiceId: zuRechnung,
+          stage: DunningStage.reminder,
+          sentAt: DateTime(2026, 12, 1),
+          route: DunningRoute.mail,
+          createdAt: DateTime(2026, 12, 1),
+        ));
+
+    test('die eigenen gehen mit, die der anderen bleiben', () async {
+      await frischeDb();
+      await datenbank.insertInvoice(dokument(
+          id: 're-1', nummer: 'RE-2026-001', typ: 'invoice', stand: 'sent'));
+      await datenbank.insertInvoice(dokument(
+          id: 're-2', nummer: 'RE-2026-002', typ: 'invoice', stand: 'sent'));
+      await mahnung('m1', 're-1');
+      await mahnung('m2', 're-2');
+
+      await datenbank.deleteInvoice('re-1');
+
+      final uebrig = await datenbank.getAllReminders();
+      expect(uebrig.map((m) => m.id), ['m2'],
+          reason: 'sonst bliebe eine Mahnung zu einer Rechnung stehen, die '
+              'es nicht mehr gibt – und die Liste läse sie jedes Mal mit');
+    });
+
+    test('eine Stufe zurücknehmen trifft nur diese eine', () async {
+      await frischeDb();
+      await datenbank.insertInvoice(dokument(
+          id: 're-1', nummer: 'RE-2026-001', typ: 'invoice', stand: 'sent'));
+      await mahnung('m1', 're-1');
+      await mahnung('m2', 're-1');
+
+      await datenbank.deleteReminder('m1');
+
+      final uebrig = await datenbank.getAllReminders();
+      expect(uebrig.map((m) => m.id), ['m2'],
+          reason: 'zwei Stufen an derselben Rechnung: zurückgenommen wird '
+              'die angetippte, nicht der ganze Verlauf');
+    });
+  });
 }

@@ -11,6 +11,7 @@ import '../services/honey_overview_service.dart';
 import '../services/honey_service.dart';
 import '../services/stock_service.dart';
 import '../services/order_service.dart';
+import '../services/dunning_service.dart';
 import '../services/jar_availability_service.dart';
 import 'db_issues_screen.dart';
 import 'honey_bucket_screen.dart';
@@ -57,6 +58,13 @@ class _OrderNote {
 class _DashboardStats {
   /// Gestellte Rechnungen – gezählt wie in der Rechnungsliste.
   final int sent;
+
+  /// Davon überfällig: gestellt, nicht bezahlt, Zahlungsziel vorbei.
+  ///
+  /// Keine eigene Spalte, sondern gerechnet – siehe [DunningService]. Die
+  /// Zeile führt in dieselbe Liste wie [sent], und dort steht an jeder
+  /// Karte, seit wann sie überfällig ist.
+  final int overdue;
 
   final List<InvoiceModel> openInvoices;
   final List<InvoiceModel> openQuotes;
@@ -119,6 +127,7 @@ class _DashboardStats {
 
   const _DashboardStats({
     required this.sent,
+    required this.overdue,
     required this.openInvoices,
     required this.openQuotes,
     required this.doneQuotes,
@@ -273,6 +282,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     final stats = _DashboardStats(
       sent:         sent,
+      overdue:      DunningService.overdue(
+        invoices: all,
+        reminders: await _dbService.getAllReminders(),
+        now: jetzt,
+      ).length,
       openInvoices: openInvoices,
       openQuotes:   openQuotes,
       doneQuotes:   doneQuotes,
@@ -988,6 +1002,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   static const _grau = Color(0xFF8a8a94);
   static const _blau = Color(0xFF60a5fa);
   static const _orange = Color(0xFFf59e0b);
+  static const _rot = Color(0xFFff6b7a);
   static const _gelb = Color(0xFFffd27d);
 
   Widget _board(_DashboardStats stats, {required bool wide}) {
@@ -1022,6 +1037,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _zaehlZeile('Bestellungen offen', stats.orders, _blau, _openOrders),
       _zaehlZeile(
           'Rechnungen gestellt', stats.sent, _orange, _openSentInvoices),
+      // Nur wenn es etwas zu sehen gibt: Eine Null in Rot sagt nichts und
+      // sieht nach einem Mangel aus.
+      if (stats.overdue > 0)
+        _zaehlZeile('Rechnungen überfällig', stats.overdue, _rot,
+            _openSentInvoices),
       // Ohne Honig im Haus steht hier keine leere Tabelle.
       if (honig.isNotEmpty) ...[
         const Divider(height: 14, color: _rand),

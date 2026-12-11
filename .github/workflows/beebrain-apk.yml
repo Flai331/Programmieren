@@ -192,15 +192,18 @@ jobs:
         #
         # Dazu ein drittes Paket, nur 64-Bit: 75 MB über Mobilfunk brechen
         # beim Laden ab, und die 32-Bit-Bibliotheken braucht ein Handy von
-        # 2015 oder jünger nie. Es wird als Erstes gebaut, weil der nächste
-        # Lauf dieselbe Datei überschreibt. Kein --split-per-abi: das setzt
-        # die Fassungsnummer auf 1000 + Nummer, und dann ließe sich das
-        # universale Paket nicht mehr darüber installieren. So tragen alle
-        # drei dieselbe Nummer und denselben Schlüssel und können sich
-        # gegenseitig ersetzen.
+        # 2015 oder jünger nie. `--target-platform` wirft nur die
+        # Flutter-Engine heraus, `-Pbeebrain.nur64bit` auch die nativen
+        # Bibliotheken der Pakete — siehe android/app/build.gradle.kts; ohne
+        # das zweite blieben 10 MB liegen. Es wird als Erstes gebaut, weil
+        # der nächste Lauf dieselbe Datei überschreibt. Kein
+        # --split-per-abi: das setzt die Fassungsnummer auf 1000 + Nummer,
+        # und dann ließe sich das universale Paket nicht mehr darüber
+        # installieren. So tragen alle drei dieselbe Nummer und denselben
+        # Schlüssel und können sich gegenseitig ersetzen.
         run: |
           flutter build apk --release --flavor echt \
-            --target-platform android-arm64
+            --target-platform android-arm64 -Pbeebrain.nur64bit=true
           mv build/app/outputs/flutter-apk/app-echt-release.apk \
             build/app/outputs/flutter-apk/app-echt-release-64.apk
           flutter build apk --release --flavor echt \

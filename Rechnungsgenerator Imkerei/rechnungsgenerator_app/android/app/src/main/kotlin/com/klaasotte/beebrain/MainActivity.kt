@@ -141,7 +141,15 @@ class MainActivity : FlutterActivity() {
                                     faellig.toLong(),
                                     aufruf.argument<String>("title") ?: "Wärmeschrank",
                                     aufruf.argument<String>("text")
-                                        ?: "Ein Eimer ist fertig."
+                                        ?: "Ein Eimer ist fertig.",
+                                    // Unter welchem Namen die Meldung in den
+                                    // Android-Einstellungen steht. Einen
+                                    // unbekannten Kanal wischt die
+                                    // Kotlin-Seite auf den Wärmeschrank
+                                    // zurück — eine Meldung ohne Kanal käme
+                                    // ab Oreo gar nicht an.
+                                    aufruf.argument<String>("channel")
+                                        ?: WarmerAlarms.MELDEKANAL_WARMER
                                 )
                             )
                         }

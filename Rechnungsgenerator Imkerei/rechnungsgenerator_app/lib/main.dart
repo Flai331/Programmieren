@@ -71,6 +71,12 @@ void main() async {
   // die App weiter – die Uhr am Eimer stimmt auch ohne Meldung.
   await WarmerAlarms().reregister();
 
+  // ── Mahn-Weckzeiten neu setzen ──────────────────────────────
+  // Aus demselben Grund: Die Rechnungen stehen in der Datenbank, die
+  // Weckzeiten auf dem Gerät. Scheitert das, läuft die App weiter – die
+  // überfälligen Rechnungen stehen auch ohne Meldung in der Liste.
+  await DunningAlarms().reregister();
+
   final connectivityService = ConnectivityService();
   await connectivityService.initialize();
   FeedbackService.log('✓ Connectivity-Service initialisiert');

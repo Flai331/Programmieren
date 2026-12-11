@@ -117,7 +117,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 32;
+  static const int _dbVersion = 33;
 
   /// Die Fassung des Schemas, die diese App anlegt und auf die sie hochzieht.
   static int get schemaVersion => _dbVersion;
@@ -241,7 +241,39 @@ class DatabaseService {
     if (oldVersion < 32) {
       await addSenderTable(db);
     }
+    if (oldVersion < 33) {
+      await addReminderTable(db);
+    }
   }
+
+  /// Die verschickten Zahlungserinnerungen und Mahnungen.
+  ///
+  /// Eine eigene Tabelle und keine Spalte an der Rechnung: Eine Rechnung
+  /// kann mehrere Stufen durchlaufen, und wann welche verschickt wurde, ist
+  /// die Frage, die später zählt – „zuletzt gemahnt" allein sagt nicht, ob
+  /// die Erinnerung oder schon die zweite Mahnung draußen war.
+  ///
+  /// Welche Stufe als nächste ansteht, wird daraus abgeleitet und nicht
+  /// gespeichert.
+  @visibleForTesting
+  Future<void> addReminderTable(Database db) async {
+    await db.execute(remindersTableSql);
+  }
+
+  /// DDL der Mahnungstabelle. Als Konstante, damit Neuanlage, Migration und
+  /// Test dasselbe Schema bekommen.
+  @visibleForTesting
+  static const String remindersTableSql = '''
+      CREATE TABLE IF NOT EXISTS payment_reminders (
+        id TEXT PRIMARY KEY,
+        invoice_id TEXT,
+        stage INTEGER,
+        sent_at TEXT,
+        route TEXT,
+        note TEXT,
+        created_at TEXT
+      )
+    ''';
 
   /// Die Absenderliste und die Spuren dorthin.
   ///
@@ -1720,6 +1752,7 @@ class DatabaseService {
     ''');
 
     await db.execute(sendersTableSql);
+    await db.execute(remindersTableSql);
 
     await db.execute('''
       CREATE TABLE hives (
@@ -1954,6 +1987,10 @@ class DatabaseService {
   Future<void> deleteInvoice(String id) async {
     final db = await database;
     await db.delete('invoice_items', where: 'invoice_id = ?', whereArgs: [id]);
+    // Von Hand, weil hier keine Fremdschlüssel greifen: sonst bleiben die
+    // Mahnstufen einer gelöschten Rechnung stehen.
+    await db
+        .delete('payment_reminders', where: 'invoice_id = ?', whereArgs: [id]);
     await db.delete('invoices', where: 'id = ?', whereArgs: [id]);
     FeedbackService.logDbOperation('DELETE', 'invoices', id: id);
   }
@@ -2231,6 +2268,34 @@ class DatabaseService {
     final b = await db.rawQuery(
         'SELECT COUNT(*) AS n FROM letters WHERE sender_id = ?', [id]);
     return ((a.first['n'] as int?) ?? 0) + ((b.first['n'] as int?) ?? 0);
+  }
+
+  // ============ PAYMENT REMINDER OPERATIONS ============
+
+  /// Alle Stufen aller Rechnungen, die jüngste zuerst.
+  ///
+  /// Für die Liste und die Auswertung: Sie je Rechnung einzeln zu holen
+  /// wäre ein Datenbankaufruf pro Zeile.
+  Future<List<PaymentReminderModel>> getAllReminders() => readList(
+        operation: 'getAllReminders',
+        table: 'payment_reminders',
+        query: (db) =>
+            db.query('payment_reminders', orderBy: 'sent_at DESC'),
+        build: PaymentReminderModel.fromMap,
+      );
+
+  Future<void> insertReminder(PaymentReminderModel mahnung) async {
+    final db = await database;
+    await db.insert('payment_reminders', mahnung.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace);
+    FeedbackService.logDbOperation('INSERT', 'payment_reminders',
+        id: mahnung.id);
+  }
+
+  Future<void> deleteReminder(String id) async {
+    final db = await database;
+    await db.delete('payment_reminders', where: 'id = ?', whereArgs: [id]);
+    FeedbackService.logDbOperation('DELETE', 'payment_reminders', id: id);
   }
 
   // ============ LETTER OPERATIONS ============
@@ -3472,6 +3537,7 @@ class DatabaseService {
     await db.delete('companies');
     await db.delete('letters');
     await db.delete('senders');
+    await db.delete('payment_reminders');
     await db.delete('hive_actions');
     await db.delete('hives');
     await db.delete('articles');

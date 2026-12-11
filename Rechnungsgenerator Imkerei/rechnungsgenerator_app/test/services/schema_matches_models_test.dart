@@ -47,6 +47,7 @@ void main() {
     'letter_model.dart': 'letters',
     'order_item_model.dart': 'order_items',
     'order_model.dart': 'orders',
+    'payment_reminder_model.dart': 'payment_reminders',
     'place_model.dart': 'places',
     'purchase_model.dart': 'purchases',
     'scan_code_model.dart': 'scan_codes',

@@ -33,13 +33,42 @@ object WarmerAlarms {
     /** Der Kanal zu Dart. */
     const val KANAL = "beebrain/warmer"
 
-    /** Der Benachrichtigungskanal, den Android ab Oreo verlangt. */
-    private const val MELDEKANAL = "waermeschrank"
+    /**
+     * Die Benachrichtigungskanäle, die Android ab Oreo verlangt — einer je
+     * Sache, über die die App meldet.
+     *
+     * Zwei und nicht einer: In den Android-Einstellungen steht der Kanalname
+     * über der Meldung, und eine Zahlungserinnerung unter „Wärmeschrank"
+     * wäre dort eine falsche Auskunft. Außerdem kann der Imker so das eine
+     * abschalten und das andere behalten.
+     */
+    const val MELDEKANAL_WARMER = "waermeschrank"
+    const val MELDEKANAL_ZAHLUNGEN = "zahlungen"
+
+    /**
+     * Name und Beschreibung je Kanal — das, was in den Android-Einstellungen
+     * steht.
+     *
+     * Hier und nicht in Dart: Der Receiver meldet auch dann, wenn die App
+     * nicht läuft, und müsste die Namen sonst aus einer Weckzeit von
+     * vorgestern mitschleppen.
+     */
+    private val MELDEKANAELE = mapOf(
+        MELDEKANAL_WARMER to Pair(
+            "Wärmeschrank",
+            "Meldet, wenn ein Eimer im Wärmeschrank fertig ist."
+        ),
+        MELDEKANAL_ZAHLUNGEN to Pair(
+            "Zahlungen",
+            "Meldet, wenn eine Rechnung überfällig ist."
+        )
+    )
 
     const val EXTRA_TITEL = "titel"
     const val EXTRA_TEXT = "text"
     const val EXTRA_EIMER = "eimer"
     const val EXTRA_ART = "art"
+    const val EXTRA_MELDEKANAL = "meldekanal"
 
     /**
      * Die beiden Wärmeschrank-Meldungen, genau wie WarmerAlarmKind in Dart:
@@ -66,11 +95,13 @@ object WarmerAlarms {
         art: String,
         dueAtMillis: Long,
         titel: String,
-        text: String
+        text: String,
+        meldekanal: String = MELDEKANAL_WARMER
     ): Boolean {
         val wecker = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
             ?: return false
-        val absicht = pendingIntent(context, bucketId, art, titel, text) ?: return false
+        val absicht =
+            pendingIntent(context, bucketId, art, titel, text, meldekanal) ?: return false
 
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -118,9 +149,10 @@ object WarmerAlarms {
         bucketId: String,
         art: String,
         titel: String,
-        text: String
+        text: String,
+        meldekanal: String = MELDEKANAL_WARMER
     ) {
-        ensureChannel(context)
+        val kanal = ensureChannel(context, meldekanal)
 
         val oeffnen = PendingIntent.getActivity(
             context,
@@ -131,7 +163,7 @@ object WarmerAlarms {
             PendingIntent.FLAG_UPDATE_CURRENT or flaggen()
         )
 
-        val meldung = NotificationCompat.Builder(context, MELDEKANAL)
+        val meldung = NotificationCompat.Builder(context, kanal)
             // Ein Systemsymbol: garantiert vorhanden, weiße Silhouette, und
             // die App muss dafür kein eigenes Bild mitbringen.
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
@@ -151,20 +183,33 @@ object WarmerAlarms {
         }
     }
 
-    private fun ensureChannel(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+    /**
+     * Legt den Kanal an, wenn er fehlt, und gibt die Kennung zurück, unter
+     * der gemeldet werden kann.
+     *
+     * Einen unbekannten Namen wischt sie auf den Wärmeschrank zurück: Eine
+     * Meldung auf einem Kanal, den es nicht gibt, verschwindet ab Oreo
+     * stillschweigend.
+     */
+    private fun ensureChannel(context: Context, meldekanal: String): String {
+        val kanal =
+            if (MELDEKANAELE.containsKey(meldekanal)) meldekanal
+            else MELDEKANAL_WARMER
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return kanal
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE)
-            as? NotificationManager ?: return
-        if (manager.getNotificationChannel(MELDEKANAL) != null) return
+            as? NotificationManager ?: return kanal
+        if (manager.getNotificationChannel(kanal) != null) return kanal
+        val (name, beschreibung) = MELDEKANAELE.getValue(kanal)
         manager.createNotificationChannel(
             NotificationChannel(
-                MELDEKANAL,
-                "Wärmeschrank",
+                kanal,
+                name,
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "Meldet, wenn ein Eimer im Wärmeschrank fertig ist."
+                description = beschreibung
             }
         )
+        return kanal
     }
 
     private fun pendingIntent(
@@ -172,7 +217,8 @@ object WarmerAlarms {
         bucketId: String,
         art: String,
         titel: String,
-        text: String
+        text: String,
+        meldekanal: String
     ): PendingIntent? = try {
         PendingIntent.getBroadcast(
             context,
@@ -182,6 +228,7 @@ object WarmerAlarms {
                 putExtra(EXTRA_ART, art)
                 putExtra(EXTRA_TITEL, titel)
                 putExtra(EXTRA_TEXT, text)
+                putExtra(EXTRA_MELDEKANAL, meldekanal)
             },
             PendingIntent.FLAG_UPDATE_CURRENT or flaggen()
         )
@@ -223,6 +270,8 @@ class WarmerAlarmReceiver : BroadcastReceiver() {
             ?: "Wärmeschrank"
         val text = intent.getStringExtra(WarmerAlarms.EXTRA_TEXT)
             ?: "Ein Eimer ist fertig."
-        WarmerAlarms.notify(context, eimer, art, titel, text)
+        val kanal = intent.getStringExtra(WarmerAlarms.EXTRA_MELDEKANAL)
+            ?: WarmerAlarms.MELDEKANAL_WARMER
+        WarmerAlarms.notify(context, eimer, art, titel, text, kanal)
     }
 }

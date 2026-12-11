@@ -120,6 +120,14 @@ class PersonalizationService {
     );
     OrderInvoiceDeadline.apply(_zahlen[AppNumbers.invoiceGraceDays]);
     BucketRemainder.apply(_zahlen[AppNumbers.remainderG]);
+    DunningSchedule.apply(
+      graceDays: _zahlen[AppNumbers.dunningGraceDays],
+      stepDays: _zahlen[AppNumbers.dunningStepDays],
+    );
+    DunningTemplates.apply({
+      for (final stufe in DunningStage.values)
+        stufe: _texte[DunningTemplates.keyOf(stufe)],
+    });
     CartonSizes.apply(_texte[AppTexts.cartonSizes]);
     HiveTargetWeights.apply(_texte[AppTexts.hiveTargetWeights]);
     StockCategories.catalog.apply(entries(Catalogs.stockCategory));
@@ -137,6 +145,8 @@ class PersonalizationService {
     HoneyWarmer.useDefaults();
     OrderInvoiceDeadline.useDefaults();
     BucketRemainder.useDefaults();
+    DunningSchedule.useDefaults();
+    DunningTemplates.useDefaults();
     CartonSizes.useDefaults();
     HiveTargetWeights.useDefaults();
     StockCategories.catalog.useDefaults();
