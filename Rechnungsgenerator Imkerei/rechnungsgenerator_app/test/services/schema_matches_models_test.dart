@@ -50,6 +50,7 @@ void main() {
     'place_model.dart': 'places',
     'purchase_model.dart': 'purchases',
     'scan_code_model.dart': 'scan_codes',
+    'sender_model.dart': 'senders',
     'stock_item_model.dart': 'stock_items',
     'stock_movement_model.dart': 'stock_movements',
   };

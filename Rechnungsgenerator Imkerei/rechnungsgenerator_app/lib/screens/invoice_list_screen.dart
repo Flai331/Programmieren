@@ -1,7 +1,5 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart'
-    show SharePlus, ShareParams, XFile;
 import 'package:path_provider/path_provider.dart';
 import '../services/services.dart';
 import '../services/pdf_service.dart';
@@ -112,7 +110,8 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
 
       final pdf = await PdfService().generateInvoicePdf(
         invoice: invoice,
-        company: company,
+        company:
+            (await DocumentService().printedCompany(invoice.senderId, company))!,
         customer: customer,
         items: items,
         designSettings: design,
@@ -122,15 +121,26 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
       final tempDir = await getTemporaryDirectory();
       final file = File('${tempDir.path}/${label}_${invoice.invoiceNumber}.pdf');
       await file.writeAsBytes(bytes);
-      await SharePlus.instance.share(ShareParams(
-        files: [XFile(file.path, mimeType: 'application/pdf')],
-        subject: DocumentService.mailSubject(invoice),
+      // Steht beim Kunden eine Adresse, geht der Beleg als Mail – mit der
+      // Adresse schon im Empfängerfeld. Sonst über das Teilen-Blatt.
+      final weg = await MailService.sendDocument(
+        datei: file,
+        betreff: DocumentService.mailSubject(invoice),
         text: DocumentService.mailBody(invoice),
-      ));
-      final neuerStand = DocumentService.statusAfterSending(
-          invoice.documentType, invoice.normalizedStatus);
+        email: customer.email,
+      );
+      // Eine bar bezahlte Rechnung bleibt bezahlt: Sie fällt nicht auf
+      // „gestellt" zurück, weil man den Beleg noch einmal schickt.
+      final neuerStand = invoice.cashPaid
+          ? invoice.normalizedStatus
+          : DocumentService.statusAfterSending(
+              invoice.documentType, invoice.normalizedStatus);
       if (neuerStand != invoice.normalizedStatus) {
         await _dbService.updateInvoiceStatus(invoice.id, neuerStand);
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(MailService.routeMessage(weg, customer.email))));
       }
       _reload();
     } catch (e) {

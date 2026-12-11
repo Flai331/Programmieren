@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart'
 import 'package:uuid/uuid.dart';
 import '../models/models.dart';
 import '../services/database_service.dart';
+import '../services/document_service.dart';
 import '../services/pdf_letter_service.dart';
 import '../services/print_service.dart';
 import '../utils/app_utils.dart';
@@ -51,6 +52,11 @@ class _LetterEditScreenState extends State<LetterEditScreen> {
   LetterModel? _current;
   CompanyModel? _company;
 
+  /// Die abweichenden Absender aus der Liste, und welcher gewählt ist.
+  /// `null` heißt: die Betriebsanschrift aus den Einstellungen.
+  List<SenderModel> _senders = const [];
+  String? _senderId;
+
   static const _salutations = [
     'Sehr geehrte Damen und Herren,',
     'Sehr geehrter Herr ',
@@ -74,6 +80,7 @@ class _LetterEditScreenState extends State<LetterEditScreen> {
     try {
       final companies = await _db.getAllCompanies();
       _company = companies.isNotEmpty ? companies.first : null;
+      _senders = await _db.getAllSenders();
 
       if (widget.letterId != null) {
         _current = await _db.getLetter(widget.letterId!);
@@ -111,12 +118,14 @@ class _LetterEditScreenState extends State<LetterEditScreen> {
     _signer.text = l.signerName ?? '';
     _showFold = l.showFoldMarks;
     _showPunch = l.showPunchMark;
+    _senderId = l.senderId;
   }
 
   LetterModel _buildModel() {
     return LetterModel(
       id: _current?.id ?? const Uuid().v4(),
       companyId: _company?.id,
+      senderId: _senderId,
       customerId: _current?.customerId,
       letterForm: _form,
       envelopeFormat: _envelope,
@@ -174,8 +183,10 @@ class _LetterEditScreenState extends State<LetterEditScreen> {
   Future<void> _sharePdf() async {
     try {
       final letter = _buildModel();
-      final pdf = await PdfLetterService()
-          .generateLetterPdf(letter: letter, company: _company);
+      final pdf = await PdfLetterService().generateLetterPdf(
+          letter: letter,
+          company:
+              await DocumentService().printedCompany(letter.senderId, _company));
       final bytes = await pdf.save();
       final tmp = await getTemporaryDirectory();
       final file = File('${tmp.path}/Brief_'
@@ -206,8 +217,10 @@ class _LetterEditScreenState extends State<LetterEditScreen> {
   Future<void> _drucken() async {
     try {
       final letter = _buildModel();
-      final pdf = await PdfLetterService()
-          .generateLetterPdf(letter: letter, company: _company);
+      final pdf = await PdfLetterService().generateLetterPdf(
+          letter: letter,
+          company:
+              await DocumentService().printedCompany(letter.senderId, _company));
       final datum = AppUtils.formatDate(letter.letterDate ?? DateTime.now())
           .replaceAll('.', '-');
       await PrintService().printDocument(pdf, name: 'Brief_$datum');
@@ -247,6 +260,22 @@ class _LetterEditScreenState extends State<LetterEditScreen> {
           content: Text(msg),
           backgroundColor: err ? Colors.red : null),
     );
+  }
+
+  /// Was in der Rücksendezone des Briefs steht – die Betriebsanschrift,
+  /// oder die gewählte abweichende. Aus derselben Regel wie der Druck.
+  String _senderAnschrift() {
+    final firma = _company;
+    if (firma == null) {
+      return 'Firmendaten sind noch nicht angelegt – dann steht im Brief '
+          'kein Absender.';
+    }
+    SenderModel? gewaehlt;
+    for (final a in _senders) {
+      if (a.id == _senderId) gewaehlt = a;
+    }
+    final g = DocumentService.companyWithSender(firma, gewaehlt);
+    return '${g.name} · ${g.street} · ${g.zipcode} ${g.city}';
   }
 
   InputDecoration _deco(String label, {String? hint}) => InputDecoration(
@@ -315,6 +344,33 @@ class _LetterEditScreenState extends State<LetterEditScreen> {
               ),
             ),
           ]),
+          const SizedBox(height: 16),
+
+          // Absender
+          _section('Absender'),
+          DropdownButtonFormField<String?>(
+            initialValue: _senderId,
+            isExpanded: true,
+            decoration: _deco('Von welcher Anschrift'),
+            items: [
+              const DropdownMenuItem<String?>(
+                value: null,
+                child: Text('Betriebsanschrift (Einstellungen)'),
+              ),
+              for (final a in _senders)
+                DropdownMenuItem<String?>(
+                  value: a.id,
+                  child: Text(a.name, overflow: TextOverflow.ellipsis),
+                ),
+            ],
+            onChanged: (wert) => setState(() => _senderId = wert),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            _senderAnschrift(),
+            style: const TextStyle(
+                fontSize: 11, color: Color(0xFF8a8a94), height: 1.35),
+          ),
           const SizedBox(height: 16),
 
           // Empfänger

@@ -117,7 +117,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 31;
+  static const int _dbVersion = 32;
 
   /// Die Fassung des Schemas, die diese App anlegt und auf die sie hochzieht.
   static int get schemaVersion => _dbVersion;
@@ -238,7 +238,39 @@ class DatabaseService {
     if (oldVersion < 31) {
       await addBucketPurchaseColumn(db);
     }
+    if (oldVersion < 32) {
+      await addSenderTable(db);
+    }
   }
+
+  /// Die Absenderliste und die Spuren dorthin.
+  ///
+  /// Bestehende Belege bekommen keinen Absender: sie kamen von der
+  /// Betriebsanschrift, und das bleibt richtig – `sender_id` ist dort `null`
+  /// und heißt genau das.
+  @visibleForTesting
+  Future<void> addSenderTable(Database db) async {
+    await db.execute(sendersTableSql);
+    await addColumnIfMissing(db, 'invoices', 'sender_id', 'TEXT');
+    await addColumnIfMissing(db, 'letters', 'sender_id', 'TEXT');
+    await addColumnIfMissing(
+        db, 'invoices', 'cash_paid', 'INTEGER DEFAULT 0');
+  }
+
+  /// DDL der Absendertabelle. Als Konstante, damit Neuanlage, Migration und
+  /// Test dasselbe Schema bekommen.
+  @visibleForTesting
+  static const String sendersTableSql = '''
+      CREATE TABLE IF NOT EXISTS senders (
+        id TEXT PRIMARY KEY,
+        name TEXT,
+        street TEXT,
+        zipcode TEXT,
+        city TEXT,
+        created_at TEXT,
+        updated_at TEXT
+      )
+    ''';
 
   /// Die Spur vom Eimer zur Lieferung.
   ///
@@ -1580,6 +1612,8 @@ class DatabaseService {
         document_type TEXT DEFAULT 'invoice',
         delivery_date TEXT,
         source_id TEXT,
+        sender_id TEXT,
+        cash_paid INTEGER DEFAULT 0,
         created_at TEXT,
         updated_at TEXT
       )
@@ -1657,6 +1691,7 @@ class DatabaseService {
       CREATE TABLE letters (
         id TEXT PRIMARY KEY,
         company_id TEXT,
+        sender_id TEXT,
         customer_id TEXT,
         letter_form TEXT,
         envelope_format TEXT,
@@ -1683,6 +1718,8 @@ class DatabaseService {
         updated_at TEXT
       )
     ''');
+
+    await db.execute(sendersTableSql);
 
     await db.execute('''
       CREATE TABLE hives (
@@ -1921,12 +1958,22 @@ class DatabaseService {
     FeedbackService.logDbOperation('DELETE', 'invoices', id: id);
   }
 
+  /// Setzt den Stand – und nimmt den Barhaken mit, wenn der Stand nicht
+  /// mehr „bezahlt" ist.
+  ///
+  /// Hier und nicht in den Bildschirmen: Vier Stellen setzen den Stand (die
+  /// Liste, der Start-Bildschirm, das Verschicken aus der Liste und aus der
+  /// Vorschau). Stünde die Regel dort, vergäße sie eine – und auf dem Beleg
+  /// stünde „Bar bezahlt", während in der Liste „Entwurf" steht.
   Future<void> updateInvoiceStatus(String id, String status) async {
     try {
       final db = await database;
       await db.update(
         'invoices',
-        {'status': status},
+        {
+          'status': status,
+          if (status != 'paid') 'cash_paid': 0,
+        },
         where: 'id = ?',
         whereArgs: [id],
       );
@@ -2128,6 +2175,62 @@ class DatabaseService {
   Future<void> deleteAddressTemplate(String id) async {
     final db = await database;
     await db.delete('address_templates', where: 'id = ?', whereArgs: [id]);
+  }
+
+  // ============ SENDER OPERATIONS ============
+
+  Future<List<SenderModel>> getAllSenders() => readList(
+        operation: 'getAllSenders',
+        table: 'senders',
+        query: (db) => db.query('senders', orderBy: 'name ASC'),
+        build: SenderModel.fromMap,
+      );
+
+  Future<SenderModel?> getSender(String id) async {
+    final db = await database;
+    final r = await db.query('senders', where: 'id = ?', whereArgs: [id]);
+    return r.isNotEmpty ? SenderModel.fromMap(r.first) : null;
+  }
+
+  Future<void> insertSender(SenderModel sender) async {
+    final db = await database;
+    await db.insert('senders', sender.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace);
+    FeedbackService.logDbOperation('INSERT', 'senders', id: sender.id);
+  }
+
+  Future<void> updateSender(SenderModel sender) async {
+    final db = await database;
+    await db.update('senders', sender.toMap(),
+        where: 'id = ?', whereArgs: [sender.id]);
+    FeedbackService.logDbOperation('UPDATE', 'senders', id: sender.id);
+  }
+
+  /// Löscht einen Absender und löst die Spuren der Belege, die ihn tragen.
+  ///
+  /// Von Hand, weil `PRAGMA foreign_keys` aus ist: ohne das Lösen stünde an
+  /// Rechnung und Brief eine Kennung, zu der es nichts mehr gibt, und beide
+  /// fielen beim Drucken auf die Betriebsanschrift zurück, ohne dass man
+  /// sähe, warum. So ist es dieselbe Wirkung, nur sichtbar.
+  Future<void> deleteSender(String id) async {
+    final db = await database;
+    await db.update('invoices', {'sender_id': null},
+        where: 'sender_id = ?', whereArgs: [id]);
+    await db.update('letters', {'sender_id': null},
+        where: 'sender_id = ?', whereArgs: [id]);
+    await db.delete('senders', where: 'id = ?', whereArgs: [id]);
+    FeedbackService.logDbOperation('DELETE', 'senders', id: id);
+  }
+
+  /// Wie viele Belege diesen Absender tragen – Rechnungen, Angebote,
+  /// Bestellungen und Briefe zusammen. Für die Rückfrage vor dem Löschen.
+  Future<int> countDocumentsForSender(String id) async {
+    final db = await database;
+    final a = await db.rawQuery(
+        'SELECT COUNT(*) AS n FROM invoices WHERE sender_id = ?', [id]);
+    final b = await db.rawQuery(
+        'SELECT COUNT(*) AS n FROM letters WHERE sender_id = ?', [id]);
+    return ((a.first['n'] as int?) ?? 0) + ((b.first['n'] as int?) ?? 0);
   }
 
   // ============ LETTER OPERATIONS ============
@@ -3368,6 +3471,7 @@ class DatabaseService {
     await db.delete('design_settings');
     await db.delete('companies');
     await db.delete('letters');
+    await db.delete('senders');
     await db.delete('hive_actions');
     await db.delete('hives');
     await db.delete('articles');

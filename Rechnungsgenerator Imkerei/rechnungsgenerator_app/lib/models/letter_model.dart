@@ -35,6 +35,12 @@ class LetterModel {
   final bool showFoldMarks;
   final bool showPunchMark;
 
+  /// Die abweichende Absenderanschrift – siehe [SenderModel].
+  ///
+  /// `null` heißt: der Brief kommt von der Betriebsanschrift aus den
+  /// Einstellungen.
+  final String? senderId;
+
   // Meta
   final String status; // 'draft' | 'sent'
   final DateTime createdAt;
@@ -43,6 +49,7 @@ class LetterModel {
   const LetterModel({
     required this.id,
     this.companyId,
+    this.senderId,
     this.customerId,
     this.letterForm = 'B',
     this.envelopeFormat = 'DL',
@@ -72,6 +79,7 @@ class LetterModel {
   Map<String, dynamic> toMap() => {
         'id': id,
         'company_id': companyId,
+        'sender_id': senderId,
         'customer_id': customerId,
         'letter_form': letterForm,
         'envelope_format': envelopeFormat,
@@ -101,6 +109,7 @@ class LetterModel {
   factory LetterModel.fromMap(Map<String, dynamic> m) => LetterModel(
         id: m['id'] as String,
         companyId: m['company_id'] as String?,
+        senderId: m['sender_id'] as String?,
         customerId: m['customer_id'] as String?,
         letterForm: (m['letter_form'] as String?) ?? 'B',
         envelopeFormat: (m['envelope_format'] as String?) ?? 'DL',
@@ -134,6 +143,8 @@ class LetterModel {
   LetterModel copyWith({
     String? id,
     String? companyId,
+    String? senderId,
+    bool clearSenderId = false,
     String? customerId,
     String? letterForm,
     String? envelopeFormat,
@@ -162,6 +173,7 @@ class LetterModel {
       LetterModel(
         id: id ?? this.id,
         companyId: companyId ?? this.companyId,
+        senderId: clearSenderId ? null : (senderId ?? this.senderId),
         customerId: customerId ?? this.customerId,
         letterForm: letterForm ?? this.letterForm,
         envelopeFormat: envelopeFormat ?? this.envelopeFormat,

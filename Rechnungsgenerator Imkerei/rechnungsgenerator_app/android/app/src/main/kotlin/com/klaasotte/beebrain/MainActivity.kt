@@ -80,6 +80,33 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, MailSender.KANAL)
+            .setMethodCallHandler { aufruf, antwort ->
+                when (aufruf.method) {
+                    "send" -> {
+                        val pfad = aufruf.argument<String>("path")
+                        if (pfad.isNullOrEmpty()) {
+                            antwort.error(
+                                "kein_pfad",
+                                "Ohne Datei gibt es nichts zu verschicken.",
+                                null
+                            )
+                        } else {
+                            antwort.success(
+                                MailSender.send(
+                                    this,
+                                    pfad,
+                                    aufruf.argument<String>("to"),
+                                    aufruf.argument<String>("subject") ?: "",
+                                    aufruf.argument<String>("body") ?: ""
+                                )
+                            )
+                        }
+                    }
+                    else -> antwort.notImplemented()
+                }
+            }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, WarmerAlarms.KANAL)
             .setMethodCallHandler { aufruf, antwort ->
                 when (aufruf.method) {

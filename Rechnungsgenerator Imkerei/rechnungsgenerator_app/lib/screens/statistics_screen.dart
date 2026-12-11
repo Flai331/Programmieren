@@ -6,6 +6,7 @@ import '../services/database_service.dart';
 import '../services/hive_weight_year_service.dart';
 import '../services/honey_service.dart';
 import '../services/honey_year_service.dart';
+import '../services/invoice_forecast_service.dart';
 import '../services/purchase_service.dart';
 import '../services/revenue_service.dart';
 import '../utils/app_utils.dart';
@@ -218,6 +219,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             _monate(j),
             const SizedBox(height: 16),
             _rechnungen(j),
+            const SizedBox(height: 16),
+            _prognose(),
             const SizedBox(height: 16),
             _topKunden(j),
             const SizedBox(height: 16),
@@ -458,6 +461,130 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
           ),
         ),
       );
+
+  /// Wie oft eine Rechnung geschrieben wird – und was daraus für die
+  /// nächsten zwölf Monate folgt.
+  ///
+  /// Nicht am Jahr der Leiste oben: Die Häufigkeit kommt aus den letzten
+  /// zwölf Monaten und die Fortschreibung aus allen Vorjahren. Beides hat
+  /// mit dem angesehenen Jahr nichts zu tun, und es an die Jahreswahl zu
+  /// hängen hieße, im Jahr 2024 eine Prognose für 2025 zu zeigen.
+  ///
+  /// Gerechnet wird in [InvoiceForecastService]; hier steht nur, wie es
+  /// aussieht.
+  Widget _prognose() {
+    final p = InvoiceForecastService.of(_belege);
+    final naechste = [for (final m in p.months.take(3)) m];
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Wie oft eine Rechnung kommt',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            const Text('Aus den letzten zwölf Monaten – nicht aus dem Jahr '
+                'oben in der Leiste.',
+                style: TextStyle(fontSize: 10.5, color: _muted, height: 1.3)),
+            const SizedBox(height: 10),
+            if (!p.hasRate)
+              Text(
+                p.recentCount == 0
+                    ? 'In den letzten zwölf Monaten steht keine Rechnung.'
+                    : 'Noch zu wenig, um etwas vorherzusagen: '
+                        '${p.recentCount == 1 ? 'eine Rechnung' : '${p.recentCount} Rechnungen'} '
+                        'über ${p.spanDays} Tage. Dafür braucht es drei '
+                        'Rechnungen über mindestens einen Monat.',
+                style: const TextStyle(
+                    fontSize: 11.5, color: _muted, height: 1.35),
+              )
+            else ...[
+              _zahlZeile('Rechnungen', '${p.recentCount}', _peach),
+              const SizedBox(height: 6),
+              _zahlZeile('etwa alle', '${p.everyDays!.round()} Tage eine',
+                  _gold),
+              const SizedBox(height: 6),
+              _zahlZeile('je Rechnung',
+                  AppUtils.formatCurrency(p.averageAmount!), _ok),
+            ],
+            const SizedBox(height: 14),
+            const Divider(height: 1),
+            const SizedBox(height: 12),
+            const Text('Die nächsten zwölf Monate',
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            const Text(
+              'Je Monat aus denselben Monaten der Vorjahre – nicht aus dem '
+              'Jahresmittel: Im Dezember kommt kaum eine Rechnung, im '
+              'August viele.',
+              style: TextStyle(fontSize: 10.5, color: _muted, height: 1.3),
+            ),
+            const SizedBox(height: 10),
+            if (p.expectedCount == null)
+              const Text(
+                'Dafür fehlt ein Vorjahr. Nach einem vollen Jahr steht hier, '
+                'was in jedem Monat zu erwarten ist.',
+                style: TextStyle(
+                    fontSize: 11.5, color: _muted, height: 1.35),
+              )
+            else ...[
+              _zahlZeile('zu erwarten',
+                  '${p.expectedCount!.round()} Rechnungen', _peach),
+              const SizedBox(height: 6),
+              _zahlZeile('zusammen',
+                  AppUtils.formatCurrency(p.expectedTotal!), _ok),
+              if (p.monthsWithoutBasis > 0)
+                Padding(
+                  padding: const EdgeInsets.only(left: 12, top: 4),
+                  child: Text(
+                    'für ${12 - p.monthsWithoutBasis} von 12 Monaten – '
+                    'den anderen fehlt ein Vorjahr',
+                    style: const TextStyle(fontSize: 11, color: _muted),
+                  ),
+                ),
+              const SizedBox(height: 10),
+              for (final m in naechste)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 54,
+                        child: Text('${m.label} ${m.year}',
+                            style: const TextStyle(
+                                fontSize: 11, color: _muted)),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          !m.hasBasis
+                              ? 'kein Vorjahr'
+                              : '${m.count!.toStringAsFixed(1)} Rechnungen · '
+                                  '${AppUtils.formatCurrency(m.total!)}',
+                          style: TextStyle(
+                              fontSize: 11.5,
+                              color: m.hasBasis ? null : _muted),
+                        ),
+                      ),
+                      if (m.hasBasis)
+                        Text(
+                          m.years == 1
+                              ? 'aus 1 Jahr'
+                              : 'aus ${m.years} Jahren',
+                          style:
+                              const TextStyle(fontSize: 10, color: _muted),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _zahlZeile(String titel, String wert, Color farbe) => Row(
         children: [

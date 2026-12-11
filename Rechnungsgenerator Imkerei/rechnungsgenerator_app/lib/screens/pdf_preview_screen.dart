@@ -47,7 +47,8 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
   Future<pw.Document> _generatePdf() async {
     return await _pdfService.generateInvoicePdf(
       invoice: widget.invoice,
-      company: widget.company,
+      company: (await DocumentService()
+          .printedCompany(widget.invoice.senderId, widget.company))!,
       customer: widget.customer,
       items: widget.items,
       designSettings: widget.designSettings,

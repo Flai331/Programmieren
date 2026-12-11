@@ -1,5 +1,7 @@
 export 'database_service.dart';
 export 'document_service.dart';
+export 'invoice_forecast_service.dart';
+export 'mail_service.dart';
 export 'connectivity_service.dart';
 export 'pdf_service.dart';
 export 'pdf_fonts.dart';

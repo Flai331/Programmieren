@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart' show SharePlus, ShareParams, XFile;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 import '../services/services.dart';
@@ -14,8 +13,10 @@ import '../widgets/gradient_button.dart';
 import '../widgets/feedback_actions.dart';
 import '../widgets/cached_picture.dart';
 import '../widgets/customer_picker.dart';
+import 'company_screen.dart';
 import 'pdf_preview_screen.dart';
 import 'design_customizer_screen.dart';
+import 'senders_screen.dart';
 
 // ═══════════════════════════════════════════════════════════════
 //  INVOICE EDIT SCREEN — 4-Tab-Wizard + Live-Vorschau
@@ -59,6 +60,23 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
   bool get _isInvoice => _docType == 'invoice';
   String get _docLabel => InvoiceModel.labelFor(_docType);
 
+  /// Der gewählte abweichende Absender, oder null für die Betriebsanschrift.
+  ///
+  /// Ohne `firstOrNull`: `package:collection` ist in diesem Projekt keine
+  /// Abhängigkeit.
+  SenderModel? get _sender {
+    for (final a in _senders) {
+      if (a.id == _senderId) return a;
+    }
+    return null;
+  }
+
+  /// Die Firma, wie sie auf diesen Beleg gedruckt wird – für Vorschau und
+  /// Druck dieselbe Regel, aus [DocumentService].
+  CompanyModel? get _printedCompany => _company == null
+      ? null
+      : DocumentService.companyWithSender(_company!, _sender);
+
   /// Nummern-Pattern je Dokumenttyp.
   ///
   /// Die Rechnung nimmt das eingestellte Format, wie es ist. Angebot und
@@ -88,22 +106,33 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
   }
 
   // ── Tab 2: Absender ─────────────────────────────────────────
-  late TextEditingController _companyNameCtrl;
-  late TextEditingController _companyEmailCtrl;
-  late TextEditingController _companyStreetCtrl;
-  late TextEditingController _companyZipcodeCtrl;
-  late TextEditingController _companyCityCtrl;
-  late TextEditingController _companyPhoneCtrl;
-  late TextEditingController _companyTaxIdCtrl;
-  late TextEditingController _companyWebsiteCtrl;
-  late TextEditingController _companyIbanCtrl;
-  late TextEditingController _companyBicCtrl;
-  late TextEditingController _companyBankCtrl;
-  late TextEditingController _companyAccountHolderCtrl;
-  late TextEditingController _companyPaypalCtrl;
+  // Hier stehen keine Firmenfelder mehr. Bis Build 69 lag die ganze Firma
+  // noch einmal in dreizehn Eingabefeldern an jeder Rechnung – und wirkte
+  // nur in der Vorschau: Gespeichert wurde nichts davon, und das geteilte
+  // PDF nahm immer die Firmendaten aus den Einstellungen. Wer dort die IBAN
+  // berichtigte, berichtigte nichts.
+  //
+  // Jetzt steht der Absender da, wo er hingehört: die Betriebsanschrift in
+  // den Einstellungen, abweichende Anschriften in ihrer eigenen Liste, und
+  // an der Rechnung nur die Wahl zwischen beiden.
+
+  /// Die abweichenden Absender aus der Liste.
+  List<SenderModel> _senders = const [];
+
+  /// Welcher gewählt ist – `null` heißt: die Betriebsanschrift.
+  String? _senderId;
+
+  /// Bar bezahlt. Nur an der Rechnung; Angebot und Bestellung fordern kein
+  /// Geld.
+  bool _cashPaid = false;
 
   // ── Tab 3: Empfänger ─────────────────────────────────────────
   late TextEditingController _customerNumberCtrl;
+  late TextEditingController _customerEmailCtrl;
+
+  /// Der Empfänger, wie er im Adressbuch steht – damit [_buildCustomer]
+  /// nur überschreibt, was hier wirklich eingetippt wurde.
+  CustomerModel? _customer;
   late TextEditingController _customerNameCtrl;
   late TextEditingController _customerStreetCtrl;
   late TextEditingController _customerZipcodeCtrl;
@@ -137,20 +166,8 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
 
   // Alle Controller, die Preview-Updates auslösen
   List<TextEditingController> get _previewControllers => [
-    _companyNameCtrl,
-    _companyEmailCtrl,
-    _companyStreetCtrl,
-    _companyZipcodeCtrl,
-    _companyCityCtrl,
-    _companyPhoneCtrl,
-    _companyTaxIdCtrl,
-    _companyWebsiteCtrl,
-    _companyIbanCtrl,
-    _companyBicCtrl,
-    _companyBankCtrl,
-    _companyAccountHolderCtrl,
-    _companyPaypalCtrl,
     _customerNumberCtrl,
+    _customerEmailCtrl,
     _customerNameCtrl,
     _customerStreetCtrl,
     _customerZipcodeCtrl,
@@ -169,20 +186,8 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     _dbService = DatabaseService();
     _tabController = TabController(length: 4, vsync: this);
 
-    _companyNameCtrl = TextEditingController();
-    _companyEmailCtrl = TextEditingController();
-    _companyStreetCtrl = TextEditingController();
-    _companyZipcodeCtrl = TextEditingController();
-    _companyCityCtrl = TextEditingController();
-    _companyPhoneCtrl = TextEditingController();
-    _companyTaxIdCtrl = TextEditingController();
-    _companyWebsiteCtrl = TextEditingController();
-    _companyIbanCtrl = TextEditingController();
-    _companyBicCtrl = TextEditingController();
-    _companyBankCtrl = TextEditingController();
-    _companyAccountHolderCtrl = TextEditingController();
-    _companyPaypalCtrl = TextEditingController();
     _customerNumberCtrl = TextEditingController();
+    _customerEmailCtrl = TextEditingController();
     _customerNameCtrl = TextEditingController();
     _customerStreetCtrl = TextEditingController();
     _customerZipcodeCtrl = TextEditingController();
@@ -223,8 +228,8 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
       );
       if (companies.isNotEmpty) {
         _company = companies.first;
-        _fillCompanyFields(_company!);
       }
+      _senders = await _dbService.getAllSenders();
       if (_company != null) {
         _designSettings = await FeedbackService.measure(
           'Rechnung: Design laden',
@@ -282,22 +287,6 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     }
   }
 
-  void _fillCompanyFields(CompanyModel c) {
-    _companyNameCtrl.text = c.name;
-    _companyEmailCtrl.text = c.email;
-    _companyStreetCtrl.text = c.street;
-    _companyZipcodeCtrl.text = c.zipcode;
-    _companyCityCtrl.text = c.city;
-    _companyPhoneCtrl.text = c.phone;
-    _companyTaxIdCtrl.text = c.taxId ?? '';
-    _companyWebsiteCtrl.text = c.website ?? '';
-    _companyIbanCtrl.text = c.iban ?? '';
-    _companyBicCtrl.text = c.bic ?? '';
-    _companyBankCtrl.text = c.bank ?? '';
-    _companyAccountHolderCtrl.text = c.accountHolder ?? '';
-    _companyPaypalCtrl.text = c.paypal ?? '';
-  }
-
   void _populateForm() {
     if (_currentInvoice == null) return;
     _invoiceNumberCtrl.text = _currentInvoice!.invoiceNumber;
@@ -308,6 +297,8 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     _taxRateCtrl.text = _currentInvoice!.taxRate.toString();
     _additionalInfoCtrl.text = _currentInvoice!.additionalInfo ?? '';
     _isGrossPrice = _currentInvoice!.isGrossPrice;
+    _senderId = _currentInvoice!.senderId;
+    _cashPaid = _currentInvoice!.cashPaid;
     _loadCustomerData(_currentInvoice!.customerId);
   }
 
@@ -315,7 +306,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     final customer = await _dbService.getCustomer(customerId);
     if (customer != null && mounted) {
       setState(() {
+        _customer = customer;
         _customerNumberCtrl.text = customer.customerNumber?.toString() ?? '';
+        _customerEmailCtrl.text = customer.email ?? '';
         _customerNameCtrl.text = customer.name;
         _customerStreetCtrl.text = customer.street;
         _customerZipcodeCtrl.text = customer.zipcode;
@@ -333,15 +326,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
           _selectedCustomerId ??
           _currentInvoice?.customerId ??
           const Uuid().v4();
-      final customer = CustomerModel(
-        id: customerId,
-        customerNumber: int.tryParse(_customerNumberCtrl.text),
-        name: _customerNameCtrl.text,
-        street: _customerStreetCtrl.text,
-        zipcode: _customerZipcodeCtrl.text,
-        city: _customerCityCtrl.text,
-        createdAt: DateTime.now(),
-      );
+      final customer = _buildCustomer(customerId);
       await _dbService.insertCustomer(customer);
 
       final totals = _calculateTotals();
@@ -417,45 +402,33 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
           _selectedCustomerId ??
           _currentInvoice?.customerId ??
           const Uuid().v4();
-      final customer = CustomerModel(
-        id: customerId,
-        customerNumber: int.tryParse(_customerNumberCtrl.text),
-        name: _customerNameCtrl.text,
-        street: _customerStreetCtrl.text,
-        zipcode: _customerZipcodeCtrl.text,
-        city: _customerCityCtrl.text,
-        createdAt: DateTime.now(),
-      );
+      final customer = _buildCustomer(customerId);
       await _dbService.insertCustomer(customer);
 
+      /// Auf welchem Weg der Beleg rausging – null, solange nichts
+      /// verschickt wurde (keine Firmendaten).
+      SendRoute? weg;
+
       final totals = _calculateTotals();
-      final invoice = InvoiceModel(
+      // Derselbe Beleg wie beim bloßen Speichern – bis Build 69 stand er
+      // hier ein zweites Mal von Hand, Feld für Feld, und ein neues Feld
+      // fehlte dann in der einen Fassung.
+      final basis = _buildInvoiceFromFields(
         id: _currentInvoice?.id ?? const Uuid().v4(),
-        invoiceNumber: _invoiceNumberCtrl.text,
-        companyId: _company?.id ?? 'default',
         customerId: customerId,
-        date: AppUtils.parseDate(_invoiceDateCtrl.text) ?? DateTime.now(),
-        paymentTerms: int.tryParse(_paymentTermsCtrl.text) ?? 14,
-        additionalInfo: _additionalInfoCtrl.text.isEmpty
-            ? null
-            : _additionalInfoCtrl.text,
-        taxRate: _parseTaxRate(),
-        subtotal: totals['subtotal']!,
-        vat: totals['vat']!,
-        total: totals['total']!,
-        createdAt: _currentInvoice?.createdAt ?? DateTime.now(),
-        updatedAt: DateTime.now(),
-        headerText: null,
-        headerTextSize: 24,
-        isGrossPrice: _isGrossPrice,
-        status: DocumentService.statusAfterSending(
-          _docType,
-          _currentInvoice?.status,
-        ),
-        documentType: _docType,
-        deliveryDate: AppUtils.parseDate(_deliveryDateCtrl.text),
-        sourceId: _currentInvoice?.sourceId,
+        totals: totals,
       );
+      // Verschickt heißt: aus dem Entwurf wird „gestellt". Eine bar bezahlte
+      // Rechnung bleibt bezahlt – sie fällt nicht auf „gestellt" zurück,
+      // weil man den Beleg noch einmal schickt.
+      final invoice = basis.cashPaid
+          ? basis
+          : basis.copyWith(
+              status: DocumentService.statusAfterSending(
+                _docType,
+                _currentInvoice?.status,
+              ),
+            );
       await _dbService.insertInvoice(invoice);
       for (var item in _items) {
         final itemWithInvoiceId = item.invoiceId.isEmpty
@@ -474,7 +447,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
             );
         final pdf = await PdfService().generateInvoicePdf(
           invoice: invoice,
-          company: _company!,
+          company: (await DocumentService().printedCompany(
+            invoice.senderId,
+            _company!,
+          ))!,
           customer: customer,
           items: _items,
           designSettings: design,
@@ -486,19 +462,22 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
           '${tempDir.path}/${docLabel}_${invoice.invoiceNumber}.pdf',
         );
         await file.writeAsBytes(bytes);
-        await SharePlus.instance.share(
-          ShareParams(
-            files: [XFile(file.path, mimeType: 'application/pdf')],
-            subject: DocumentService.mailSubject(invoice),
-            text: DocumentService.mailBody(invoice),
-          ),
+        // Steht beim Kunden eine Adresse, geht der Beleg als Mail – mit der
+        // Adresse schon im Empfängerfeld. Sonst über das Teilen-Blatt.
+        weg = await MailService.sendDocument(
+          datei: file,
+          betreff: DocumentService.mailSubject(invoice),
+          text: DocumentService.mailBody(invoice),
+          email: customer.email,
         );
       }
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('✓ $_docLabel gespeichert & gesendet')),
-      );
+      final satz = weg == null
+          ? '✓ $_docLabel gespeichert'
+          : '✓ $_docLabel gespeichert · '
+                '${MailService.routeMessage(weg, customer.email)}';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(satz)));
       await _offerStockSale(invoice);
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
@@ -652,22 +631,17 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
           _selectedCustomerId ??
           _currentInvoice?.customerId ??
           const Uuid().v4();
-      final customer = CustomerModel(
-        id: customerId,
-        customerNumber: int.tryParse(_customerNumberCtrl.text),
-        name: _customerNameCtrl.text,
-        street: _customerStreetCtrl.text,
-        zipcode: _customerZipcodeCtrl.text,
-        city: _customerCityCtrl.text,
-        createdAt: DateTime.now(),
-      );
+      final customer = _buildCustomer(customerId);
       final totals = _calculateTotals();
       final invoice = _buildInvoiceFromFields(
         id: _currentInvoice?.id ?? const Uuid().v4(),
         customerId: customerId,
         totals: totals,
       );
-      final companyForPdf = _buildCompanyFromFields();
+      // Die Firmendaten, unverändert: Den Absender setzt der
+      // Vorschau-Bildschirm selbst ein, aus derselben Regel wie der Druck.
+      // `_validateForm` hat eben geprüft, dass es sie gibt.
+      final companyForPdf = _company!;
       final ds = _designSettings ?? _defaultDesignSettings();
 
       FeedbackService.logUserAction('PDF-Vorschau geöffnet');
@@ -694,63 +668,77 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     }
   }
 
+  /// Der Empfänger, wie er nach dem Speichern dasteht.
+  ///
+  /// Geht vom Kunden aus, der im Adressbuch steht, und überschreibt nur,
+  /// was im Editor eingetippt ist. Bis Build 69 wurde er hier dreimal neu
+  /// gebaut – und verlor dabei die Telefonnummer, die es nur im Adressbuch
+  /// gibt: `insertCustomer` ersetzt die Zeile ganz.
+  CustomerModel _buildCustomer(String customerId) {
+    final mail = _customerEmailCtrl.text.trim();
+    final alt = _customer;
+    if (alt != null && alt.id == customerId) {
+      return alt.copyWith(
+        customerNumber: int.tryParse(_customerNumberCtrl.text),
+        name: _customerNameCtrl.text,
+        street: _customerStreetCtrl.text,
+        zipcode: _customerZipcodeCtrl.text,
+        city: _customerCityCtrl.text,
+        email: mail.isEmpty ? null : mail,
+        updatedAt: DateTime.now(),
+      );
+    }
+    return CustomerModel(
+      id: customerId,
+      customerNumber: int.tryParse(_customerNumberCtrl.text),
+      name: _customerNameCtrl.text,
+      street: _customerStreetCtrl.text,
+      zipcode: _customerZipcodeCtrl.text,
+      city: _customerCityCtrl.text,
+      email: mail.isEmpty ? null : mail,
+      createdAt: DateTime.now(),
+    );
+  }
+
   InvoiceModel _buildInvoiceFromFields({
     required String id,
     required String customerId,
     required Map<String, double> totals,
   }) {
-    return InvoiceModel(
-      id: id,
-      invoiceNumber: _invoiceNumberCtrl.text.isEmpty
-          ? 'RE-2024-001'
-          : _invoiceNumberCtrl.text,
-      companyId: _company?.id ?? 'default',
-      customerId: customerId,
-      date: AppUtils.parseDate(_invoiceDateCtrl.text) ?? DateTime.now(),
-      paymentTerms: int.tryParse(_paymentTermsCtrl.text) ?? 14,
-      additionalInfo: _additionalInfoCtrl.text.isEmpty
-          ? null
-          : _additionalInfoCtrl.text,
-      taxRate: _parseTaxRate(),
-      subtotal: totals['subtotal']!,
-      vat: totals['vat']!,
-      total: totals['total']!,
-      createdAt: _currentInvoice?.createdAt ?? DateTime.now(),
-      updatedAt: DateTime.now(),
-      headerText: null,
-      headerTextSize: 24,
-      isGrossPrice: _isGrossPrice,
-      status:
-          _currentInvoice?.status ?? InvoiceModel.initialStatusFor(_docType),
-      documentType: _docType,
-      deliveryDate: AppUtils.parseDate(_deliveryDateCtrl.text),
-      sourceId: _currentInvoice?.sourceId,
-    );
-  }
-
-  CompanyModel _buildCompanyFromFields() {
-    return CompanyModel(
-      id: _company?.id ?? 'default',
-      name: _companyNameCtrl.text.isEmpty
-          ? 'Meine Imkerei'
-          : _companyNameCtrl.text,
-      email: _companyEmailCtrl.text,
-      street: _companyStreetCtrl.text,
-      city: _companyCityCtrl.text,
-      zipcode: _companyZipcodeCtrl.text,
-      phone: _companyPhoneCtrl.text,
-      taxId: _companyTaxIdCtrl.text.isEmpty ? null : _companyTaxIdCtrl.text,
-      website: _companyWebsiteCtrl.text.isEmpty
-          ? null
-          : _companyWebsiteCtrl.text,
-      iban: _companyIbanCtrl.text.isEmpty ? null : _companyIbanCtrl.text,
-      bic: _companyBicCtrl.text.isEmpty ? null : _companyBicCtrl.text,
-      bank: _companyBankCtrl.text.isEmpty ? null : _companyBankCtrl.text,
-      accountHolder: _companyAccountHolderCtrl.text.isEmpty
-          ? null
-          : _companyAccountHolderCtrl.text,
-      paypal: _companyPaypalCtrl.text.isEmpty ? null : _companyPaypalCtrl.text,
-      createdAt: _company?.createdAt ?? DateTime.now(),
+    // Der Barhaken geht durch [DocumentService.withCashPaid]: er setzt den
+    // Stand mit auf „Bezahlt". Hier von Hand hingeschrieben wäre dieselbe
+    // Regel ein zweites Mal.
+    return DocumentService.withCashPaid(
+      InvoiceModel(
+        id: id,
+        invoiceNumber: _invoiceNumberCtrl.text.isEmpty
+            ? 'RE-2024-001'
+            : _invoiceNumberCtrl.text,
+        companyId: _company?.id ?? 'default',
+        customerId: customerId,
+        date: AppUtils.parseDate(_invoiceDateCtrl.text) ?? DateTime.now(),
+        paymentTerms: int.tryParse(_paymentTermsCtrl.text) ?? 14,
+        additionalInfo: _additionalInfoCtrl.text.isEmpty
+            ? null
+            : _additionalInfoCtrl.text,
+        taxRate: _parseTaxRate(),
+        subtotal: totals['subtotal']!,
+        vat: totals['vat']!,
+        total: totals['total']!,
+        createdAt: _currentInvoice?.createdAt ?? DateTime.now(),
+        updatedAt: DateTime.now(),
+        headerText: null,
+        headerTextSize: 24,
+        isGrossPrice: _isGrossPrice,
+        status:
+            _currentInvoice?.status ?? InvoiceModel.initialStatusFor(_docType),
+        documentType: _docType,
+        deliveryDate: AppUtils.parseDate(_deliveryDateCtrl.text),
+        sourceId: _currentInvoice?.sourceId,
+        senderId: _senderId,
+      ),
+      // Dass nur die Rechnung den Haken kennt, prüft [withCashPaid] selbst.
+      _cashPaid,
     );
   }
 
@@ -805,8 +793,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
   }
 
   bool _validateForm() {
-    if (_companyNameCtrl.text.isEmpty) {
-      _showError('Firmenname (Absender) erforderlich');
+    if (_company == null) {
+      // Kein Platzhalter: Eine Rechnung ohne Absender ist keine Rechnung,
+      // und „Meine Imkerei" auf dem Beleg wäre schlimmer als die Absage.
+      _showError('Firmendaten fehlen – erst in den Einstellungen anlegen');
       _tabController.animateTo(1);
       return false;
     }
@@ -1245,15 +1235,17 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
 
     String t(String id, String fallback) => textOverrides[id] ?? fallback;
 
-    final cName = _companyNameCtrl.text.isEmpty
-        ? 'Meine Imkerei'
-        : _companyNameCtrl.text;
-    final cStreet = _companyStreetCtrl.text;
-    final cZip = _companyZipcodeCtrl.text;
-    final cCity = _companyCityCtrl.text;
-    final cIban = _companyIbanCtrl.text;
-    final cBic = _companyBicCtrl.text;
-    final cHolder = _companyAccountHolderCtrl.text;
+    // Die Vorschau zeigt, was gedruckt wird: die Betriebsanschrift, und mit
+    // gewähltem Absender dessen Anschrift darin. Dieselbe Ersetzung wie im
+    // PDF, aus derselben Regel.
+    final gedruckt = _printedCompany;
+    final cName = gedruckt?.name ?? 'Firmendaten fehlen';
+    final cStreet = gedruckt?.street ?? '';
+    final cZip = gedruckt?.zipcode ?? '';
+    final cCity = gedruckt?.city ?? '';
+    final cIban = gedruckt?.iban ?? '';
+    final cBic = gedruckt?.bic ?? '';
+    final cHolder = gedruckt?.accountHolder ?? '';
 
     // DIN 5008: Absender nur briefwichtige Daten (Name + Adresse). Kein Tel/Mail.
     final companyAddrDefault =
@@ -1262,11 +1254,23 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
 
     // Nur die Rechnung trägt Bankdaten: Angebot und Bestellung fordern
     // kein Geld.
-    final bankDefault = !_isInvoice
-        ? ''
-        : (cIban.isNotEmpty
+    // Bar bezahlt: kein Konto auf dem Beleg, sondern der Dank – dieselbe
+    // Regel wie im PDF, aus [DocumentService], damit die Vorschau nicht ein
+    // Konto zeigt, das auf dem Beleg nicht steht.
+    final bankDefault =
+        DocumentService.showsBankInfo(
+          istRechnung: _isInvoice,
+          barBezahlt: _cashPaid,
+        )
+        ? (cIban.isNotEmpty
               ? 'Bankverbindung: ${cHolder.isNotEmpty ? cHolder : cName} · $cIban${cBic.isNotEmpty ? ' · $cBic' : ''}'
-              : 'Bankverbindung: –');
+              : 'Bankverbindung: –')
+        : DocumentService.showsCashNote(
+            istRechnung: _isInvoice,
+            barBezahlt: _cashPaid,
+          )
+        ? 'Bar bezahlt. Vielen Dank.'
+        : '';
 
     final custName = _customerNameCtrl.text.isEmpty
         ? 'Musterkunde GmbH'
@@ -1479,78 +1483,239 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
   //  TAB 2: ABSENDER
   // ══════════════════════════════════════════════════════════════
   Widget _buildSenderTab() {
+    final firma = _company;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionTitle('Firmendaten'),
+          _sectionTitle('Absender'),
+          const SizedBox(height: 8),
+          const Text(
+            'Die Firmendaten stehen in den Einstellungen und gelten für alle '
+            'Belege – Name, Anschrift, Konto, Steuernummer. Hier wird nur '
+            'gewählt, von welcher Anschrift dieser Beleg kommt.',
+            style: TextStyle(
+              fontSize: 12,
+              color: Color(0xFF8a8a94),
+              height: 1.4,
+            ),
+          ),
           const SizedBox(height: 16),
-          _field(_companyNameCtrl, 'Name / Firma *', required: true),
-          const SizedBox(height: 12),
-          _field(
-            _companyEmailCtrl,
-            'E-Mail',
-            keyboardType: TextInputType.emailAddress,
+          if (firma == null)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFff6b7a).withAlpha(30),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: const Color(0xFFff6b7a).withAlpha(120),
+                ),
+              ),
+              child: const Text(
+                'Firmendaten sind noch nicht angelegt. Ohne sie hat der Beleg '
+                'keinen Absender und lässt sich nicht speichern – erst in den '
+                'Einstellungen unter „Firmendaten" eintragen.',
+                style: TextStyle(fontSize: 12, height: 1.4),
+              ),
+            )
+          else
+            _absenderKarte(firma),
+          const SizedBox(height: 20),
+          _sectionTitle('Abweichende Anschrift'),
+          const SizedBox(height: 8),
+          const Text(
+            'Kommt dieser Beleg von einem anderen Standort, wird die '
+            'Anschrift hier gewählt. Konto und Steuernummer bleiben die des '
+            'Betriebs – das Geld geht auf dasselbe Konto.',
+            style: TextStyle(
+              fontSize: 12,
+              color: Color(0xFF8a8a94),
+              height: 1.4,
+            ),
           ),
           const SizedBox(height: 12),
-          _field(_companyStreetCtrl, 'Straße & Hausnummer'),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(child: _field(_companyZipcodeCtrl, 'PLZ')),
-              const SizedBox(width: 12),
-              Expanded(flex: 2, child: _field(_companyCityCtrl, 'Ort')),
+          DropdownButtonFormField<String?>(
+            initialValue: _senderId,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'Von welcher Anschrift',
+              border: OutlineInputBorder(),
+              isDense: true,
+            ),
+            items: [
+              const DropdownMenuItem<String?>(
+                value: null,
+                child: Text(
+                  'Betriebsanschrift (Einstellungen)',
+                  style: TextStyle(fontSize: 13),
+                ),
+              ),
+              for (final a in _senders)
+                DropdownMenuItem<String?>(
+                  value: a.id,
+                  child: Text(
+                    a.name,
+                    style: const TextStyle(fontSize: 13),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
             ],
+            onChanged: (wert) {
+              setState(() => _senderId = wert);
+              _schedulePreviewRefresh();
+            },
           ),
           const SizedBox(height: 12),
-          _field(
-            _companyPhoneCtrl,
-            'Telefon',
-            keyboardType: TextInputType.phone,
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () async {
+                await Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const SendersScreen()),
+                );
+                // Nach der Rückkehr neu lesen: sonst fehlt die gerade
+                // angelegte Anschrift in der Auswahl, und eine gelöschte
+                // stünde noch darin.
+                final liste = await _dbService.getAllSenders();
+                if (!mounted) return;
+                setState(() {
+                  _senders = liste;
+                  if (!liste.any((a) => a.id == _senderId)) _senderId = null;
+                });
+                _schedulePreviewRefresh();
+              },
+              icon: const Icon(Icons.markunread_mailbox_outlined),
+              label: const Text('Anschriften pflegen'),
+            ),
           ),
-          const SizedBox(height: 12),
-          _field(_companyTaxIdCtrl, 'Steuernummer / USt-IdNr.'),
-          const SizedBox(height: 12),
-          _field(
-            _companyWebsiteCtrl,
-            'Webseite',
-            hint: 'www.imkerei-beispiel.de',
-            keyboardType: TextInputType.url,
-          ),
+          if (_isInvoice) ...[
+            const SizedBox(height: 24),
+            _sectionTitle('Zahlung'),
+            const SizedBox(height: 8),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _cashPaid,
+              activeThumbColor: _peach,
+              title: const Text('Bar bezahlt', style: TextStyle(fontSize: 14)),
+              subtitle: const Text(
+                'Setzt die Rechnung auf „Bezahlt". Auf dem Beleg steht dann '
+                'keine Zahlungsfrist und keine Bankverbindung – wer bar '
+                'bezahlt hat, soll nicht noch überweisen.',
+                style: TextStyle(
+                  fontSize: 11,
+                  color: Color(0xFF8a8a94),
+                  height: 1.35,
+                ),
+              ),
+              onChanged: (wert) {
+                setState(() => _cashPaid = wert);
+                _schedulePreviewRefresh();
+              },
+            ),
+          ],
           const SizedBox(height: 24),
-          _sectionTitle('Zahlungsinformationen'),
-          const SizedBox(height: 16),
-          _field(
-            _companyAccountHolderCtrl,
-            'Kontoinhaber',
-            hint: 'Falls abweichend vom Absender',
-          ),
-          const SizedBox(height: 12),
-          _field(_companyIbanCtrl, 'IBAN', hint: 'DE89 3704 0044 0532 0130 00'),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _field(_companyBicCtrl, 'BIC', hint: 'COBADEFFXXX'),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _field(_companyBankCtrl, 'Bank', hint: 'Commerzbank'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _field(
-            _companyPaypalCtrl,
-            'PayPal',
-            hint: 'paypal@beispiel.de',
-            keyboardType: TextInputType.emailAddress,
+          const Text(
+            'Konto, Steuernummer und Netzadresse stehen in den Einstellungen '
+            'unter „Firmendaten". Sie standen bis Build 69 auch hier – und '
+            'wirkten nur in der Vorschau: Das geteilte PDF nahm immer die '
+            'Daten aus den Einstellungen. Jetzt steht jede Zahl an einer '
+            'Stelle.',
+            style: TextStyle(
+              fontSize: 11,
+              color: Color(0xFF8a8a94),
+              height: 1.4,
+            ),
           ),
           const SizedBox(height: 32),
           NextTabButton(
             label: 'Weiter zu Empfänger',
             onPressed: () => _tabController.animateTo(2),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Was tatsächlich oben auf dem Beleg steht – die Firma, und mit gewähltem
+  /// Absender dessen Anschrift darin. Nur zum Ansehen: geändert wird sie in
+  /// den Einstellungen beziehungsweise in der Absenderliste.
+  Widget _absenderKarte(CompanyModel firma) {
+    final gedruckt = DocumentService.companyWithSender(firma, _sender);
+    final abweichend = _sender != null;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF18181c),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0x14ffffff)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.description_outlined, size: 15, color: _peach),
+              const SizedBox(width: 8),
+              Text(
+                abweichend
+                    ? 'So steht es auf dem Beleg (abweichend)'
+                    : 'So steht es auf dem Beleg',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: _peach,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            gedruckt.name,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '${gedruckt.street}\n${gedruckt.zipcode} ${gedruckt.city}',
+            style: const TextStyle(fontSize: 12, height: 1.4),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            [
+              if ((firma.taxId ?? '').isNotEmpty) 'St-Nr: ${firma.taxId}',
+              if ((firma.website ?? '').isNotEmpty) firma.website!,
+              if ((firma.iban ?? '').isNotEmpty) 'IBAN: ${firma.iban}',
+              if ((firma.paypal ?? '').isNotEmpty) 'PayPal: ${firma.paypal}',
+            ].join(' · '),
+            style: const TextStyle(
+              fontSize: 11,
+              color: Color(0xFF8a8a94),
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () async {
+                await Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const CompanyScreen()),
+                );
+                final firmen = await _dbService.getAllCompanies();
+                if (!mounted) return;
+                setState(() {
+                  if (firmen.isNotEmpty) _company = firmen.first;
+                });
+                _schedulePreviewRefresh();
+              },
+              icon: const Icon(Icons.edit_outlined, size: 15),
+              label: const Text(
+                'Firmendaten ändern',
+                style: TextStyle(fontSize: 12),
+              ),
+            ),
           ),
         ],
       ),
@@ -1577,8 +1742,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
               if (selected != null && mounted) {
                 setState(() {
                   _selectedCustomerId = selected.id;
+                  _customer = selected;
                   _customerNumberCtrl.text =
                       selected.customerNumber?.toString() ?? '';
+                  _customerEmailCtrl.text = selected.email ?? '';
                   _customerNameCtrl.text = selected.name;
                   _customerStreetCtrl.text = selected.street;
                   _customerZipcodeCtrl.text = selected.zipcode;
@@ -1653,6 +1820,23 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
               Expanded(flex: 2, child: _field(_customerCityCtrl, 'Ort')),
             ],
           ),
+          const SizedBox(height: 12),
+          _field(
+            _customerEmailCtrl,
+            'E-Mail',
+            hint: 'steht beim Verschicken im Empfängerfeld',
+            keyboardType: TextInputType.emailAddress,
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Mit Adresse geht der Beleg als Mail raus, mit ihr schon im '
+            'Empfängerfeld. Ohne Adresse über das Teilen-Blatt wie bisher.',
+            style: TextStyle(
+              fontSize: 11,
+              color: Color(0xFF8a8a94),
+              height: 1.35,
+            ),
+          ),
           const SizedBox(height: 16),
           OutlinedButton.icon(
             onPressed: () async {
@@ -1661,15 +1845,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
                 return;
               }
               try {
-                final customer = CustomerModel(
-                  id: const Uuid().v4(),
-                  customerNumber: int.tryParse(_customerNumberCtrl.text),
-                  name: _customerNameCtrl.text,
-                  street: _customerStreetCtrl.text,
-                  zipcode: _customerZipcodeCtrl.text,
-                  city: _customerCityCtrl.text,
-                  createdAt: DateTime.now(),
-                );
+                final customer = _buildCustomer(const Uuid().v4());
                 await _dbService.insertCustomer(customer);
                 // Kundennummer aus DB zurücklesen wenn auto-vergeben
                 if (_customerNumberCtrl.text.isEmpty && mounted) {
@@ -2137,20 +2313,8 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
       ctrl.removeListener(_schedulePreviewRefresh);
     }
     _tabController.dispose();
-    _companyNameCtrl.dispose();
-    _companyEmailCtrl.dispose();
-    _companyStreetCtrl.dispose();
-    _companyZipcodeCtrl.dispose();
-    _companyCityCtrl.dispose();
-    _companyPhoneCtrl.dispose();
-    _companyTaxIdCtrl.dispose();
-    _companyWebsiteCtrl.dispose();
-    _companyIbanCtrl.dispose();
-    _companyBicCtrl.dispose();
-    _companyBankCtrl.dispose();
-    _companyAccountHolderCtrl.dispose();
-    _companyPaypalCtrl.dispose();
     _customerNumberCtrl.dispose();
+    _customerEmailCtrl.dispose();
     _customerNameCtrl.dispose();
     _customerStreetCtrl.dispose();
     _customerZipcodeCtrl.dispose();

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../models/models.dart';
 import '../utils/feedback_service.dart';
 import '../widgets/invoice_layout_canvas.dart';
+import 'document_service.dart';
 import 'image_cache_service.dart';
 import 'pdf_fonts.dart';
 
@@ -187,9 +188,19 @@ class PdfService {
 
               // ── Bankdaten (nur Rechnung: Angebot und Bestellung
               //    fordern kein Geld) ──
+              //    Bar bezahlt: statt der Bankverbindung der Dank. Wer das
+              //    Geld schon gegeben hat, soll nicht noch überweisen.
               _positionedClamped(
                 layout['bank_info'],
-                invoice.isInvoice ? _buildBankInfo(company) : pw.SizedBox(),
+                DocumentService.showsBankInfo(
+                        istRechnung: invoice.isInvoice,
+                        barBezahlt: invoice.cashPaid)
+                    ? _buildBankInfo(company)
+                    : DocumentService.showsCashNote(
+                            istRechnung: invoice.isInvoice,
+                            barBezahlt: invoice.cashPaid)
+                        ? _buildCashPaidNote()
+                        : pw.SizedBox(),
               ),
 
               // ── Fußzeile (DIN 5008 Kommunikationsangaben) ──
@@ -346,7 +357,9 @@ class PdfService {
     final (String, String?) frist = switch (invoice.documentType) {
       'quote' => ('Gültig bis:', _formatDate(invoice.dueDate)),
       'order' => ('Liefertermin:', termin == null ? null : _formatDate(termin)),
-      _ => ('Zahlbar bis:', _formatDate(invoice.dueDate)),
+      _ => DocumentService.showsDueDate(barBezahlt: invoice.cashPaid)
+          ? ('Zahlbar bis:', _formatDate(invoice.dueDate))
+          : ('Bezahlt:', 'bar'),
     };
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -451,6 +464,30 @@ class PdfService {
           ),
         ),
       ],
+    );
+  }
+
+  // ── Bar bezahlt ──────────────────────────────────────────────
+  /// Steht an der Stelle der Bankverbindung, wenn die Rechnung bar bezahlt
+  /// ist. Ein leeres Feld ließe offen, ob die Bankdaten nur fehlen.
+  pw.Widget _buildCashPaidNote() {
+    return pw.Container(
+      padding: const pw.EdgeInsets.all(8),
+      decoration: pw.BoxDecoration(
+        border: pw.Border.all(color: PdfColors.grey300),
+        borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
+      ),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text('Bar bezahlt',
+              style:
+                  pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
+          pw.SizedBox(height: 4),
+          pw.Text('Der Betrag ist bar beglichen. Vielen Dank.',
+              style: const pw.TextStyle(fontSize: 9)),
+        ],
+      ),
     );
   }
 

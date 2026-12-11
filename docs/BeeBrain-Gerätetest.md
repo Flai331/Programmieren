@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 69 · 11. Dezember 2026
+Stand: Build 70 · 11. Dezember 2026
 
 **Dieses Blatt geht von null durch ein ganzes Bienenjahr.** Du fängst mit
 einer leeren App an, richtest den Betrieb ein, legst Völker an — von jeder
@@ -29,6 +29,56 @@ Android → Einstellungen → Anzeige → Schriftgröße auf die größte Stufe
 (findest du dort nur drei Stufen, geh über Bedienungshilfen → Anzeige →
 Schriftgröße). Dann prüfst du beim Durchgehen die große Schrift mit, ohne
 einen zweiten Durchlauf. Am Ende zurückstellen.
+
+---
+
+## Ganz neu (Build 70) — Rechnungen rundherum
+
+Fünf Sachen an Rechnung, Angebot und Brief: Ein Beleg kann von einer
+**anderen Anschrift** kommen als vom Betrieb (Marktstand, Hofladen eines
+Partners) — gepflegt als eigene Liste, gewählt am Beleg. Eine Rechnung kann
+**bar bezahlt** sein; dann steht keine Zahlungsfrist und keine
+Bankverbindung drauf, sondern ein Dank. Beim Kunden steht jetzt eine
+**E-Mail-Adresse**, und der Versand geht damit in die Mail-App statt ins
+Teilen-Blatt. Die Auswertung sagt, **wie oft eine Rechnung kommt** und was
+in den nächsten zwölf Monaten zu erwarten ist. Und die **doppelten
+Firmenfelder** im Rechnungs-Editor (IBAN, BIC, PayPal, Steuernummer) sind
+weg — sie wirkten nur in der Vorschau, das fertige PDF nahm immer die
+Einstellungen.
+
+| # | Was | So prüfst du es | Notiz |
+|---|---|---|---|
+| 1 | **Die Liste ist da** | Mehr → Einstellungen → Abschnitt Firma: Unter „Firmendaten" ein Knopf **„Absenderanschriften"** mit dem Erklärtext darüber. Antippen → leere Liste mit dem Satz, wofür das gut ist. | |
+| 2 | **Einen Absender anlegen** | Unten rechts **„Absender"** → Name `Hofladen Degen`, Straße `Dorfstraße 4`, PLZ `26197`, Ort `Großenkneten` → speichern. Die Zeile muss **„Dorfstraße 4 · 26197 Großenkneten"** und **„auf 0 Belegen"** zeigen. | |
+| 3 | **Eine halbe Anschrift geht nicht** | Noch einen anlegen, aber die PLZ leer lassen → speichern: Es muss eine Meldung kommen, die sagt, dass alle vier Felder gebraucht werden. Nichts wird angelegt. | |
+| 4 | **Am Beleg wählbar** | Rechnungen → neue Rechnung → **Reiter 2 („Absender")**: Oben die Karte **„So steht es auf dem Beleg"** mit deinen Firmendaten und einem Knopf „Firmendaten ändern". Darunter die Auswahl **„Von welcher Anschrift"** — vorbelegt mit **„Betriebsanschrift"**, in der Liste auch `Hofladen Degen`. | |
+| 5 | **Die Anschrift wirkt auch in der Vorschau** | `Hofladen Degen` wählen → Reiter **„Design"** (dort steht die Vorschau): In der Vorschau müssen oben und in der Rücksendezeile **Hofladen Degen, Dorfstraße 4, 26197 Großenkneten** stehen — nicht der Betriebsname. | |
+| 6 | **Konto und Steuernummer bleiben die der Firma** | Dieselbe Vorschau weiter unten: **IBAN, BIC, PayPal und Steuernummer** müssen die **des Betriebs** sein. Geld geht auf dein Konto, auch wenn der Umschlag von anderswo kommt. | |
+| 7 | **Im PDF steht es genauso** | Rechnung mit Kunden und einem Posten füllen → speichern → aus der Liste das PDF aufmachen: Kopfzeile, die kleine Zeile über der Empfängeranschrift **und** die Fußzeile müssen `Hofladen Degen` zeigen, die Bankzeile deine IBAN. | |
+| 8 | **Auch am Brief** | Mehr → Briefe → neuer Brief: Über dem Empfänger der Abschnitt **„Absender"** mit derselben Auswahl, und darunter die Zeile, die zeigt, was gedruckt wird. `Hofladen Degen` wählen, Brief speichern, PDF aufmachen → dieselbe Anschrift oben. | |
+| 9 | **Die Zählung stimmt** | Zurück zu Mehr → Einstellungen → Absenderanschriften: Bei `Hofladen Degen` muss jetzt **„auf 2 Belegen"** stehen (eine Rechnung, ein Brief). | |
+| 10 | **Löschen nimmt keinen Beleg mit** | `Hofladen Degen` antippen → löschen: Die Frage muss **die 2 Belege nennen** und sagen, dass sie wieder mit der Betriebsanschrift kommen. Löschen → die Rechnung aufmachen: Reiter „Absender" steht wieder auf **Betriebsanschrift**, und das PDF zeigt den Betrieb. Die Rechnung selbst ist **unverändert** da. | |
+| 11 | **Bar bezahlt setzen** | Neue Rechnung, Kunde und ein Posten über `48,00` → Reiter „Absender": unten der Schalter **„Bar bezahlt"**. Anmachen → speichern. In der Liste muss die Rechnung auf **bezahlt** stehen, nicht auf Entwurf oder verschickt. | |
+| 12 | **Der Beleg sagt es auch** | Das PDF dieser Rechnung aufmachen: Rechts oben steht **„Bezahlt: bar"** statt „Zahlbar bis: …". Unten, wo sonst die Bankverbindung steht, ein Kasten **„Bar bezahlt — Der Betrag ist bar beglichen. Vielen Dank."** Keine IBAN, kein Zahlungsziel. | |
+| 13 | **Die Vorschau zeigt dasselbe** | Dieselbe Rechnung aufmachen, Reiter **„Design"**: In der Vorschau muss unten **„Bar bezahlt. Vielen Dank."** stehen, nicht die Bankzeile. | |
+| 14 | **Zurücknehmen geht in beide Richtungen** | In der Liste die Rechnung auf **„offen"** stellen (langes Antippen oder das Status-Menü) → wieder aufmachen: Der Schalter **„Bar bezahlt" muss aus** sein. Umgekehrt: Schalter anmachen und speichern → der Stand springt auf **bezahlt**. | |
+| 15 | **Nur an der Rechnung** | Ein **Angebot** anlegen → Reiter „Absender": Der Schalter „Bar bezahlt" darf dort **nicht** stehen. Ein Angebot wird nicht bezahlt. | |
+| 16 | **E-Mail beim Kunden** | Neue Rechnung → Reiter „Empfänger": Unter Ort das Feld **„E-Mail"** mit dem Hinweis, dass die Adresse beim Verschicken im Empfängerfeld steht. Eine Adresse eintragen, speichern. | |
+| 17 | **Die Adresse bleibt im Adressbuch** | Mehr → Kunden → denselben Kunden aufmachen: Die E-Mail muss dastehen. Und falls du beim Kunden früher eine **Telefonnummer** eingetragen hattest: Sie muss **noch da** sein — bis Build 69 hat der Rechnungs-Editor sie beim Speichern gelöscht. | |
+| 18 | **Verschicken geht in die Mail-App** | Die Rechnung in der Liste → **Verschicken**: Es muss die **Mail-App** aufgehen, mit der Adresse des Kunden im Empfängerfeld, Betreff und PDF als Anhang. Unten in der App die Meldung **„Als Mail an …"**. | |
+| 19 | **Ohne Adresse das Teilen-Blatt** | Eine Rechnung an einen Kunden **ohne** E-Mail verschicken: Es muss das gewohnte **Teilen-Blatt** kommen und die Meldung **„Zum Teilen gegeben – beim Kunden steht keine E-Mail-Adresse"**. Kein Knopf, der nichts tut. | |
+| 20 | **Die Prognose** | Reiter **Stats** → unter „Rechnungen" die Karte **„Wie oft eine Rechnung kommt"**. Hast du weniger als drei Rechnungen in den letzten zwölf Monaten, muss dort der Satz stehen, dass es dafür **drei Rechnungen über mindestens einen Monat** braucht — keine erfundene Zahl. | |
+| 21 | **Mit genug Rechnungen rechnet sie** | Trag (in der Test-App) **drei** Rechnungen mit Datum über zwei Monate verteilt ein → Stats: Jetzt müssen **„Rechnungen 3"**, **„etwa alle N Tage eine"** und **„je Rechnung <Betrag>"** dastehen. Rechne einmal selbst nach: N ist der Abstand erste bis letzte geteilt durch zwei. | |
+| 22 | **Die nächsten zwölf Monate** | Darunter der zweite Teil **„Die nächsten zwölf Monate"**. Hast du noch kein voriges Jahr in der App, muss dort stehen, dass **ein Vorjahr fehlt**. Gibt es eins, stehen „zu erwarten N Rechnungen", „zusammen <Betrag>", der Hinweis **„für X von 12 Monaten"** und die nächsten drei Monate einzeln. | |
+| 23 | **Die doppelten Firmenfelder sind weg** | Rechnung aufmachen → Reiter „Absender": Es darf **kein** Eingabefeld für Firmenname, Straße, PLZ, Ort, Steuernummer, IBAN, BIC oder PayPal mehr geben — nur die **Anzeige** der Firmendaten und den Knopf „Firmendaten ändern". | |
+| 24 | **Ohne Firmendaten kein Beleg** | Nur in der Test-App nach dem Alles-Löschen: Rechnung anlegen und speichern wollen, **ohne** vorher Firmendaten einzugeben: Es muss **„Firmendaten fehlen – erst in den Einstellungen anlegen"** kommen. Früher stand dann „Meine Imkerei" auf dem Beleg. | |
+
+**Das kann dieser Build noch nicht:** Eine Absenderanschrift hat **kein
+eigenes Logo**, keine eigene Telefonnummer und keine eigene
+Steuernummer — nur Name und Anschrift werden ersetzt. Der Barhaken sitzt
+**an der Rechnung**, nicht an einem Datum: Wann bar gezahlt wurde, hält die
+App nicht fest. Und die Prognose rechnet nur mit Rechnungen; **Bestellungen
+und Barkasse** zählt sie nicht mit.
 
 ---
 
@@ -140,7 +190,7 @@ an (Teil 2 macht es gründlich).
 | 30 | **Eine alte Maßnahme ändern fragt nicht** | Die Maßnahme aus Nr. 28 wieder aufmachen, Notiz ändern, speichern → **keine** Rückfrage. Wer eine alte Maßnahme berichtigt, will nicht die heutige Königin überschreiben. | |
 | 31 | **Waben nur beim Ableger** | Maßnahme → Art **„Ableger gebildet"** → Abschnitt **„Waben"** mit „Waben aus dem Muttervolk". Bei jeder anderen Art darf er **nicht** da sein. Umgekehrt: „Was ist passiert" gibt es nur bei Art „Königin". | |
 | 32 | **Die Schritte sind deine Liste** | Mehr → Verzeichnisse → **„Schritte an der Königin"**: alle acht stehen da, lassen sich umbenennen, umsortieren, ausblenden, und du kannst eigene anlegen. Blende „Zelle gegeben" aus → am Maßnahmen-Bildschirm ist der Chip weg. **Aber:** Jahrgang und Herkunft zieht die App nur bei „zugesetzt" und „umgeweiselt" nach, nicht bei einem selbst angelegten Schritt — das hängt daran, was der Schritt bedeutet, nicht wie er heißt. | |
-| 33 | **Die Zahlen unten** | Mehr → App-Information: **Build #69**, **Datenbankversion 31**. | |
+| 33 | **Die Zahlen unten** | Mehr → App-Information: **Build #70**, **Datenbankversion 32**. | |
 
 **Das kann dieser Build noch nicht:** Ablegerbildung und Königinnenzucht
 stehen **nicht** in „Jetzt im Bienenjahr" — die Saison-Liste kennt sie noch
@@ -318,7 +368,7 @@ Das, was nicht an einem Monat hängt. Geh es am Ende durch.
 | 116 | **Fehlerberichte** | Mehr → Fehlerberichte: abgelegte Berichte kopieren, per Mail schicken, löschen. Erscheint am Start-Bildschirm **„Beim Lesen schiefgegangen"**, muss dort stehen, welche Daten es waren. | |
 | 117 | **Daten aus dem Rechnungsgenerator** | Mehr → Daten übernehmen: Absender, Bankdaten, Farben. Das Logo geht nur über eine Datei. | |
 | 118 | **Aktualisierung** | Mehr → Aktualisierung: nach einer neuen Fassung suchen. Sie darf sich **nur auf Knopfdruck** installieren, nie von allein. | |
-| 119 | **Die Zahlen am Ende** | Mehr → App-Information: Name **BeeBrain** (in der Test-App „BeeBrain Test"), Version **1.0.0**, Build **#69**, Datenbankversion **31**. Die Zeilen „API-Version" und „Status" sind weg. | |
+| 119 | **Die Zahlen am Ende** | Mehr → App-Information: Name **BeeBrain** (in der Test-App „BeeBrain Test"), Version **1.0.0**, Build **#70**, Datenbankversion **32**. Die Zeilen „API-Version" und „Status" sind weg. | |
 | 120 | **Zurücklesen** | Mehr → Zurücklesen → die Datei aus Nr. 51: Es muss **vorher fragen**, dass der Bestand ersetzt wird. Danach ist die App im Stand von Teil 1 — das ist die Probe, dass die Sicherung trägt. **Mach das zuletzt**, es wirft diesen Durchgang weg. | |
 | 121 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build mit großer Schrift. | |
 

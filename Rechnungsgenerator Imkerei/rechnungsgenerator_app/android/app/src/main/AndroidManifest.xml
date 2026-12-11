@@ -116,5 +116,12 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- Damit die App sehen darf, ob es eine Mail-App gibt. Ohne diese
+             Zeilen sagt Android ab Version 11 „keine" – und der Beleg ginge
+             immer über das Teilen-Blatt, obwohl eine Mail-App da ist. -->
+        <intent>
+            <action android:name="android.intent.action.SENDTO"/>
+            <data android:scheme="mailto"/>
+        </intent>
     </queries>
 </manifest>

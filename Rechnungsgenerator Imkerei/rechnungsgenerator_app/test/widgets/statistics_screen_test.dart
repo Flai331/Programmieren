@@ -157,8 +157,9 @@ void main() {
     await oeffne(tester);
 
     expect(find.text('Noch nichts eingetragen.'), findsOneWidget);
-    expect(find.text(euro(140)), findsNWidgets(2),
-        reason: '„Zusammen" und „Rechnungen" – die Kasse ist noch leer');
+    expect(find.text(euro(140)), findsNWidgets(3),
+        reason: '„Zusammen", „Rechnungen" und die Fortschreibung auf die '
+            'gleichen Monate im nächsten Jahr – die Kasse ist noch leer');
 
     await tester.tap(find.text('Einnahme eintragen'));
     await wartenAuf(tester, find.text('Betrag (€)'), warum: 'das Blatt');

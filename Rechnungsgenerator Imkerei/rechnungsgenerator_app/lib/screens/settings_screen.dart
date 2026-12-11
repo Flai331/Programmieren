@@ -9,6 +9,7 @@ import '../utils/feedback_service.dart';
 import '../utils/file_storage.dart';
 import 'catalog_screen.dart';
 import 'places_screen.dart';
+import 'senders_screen.dart';
 import 'files_screen.dart';
 import 'company_screen.dart';
 import 'honey_stock_screen.dart';
@@ -866,6 +867,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 },
                 icon: const Icon(Icons.business),
                 label: const Text('Firmendaten'),
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Kommt ein Beleg von einer anderen Anschrift als dem Betrieb – '
+              'ein zweiter Standort, ein Verein –, steht die in einer eigenen '
+              'Liste und lässt sich an der Rechnung und am Brief auswählen. '
+              'Konto und Steuernummer bleiben dabei die des Betriebs.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const SendersScreen()),
+                  );
+                },
+                icon: const Icon(Icons.markunread_mailbox_outlined),
+                label: const Text('Absenderanschriften'),
               ),
             ),
             const SizedBox(height: 16),

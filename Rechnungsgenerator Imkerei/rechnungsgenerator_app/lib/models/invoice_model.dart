@@ -45,6 +45,30 @@ class InvoiceModel {
   /// man die Rechnung wieder, bliebe die Bestellung „abgerechnet".
   final String? sourceId;
 
+  /// Die abweichende Absenderanschrift – siehe [SenderModel].
+  ///
+  /// `null` heißt: der Beleg kommt von der Betriebsanschrift aus den
+  /// Einstellungen. Das ist der Normalfall, und darum ist `null` kein
+  /// Mangel, sondern die Regel.
+  ///
+  /// Wird der Absender aus der Liste gelöscht, fällt die Spur am Dokument
+  /// weg und der Beleg steht wieder mit der Betriebsanschrift da – nicht
+  /// mit einer leeren.
+  final String? senderId;
+
+  /// Bar bezahlt – gesetzt nur an einer Rechnung, die auch bezahlt ist.
+  ///
+  /// Der Haken sagt **wie** bezahlt wurde, nicht **ob**. Darum gibt es ihn
+  /// nicht neben dem Stand, sondern unter ihm: `DocumentService.withCashPaid`
+  /// setzt mit dem Haken auch den Stand auf „Bezahlt", und
+  /// `DatabaseService.updateInvoiceStatus` nimmt ihn weg, sobald der Stand
+  /// ein anderer wird. Sonst stünde auf dem Beleg „Bar bezahlt" und in der
+  /// Liste „Entwurf".
+  ///
+  /// Auf dem Beleg nimmt er die Zahlungsfrist und die Bankverbindung weg: wer
+  /// bar bezahlt hat, soll nicht noch überweisen.
+  final bool cashPaid;
+
   InvoiceModel({
     required this.id,
     required this.invoiceNumber,
@@ -67,6 +91,8 @@ class InvoiceModel {
     this.documentType = 'invoice',
     this.deliveryDate,
     this.sourceId,
+    this.senderId,
+    this.cashPaid = false,
   });
 
   bool get isQuote => documentType == 'quote';
@@ -207,6 +233,8 @@ class InvoiceModel {
       'document_type': documentType,
       'delivery_date': deliveryDate?.toIso8601String(),
       'source_id': sourceId,
+      'sender_id': senderId,
+      'cash_paid': cashPaid ? 1 : 0,
     };
   }
 
@@ -237,6 +265,8 @@ class InvoiceModel {
           ? DateTime.parse(map['delivery_date'] as String)
           : null,
       sourceId: map['source_id'] as String?,
+      senderId: map['sender_id'] as String?,
+      cashPaid: ((map['cash_paid'] as int?) ?? 0) == 1,
     );
   }
 
@@ -262,6 +292,9 @@ class InvoiceModel {
     String? documentType,
     DateTime? deliveryDate,
     String? sourceId,
+    String? senderId,
+    bool clearSenderId = false,
+    bool? cashPaid,
   }) {
     return InvoiceModel(
       id: id ?? this.id,
@@ -285,6 +318,8 @@ class InvoiceModel {
       documentType: documentType ?? this.documentType,
       deliveryDate: deliveryDate ?? this.deliveryDate,
       sourceId: sourceId ?? this.sourceId,
+      senderId: clearSenderId ? null : (senderId ?? this.senderId),
+      cashPaid: cashPaid ?? this.cashPaid,
     );
   }
 

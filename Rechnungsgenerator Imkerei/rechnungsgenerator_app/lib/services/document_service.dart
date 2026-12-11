@@ -88,6 +88,90 @@ class DocumentService {
     return stand == 'draft' ? 'sent' : stand;
   }
 
+  /// Die Firma, wie sie auf diesen Beleg gedruckt wird.
+  ///
+  /// Ohne abweichenden Absender ist das die Firma selbst. Mit einem tritt
+  /// dessen Anschrift an die Stelle von Name, Straße, Postleitzahl und Ort –
+  /// und **nur** dort. Konto, Steuernummer und Netzadresse bleiben die der
+  /// Firma: das Geld geht auf dasselbe Konto, auch wenn der Umschlag von
+  /// einem anderen Standort kommt.
+  ///
+  /// Hier und nicht im PDF-Dienst, weil derselbe Absender im Rechnungs-PDF,
+  /// im Brief-PDF und in der Vorschau des Editors gilt. Stünde die Ersetzung
+  /// an jeder Stelle neu, trüge die Vorschau eine andere Anschrift als der
+  /// Druck.
+  static CompanyModel companyWithSender(
+      CompanyModel company, SenderModel? sender) {
+    if (sender == null) return company;
+    return company.copyWith(
+      name: sender.name,
+      street: sender.street,
+      zipcode: sender.zipcode,
+      city: sender.city,
+    );
+  }
+
+  /// Die Firma für den Druck: [firma], und wenn der Beleg einen abweichenden
+  /// Absender trägt, dessen Anschrift darin.
+  ///
+  /// Nimmt die Kennung und nicht den Beleg, weil Rechnung und Brief denselben
+  /// Weg gehen. Fehlt der Absender in der Liste – gelöscht, während der Beleg
+  /// stand –, kommt die Firma unverändert zurück: lieber die
+  /// Betriebsanschrift als eine leere.
+  Future<CompanyModel?> printedCompany(
+      String? senderId, CompanyModel? firma) async {
+    if (firma == null || senderId == null) return firma;
+    return companyWithSender(firma, await _db.getSender(senderId));
+  }
+
+  /// Den Haken „bar bezahlt" setzen oder wegnehmen.
+  ///
+  /// Mit dem Haken wird die Rechnung bezahlt: bar bezahlt sagt, **wie**
+  /// bezahlt wurde, und etwas anderes als bezahlt kann es dann nicht sein.
+  /// Beim Wegnehmen bleibt der Stand, wie er ist – wer den Haken entfernt,
+  /// sagt nur, dass es nicht bar war, nicht, dass kein Geld kam.
+  ///
+  /// Die Gegenrichtung steht in [DatabaseService.updateInvoiceStatus]: geht
+  /// der Stand von „bezahlt" weg, fällt der Haken.
+  ///
+  /// An einem Angebot oder einer Bestellung greift der Haken nicht: Dort wird
+  /// kein Geld gefordert, und ein gespeicherter Haken würde beim Umwandeln
+  /// zur Rechnung behaupten, sie sei schon bezahlt.
+  static InvoiceModel withCashPaid(InvoiceModel beleg, bool bar) {
+    final gilt = bar && beleg.isInvoice;
+    return beleg.copyWith(
+        cashPaid: gilt, status: gilt ? 'paid' : beleg.status);
+  }
+
+  /// Steht die Bankverbindung auf dem Beleg?
+  ///
+  /// Nur auf einer Rechnung, die noch nicht bar bezahlt ist. Angebot und
+  /// Bestellung fordern kein Geld, und wer bar bezahlt hat, soll nicht noch
+  /// überweisen.
+  ///
+  /// Nimmt die zwei Wahrheitswerte und nicht den Beleg, weil dieselbe Frage
+  /// zweimal gestellt wird: im PDF an einem fertigen Beleg und in der
+  /// Live-Vorschau des Editors an den Feldern, aus denen er noch wird. Stünde
+  /// die Regel an beiden Stellen, zeigte die Vorschau ein Konto, das auf dem
+  /// Beleg nicht steht.
+  static bool showsBankInfo(
+          {required bool istRechnung, required bool barBezahlt}) =>
+      istRechnung && !barBezahlt;
+
+  /// Steht an der Stelle der Bankverbindung der Dank für die Barzahlung?
+  ///
+  /// Die Gegenseite zu [showsBankInfo]: Ein leeres Feld ließe offen, ob die
+  /// Bankdaten nur fehlen.
+  static bool showsCashNote(
+          {required bool istRechnung, required bool barBezahlt}) =>
+      istRechnung && barBezahlt;
+
+  /// Steht eine Zahlungsfrist auf dem Beleg?
+  ///
+  /// Bar bezahlt heißt: keine. Ein Zahlungsziel auf einer schon bezahlten
+  /// Rechnung fordert Geld, das längst da ist.
+  static bool showsDueDate({required bool barBezahlt}) => !barBezahlt;
+
   /// Betreff für den Versand.
   ///
   /// Derselbe Beleg geht aus dem Editor und aus der Liste raus; stünde der
