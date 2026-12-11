@@ -1,8 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart'
-    show SharePlus, ShareParams, XFile;
+import 'package:share_plus/share_plus.dart' show SharePlus, ShareParams, XFile;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 import '../services/services.dart';
@@ -26,6 +25,7 @@ import 'design_customizer_screen.dart';
 
 class InvoiceEditScreen extends StatefulWidget {
   final String? invoiceId;
+
   /// 'invoice' = Rechnung | 'quote' = Angebot | 'order' = Bestellung
   /// (nur für neue Dokumente relevant)
   final String documentType;
@@ -69,10 +69,14 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     // Seit v8 aus den App-Einstellungen statt von der Firma: so gilt das
     // eingestellte Format auch, bevor Firmendaten angelegt sind.
     final base = PersonalizationService().text(
-        AppTexts.invoiceNumberPattern, InvoiceNumberGenerator.defaultPattern);
+      AppTexts.invoiceNumberPattern,
+      InvoiceNumberGenerator.defaultPattern,
+    );
     if (_isInvoice) return base;
     return InvoiceNumberGenerator.withCode(
-        base, InvoiceNumberGenerator.codeFor(_docType));
+      base,
+      InvoiceNumberGenerator.codeFor(_docType),
+    );
   }
 
   /// Worauf ausgewichen wird, wenn das eingestellte Format nicht taugt:
@@ -133,15 +137,31 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
 
   // Alle Controller, die Preview-Updates auslösen
   List<TextEditingController> get _previewControllers => [
-        _companyNameCtrl, _companyEmailCtrl, _companyStreetCtrl,
-        _companyZipcodeCtrl, _companyCityCtrl, _companyPhoneCtrl,
-        _companyTaxIdCtrl, _companyWebsiteCtrl, _companyIbanCtrl,
-        _companyBicCtrl, _companyBankCtrl, _companyAccountHolderCtrl,
-        _companyPaypalCtrl, _customerNumberCtrl, _customerNameCtrl, _customerStreetCtrl,
-        _customerZipcodeCtrl, _customerCityCtrl, _invoiceNumberCtrl,
-        _invoiceDateCtrl, _paymentTermsCtrl, _taxRateCtrl,
-        _additionalInfoCtrl, _deliveryDateCtrl,
-      ];
+    _companyNameCtrl,
+    _companyEmailCtrl,
+    _companyStreetCtrl,
+    _companyZipcodeCtrl,
+    _companyCityCtrl,
+    _companyPhoneCtrl,
+    _companyTaxIdCtrl,
+    _companyWebsiteCtrl,
+    _companyIbanCtrl,
+    _companyBicCtrl,
+    _companyBankCtrl,
+    _companyAccountHolderCtrl,
+    _companyPaypalCtrl,
+    _customerNumberCtrl,
+    _customerNameCtrl,
+    _customerStreetCtrl,
+    _customerZipcodeCtrl,
+    _customerCityCtrl,
+    _invoiceNumberCtrl,
+    _invoiceDateCtrl,
+    _paymentTermsCtrl,
+    _taxRateCtrl,
+    _additionalInfoCtrl,
+    _deliveryDateCtrl,
+  ];
 
   @override
   void initState() {
@@ -179,8 +199,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
       ctrl.addListener(_schedulePreviewRefresh);
     }
 
-    FeedbackService.logScreenLoad('InvoiceEdit',
-        additionalInfo: widget.invoiceId == null ? 'neu' : 'bearbeiten');
+    FeedbackService.logScreenLoad(
+      'InvoiceEdit',
+      additionalInfo: widget.invoiceId == null ? 'neu' : 'bearbeiten',
+    );
     _initialize();
   }
 
@@ -196,14 +218,18 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     setState(() => _isLoading = true);
     try {
       final companies = await FeedbackService.measure(
-          'Rechnung: Firma laden', _dbService.getAllCompanies);
+        'Rechnung: Firma laden',
+        _dbService.getAllCompanies,
+      );
       if (companies.isNotEmpty) {
         _company = companies.first;
         _fillCompanyFields(_company!);
       }
       if (_company != null) {
-        _designSettings = await FeedbackService.measure('Rechnung: Design laden',
-            () => _dbService.getDesignSettings(_company!.id));
+        _designSettings = await FeedbackService.measure(
+          'Rechnung: Design laden',
+          () => _dbService.getDesignSettings(_company!.id),
+        );
       }
       if (widget.invoiceId != null) {
         await FeedbackService.measure('Rechnung: Beleg laden', () async {
@@ -235,10 +261,14 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
         _balances = await StockService().loadBalances();
       }
     } catch (e) {
-      FeedbackService.logError(e.toString(), context: 'InvoiceEdit._initialize');
+      FeedbackService.logError(
+        e.toString(),
+        context: 'InvoiceEdit._initialize',
+      );
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Fehler: $e')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Fehler: $e')));
       }
     } finally {
       // Hält die Uhr an, die initState mit logScreenLoad gestartet hat —
@@ -299,7 +329,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     if (!_validateForm()) return;
     setState(() => _isLoading = true);
     try {
-      final customerId = _selectedCustomerId ?? _currentInvoice?.customerId ?? const Uuid().v4();
+      final customerId =
+          _selectedCustomerId ??
+          _currentInvoice?.customerId ??
+          const Uuid().v4();
       final customer = CustomerModel(
         id: customerId,
         customerNumber: int.tryParse(_customerNumberCtrl.text),
@@ -333,8 +366,8 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
         isGrossPrice: _isGrossPrice,
         // Bestehenden Status beibehalten: Ohne das wurde eine bezahlte
         // Rechnung beim Bearbeiten stillschweigend wieder zum Entwurf.
-        status: _currentInvoice?.status ??
-            InvoiceModel.initialStatusFor(_docType),
+        status:
+            _currentInvoice?.status ?? InvoiceModel.initialStatusFor(_docType),
         documentType: _docType,
         deliveryDate: AppUtils.parseDate(_deliveryDateCtrl.text),
         // Die Herkunft nicht verlieren: gespeichert wird hier ein neu
@@ -353,18 +386,22 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
         await _dbService.insertInvoiceItem(itemWithInvoiceId);
       }
 
-      FeedbackService.logUserAction('Rechnung gespeichert',
-          context: {'nr': invoice.invoiceNumber});
+      FeedbackService.logUserAction(
+        'Rechnung gespeichert',
+        context: {'nr': invoice.invoiceNumber},
+      );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('✓ Rechnung gespeichert')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('✓ Rechnung gespeichert')));
       await _offerStockSale(invoice);
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       FeedbackService.logError(e.toString(), context: 'saveInvoice');
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Fehler: $e')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Fehler: $e')));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -376,7 +413,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     if (!_validateForm()) return;
     setState(() => _isLoading = true);
     try {
-      final customerId = _selectedCustomerId ?? _currentInvoice?.customerId ?? const Uuid().v4();
+      final customerId =
+          _selectedCustomerId ??
+          _currentInvoice?.customerId ??
+          const Uuid().v4();
       final customer = CustomerModel(
         id: customerId,
         customerNumber: int.tryParse(_customerNumberCtrl.text),
@@ -396,7 +436,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
         customerId: customerId,
         date: AppUtils.parseDate(_invoiceDateCtrl.text) ?? DateTime.now(),
         paymentTerms: int.tryParse(_paymentTermsCtrl.text) ?? 14,
-        additionalInfo: _additionalInfoCtrl.text.isEmpty ? null : _additionalInfoCtrl.text,
+        additionalInfo: _additionalInfoCtrl.text.isEmpty
+            ? null
+            : _additionalInfoCtrl.text,
         taxRate: _parseTaxRate(),
         subtotal: totals['subtotal']!,
         vat: totals['vat']!,
@@ -407,7 +449,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
         headerTextSize: 24,
         isGrossPrice: _isGrossPrice,
         status: DocumentService.statusAfterSending(
-            _docType, _currentInvoice?.status),
+          _docType,
+          _currentInvoice?.status,
+        ),
         documentType: _docType,
         deliveryDate: AppUtils.parseDate(_deliveryDateCtrl.text),
         sourceId: _currentInvoice?.sourceId,
@@ -421,7 +465,8 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
       }
 
       if (_company != null) {
-        final design = await _dbService.getDesignSettings(_company!.id) ??
+        final design =
+            await _dbService.getDesignSettings(_company!.id) ??
             DesignSettingsModel(
               id: 'default',
               companyId: _company!.id,
@@ -437,25 +482,31 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
         final bytes = await pdf.save();
         final tempDir = await getTemporaryDirectory();
         final docLabel = _docLabel;
-        final file = File('${tempDir.path}/${docLabel}_${invoice.invoiceNumber}.pdf');
+        final file = File(
+          '${tempDir.path}/${docLabel}_${invoice.invoiceNumber}.pdf',
+        );
         await file.writeAsBytes(bytes);
-        await SharePlus.instance.share(ShareParams(
-          files: [XFile(file.path, mimeType: 'application/pdf')],
-          subject: DocumentService.mailSubject(invoice),
-          text: DocumentService.mailBody(invoice),
-        ));
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [XFile(file.path, mimeType: 'application/pdf')],
+            subject: DocumentService.mailSubject(invoice),
+            text: DocumentService.mailBody(invoice),
+          ),
+        );
       }
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('✓ $_docLabel gespeichert & gesendet')));
+        SnackBar(content: Text('✓ $_docLabel gespeichert & gesendet')),
+      );
       await _offerStockSale(invoice);
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       FeedbackService.logError(e.toString(), context: 'saveAndSend');
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Fehler: $e')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Fehler: $e')));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -474,8 +525,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
   Future<void> _offerStockSale(InvoiceModel invoice) async {
     if (!_isInvoice) return;
 
-    final vorschlag = await StockService()
-        .suggestSale(invoiceId: invoice.id, items: _items);
+    final vorschlag = await StockService().suggestSale(
+      invoiceId: invoice.id,
+      items: _items,
+    );
     if (vorschlag == null || !mounted) return;
 
     // Vorauswahl: alle gefundenen Zeilen. Abwählen ist möglich, denn ein
@@ -486,9 +539,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: Text(vorschlag.alreadyBooked
-              ? 'Lagerbuchung nachziehen?'
-              : 'Aus dem Lager abbuchen?'),
+          title: Text(
+            vorschlag.alreadyBooked
+                ? 'Lagerbuchung nachziehen?'
+                : 'Aus dem Lager abbuchen?',
+          ),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -497,9 +552,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
                 Text(
                   vorschlag.alreadyBooked
                       ? 'Diese Rechnung ist schon gebucht, aber mit anderen '
-                          'Mengen. Soll die Buchung der Rechnung folgen?'
+                            'Mengen. Soll die Buchung der Rechnung folgen?'
                       : 'Diese Posten der Rechnung passen zu Lagerposten. '
-                          'Abbuchen?',
+                            'Abbuchen?',
                   style: const TextStyle(fontSize: 13, height: 1.4),
                 ),
                 const SizedBox(height: 12),
@@ -511,9 +566,13 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
                     controlAffinity: ListTileControlAffinity.leading,
                     dense: true,
                     contentPadding: EdgeInsets.zero,
-                    title: Text(z.balance.name,
-                        style: const TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w600)),
+                    title: Text(
+                      z.balance.name,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     subtitle: Text(
                       '${StockBalance.formatQuantity(z.quantity, z.balance.unit)} '
                       'von ${z.balance.quantityLabel}'
@@ -531,15 +590,19 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
                   'Die Zuordnung geht über den Namen des Postens. Passt sie '
                   'nicht, Haken weg.',
                   style: TextStyle(
-                      fontSize: 10, color: Color(0xFF8a8a94), height: 1.4),
+                    fontSize: 10,
+                    color: Color(0xFF8a8a94),
+                    height: 1.4,
+                  ),
                 ),
               ],
             ),
           ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Nicht buchen')),
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Nicht buchen'),
+            ),
             ElevatedButton(
               onPressed: gewaehlt.values.any((v) => v)
                   ? () => Navigator.pop(ctx, true)
@@ -559,16 +622,25 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
 
     try {
       await StockService().bookSale(
-          invoiceId: invoice.id, lines: zeilen, date: invoice.date);
+        invoiceId: invoice.id,
+        lines: zeilen,
+        date: invoice.date,
+      );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('✓ ${zeilen.length} '
-              '${zeilen.length == 1 ? "Posten" : "Posten"} abgebucht')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '✓ ${zeilen.length} '
+            '${zeilen.length == 1 ? "Posten" : "Posten"} abgebucht',
+          ),
+        ),
+      );
     } catch (e) {
       FeedbackService.logError(e.toString(), context: 'offerStockSale');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Lagerbuchung fehlgeschlagen: $e')));
+        SnackBar(content: Text('Lagerbuchung fehlgeschlagen: $e')),
+      );
     }
   }
 
@@ -576,7 +648,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
   Future<void> _previewPdf() async {
     if (!_validateForm()) return;
     try {
-      final customerId = _selectedCustomerId ?? _currentInvoice?.customerId ?? const Uuid().v4();
+      final customerId =
+          _selectedCustomerId ??
+          _currentInvoice?.customerId ??
+          const Uuid().v4();
       final customer = CustomerModel(
         id: customerId,
         customerNumber: int.tryParse(_customerNumberCtrl.text),
@@ -588,29 +663,33 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
       );
       final totals = _calculateTotals();
       final invoice = _buildInvoiceFromFields(
-          id: _currentInvoice?.id ?? const Uuid().v4(),
-          customerId: customerId,
-          totals: totals);
+        id: _currentInvoice?.id ?? const Uuid().v4(),
+        customerId: customerId,
+        totals: totals,
+      );
       final companyForPdf = _buildCompanyFromFields();
       final ds = _designSettings ?? _defaultDesignSettings();
 
       FeedbackService.logUserAction('PDF-Vorschau geöffnet');
       if (mounted) {
-        Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => PdfPreviewScreen(
-            invoice: invoice,
-            company: companyForPdf,
-            customer: customer,
-            items: _items,
-            designSettings: ds,
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => PdfPreviewScreen(
+              invoice: invoice,
+              company: companyForPdf,
+              customer: customer,
+              items: _items,
+              designSettings: ds,
+            ),
           ),
-        ));
+        );
       }
     } catch (e) {
       FeedbackService.logError(e.toString(), context: 'previewPdf');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Fehler: $e'), backgroundColor: Colors.red));
+          SnackBar(content: Text('Fehler: $e'), backgroundColor: Colors.red),
+        );
       }
     }
   }
@@ -629,8 +708,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
       customerId: customerId,
       date: AppUtils.parseDate(_invoiceDateCtrl.text) ?? DateTime.now(),
       paymentTerms: int.tryParse(_paymentTermsCtrl.text) ?? 14,
-      additionalInfo:
-          _additionalInfoCtrl.text.isEmpty ? null : _additionalInfoCtrl.text,
+      additionalInfo: _additionalInfoCtrl.text.isEmpty
+          ? null
+          : _additionalInfoCtrl.text,
       taxRate: _parseTaxRate(),
       subtotal: totals['subtotal']!,
       vat: totals['vat']!,
@@ -659,8 +739,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
       city: _companyCityCtrl.text,
       zipcode: _companyZipcodeCtrl.text,
       phone: _companyPhoneCtrl.text,
-      taxId:
-          _companyTaxIdCtrl.text.isEmpty ? null : _companyTaxIdCtrl.text,
+      taxId: _companyTaxIdCtrl.text.isEmpty ? null : _companyTaxIdCtrl.text,
       website: _companyWebsiteCtrl.text.isEmpty
           ? null
           : _companyWebsiteCtrl.text,
@@ -670,9 +749,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
       accountHolder: _companyAccountHolderCtrl.text.isEmpty
           ? null
           : _companyAccountHolderCtrl.text,
-      paypal: _companyPaypalCtrl.text.isEmpty
-          ? null
-          : _companyPaypalCtrl.text,
+      paypal: _companyPaypalCtrl.text.isEmpty ? null : _companyPaypalCtrl.text,
       createdAt: _company?.createdAt ?? DateTime.now(),
     );
   }
@@ -709,7 +786,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
       DocumentService.totals(items ?? _items, isGrossPrice: _isGrossPrice);
 
   /// Gibt Map<taxRate, {netto, vat}> zurück — für gruppierte Zusammenfassung.
-  Map<double, Map<String, double>> _calculateTotalsByRate({List<InvoiceItemModel>? items}) {
+  Map<double, Map<String, double>> _calculateTotalsByRate({
+    List<InvoiceItemModel>? items,
+  }) {
     final list = items ?? _items;
     final result = <double, Map<String, double>>{};
     for (var item in list) {
@@ -718,7 +797,8 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
           : item.total;
       final itemVat = itemNet * (item.taxRate / 100);
       result[item.taxRate] ??= {'netto': 0, 'vat': 0};
-      result[item.taxRate]!['netto'] = result[item.taxRate]!['netto']! + itemNet;
+      result[item.taxRate]!['netto'] =
+          result[item.taxRate]!['netto']! + itemNet;
       result[item.taxRate]!['vat'] = result[item.taxRate]!['vat']! + itemVat;
     }
     return result;
@@ -744,8 +824,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
   }
 
   void _showError(String msg) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(msg), backgroundColor: Colors.red));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(msg), backgroundColor: Colors.red));
   }
 
   void _addItem({InvoiceItemModel? fromArticle}) {
@@ -836,9 +917,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
       appBar: AppBar(
         // „Neue Rechnung", nicht „Neues Rechnung": der Artikel kommt aus
         // dem Modell, denn er hängt am Wort.
-        title: Text(_currentInvoice == null
-            ? InvoiceModel.newLabelFor(_docType)
-            : '$_docLabel bearbeiten'),
+        title: Text(
+          _currentInvoice == null
+              ? InvoiceModel.newLabelFor(_docType)
+              : '$_docLabel bearbeiten',
+        ),
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: const Color(0xFFfda085),
@@ -919,15 +1002,24 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
                 onTap: () => setState(() => _previewVersion++),
                 borderRadius: BorderRadius.circular(4),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   child: Row(
                     children: [
-                      const Icon(Icons.refresh, size: 14, color: Color(0xFF8a8a94)),
+                      const Icon(
+                        Icons.refresh,
+                        size: 14,
+                        color: Color(0xFF8a8a94),
+                      ),
                       const SizedBox(width: 4),
                       const Text(
                         'Aktualisieren',
                         style: TextStyle(
-                            fontSize: 11, color: Color(0xFF8a8a94)),
+                          fontSize: 11,
+                          color: Color(0xFF8a8a94),
+                        ),
                       ),
                     ],
                   ),
@@ -940,9 +1032,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
-            child: AbsorbPointer(
-              child: _buildInvoicePreviewCanvas(),
-            ),
+            child: AbsorbPointer(child: _buildInvoicePreviewCanvas()),
           ),
         ),
       ],
@@ -998,11 +1088,61 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
             child: const Row(
               children: [
-                Expanded(flex: 1, child: Text('Pos.', style: TextStyle(fontSize: 8, color: Colors.white, fontWeight: FontWeight.bold))),
-                Expanded(flex: 4, child: Text('Beschreibung', style: TextStyle(fontSize: 8, color: Colors.white, fontWeight: FontWeight.bold))),
-                Expanded(flex: 1, child: Text('Menge', style: TextStyle(fontSize: 8, color: Colors.white, fontWeight: FontWeight.bold))),
-                Expanded(flex: 2, child: Text('Preis', style: TextStyle(fontSize: 8, color: Colors.white, fontWeight: FontWeight.bold))),
-                Expanded(flex: 2, child: Text('Gesamt', style: TextStyle(fontSize: 8, color: Colors.white, fontWeight: FontWeight.bold))),
+                Expanded(
+                  flex: 1,
+                  child: Text(
+                    'Pos.',
+                    style: TextStyle(
+                      fontSize: 8,
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 4,
+                  child: Text(
+                    'Beschreibung',
+                    style: TextStyle(
+                      fontSize: 8,
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 1,
+                  child: Text(
+                    'Menge',
+                    style: TextStyle(
+                      fontSize: 8,
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    'Preis',
+                    style: TextStyle(
+                      fontSize: 8,
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    'Gesamt',
+                    style: TextStyle(
+                      fontSize: 8,
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -1011,11 +1151,56 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
               child: Row(
                 children: [
-                  Expanded(flex: 1, child: Text('${i + 1}', style: const TextStyle(fontSize: 8, color: Colors.black87))),
-                  Expanded(flex: 4, child: Text(items[i].description, style: const TextStyle(fontSize: 8, color: Colors.black87))),
-                  Expanded(flex: 1, child: Text(AppUtils.formatNumber(items[i].quantity), style: const TextStyle(fontSize: 8, color: Colors.black87))),
-                  Expanded(flex: 2, child: Text('${items[i].price.toStringAsFixed(2)} €', style: const TextStyle(fontSize: 8, color: Colors.black87))),
-                  Expanded(flex: 2, child: Text('${items[i].total.toStringAsFixed(2)} €', style: const TextStyle(fontSize: 8, color: Colors.black87))),
+                  Expanded(
+                    flex: 1,
+                    child: Text(
+                      '${i + 1}',
+                      style: const TextStyle(
+                        fontSize: 8,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 4,
+                    child: Text(
+                      items[i].description,
+                      style: const TextStyle(
+                        fontSize: 8,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 1,
+                    child: Text(
+                      AppUtils.formatNumber(items[i].quantity),
+                      style: const TextStyle(
+                        fontSize: 8,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      '${items[i].price.toStringAsFixed(2)} €',
+                      style: const TextStyle(
+                        fontSize: 8,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      '${items[i].total.toStringAsFixed(2)} €',
+                      style: const TextStyle(
+                        fontSize: 8,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -1034,7 +1219,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
       // `_isLoading`, ob wirklich noch etwas unterwegs ist.
       if (_isLoading) {
         return const SizedBox(
-            height: 200, child: Center(child: CircularProgressIndicator()));
+          height: 200,
+          child: Center(child: CircularProgressIndicator()),
+        );
       }
       return const SizedBox(
         height: 200,
@@ -1058,7 +1245,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
 
     String t(String id, String fallback) => textOverrides[id] ?? fallback;
 
-    final cName = _companyNameCtrl.text.isEmpty ? 'Meine Imkerei' : _companyNameCtrl.text;
+    final cName = _companyNameCtrl.text.isEmpty
+        ? 'Meine Imkerei'
+        : _companyNameCtrl.text;
     final cStreet = _companyStreetCtrl.text;
     final cZip = _companyZipcodeCtrl.text;
     final cCity = _companyCityCtrl.text;
@@ -1067,7 +1256,8 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     final cHolder = _companyAccountHolderCtrl.text;
 
     // DIN 5008: Absender nur briefwichtige Daten (Name + Adresse). Kein Tel/Mail.
-    final companyAddrDefault = '$cName'
+    final companyAddrDefault =
+        '$cName'
         '${cStreet.isNotEmpty ? '\n$cStreet · $cZip $cCity' : ''}';
 
     // Nur die Rechnung trägt Bankdaten: Angebot und Bestellung fordern
@@ -1075,20 +1265,34 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     final bankDefault = !_isInvoice
         ? ''
         : (cIban.isNotEmpty
-            ? 'Bankverbindung: ${cHolder.isNotEmpty ? cHolder : cName} · $cIban${cBic.isNotEmpty ? ' · $cBic' : ''}'
-            : 'Bankverbindung: –');
+              ? 'Bankverbindung: ${cHolder.isNotEmpty ? cHolder : cName} · $cIban${cBic.isNotEmpty ? ' · $cBic' : ''}'
+              : 'Bankverbindung: –');
 
-    final custName = _customerNameCtrl.text.isEmpty ? 'Musterkunde GmbH' : _customerNameCtrl.text;
-    final custStreet = _customerStreetCtrl.text.isEmpty ? 'Musterstraße 1' : _customerStreetCtrl.text;
-    final custZip = _customerZipcodeCtrl.text.isEmpty ? '12345' : _customerZipcodeCtrl.text;
-    final custCity = _customerCityCtrl.text.isEmpty ? 'Musterstadt' : _customerCityCtrl.text;
+    final custName = _customerNameCtrl.text.isEmpty
+        ? 'Musterkunde GmbH'
+        : _customerNameCtrl.text;
+    final custStreet = _customerStreetCtrl.text.isEmpty
+        ? 'Musterstraße 1'
+        : _customerStreetCtrl.text;
+    final custZip = _customerZipcodeCtrl.text.isEmpty
+        ? '12345'
+        : _customerZipcodeCtrl.text;
+    final custCity = _customerCityCtrl.text.isEmpty
+        ? 'Musterstadt'
+        : _customerCityCtrl.text;
     final custAddr = '$custName\n$custStreet\n$custZip $custCity';
 
-    final invoiceNr = _invoiceNumberCtrl.text.isEmpty ? 'RE-2024-001' : _invoiceNumberCtrl.text;
-    final invoiceDate = _invoiceDateCtrl.text.isEmpty ? AppUtils.formatDate(DateTime.now()) : _invoiceDateCtrl.text;
+    final invoiceNr = _invoiceNumberCtrl.text.isEmpty
+        ? 'RE-2024-001'
+        : _invoiceNumberCtrl.text;
+    final invoiceDate = _invoiceDateCtrl.text.isEmpty
+        ? AppUtils.formatDate(DateTime.now())
+        : _invoiceDateCtrl.text;
     final payDays = int.tryParse(_paymentTermsCtrl.text) ?? 14;
     final parsedDate = AppUtils.parseDate(invoiceDate) ?? DateTime.now();
-    final dueDate = AppUtils.formatDate(parsedDate.add(Duration(days: payDays)));
+    final dueDate = AppUtils.formatDate(
+      parsedDate.add(Duration(days: payDays)),
+    );
     // Dieselben Zeilen wie auf dem fertigen Beleg – darum hier dieselben
     // Wörter wie im `PdfService`, und bei einer Bestellung ohne Termin
     // ebenso keine dritte Zeile.
@@ -1104,7 +1308,8 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     ].join('\n');
 
     final totals = _calculateTotals();
-    final summaryText = 'Netto:        ${AppUtils.formatCurrency(totals['subtotal'] ?? 0)}\n'
+    final summaryText =
+        'Netto:        ${AppUtils.formatCurrency(totals['subtotal'] ?? 0)}\n'
         'MwSt. (${_taxRateCtrl.text}%):  ${AppUtils.formatCurrency(totals['vat'] ?? 0)}\n'
         '_______________________\n'
         'Gesamt:       ${AppUtils.formatCurrency(totals['total'] ?? 0)}';
@@ -1115,32 +1320,42 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
           id: 'header_image',
           label: 'Header-Bild',
           isImage: true,
-          builder: (_) => CachedPicture(ds.topHeaderUrl!,
-              fit: BoxFit.fill,
-              width: double.infinity,
-              height: double.infinity,
-              error: Container(color: Colors.red.shade100)),
+          builder: (_) => CachedPicture(
+            ds.topHeaderUrl!,
+            fit: BoxFit.fill,
+            width: double.infinity,
+            height: double.infinity,
+            error: Container(color: Colors.red.shade100),
+          ),
         ),
       if (ds.logoUrl != null && ds.logoUrl!.isNotEmpty)
         LayoutElement(
           id: 'logo',
           label: 'Logo',
           isImage: true,
-          builder: (_) => CachedPicture(ds.logoUrl!,
-              fit: BoxFit.fill,
-              width: double.infinity,
-              height: double.infinity,
-              error: Container(color: Colors.red.shade100)),
+          builder: (_) => CachedPicture(
+            ds.logoUrl!,
+            fit: BoxFit.fill,
+            width: double.infinity,
+            height: double.infinity,
+            error: Container(color: Colors.red.shade100),
+          ),
         ),
       LayoutElement(
         id: 'company_header',
         label: 'Firmenname',
-        builder: (_) => _previewText(t('company_header', cName), color: headerColor, bold: true, size: headerSize),
+        builder: (_) => _previewText(
+          t('company_header', cName),
+          color: headerColor,
+          bold: true,
+          size: headerSize,
+        ),
       ),
       LayoutElement(
         id: 'company_address',
         label: 'Absender',
-        builder: (_) => _previewText(t('company_address', companyAddrDefault), size: 7),
+        builder: (_) =>
+            _previewText(t('company_address', companyAddrDefault), size: 7),
       ),
       LayoutElement(
         id: 'customer_address',
@@ -1170,7 +1385,8 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
       LayoutElement(
         id: 'summary',
         label: 'Summe',
-        builder: (_) => _previewText(t('summary', summaryText), size: 10, bold: true),
+        builder: (_) =>
+            _previewText(t('summary', summaryText), size: 10, bold: true),
       ),
       LayoutElement(
         id: 'bank_info',
@@ -1180,7 +1396,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
       LayoutElement(
         id: 'footer',
         label: 'Fußzeile',
-        builder: (_) => _previewText(t('footer', 'Vielen Dank für Ihren Auftrag!'), size: 9, italic: true),
+        builder: (_) => _previewText(
+          t('footer', 'Vielen Dank für Ihren Auftrag!'),
+          size: 9,
+          italic: true,
+        ),
       ),
     ];
 
@@ -1195,9 +1415,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
   //  TAB 1: DESIGN
   // ══════════════════════════════════════════════════════════════
   Widget _buildDesignTab() {
-    final hasLogo = _designSettings?.logoUrl != null &&
+    final hasLogo =
+        _designSettings?.logoUrl != null &&
         _designSettings!.logoUrl!.isNotEmpty;
-    final hasHeader = _designSettings?.topHeaderUrl != null &&
+    final hasHeader =
+        _designSettings?.topHeaderUrl != null &&
         _designSettings!.topHeaderUrl!.isNotEmpty;
 
     return SingleChildScrollView(
@@ -1228,12 +1450,13 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
             icon: Icons.edit_outlined,
             onPressed: _company != null
                 ? () async {
-                    await Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) =>
-                          DesignCustomizerScreen(companyId: _company!.id),
-                    ));
-                    final ds =
-                        await _dbService.getDesignSettings(_company!.id);
+                    await Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            DesignCustomizerScreen(companyId: _company!.id),
+                      ),
+                    );
+                    final ds = await _dbService.getDesignSettings(_company!.id);
                     if (mounted) {
                       setState(() => _designSettings = ds);
                       _schedulePreviewRefresh();
@@ -1265,46 +1488,65 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
           const SizedBox(height: 16),
           _field(_companyNameCtrl, 'Name / Firma *', required: true),
           const SizedBox(height: 12),
-          _field(_companyEmailCtrl, 'E-Mail',
-              keyboardType: TextInputType.emailAddress),
+          _field(
+            _companyEmailCtrl,
+            'E-Mail',
+            keyboardType: TextInputType.emailAddress,
+          ),
           const SizedBox(height: 12),
           _field(_companyStreetCtrl, 'Straße & Hausnummer'),
           const SizedBox(height: 12),
-          Row(children: [
-            Expanded(child: _field(_companyZipcodeCtrl, 'PLZ')),
-            const SizedBox(width: 12),
-            Expanded(flex: 2, child: _field(_companyCityCtrl, 'Ort')),
-          ]),
+          Row(
+            children: [
+              Expanded(child: _field(_companyZipcodeCtrl, 'PLZ')),
+              const SizedBox(width: 12),
+              Expanded(flex: 2, child: _field(_companyCityCtrl, 'Ort')),
+            ],
+          ),
           const SizedBox(height: 12),
-          _field(_companyPhoneCtrl, 'Telefon',
-              keyboardType: TextInputType.phone),
+          _field(
+            _companyPhoneCtrl,
+            'Telefon',
+            keyboardType: TextInputType.phone,
+          ),
           const SizedBox(height: 12),
           _field(_companyTaxIdCtrl, 'Steuernummer / USt-IdNr.'),
           const SizedBox(height: 12),
-          _field(_companyWebsiteCtrl, 'Webseite',
-              hint: 'www.imkerei-beispiel.de',
-              keyboardType: TextInputType.url),
+          _field(
+            _companyWebsiteCtrl,
+            'Webseite',
+            hint: 'www.imkerei-beispiel.de',
+            keyboardType: TextInputType.url,
+          ),
           const SizedBox(height: 24),
           _sectionTitle('Zahlungsinformationen'),
           const SizedBox(height: 16),
-          _field(_companyAccountHolderCtrl, 'Kontoinhaber',
-              hint: 'Falls abweichend vom Absender'),
+          _field(
+            _companyAccountHolderCtrl,
+            'Kontoinhaber',
+            hint: 'Falls abweichend vom Absender',
+          ),
           const SizedBox(height: 12),
-          _field(_companyIbanCtrl, 'IBAN',
-              hint: 'DE89 3704 0044 0532 0130 00'),
+          _field(_companyIbanCtrl, 'IBAN', hint: 'DE89 3704 0044 0532 0130 00'),
           const SizedBox(height: 12),
-          Row(children: [
-            Expanded(
-                child: _field(_companyBicCtrl, 'BIC', hint: 'COBADEFFXXX')),
-            const SizedBox(width: 12),
-            Expanded(
-                child:
-                    _field(_companyBankCtrl, 'Bank', hint: 'Commerzbank')),
-          ]),
+          Row(
+            children: [
+              Expanded(
+                child: _field(_companyBicCtrl, 'BIC', hint: 'COBADEFFXXX'),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _field(_companyBankCtrl, 'Bank', hint: 'Commerzbank'),
+              ),
+            ],
+          ),
           const SizedBox(height: 12),
-          _field(_companyPaypalCtrl, 'PayPal',
-              hint: 'paypal@beispiel.de',
-              keyboardType: TextInputType.emailAddress),
+          _field(
+            _companyPaypalCtrl,
+            'PayPal',
+            hint: 'paypal@beispiel.de',
+            keyboardType: TextInputType.emailAddress,
+          ),
           const SizedBox(height: 32),
           NextTabButton(
             label: 'Weiter zu Empfänger',
@@ -1335,7 +1577,8 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
               if (selected != null && mounted) {
                 setState(() {
                   _selectedCustomerId = selected.id;
-                  _customerNumberCtrl.text = selected.customerNumber?.toString() ?? '';
+                  _customerNumberCtrl.text =
+                      selected.customerNumber?.toString() ?? '';
                   _customerNameCtrl.text = selected.name;
                   _customerStreetCtrl.text = selected.street;
                   _customerZipcodeCtrl.text = selected.zipcode;
@@ -1346,11 +1589,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
                 if (widget.invoiceId == null) {
                   final pattern = _numberPattern();
                   if (pattern.contains('{KUNDE')) {
-                    final existingNumbers =
-                        await _dbService.getAllInvoiceNumbers();
+                    final existingNumbers = await _dbService
+                        .getAllInvoiceNumbers();
                     if (mounted) {
-                      _invoiceNumberCtrl.text =
-                          InvoiceNumberGenerator.generate(
+                      _invoiceNumberCtrl.text = InvoiceNumberGenerator.generate(
                         pattern: pattern,
                         fallback: _patternFallback(),
                         existingNumbers: existingNumbers,
@@ -1365,8 +1607,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
               }
             },
             icon: const Icon(Icons.contacts_outlined, color: _peach),
-            label: const Text('Aus Adressbuch auswählen',
-                style: TextStyle(color: _peach)),
+            label: const Text(
+              'Aus Adressbuch auswählen',
+              style: TextStyle(color: _peach),
+            ),
             style: OutlinedButton.styleFrom(
               side: const BorderSide(color: _peach),
             ),
@@ -1375,7 +1619,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
           TextField(
             controller: _customerNumberCtrl,
             keyboardType: TextInputType.number,
-            decoration: _inputDeco('Kundennummer', hint: 'wird automatisch vergeben'),
+            decoration: _inputDeco(
+              'Kundennummer',
+              hint: 'wird automatisch vergeben',
+            ),
             onChanged: (_) async {
               _schedulePreviewRefresh();
               if (widget.invoiceId != null) return;
@@ -1399,11 +1646,13 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
           const SizedBox(height: 12),
           _field(_customerStreetCtrl, 'Straße & Hausnummer'),
           const SizedBox(height: 12),
-          Row(children: [
-            Expanded(child: _field(_customerZipcodeCtrl, 'PLZ')),
-            const SizedBox(width: 12),
-            Expanded(flex: 2, child: _field(_customerCityCtrl, 'Ort')),
-          ]),
+          Row(
+            children: [
+              Expanded(child: _field(_customerZipcodeCtrl, 'PLZ')),
+              const SizedBox(width: 12),
+              Expanded(flex: 2, child: _field(_customerCityCtrl, 'Ort')),
+            ],
+          ),
           const SizedBox(height: 16),
           OutlinedButton.icon(
             onPressed: () async {
@@ -1427,7 +1676,8 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
                   final saved = await _dbService.getCustomer(customer.id);
                   if (saved?.customerNumber != null && mounted) {
                     setState(() {
-                      _customerNumberCtrl.text = saved!.customerNumber.toString();
+                      _customerNumberCtrl.text = saved!.customerNumber
+                          .toString();
                     });
                   }
                 }
@@ -1444,8 +1694,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
               }
             },
             icon: const Icon(Icons.save_outlined, color: _peach),
-            label: const Text('Im Adressbuch speichern',
-                style: TextStyle(color: _peach)),
+            label: const Text(
+              'Im Adressbuch speichern',
+              style: TextStyle(color: _peach),
+            ),
             style: OutlinedButton.styleFrom(
               side: const BorderSide(color: _peach),
             ),
@@ -1471,32 +1723,37 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
         children: [
           _sectionTitle('${InvoiceModel.compoundStem(_docType)}daten'),
           const SizedBox(height: 16),
-          Row(children: [
-            Expanded(
+          Row(
+            children: [
+              Expanded(
                 child: _field(
-                    _invoiceNumberCtrl, InvoiceModel.numberLabelFor(_docType),
-                    hint: 'z.B. ${_patternFallback().split('-').first}-2026-001')),
-            const SizedBox(width: 12),
-            Expanded(
-              child: TextField(
-                controller: _invoiceDateCtrl,
-                readOnly: true,
-                decoration: _inputDeco('Datum *'),
-                onTap: () async {
-                  final date = await showDatePicker(
-                    context: context,
-                    initialDate: DateTime.now(),
-                    firstDate: DateTime(2020),
-                    lastDate: DateTime(2030),
-                  );
-                  if (date != null) {
-                    _invoiceDateCtrl.text = AppUtils.formatDate(date);
-                    _schedulePreviewRefresh();
-                  }
-                },
+                  _invoiceNumberCtrl,
+                  InvoiceModel.numberLabelFor(_docType),
+                  hint: 'z.B. ${_patternFallback().split('-').first}-2026-001',
+                ),
               ),
-            ),
-          ]),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextField(
+                  controller: _invoiceDateCtrl,
+                  readOnly: true,
+                  decoration: _inputDeco('Datum *'),
+                  onTap: () async {
+                    final date = await showDatePicker(
+                      context: context,
+                      initialDate: DateTime.now(),
+                      firstDate: DateTime(2020),
+                      lastDate: DateTime(2030),
+                    );
+                    if (date != null) {
+                      _invoiceDateCtrl.text = AppUtils.formatDate(date);
+                      _schedulePreviewRefresh();
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 12),
           // Eine Bestellung hat keinen Zahlungstermin, sondern einen
           // Liefertermin; das Zahlungsziel bekommt sie erst als Rechnung.
@@ -1510,7 +1767,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
                   context: context,
                   initialDate:
                       AppUtils.parseDate(_deliveryDateCtrl.text) ??
-                          DateTime.now(),
+                      DateTime.now(),
                   firstDate: DateTime(2020),
                   lastDate: DateTime(2030),
                 );
@@ -1521,48 +1778,64 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
               },
             )
           else
-            _field(_paymentTermsCtrl, 'Zahlungsziel (Tage)',
-                keyboardType: TextInputType.number, hint: '14'),
+            _field(
+              _paymentTermsCtrl,
+              'Zahlungsziel (Tage)',
+              keyboardType: TextInputType.number,
+              hint: '14',
+            ),
           const SizedBox(height: 24),
 
           _sectionTitle('Zusatzinformationen'),
           const SizedBox(height: 4),
-          Text('z.B. Lieferhinweise, Bestellnummer (max. 4 Zeilen)',
-              style: const TextStyle(fontSize: 12, color: Color(0xFF8a8a94))),
+          Text(
+            'z.B. Lieferhinweise, Bestellnummer (max. 4 Zeilen)',
+            style: const TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+          ),
           const SizedBox(height: 10),
           TextField(
             controller: _additionalInfoCtrl,
             maxLines: 4,
             maxLength: 300,
             onChanged: (_) => setState(() {}),
-            decoration: _inputDeco('Zusatzinformationen',
-                hint: 'z.B. Lieferung erfolgt innerhalb von 3 Werktagen'),
+            decoration: _inputDeco(
+              'Zusatzinformationen',
+              hint: 'z.B. Lieferung erfolgt innerhalb von 3 Werktagen',
+            ),
           ),
           const SizedBox(height: 24),
 
           _sectionTitle('Preismodus & Standard-MwSt.'),
           const SizedBox(height: 12),
-          Row(children: [
-            Expanded(
+          Row(
+            children: [
+              Expanded(
                 child: TextField(
                   controller: _taxRateCtrl,
                   keyboardType: TextInputType.number,
                   decoration: _inputDeco('Standard-MwSt. (%)', hint: '19'),
                   onChanged: (_) => setState(() {}),
-                )),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Preiseingabe',
-                      style: const TextStyle(fontSize: 13, color: Color(0xFF8a8a94))),
-                  const SizedBox(height: 4),
-                  _priceToggle(),
-                ],
+                ),
               ),
-            ),
-          ]),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Preiseingabe',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFF8a8a94),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    _priceToggle(),
+                  ],
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 24),
 
           _sectionTitle('Rechnungspositionen'),
@@ -1585,10 +1858,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
             icon: Icons.add,
             onPressed: _showAddItemSheet,
           ),
-          if (_isOrder) ...[
-            const SizedBox(height: 16),
-            _buildStockCoverage(),
-          ],
+          if (_isOrder) ...[const SizedBox(height: 16), _buildStockCoverage()],
           const SizedBox(height: 24),
 
           _buildSummary(),
@@ -1631,8 +1901,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
   Widget _buildStockCoverage() {
     final zeilen = StockService.matchInvoiceLines(_items, _balances);
     if (zeilen.isEmpty) return const SizedBox.shrink();
-    final fehlende =
-        zeilen.where((z) => z.missingForSale > 0).toList(growable: false);
+    final fehlende = zeilen
+        .where((z) => z.missingForSale > 0)
+        .toList(growable: false);
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -1644,20 +1915,27 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(children: [
-            const Icon(Icons.inventory_2_outlined,
-                size: 16, color: Color(0xFF8a8a94)),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                'Aus dem Lager deckbar: '
-                '${zeilen.length - fehlende.length} von ${zeilen.length} '
-                'Posten',
-                style: const TextStyle(
-                    fontSize: 12, fontWeight: FontWeight.w600),
+          Row(
+            children: [
+              const Icon(
+                Icons.inventory_2_outlined,
+                size: 16,
+                color: Color(0xFF8a8a94),
               ),
-            ),
-          ]),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Aus dem Lager deckbar: '
+                  '${zeilen.length - fehlende.length} von ${zeilen.length} '
+                  'Posten',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
           for (final z in fehlende) ...[
             const SizedBox(height: 4),
             Text(
@@ -1668,8 +1946,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
             ),
           ],
           const SizedBox(height: 6),
-          const Text('Abgebucht wird erst mit der Rechnung.',
-              style: TextStyle(fontSize: 10, color: Color(0xFF8a8a94))),
+          const Text(
+            'Abgebucht wird erst mit der Rechnung.',
+            style: TextStyle(fontSize: 10, color: Color(0xFF8a8a94)),
+          ),
         ],
       ),
     );
@@ -1690,40 +1970,56 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: const Color(0x14ffffff)),
       ),
-      child: Column(children: [
-        _summaryRow(
-            'Netto (${_isGrossPrice ? 'berechnet' : 'eingegeben'}):',
-            AppUtils.formatCurrency(subtotal)),
-        const SizedBox(height: 6),
-        // Eine MwSt-Zeile pro Steuersatz
-        for (final rate in sortedRates) ...[
+      child: Column(
+        children: [
           _summaryRow(
-            'MwSt. (${rate == rate.truncateToDouble() ? rate.toInt() : rate.toString().replaceAll('.', ',')} %):',
-            AppUtils.formatCurrency(byRate[rate]!['vat']!),
+            'Netto (${_isGrossPrice ? 'berechnet' : 'eingegeben'}):',
+            AppUtils.formatCurrency(subtotal),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
+          // Eine MwSt-Zeile pro Steuersatz
+          for (final rate in sortedRates) ...[
+            _summaryRow(
+              'MwSt. (${rate == rate.truncateToDouble() ? rate.toInt() : rate.toString().replaceAll('.', ',')} %):',
+              AppUtils.formatCurrency(byRate[rate]!['vat']!),
+            ),
+            const SizedBox(height: 4),
+          ],
+          const Divider(height: 16),
+          _summaryRow(
+            'Gesamtbetrag:',
+            AppUtils.formatCurrency(total),
+            bold: true,
+            valueColor: _peach,
+            fontSize: 16,
+          ),
         ],
-        const Divider(height: 16),
-        _summaryRow('Gesamtbetrag:', AppUtils.formatCurrency(total),
-            bold: true, valueColor: _peach, fontSize: 16),
-      ]),
+      ),
     );
   }
 
-  Widget _summaryRow(String label, String value,
-      {bool bold = false, Color? valueColor, double fontSize = 13}) {
+  Widget _summaryRow(
+    String label,
+    String value, {
+    bool bold = false,
+    Color? valueColor,
+    double fontSize = 13,
+  }) {
     final style = TextStyle(
-        fontWeight: bold ? FontWeight.bold : FontWeight.normal,
-        fontSize: fontSize);
+      fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+      fontSize: fontSize,
+    );
     return Row(
       children: [
         Expanded(child: Text(label, style: style)),
         const SizedBox(width: 8),
-        Text(value,
-            style: style.copyWith(
-                color: valueColor,
-                fontWeight:
-                    bold ? FontWeight.bold : FontWeight.normal)),
+        Text(
+          value,
+          style: style.copyWith(
+            color: valueColor,
+            fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
       ],
     );
   }
@@ -1757,9 +2053,14 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
 
   // ── Helper-Widgets ───────────────────────────────────────────
   Widget _sectionTitle(String title) {
-    return Text(title,
-        style: const TextStyle(
-            fontSize: 15, fontWeight: FontWeight.bold, color: _peach));
+    return Text(
+      title,
+      style: const TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.bold,
+        color: _peach,
+      ),
+    );
   }
 
   double _parseTaxRate() =>
@@ -1779,8 +2080,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     );
   }
 
-  InputDecoration _inputDeco(String label,
-      {String? hint, bool required = false}) {
+  InputDecoration _inputDeco(
+    String label, {
+    String? hint,
+    bool required = false,
+  }) {
     return InputDecoration(
       labelText: required ? '$label *' : label,
       hintText: hint,
@@ -1790,8 +2094,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
         borderSide: const BorderSide(color: _peach, width: 2),
       ),
       labelStyle: const TextStyle(color: Color(0xFF8a8a94)),
-      contentPadding:
-          const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
     );
   }
 
@@ -1802,11 +2105,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     required String activeText,
     required String inactiveText,
   }) {
-    final color =
-        active ? AppConstants.successColor : const Color(0xFF5a5a64);
+    final color = active ? AppConstants.successColor : const Color(0xFF5a5a64);
     return Container(
-      padding:
-          const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: active
             ? AppConstants.successColor.withAlpha(20)
@@ -1814,14 +2115,18 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: color.withAlpha(60)),
       ),
-      child: Row(children: [
-        Icon(active ? Icons.check_circle : icon, color: color, size: 20),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(active ? activeText : inactiveText,
-              style: TextStyle(color: color, fontSize: 13)),
-        ),
-      ]),
+      child: Row(
+        children: [
+          Icon(active ? Icons.check_circle : icon, color: color, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              active ? activeText : inactiveText,
+              style: TextStyle(color: color, fontSize: 13),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1897,8 +2202,8 @@ class _ArticlePickerSheetState extends State<_ArticlePickerSheet> {
       _filtered = q.isEmpty
           ? List.from(widget.articles)
           : widget.articles
-              .where((a) => a.description.toLowerCase().contains(q))
-              .toList();
+                .where((a) => a.description.toLowerCase().contains(q))
+                .toList();
     });
   }
 
@@ -1965,7 +2270,9 @@ class _ArticlePickerSheetState extends State<_ArticlePickerSheet> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12, vertical: 8),
+                  horizontal: 12,
+                  vertical: 8,
+                ),
               ),
             ),
           ),
@@ -1983,13 +2290,16 @@ class _ArticlePickerSheetState extends State<_ArticlePickerSheet> {
                 final count = _addedCount[a.id] ?? 0;
                 return ListTile(
                   dense: true,
-                  title: Text(a.description,
-                      style:
-                          const TextStyle(fontWeight: FontWeight.w600)),
+                  title: Text(
+                    a.description,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                   subtitle: Text(
                     '${a.price.toStringAsFixed(2).replaceAll('.', ',')} € · ${a.unit}',
                     style: const TextStyle(
-                        fontSize: 12, color: Color(0xFF8a8a94)),
+                      fontSize: 12,
+                      color: Color(0xFF8a8a94),
+                    ),
                   ),
                   trailing: GestureDetector(
                     onTap: () => _pick(a),
@@ -1997,9 +2307,7 @@ class _ArticlePickerSheetState extends State<_ArticlePickerSheet> {
                       width: 36,
                       height: 36,
                       decoration: BoxDecoration(
-                        color: count > 0
-                            ? _peach
-                            : _peach.withOpacity(0.15),
+                        color: count > 0 ? _peach : _peach.withOpacity(0.15),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: _peach),
                       ),
@@ -2012,13 +2320,13 @@ class _ArticlePickerSheetState extends State<_ArticlePickerSheet> {
                                 child: Text(
                                   '+$count',
                                   style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 13),
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
                                 ),
                               )
-                            : const Icon(Icons.add,
-                                color: _peach, size: 20),
+                            : const Icon(Icons.add, color: _peach, size: 20),
                       ),
                     ),
                   ),
@@ -2030,10 +2338,14 @@ class _ArticlePickerSheetState extends State<_ArticlePickerSheet> {
           const Divider(height: 1),
           // Leere Position
           ListTile(
-            leading: const Icon(Icons.add_box_outlined,
-                color: Color(0xFF8a8a94)),
-            title: const Text('Leere Position',
-                style: TextStyle(color: Color(0xFF8a8a94))),
+            leading: const Icon(
+              Icons.add_box_outlined,
+              color: Color(0xFF8a8a94),
+            ),
+            title: const Text(
+              'Leere Position',
+              style: TextStyle(color: Color(0xFF8a8a94)),
+            ),
             onTap: () {
               widget.onEmptyItem();
               Navigator.pop(context);
