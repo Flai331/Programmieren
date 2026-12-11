@@ -1562,6 +1562,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const SizedBox(height: 8),
                     _buildInfoRow('Datenbankversion',
                         DatabaseService.schemaVersion.toString()),
+                    const SizedBox(height: 8),
+                    // Womit sich entscheiden lässt, ob ein Paket ohne die
+                    // 32-Bit-Bibliotheken auf dieses Handy passt. Bis
+                    // Build 75 wurde das angenommen – jetzt steht es da.
+                    _buildInfoRow('Gerät', DeviceAbi.label),
                   ],
                 ),
               ),

@@ -190,22 +190,25 @@ jobs:
         # Test-App kann sich ohne Sorge zurücksetzen lassen. Siehe
         # android/app/build.gradle.kts und lib/build_info.dart.
         #
-        # Dazu ein drittes Paket, nur 64-Bit: 75 MB über Mobilfunk brechen
-        # beim Laden ab, und die 32-Bit-Bibliotheken braucht ein Handy von
-        # 2015 oder jünger nie. `--target-platform` wirft nur die
-        # Flutter-Engine heraus, `-Pbeebrain.nur64bit` auch die nativen
-        # Bibliotheken der Pakete — siehe android/app/build.gradle.kts; ohne
-        # das zweite blieben 10 MB liegen. Es wird als Erstes gebaut, weil
-        # der nächste Lauf dieselbe Datei überschreibt. Kein
-        # --split-per-abi: das setzt die Fassungsnummer auf 1000 + Nummer,
-        # und dann ließe sich das universale Paket nicht mehr darüber
-        # installieren. So tragen alle drei dieselbe Nummer und denselben
-        # Schlüssel und können sich gegenseitig ersetzen.
+        # **Genau ein Paket je Geschmacksrichtung.** In Build 71 bis 75 hing
+        # zusätzlich ein kleineres, nur für 64-Bit, am Release. Das war ein
+        # Fehler: Jede draußen stehende Fassung sucht sich **genau ein**
+        # Paket — findet sie zwei, sagt sie „kein installierbares Paket" und
+        # kann sich nicht mehr selbst aktualisieren. Dieser Quelltext
+        # erreicht ein Handy erst nach dem Update, also muss das Release zu
+        # dem passen, was schon installiert ist, und nicht umgekehrt.
+        # Siehe lib/services/update_service.dart und
+        # test/release_assets_test.dart, der darüber wacht.
+        #
+        # Das universale Paket läuft auf 32-Bit wie auf 64-Bit. Welche
+        # Architektur das Handy hat, steht ab Build 76 unter
+        # „App-Information" — erst wenn das belegt ist, kann daraus wieder
+        # ein kleineres Paket werden.
+        #
+        # Kein --split-per-abi: das setzt die Fassungsnummer auf 1000 +
+        # Nummer, und dann ließe sich ein universales Paket nicht mehr
+        # darüber installieren.
         run: |
-          flutter build apk --release --flavor echt \
-            --target-platform android-arm64 -Pbeebrain.nur64bit=true
-          mv build/app/outputs/flutter-apk/app-echt-release.apk \
-            build/app/outputs/flutter-apk/app-echt-release-64.apk
           flutter build apk --release --flavor echt \
             --target-platform android-arm64,android-arm
           flutter build apk --release --flavor pruef \
@@ -216,15 +219,12 @@ jobs:
         run: |
           nummer="${{ steps.fassung.outputs.nummer }}"
           echt="BeeBrain-build-$nummer.apk"
-          klein="BeeBrain-64bit-build-$nummer.apk"
           pruef="BeeBrain-Test-build-$nummer.apk"
           cp "build/app/outputs/flutter-apk/app-echt-release.apk" "$echt"
-          cp "build/app/outputs/flutter-apk/app-echt-release-64.apk" "$klein"
           cp "build/app/outputs/flutter-apk/app-pruef-release.apk" "$pruef"
           echo "name=$echt" >> "$GITHUB_OUTPUT"
-          echo "kleinname=$klein" >> "$GITHUB_OUTPUT"
           echo "testname=$pruef" >> "$GITHUB_OUTPUT"
-          ls -lh "$echt" "$klein" "$pruef"
+          ls -lh "$echt" "$pruef"
 
       - name: APK bereitstellen
         uses: actions/upload-artifact@v4
@@ -252,7 +252,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NUMMER: ${{ steps.fassung.outputs.nummer }}
           APK: ${{ steps.apk.outputs.name }}
-          KLEIN_APK: ${{ steps.apk.outputs.kleinname }}
           TEST_APK: ${{ steps.apk.outputs.testname }}
         run: |
           tag="build-$NUMMER"
@@ -263,7 +262,7 @@ jobs:
             # nach seiner Veröffentlichung dazugekommen ist.
             da="$(gh release view "$tag" --json assets --jq '.assets[].name')"
             neu=0
-            for datei in "$APK" "$KLEIN_APK" "$TEST_APK"; do
+            for datei in "$APK" "$TEST_APK"; do
               if ! printf '%s\n' "$da" | grep -qxF "$datei"; then
                 gh release upload "$tag" "$datei"
                 echo "Nachgeliefert: $datei"
@@ -278,9 +277,9 @@ jobs:
           # Kein --prerelease: Die API-Abfrage releases/latest, in der die App
           # nachsieht, überspringt Vorab-Veröffentlichungen.
           hinweise="$(git log -1 --pretty=%B | sed '/^Co-Authored-By:/d; /^Claude-Session:/d')"
-          gh release create "$tag" "$APK" "$KLEIN_APK" "$TEST_APK" \
+          gh release create "$tag" "$APK" "$TEST_APK" \
             --target "$GITHUB_SHA" \
             --title "BeeBrain Build #$NUMMER" \
             --latest \
             --notes "$hinweise"
-          echo "Veröffentlicht: $tag mit $APK, $KLEIN_APK und $TEST_APK"
+          echo "Veröffentlicht: $tag mit $APK und $TEST_APK"

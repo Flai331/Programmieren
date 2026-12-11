@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 75 · 11. Dezember 2026
+Stand: Build 76 · 11. Dezember 2026
 
 **Dieses Blatt geht von null durch ein ganzes Bienenjahr.** Du fängst mit
 einer leeren App an, richtest den Betrieb ein, legst Völker an — von jeder
@@ -24,23 +24,64 @@ Worten, was anders soll. Was da steht, wird zum nächsten Build.
 erfundenen Völkern und Rechnungen arbeiten und danach aufräumen, ohne an
 deine echten Daten zu kommen.
 
-**Hast du noch Build 70 oder älter drauf, aktualisiert sich die App nicht
-selbst.** Sie sagt dann: „Der neuesten Veröffentlichung hängt kein
-installierbares Paket an." Der Grund sitzt in der alten Fassung: Sie
-verlangt **genau ein** passendes Paket, und seit Build 71 hängen zwei an
-jeder Veröffentlichung (das universale und das kleinere 64-Bit-Paket).
-Installier **einmal von Hand** — danach läuft die Aktualisierung wieder
-von selbst:
+**Auf Build 76 kommst du über den Knopf in der App** — egal, welche Fassung
+gerade drauf ist. Jede Fassung draußen verlangt **genau ein** passendes
+Paket; von Build 71 bis 75 hingen **zwei** an jeder Veröffentlichung (das
+universale und ein kleineres 64-Bit-Paket), darum sagte der Knopf „Der
+neuesten Veröffentlichung hängt kein installierbares Paket an." An Build 76
+hängt nur noch **eines** — damit stimmt es für alle. Also: Mehr → **Nach
+Aktualisierung suchen**.
+
+Von Hand geht es natürlich weiter:
 
 > github.com/Flai331/Programmieren/releases → neuestes `build-N` →
-> `BeeBrain-64bit-build-N.apk` (klein, ~42 MB) oder `BeeBrain-build-N.apk`
-> (universal, ~72 MB), für die Prüfung die Datei mit `-Test-` im Namen.
+> `BeeBrain-build-N.apk` (~72 MB), für die Prüfung die Datei mit `-Test-`
+> im Namen. Ein `-64bit-`-Paket gibt es ab Build 76 nicht mehr.
 
 **Stell die Schrift einmal groß** und lass sie es die ganze Prüfung über:
 Android → Einstellungen → Anzeige → Schriftgröße auf die größte Stufe
 (findest du dort nur drei Stufen, geh über Bedienungshilfen → Anzeige →
 Schriftgröße). Dann prüfst du beim Durchgehen die große Schrift mit, ohne
 einen zweiten Durchlauf. Am Ende zurückstellen.
+
+---
+
+## Ganz neu (Build 76) — Aktualisieren geht wieder aus jeder Fassung
+
+Der Knopf „Nach Aktualisierung suchen" hat seit Build 71 nichts mehr
+gefunden. Nicht wegen der Suche, sondern wegen des Angebots: Jede Fassung,
+die draußen ist, nimmt **genau ein** Paket, und an den Veröffentlichungen
+71 bis 75 hingen **zwei** (universal und 64-Bit). Zwei sind für sie so viel
+wie keins — deshalb der Satz „kein installierbares Paket". Ab jetzt hängt
+nur noch **ein** echtes Paket an, dazu das Test-Paket. Dafür ist der
+Download wieder **72 MB** statt 42.
+
+Damit das kleine Paket später wieder kommen kann, **ohne** zu raten, steht
+seine Voraussetzung jetzt in der App: unter App-Information die Zeile
+**Gerät** mit der Architektur, für die die App gerade läuft.
+
+| # | Was du tust | Was dastehen muss | ✓ |
+|---|---|---|---|
+| T1 | **Zuerst, bevor du irgendwas von Hand lädst:** Mehr → **Nach Aktualisierung suchen**, mit der Fassung, die gerade drauf ist | **Build 76 wird angeboten** — mit Buildnummer, Größe (~72 MB) und den Neuigkeiten. **Nicht** mehr der Satz „Der neuesten Veröffentlichung hängt kein installierbares Paket an." **Das ist die Prüfung dieses Builds.** Kommt doch der alte Satz, schreib mir, welche Buildnummer unter App-Information steht. | |
+| T2 | **Laden und installieren** antippen | Der Download läuft (über WLAN), danach fragt Android, ob installiert werden soll. Zustimmen → die App ersetzt sich selbst, **die Daten sind alle noch da**. Nichts von Hand, nichts über den Browser. | |
+| T3 | Mehr → App-Information | **Build #76**, Datenbankversion **34** (unverändert — dieser Build legt keine Tabelle an). | |
+| T4 | Dieselbe Seite, unter der Datenbankversion | Eine neue Zeile **Gerät**. Darin steht **`arm64 · 64-Bit`** oder **`arm · 32-Bit`** — ein Klartext, kein `android…`-Kürzel. **Schreib mir, was dasteht**: steht dort `arm64`, kann das kleine 42-MB-Paket ab dem nächsten Build wieder das einzige werden. | |
+| T5 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand."** | |
+| T6 | Auf GitHub die Veröffentlichung **build-76** öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-76.apk` (~72 MB) und `BeeBrain-Test-build-76.apk`. Kein `BeeBrain-64bit-…`. | |
+| T7 | Dasselbe in der **Test-App** | Sie bietet weiter ihr eigenes Paket an (`-Test-`), nie das echte. Umgekehrt genauso: die echte App nimmt nie das Test-Paket. | |
+
+**Das kann dieser Build noch nicht:**
+
+* **Der Download ist wieder groß** (72 MB statt 42). Über Mobilfunk kann er
+  abbrechen; die App kann einen abgebrochenen Download nicht fortsetzen.
+  Lad ihn über WLAN.
+* **Ein kleineres Paket gibt es gar nicht mehr** — auch nicht zum Laden von
+  Hand. Es kommt erst wieder, wenn die Zeile **Gerät** aus T4 belegt, dass
+  dein Handy ohne die 32-Bit-Teile auskommt, und dann als **einziges**
+  Paket.
+* **Die alten Veröffentlichungen 71 bis 75 bleiben unerreichbar** über den
+  Knopf — an ihnen hängen weiter zwei Pakete. Das ist ohne Belang: der Knopf
+  schaut immer nur auf die **neueste**.
 
 ---
 
@@ -71,7 +112,7 @@ nichts abzulesen.
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| S1 | Mehr → App-Information | **Build #75**, Datenbankversion **34** (unverändert — dieser Build legt keine Tabelle an). | |
+| S1 | Mehr → App-Information | **Build #76**, Datenbankversion **34** (unverändert — dieser Build legt keine Tabelle an). | |
 | S2 | Reiter **Artikel** → zwei anlegen | **„Glas 500 g"**, Menge `1`, Einheit `Stk`, Preis `5,50`, Steuer `7`. Und **„Karton Honig"**, Menge `12`, Einheit `Stk`, Preis `60,00`, Steuer `7`. | |
 | S3 | Den **Plus-Knopf** unten antippen | Im Blatt steht **„Schnellrechnung"** als **erster** Eintrag, darunter klein „Kunde, die üblichen Posten antippen, fertig". | |
 | S4 | Antippen | Der Dialog **„Kunde auswählen"** kommt **sofort** — ohne dass du ihn suchen musst. Ganz oben ein **Suchfeld**, darunter die Überschrift **„ZULETZT ABGERECHNET"** mit dem Kunden aus Nr. 91, dann **„ALLE KUNDEN"**. | |
@@ -143,7 +184,7 @@ Für diesen Abschnitt brauchst du: **mindestens zwei aktive Völker** und
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| N1 | Mehr → App-Information | **Build #75**, Datenbankversion **34** (unverändert — dieser Build legt keine Tabelle an). | |
+| N1 | Mehr → App-Information | **Build #76**, Datenbankversion **34** (unverändert — dieser Build legt keine Tabelle an). | |
 | N2 | Reiter **Saison** aufmachen | Oben nach der Monatszeile ein neuer Abschnitt **„Vorher besorgen (1)"** mit einer Karte **„Frühjahrsvorbereitung"**. Rechts oben an der Karte **„ab März"**, darunter **„Packliste für alle 〈n〉 Völker"**. **Kein Fortschrittsbalken** — der neue Durchgang hat nicht angefangen. | |
 | N3 | Die Karte antippen | Der Bildschirm **„Frühjahrsvorbereitung"**. Oben der Satz, worum es geht, darunter eine Karte **„Ab März"** mit: **„Das steht noch nicht an – die Liste ist zum Besorgen. Gerechnet wird mit allen 〈n〉 Völkern, weil der neue Durchgang bei null anfängt; was im letzten Jahr gemacht wurde, zählt hier nicht."** | |
 | N4 | Abschnitt **Packliste** | Darüber **„Für alle 4 Arbeiten an 〈n〉 Völkern"**. Darunter **zehn** Posten mit Kästchen: Stockmeißel, Smoker + Rauchmaterial, Futterteig, Ersatzwaben, Mittelwände, Schiede, Honigraum-Zarge, Absperrgitter, Rähmchen, Drohnenrahmen. | |
@@ -211,7 +252,7 @@ gewogenes Volk mit Zielgewicht** (Ziel steht in Mehr → Zielgewicht).
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| N1 | Mehr → App-Information | **Build #75**, Datenbankversion **34**. | |
+| N1 | Mehr → App-Information | **Build #76**, Datenbankversion **34**. | |
 | N2 | Mehr → Lager → den Posten „Beuten" öffnen | Ein neuer Abschnitt **„Reparaturbedürftig"** unter den Orten, darin **„Alles in Ordnung."** und ein Knopf **„Schaden melden"**. | |
 | N3 | **„Schaden melden"** antippen | Ein Fenster: Menge (steht auf `1`), **„Was ist kaputt?"** mit blassem Beispiel „Boden morsch", **„Wo?"** (nur wenn der Posten Orte hat) und Notiz. | |
 | N4 | Menge `3`, „Boden morsch", Ort wählen, melden | Oben im Abschnitt rot: **„3 Stk nicht einsatzbereit — 7 Stk nutzbar"**, darunter die Zeile **„3 Stk · Boden morsch"** mit **„Heute gemeldet"** und dem Ort, dazu ein Haken- und ein Papierkorb-Symbol. | |
@@ -283,7 +324,7 @@ schalten. Dann ist sie 7 Tage überfällig.
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| N1 | Mehr → App-Information | **Build #75**, Datenbankversion **34** — die Zahlen des Builds, der gerade drauf ist. | |
+| N1 | Mehr → App-Information | **Build #76**, Datenbankversion **34** — die Zahlen des Builds, der gerade drauf ist. | |
 | N2 | Rechnungen, Chip **alle** | An der überfälligen Karte eine **rote Zeile** mit Uhr-Symbol: **„überfällig seit 7 Tagen · noch nichts verschickt"**, mit einem Pfeil rechts. Unten an der Karte ein neuer Knopf **„Zahlungserinnerung"**. | |
 | N3 | Start-Bildschirm aufmachen | Unter „Rechnungen gestellt" eine **rote Zeile „Rechnungen überfällig 1"**. Antippen führt in die Rechnungsliste. (Steht keine Rechnung überfällig, ist die Zeile gar nicht da — keine rote Null.) | |
 | N4 | Die rote Zeile an der Karte antippen | Ein Fenster „Rechnung …": **„Fällig war sie am 〈Datum〉 – überfällig seit 7 Tagen."**, darunter **„Noch nichts verschickt."** und unten **„Zahlungserinnerung steht ab 〈Fälligkeit + 7 Tage〉 an."** Schließen. | |
@@ -302,7 +343,7 @@ schalten. Dann ist sie 7 Tage überfällig.
 | N17 | Denselben Text wieder **ganz leer** machen → speichern | Meldung **„1. Mahnung: wieder die Vorgabe"**, die Zeile steht wieder auf **„Vorgabe"**. | |
 | N18 | Android → Einstellungen → Apps → BeeBrain → Benachrichtigungen | Es gibt jetzt **zwei** Kanäle: **„Wärmeschrank"** und **„Zahlungen"**. Du kannst den einen abschalten und den anderen behalten. | |
 | N19 | Auf GitHub die Veröffentlichung **build-72** öffnen | Weiter drei Dateien. Das **64bit**-Paket ist jetzt **42 MB** groß (in Build 71 waren es 51 MB) — es lässt nun auch die 32-Bit-Teile der Zusatzpakete weg. Installieren: ersetzt die vorhandene App, die Daten sind alle noch da. | |
-| N20 | Mehr → **Nach Aktualisierung suchen**, noch auf Build 71 | Es wird Build 72 mit **42 MB** angeboten, nicht mit 72. | |
+| N20 | ~~Mehr → **Nach Aktualisierung suchen**, noch auf Build 71~~ | **Hinfällig.** Hier stand, Build 72 werde mit 42 MB angeboten. Angeboten wurde gar nichts — bei zwei echten Paketen sagt die App „kein installierbares Paket". Behoben in **Build 76**, siehe den Block ganz oben. | |
 | N21 | Alles löschen (Test-App) | Danach ist auch der Mahnverlauf weg: Rechnung neu anlegen, überfällig machen → **„noch nichts verschickt"**. | |
 
 **Das kann dieser Build noch nicht:**
@@ -325,6 +366,12 @@ schalten. Dann ist sie 7 Tage überfällig.
 
 ## Ganz neu (Build 71) — ein kleineres Paket zum Laden
 
+> **Überholt durch Build 76.** Das zusätzliche Paket hat den Update-Knopf in
+> der App lahmgelegt (die Begründung steht im Block ganz oben) und ist
+> wieder weg. Die durchgestrichenen Zeilen unten sind nicht zu prüfen; sie
+> bleiben stehen, damit nachvollziehbar ist, was hier falsch versprochen
+> wurde.
+
 Das Paket war 72 MB groß und brach über Mobilfunk beim Laden ab. Jetzt hängt
 an jeder Veröffentlichung **zusätzlich ein kleineres Paket**:
 `BeeBrain-64bit-build-71.apk` mit 51 MB. Es lässt die Flutter-Teile für alte
@@ -336,14 +383,13 @@ wechseln, in beide Richtungen, ohne vorher zu löschen.
 |---|---|---|---|
 | N1 | Auf GitHub die Veröffentlichung **build-71** öffnen | Drei Dateien zum Laden: `BeeBrain-build-71.apk` (72 MB), `BeeBrain-64bit-build-71.apk` (51 MB) und `BeeBrain-Test-build-71.apk`. | |
 | N2 | Das **64bit**-Paket laden und installieren | Der Download läuft durch. Die Installation ersetzt die vorhandene App ohne Rückfrage nach dem Löschen — und deine Daten sind alle noch da. | |
-| N3 | In der App: Mehr → App-Information | **Build #75**, Datenbankversion **34** — die Zahlen des Builds, der gerade drauf ist. | |
-| N4 | Mehr → **Nach Aktualisierung suchen** (noch auf Build 70) | Es wird Build 71 angeboten, und zwar mit der **kleineren Größe** (51 MB, nicht 72). Das ist die Probe darauf, dass die App am Gerät das richtige Paket wählt. | |
-| N5 | In der Test-App dasselbe | Die Test-App bietet weiter ihr eigenes Paket an (72 MB) — für sie gibt es kein kleines. | |
+| N3 | In der App: Mehr → App-Information | **Build #76**, Datenbankversion **34** — die Zahlen des Builds, der gerade drauf ist. | |
+| N4 | ~~Mehr → **Nach Aktualisierung suchen** (noch auf Build 70)~~ | **Hinfällig, und zwar von Anfang an.** Hier stand, es werde Build 71 mit der kleineren Größe angeboten. Das konnte nie passieren: Die Fassung auf dem Handy nimmt **genau ein** Paket, und sobald zwei echte anhängen, bietet sie **keins** an. Darum kam seit Build 71 immer „kein installierbares Paket". Behoben in **Build 76** — siehe den Block ganz oben. | |
+| N5 | ~~In der Test-App dasselbe~~ | **Hinfällig** aus demselben Grund. Richtig ist nur: Die Test-App nimmt ausschließlich das `-Test-`-Paket. | |
 
-**Das kann dieser Build noch nicht:** Für die Test-App gibt es kein kleines
-Paket; sie ist der seltenere Fall und bleibt beim universalen. Und wenn der
-Download trotzdem abbricht, hilft nur der Weg über den Rechner — die App
-kann einen abgebrochenen Download nicht fortsetzen.
+**Rückblick:** Das kleine Paket war über den Knopf in der App **nie**
+erreichbar, nur von Hand über GitHub. Das kam erst mit Build 76 heraus; dort
+ist es behoben, und das kleine Paket fällt dafür bis auf Weiteres weg.
 
 ---
 
@@ -505,7 +551,7 @@ an (Teil 2 macht es gründlich).
 | 30 | **Eine alte Maßnahme ändern fragt nicht** | Die Maßnahme aus Nr. 28 wieder aufmachen, Notiz ändern, speichern → **keine** Rückfrage. Wer eine alte Maßnahme berichtigt, will nicht die heutige Königin überschreiben. | |
 | 31 | **Waben nur beim Ableger** | Maßnahme → Art **„Ableger gebildet"** → Abschnitt **„Waben"** mit „Waben aus dem Muttervolk". Bei jeder anderen Art darf er **nicht** da sein. Umgekehrt: „Was ist passiert" gibt es nur bei Art „Königin". | |
 | 32 | **Die Schritte sind deine Liste** | Mehr → Verzeichnisse → **„Schritte an der Königin"**: alle acht stehen da, lassen sich umbenennen, umsortieren, ausblenden, und du kannst eigene anlegen. Blende „Zelle gegeben" aus → am Maßnahmen-Bildschirm ist der Chip weg. **Aber:** Jahrgang und Herkunft zieht die App nur bei „zugesetzt" und „umgeweiselt" nach, nicht bei einem selbst angelegten Schritt — das hängt daran, was der Schritt bedeutet, nicht wie er heißt. | |
-| 33 | **Die Zahlen unten** | Mehr → App-Information: **Build #75**, **Datenbankversion 34**. | |
+| 33 | **Die Zahlen unten** | Mehr → App-Information: **Build #76**, **Datenbankversion 34**. | |
 
 **Das kann dieser Build noch nicht:** Ablegerbildung und Königinnenzucht
 stehen **nicht** in „Jetzt im Bienenjahr" — die Saison-Liste kennt sie noch
@@ -690,8 +736,8 @@ Das, was nicht an einem Monat hängt. Geh es am Ende durch.
 | 115 | **Weitere Einstellungen** | Mehr: **Wann ein Eimer leer ist** (Tara in Gramm), **Wärmeschrank** (Stunden erstes Mal, Stunden danach, ab wann „zu lange drin"), **Bestellungen** (nach wie vielen Tagen „Rechnung fehlt", Gläser je Karton), **Mahnwesen** (Tage ab Fälligkeit, Abstand zur nächsten Stufe, die drei Texte), **Futterausbeute** (kg Gewicht je kg Futter). | |
 | 116 | **Fehlerberichte** | Mehr → Fehlerberichte: abgelegte Berichte kopieren, per Mail schicken, löschen. Erscheint am Start-Bildschirm **„Beim Lesen schiefgegangen"**, muss dort stehen, welche Daten es waren. | |
 | 117 | **Daten aus dem Rechnungsgenerator** | Mehr → Daten übernehmen: Absender, Bankdaten, Farben. Das Logo geht nur über eine Datei. | |
-| 118 | **Aktualisierung** | Mehr → Aktualisierung: nach einer neuen Fassung suchen. Sie darf sich **nur auf Knopfdruck** installieren, nie von allein. | |
-| 119 | **Die Zahlen am Ende** | Mehr → App-Information: Name **BeeBrain** (in der Test-App „BeeBrain Test"), Version **1.0.0**, Build **#75**, Datenbankversion **34**. Die Zeilen „API-Version" und „Status" sind weg. | |
+| 118 | **Aktualisierung** | Mehr → Aktualisierung: nach einer neuen Fassung suchen. Steht die neueste drauf: **„Du bist auf dem neuesten Stand."** Steht eine ältere drauf, wird sie **angeboten** — der Satz vom fehlenden installierbaren Paket darf nicht mehr kommen. Installieren darf sie sich **nur auf Knopfdruck**, nie von allein. | |
+| 119 | **Die Zahlen am Ende** | Mehr → App-Information: Name **BeeBrain** (in der Test-App „BeeBrain Test"), Version **1.0.0**, Build **#76**, Datenbankversion **34**, **Gerät** `arm64 · 64-Bit` oder `arm · 32-Bit`. Die Zeilen „API-Version" und „Status" sind weg. | |
 | 120 | **Zurücklesen** | Mehr → Zurücklesen → die Datei aus Nr. 51: Es muss **vorher fragen**, dass der Bestand ersetzt wird. Danach ist die App im Stand von Teil 1 — das ist die Probe, dass die Sicherung trägt. **Mach das zuletzt**, es wirft diesen Durchgang weg. | |
 | 121 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build mit großer Schrift. | |
 

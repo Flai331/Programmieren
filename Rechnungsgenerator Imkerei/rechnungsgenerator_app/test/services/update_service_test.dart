@@ -1,6 +1,9 @@
+import 'dart:ffi';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:beebrain/services/update_service.dart';
+import 'package:beebrain/utils/device_abi.dart';
 
 /// Eine Antwort von `releases/latest`, so wie GitHub sie schickt — nur auf
 /// die Felder gekürzt, die gelesen werden.
@@ -316,173 +319,117 @@ void main() {
     });
   });
 
-  group('Welches Paket das Gerät bekommt', () {
-    /// Die drei Anhänge einer Veröffentlichung, so wie die CI sie ablegt.
-    List<Map<String, Object?>> dreiPakete() => [
+  group('Welches Paket genommen wird', () {
+    /// Die zwei Anhänge einer Veröffentlichung, so wie die CI sie ablegt.
+    List<Map<String, Object?>> zweiPakete() => [
           {
-            'name': 'BeeBrain-build-70.apk',
+            'name': 'BeeBrain-build-76.apk',
             'browser_download_url': 'https://example.invalid/universal.apk',
             'size': 75836649,
           },
           {
-            'name': 'BeeBrain-64bit-build-70.apk',
-            'browser_download_url': 'https://example.invalid/klein.apk',
-            'size': 50000000,
-          },
-          {
-            'name': 'BeeBrain-Test-build-70.apk',
+            'name': 'BeeBrain-Test-build-76.apk',
             'browser_download_url': 'https://example.invalid/test.apk',
             'size': 75836665,
           },
         ];
 
-    test('ein 64-Bit-Gerät nimmt das kleine Paket', () {
+    test('die echte App nimmt das echte Paket', () {
       final fassung = UpdateInfo.fromRelease(
-        veroeffentlichung(anhaenge: dreiPakete()),
+        veroeffentlichung(anhaenge: zweiPakete()),
         fuerTestApp: false,
-        nur64Bit: true,
-      );
-
-      expect(fassung?.downloadUrl, 'https://example.invalid/klein.apk');
-      expect(fassung?.sizeInBytes, 50000000);
-    });
-
-    test('ein 32-Bit-Gerät nimmt das universale Paket', () {
-      // Das kleine hat keine 32-Bit-Bibliotheken: Es ließe sich noch
-      // installieren und stürzte dann beim Start ab.
-      final fassung = UpdateInfo.fromRelease(
-        veroeffentlichung(anhaenge: dreiPakete()),
-        fuerTestApp: false,
-        nur64Bit: false,
       );
 
       expect(fassung?.downloadUrl, 'https://example.invalid/universal.apk');
+      expect(fassung?.sizeInBytes, 75836649);
     });
 
-    test('die Test-App bleibt bei ihrem Paket, auf 64-Bit wie 32-Bit', () {
-      for (final geraet in [true, false]) {
-        final fassung = UpdateInfo.fromRelease(
-          veroeffentlichung(anhaenge: dreiPakete()),
-          fuerTestApp: true,
-          nur64Bit: geraet,
-        );
-
-        expect(fassung?.downloadUrl, 'https://example.invalid/test.apk',
-            reason: 'nur64Bit: $geraet');
-      }
-    });
-
-    test('ohne kleines Paket bekommt 64-Bit das universale', () {
-      // So sehen alle Veröffentlichungen bis Build 70 aus. Eine ältere
-      // Fassung darf daran nicht hängen bleiben.
+    test('die Test-App nimmt das Test-Paket', () {
       final fassung = UpdateInfo.fromRelease(
-        veroeffentlichung(anhaenge: [
-          {
-            'name': 'BeeBrain-build-69.apk',
-            'browser_download_url': 'https://example.invalid/universal.apk',
-            'size': 75705461,
-          },
-          {
-            'name': 'BeeBrain-Test-build-69.apk',
-            'browser_download_url': 'https://example.invalid/test.apk',
-            'size': 75721861,
-          },
-        ]),
-        fuerTestApp: false,
-        nur64Bit: true,
+        veroeffentlichung(anhaenge: zweiPakete()),
+        fuerTestApp: true,
       );
 
-      expect(fassung?.downloadUrl, 'https://example.invalid/universal.apk');
+      expect(fassung?.downloadUrl, 'https://example.invalid/test.apk');
     });
 
-    test('gibt es nur das kleine, bekommt ein 32-Bit-Gerät nichts', () {
+    test('ein zweites echtes Paket macht die Fassung unerreichbar', () {
+      // **Der Fehler aus Build 71.** Hing neben dem universalen noch ein
+      // kleineres Paket am Release, fand jede installierte Fassung zwei und
+      // sagte „kein installierbares Paket" — sie stand fest und musste von
+      // Hand neu installiert werden.
+      //
+      // Dass hier `null` steht, ist richtig: Geraten wird nicht. Dass es
+      // nie dazu kommt, wacht `test/release_assets_test.dart` über den
+      // Workflow ab.
       final fassung = UpdateInfo.fromRelease(
         veroeffentlichung(anhaenge: [
+          ...zweiPakete(),
           {
-            'name': 'BeeBrain-64bit-build-70.apk',
+            'name': 'BeeBrain-64bit-build-76.apk',
             'browser_download_url': 'https://example.invalid/klein.apk',
-            'size': 50000000,
+            'size': 44000000,
           },
         ]),
         fuerTestApp: false,
-        nur64Bit: false,
       );
 
-      // Ein Paket allein ist die Antwort – auch dieses. Was auf dem Gerät
-      // läuft, kann die Liste nicht entscheiden; dass hier nichts anderes
-      // steht, heißt: es gibt nichts anderes.
-      expect(fassung?.downloadUrl, 'https://example.invalid/klein.apk');
+      expect(fassung, isNull);
     });
 
-    test('zwei universale Pakete bleiben eine Wahl, die nicht geraten wird',
+    test('ein Paket allein ist die Antwort, wie es auch heißt', () {
+      // Eine Veröffentlichung von vor der Test-App: nur ein Paket, und das
+      // ist dann auch das richtige.
+      final fassung = UpdateInfo.fromRelease(
+        veroeffentlichung(anhaenge: [
+          {
+            'name': 'BeeBrain-build-12.apk',
+            'browser_download_url': 'https://example.invalid/alt.apk',
+            'size': 70000000,
+          },
+        ]),
+        fuerTestApp: false,
+      );
+
+      expect(fassung?.downloadUrl, 'https://example.invalid/alt.apk');
+    });
+
+    test('ohne Test-Paket bekommt die Test-App nichts statt des falschen',
         () {
       final fassung = UpdateInfo.fromRelease(
         veroeffentlichung(anhaenge: [
           {
-            'name': 'BeeBrain-build-70.apk',
-            'browser_download_url': 'https://example.invalid/a.apk',
-            'size': 1,
-          },
-          {
-            'name': 'BeeBrain-build-70-neu.apk',
-            'browser_download_url': 'https://example.invalid/b.apk',
-            'size': 2,
+            'name': 'BeeBrain-build-12.apk',
+            'browser_download_url': 'https://example.invalid/alt.apk',
+            'size': 70000000,
           },
         ]),
-        fuerTestApp: false,
-        nur64Bit: true,
+        fuerTestApp: true,
       );
 
+      // Die Test-App trägt einen eigenen Paketnamen: Das echte Paket wäre
+      // für sie nicht einmal ein Update, sondern eine zweite Installation.
       expect(fassung, isNull);
     });
 
-    test('auch zwei kleine Pakete werden nicht geraten', () {
-      final fassung = UpdateInfo.fromRelease(
-        veroeffentlichung(anhaenge: [
-          {
-            'name': 'BeeBrain-64bit-build-70.apk',
-            'browser_download_url': 'https://example.invalid/a.apk',
-            'size': 1,
-          },
-          {
-            'name': 'BeeBrain-64bit-build-70-neu.apk',
-            'browser_download_url': 'https://example.invalid/b.apk',
-            'size': 2,
-          },
-        ]),
-        fuerTestApp: false,
-        nur64Bit: true,
-      );
-
-      expect(fassung, isNull);
+    test('die Architektur des Geräts wird beantwortet, nicht geraten', () {
+      // Nicht welche – die Prüfung läuft auf dem Rechner, nicht am Handy.
+      // Geprüft wird, dass die Abfrage nicht wirft und einen Klartext
+      // liefert: Sie steht unter „App-Information" und soll belegen, ob ein
+      // Paket ohne die 32-Bit-Teile auf dieses Gerät passt.
+      expect(DeviceAbi.label, isNotEmpty);
+      expect(DeviceAbi.isAndroidArm64 && DeviceAbi.isAndroidArm, isFalse);
     });
 
-    test('die Schreibweise von 64bit im Namen zählt nicht', () {
-      final fassung = UpdateInfo.fromRelease(
-        veroeffentlichung(anhaenge: [
-          {
-            'name': 'BeeBrain-build-70.apk',
-            'browser_download_url': 'https://example.invalid/universal.apk',
-            'size': 1,
-          },
-          {
-            'name': 'BeeBrain-64BIT-build-70.apk',
-            'browser_download_url': 'https://example.invalid/klein.apk',
-            'size': 2,
-          },
-        ]),
-        fuerTestApp: false,
-        nur64Bit: true,
-      );
-
-      expect(fassung?.downloadUrl, 'https://example.invalid/klein.apk');
-    });
-
-    test('auf diesem Rechner wird die Architektur überhaupt beantwortet', () {
-      // Nicht welche – die Prüfung läuft auf x86_64, das Handy auf arm64.
-      // Geprüft wird nur, dass die Abfrage nicht wirft: Sie entscheidet
-      // sonst still gegen das kleine Paket.
-      expect(UpdateInfo.istGeraet64Bit, isA<bool>());
+    test('jede Architektur bekommt ihren eigenen Klartext', () {
+      // Der Lauf oben kann das nicht prüfen: Er läuft auf dem Rechner, und
+      // dort kommt keiner der beiden ARM-Zweige dran. Vertauscht man sie,
+      // stünde am Handy die falsche Architektur – und auf die soll sich
+      // entscheiden lassen, ob ein Paket ohne 32-Bit-Teile reicht.
+      expect(DeviceAbi.labelFor(Abi.androidArm64), 'arm64 · 64-Bit');
+      expect(DeviceAbi.labelFor(Abi.androidArm), 'arm · 32-Bit');
+      expect(DeviceAbi.labelFor(Abi.androidX64), Abi.androidX64.toString());
+      expect(DeviceAbi.label, DeviceAbi.labelFor(DeviceAbi.current));
     });
   });
 }
