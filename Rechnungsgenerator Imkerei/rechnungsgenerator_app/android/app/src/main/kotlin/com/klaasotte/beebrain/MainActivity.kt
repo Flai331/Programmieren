@@ -34,6 +34,10 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
+        // Vor allem anderen: Kam der Start von einem Schnellknopf, muss der
+        // Tipp liegen, bevor die Dart-Seite danach fragt.
+        merkeTipp(intent)
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, KANAL)
             .setMethodCallHandler { aufruf, antwort ->
                 when (aufruf.method) {
@@ -207,6 +211,95 @@ class MainActivity : FlutterActivity() {
                     else -> antwort.notImplemented()
                 }
             }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "beebrain/widget")
+            .setMethodCallHandler { aufruf, antwort ->
+                when (aufruf.method) {
+                    // Neue Zahlen für den Startbildschirm. Abgelegt und
+                    // sofort gezeichnet: Das Widget läuft, wenn die App
+                    // nicht läuft, und kann die Datenbank nicht lesen.
+                    "update" -> {
+                        HomeWidgetStore.schreib(
+                            this,
+                            HomeWidgetStore.SCHLUESSEL_ZUSTAND,
+                            aufruf.argument<String>("state")
+                        )
+                        HomeWidgetStore.aktualisiereAlle(this)
+                        antwort.success(true)
+                    }
+
+                    // Der Tipp, mit dem die App gestartet wurde — und beim
+                    // Abholen weggenommen, damit derselbe Tipp nicht bei
+                    // jedem Wechsel in den Vordergrund noch einmal eine
+                    // Schnellrechnung aufmacht.
+                    "takeTap" -> {
+                        val roh = HomeWidgetStore.lies(
+                            this, HomeWidgetStore.SCHLUESSEL_TIPP
+                        )
+                        HomeWidgetStore.schreib(
+                            this, HomeWidgetStore.SCHLUESSEL_TIPP, null
+                        )
+                        antwort.success(tippAlsKarte(roh))
+                    }
+
+                    else -> antwort.notImplemented()
+                }
+            }
+    }
+
+    /**
+     * Die App lief schon und wird von einem Schnellknopf nach vorn geholt.
+     *
+     * `configureFlutterEngine` läuft dann nicht mehr — ohne diese Stelle
+     * bliebe der Tipp beim zweiten Antippen liegen.
+     */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        merkeTipp(intent)
+    }
+
+    /**
+     * Der Start kam von einem Schnellknopf: Kunde und Posten merken, damit
+     * Dart sie abholen kann, sobald es bereit ist.
+     *
+     * Gemerkt und nicht gleich durchgereicht: Beim Start aus dem kalten
+     * Zustand gibt es die Dart-Seite noch nicht, an die man es reichen
+     * könnte.
+     */
+    private fun merkeTipp(absicht: Intent?) {
+        val kunde = absicht?.getStringExtra(HomeWidgetStore.EXTRA_KUNDE)
+        val posten = absicht?.getStringExtra(HomeWidgetStore.EXTRA_POSTEN)
+        if (kunde.isNullOrEmpty() || posten.isNullOrEmpty()) return
+        val menge = absicht.getDoubleExtra(HomeWidgetStore.EXTRA_MENGE, 1.0)
+        HomeWidgetStore.schreib(
+            this,
+            HomeWidgetStore.SCHLUESSEL_TIPP,
+            org.json.JSONObject()
+                .put("customerId", kunde)
+                .put("itemKey", posten)
+                .put("quantity", menge)
+                .toString()
+        )
+        // Sonst stünde derselbe Tipp beim nächsten Drehen des Geräts wieder
+        // in der Absicht und machte die Schnellrechnung ein zweites Mal auf.
+        absicht.removeExtra(HomeWidgetStore.EXTRA_KUNDE)
+        absicht.removeExtra(HomeWidgetStore.EXTRA_POSTEN)
+        absicht.removeExtra(HomeWidgetStore.EXTRA_MENGE)
+    }
+
+    /** Was Dart bekommt — oder null, wenn kein Tipp wartet. */
+    private fun tippAlsKarte(roh: String?): Map<String, Any>? {
+        if (roh.isNullOrEmpty()) return null
+        return try {
+            val daten = org.json.JSONObject(roh)
+            mapOf(
+                "customerId" to daten.optString("customerId"),
+                "itemKey" to daten.optString("itemKey"),
+                "quantity" to daten.optDouble("quantity", 1.0)
+            )
+        } catch (fehler: Exception) {
+            null
+        }
     }
 
     /**

@@ -186,6 +186,13 @@ class InvoiceModel {
   String get normalizedStatus =>
       statusOrder.contains(status) ? status : statusOrder.first;
 
+  /// Offen heißt: noch nicht bezahlt.
+  ///
+  /// Hier und nicht in den Bildschirmen: Der Start-Bildschirm und das
+  /// Widget auf dem Startbildschirm zählen dieselbe Zahl, und zwei
+  /// Fassungen derselben Regel laufen auseinander.
+  bool get isOpen => normalizedStatus != 'paid';
+
   /// Die Beschriftung eines Standes.
   ///
   /// Hier und nicht in den Bildschirmen: Liste und Start-Bildschirm

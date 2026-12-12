@@ -2054,6 +2054,18 @@ class DatabaseService {
 
   // ============ INVOICE OPERATIONS ============
 
+  /// Wird gerufen, wenn sich an den Rechnungen etwas geändert hat.
+  ///
+  /// Daran hängt das Widget auf dem Startbildschirm: Es kann die Datenbank
+  /// nicht lesen und braucht die Zahlen abgelegt. Hier und nicht in den
+  /// Bildschirmen, weil acht Stellen Rechnungen schreiben — eine davon
+  /// würde man vergessen, und dann stünde auf dem Startbildschirm eine
+  /// Zahl, die nicht mehr stimmt.
+  ///
+  /// Gesetzt wird das in `main()`. In den Tests bleibt es leer, dort gibt es
+  /// keinen Startbildschirm.
+  static void Function()? onInvoicesChanged;
+
   Future<void> insertInvoice(InvoiceModel invoice) async {
     try {
       final db = await database;
@@ -2063,6 +2075,7 @@ class DatabaseService {
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
       FeedbackService.logDbOperation('INSERT', 'invoices', id: invoice.id);
+      onInvoicesChanged?.call();
     } catch (e) {
       FeedbackService.logError('insertInvoice: $e', context: 'invoices');
       rethrow;
@@ -2115,6 +2128,7 @@ class DatabaseService {
       whereArgs: [invoice.id],
     );
     FeedbackService.logDbOperation('UPDATE', 'invoices', id: invoice.id);
+    onInvoicesChanged?.call();
   }
 
   Future<void> deleteInvoice(String id) async {
@@ -2126,6 +2140,7 @@ class DatabaseService {
         .delete('payment_reminders', where: 'invoice_id = ?', whereArgs: [id]);
     await db.delete('invoices', where: 'id = ?', whereArgs: [id]);
     FeedbackService.logDbOperation('DELETE', 'invoices', id: id);
+    onInvoicesChanged?.call();
   }
 
   /// Setzt den Stand – und nimmt den Barhaken mit, wenn der Stand nicht
@@ -2148,6 +2163,7 @@ class DatabaseService {
         whereArgs: [id],
       );
       FeedbackService.logDbOperation('UPDATE_STATUS', 'invoices', id: id);
+      onInvoicesChanged?.call();
     } catch (e) {
       FeedbackService.logError('updateInvoiceStatus: $e', context: 'invoices');
       rethrow;

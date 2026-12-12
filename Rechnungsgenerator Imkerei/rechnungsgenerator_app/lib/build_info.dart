@@ -9,7 +9,7 @@ import 'package:flutter/services.dart' show appFlavor;
 //
 // Beim Erhöhen auch `version: 1.0.0+N` in pubspec.yaml mitziehen — daraus
 // kommt Androids versionCode. test/build_number_test.dart besteht darauf.
-const int kBuildNumber = 79;
+const int kBuildNumber = 81;
 
 // Dieselbe Zahl wie im pubspec vor dem `+`. test/build_number_test.dart
 // wacht darüber, damit die Anzeige nicht von dem abweicht, was gebaut wird.

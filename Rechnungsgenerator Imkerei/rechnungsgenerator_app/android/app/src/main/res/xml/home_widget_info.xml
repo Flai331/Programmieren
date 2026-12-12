@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Was Android über das Widget wissen muss.
+
+    `updatePeriodMillis="0"`: Android soll es nicht von sich aus auffrischen.
+    Die App schiebt neue Zahlen, sobald sich an den Belegen etwas ändert —
+    ein Wecker alle halbe Stunde kostet Akku und sähe die Änderung trotzdem
+    später.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp"
+    android:minHeight="180dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="110dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="3"
+    android:updatePeriodMillis="0"
+    android:initialLayout="@layout/home_widget"
+    android:previewLayout="@layout/home_widget"
+    android:description="@string/widget_beschreibung"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"/>

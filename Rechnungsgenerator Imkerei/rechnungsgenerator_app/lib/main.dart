@@ -81,6 +81,13 @@ void main() async {
   await connectivityService.initialize();
   FeedbackService.log('✓ Connectivity-Service initialisiert');
 
+  // ── Widget auf dem Startbildschirm ──────────────────────────
+  // Es kann die Datenbank nicht lesen, also legt die App die Zahlen ab:
+  // jetzt und von hier an nach jeder Änderung an den Rechnungen. Scheitert
+  // das, läuft die App weiter – im Widget steht dann der alte Stand.
+  DatabaseService.onInvoicesChanged = () => HomeWidgetService.refresh();
+  await HomeWidgetService.refresh(db: dbService);
+
   runApp(const MyApp());
 }
 

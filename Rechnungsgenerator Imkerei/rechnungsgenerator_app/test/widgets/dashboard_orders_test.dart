@@ -139,19 +139,20 @@ void main() {
 
       await wartenAuf(tester, find.text('Offene Bestellungen (1)'),
           warum: 'der Abschnitt');
-      expect(find.text('Hofladen Meyer'), findsOneWidget,
-          reason: 'der Kunde gehört an die Zeile');
       // Die Zeilen in Worten – das ist, was der Imker abfüllen muss.
-      expect(find.text('24 × Sommerblüte 500 g · 12 × Raps 250 g'),
-          findsOneWidget);
+      final posten = find.text('24 × Sommerblüte 500 g · 12 × Raps 250 g');
+      expect(posten, findsOneWidget);
+      // Der Name wird in genau dieser Zeile gesucht: Derselbe Kunde steht
+      // auch an der offenen Rechnung weiter oben.
+      final zeile =
+          find.ancestor(of: posten, matching: find.byType(InkWell)).first;
+      expect(
+          find.descendant(of: zeile, matching: find.text('Hofladen Meyer')),
+          findsOneWidget,
+          reason: 'der Kunde gehört an die Zeile');
       expect(find.textContaining('06.12.2026'), findsOneWidget,
           reason: 'bis wann der Kunde sie spätestens haben will');
       // Kein Betrag an dieser Zeile: auf dem Merkzettel steht kein Preis.
-      // Nur in der Zeile gesucht.
-      final zeile = find
-          .ancestor(
-              of: find.text('Hofladen Meyer'), matching: find.byType(InkWell))
-          .first;
       expect(find.descendant(of: zeile, matching: find.textContaining('€')),
           findsNothing);
     });

@@ -36,6 +36,7 @@ export 'dunning.dart';
 export 'season_bundle.dart';
 export 'bundle_chore.dart';
 export 'quick_item.dart';
+export 'home_widget_state.dart';
 export 'repair_model.dart';
 export 'feed_need.dart';
 export 'supply_forecast.dart';

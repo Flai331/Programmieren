@@ -25,7 +25,20 @@ import 'articles_screen.dart';
 ///
 /// Gibt die angelegte Rechnung zurück, oder `null`, wenn keine entstand.
 class QuickInvoiceScreen extends StatefulWidget {
-  const QuickInvoiceScreen({super.key});
+  /// Vom Widget auf dem Startbildschirm: Kunde und Posten stehen schon.
+  ///
+  /// Nur vorbelegt, nicht angelegt — der Imker sieht die Rechnung noch
+  /// einmal und tippt an, was fehlt.
+  final String? startCustomerId;
+  final String? startItemKey;
+  final double? startQuantity;
+
+  const QuickInvoiceScreen({
+    super.key,
+    this.startCustomerId,
+    this.startItemKey,
+    this.startQuantity,
+  });
 
   @override
   State<QuickInvoiceScreen> createState() => _QuickInvoiceScreenState();
@@ -69,19 +82,24 @@ class _QuickInvoiceScreenState extends State<QuickInvoiceScreen> {
       final belege = await _db.getAllInvoices();
       final posten = await _db.getAllInvoiceItems();
       final artikel = await _db.getAllArticles();
+      final kunden = widget.startCustomerId == null
+          ? const <CustomerModel>[]
+          : await _db.getAllCustomers();
       if (!mounted) return;
       setState(() {
         _company = firmen.isEmpty ? null : firmen.first;
         _invoices = belege;
         _allItems = posten;
         _articles = artikel;
+        _customer = _startKunde(kunden);
         _loading = false;
       });
       _rebuild();
+      _startPosten();
       FeedbackService.logScreenReady('Schnellrechnung');
       // Der erste Schritt ist der Kunde – gleich fragen, statt einen leeren
       // Bildschirm hinzustellen, auf dem man erst suchen muss, wo es
-      // losgeht.
+      // losgeht. Kam der Start vom Widget, steht der Kunde schon.
       if (_customer == null) await _pickCustomer();
     } catch (e) {
       FeedbackService.logError(e.toString(), context: 'QuickInvoice._load');
@@ -101,6 +119,34 @@ class _QuickInvoiceScreenState extends State<QuickInvoiceScreen> {
         customerId: _customer?.id,
       );
     });
+  }
+
+  /// Der Kunde, mit dem das Widget gestartet hat – oder `null`.
+  ///
+  /// Ist er gelöscht, bleibt es bei der Frage nach dem Kunden: besser
+  /// nachfragen als eine Rechnung auf einen Namen schreiben, den es nicht
+  /// mehr gibt.
+  CustomerModel? _startKunde(List<CustomerModel> kunden) {
+    final kennung = widget.startCustomerId;
+    if (kennung == null) return null;
+    for (final k in kunden) {
+      if (k.id == kennung) return k;
+    }
+    return null;
+  }
+
+  /// Die Menge aus dem Widget auf den passenden Knopf legen.
+  ///
+  /// Welche das ist, entscheidet [QuickInvoiceService.prefill] – dort steht
+  /// die Regel, hier wird sie nur angezeigt.
+  void _startPosten() {
+    final vorbelegt = QuickInvoiceService.prefill(
+      suggestions: _suggestions,
+      itemKey: widget.startItemKey,
+      quantity: widget.startQuantity,
+    );
+    if (vorbelegt.isEmpty) return;
+    setState(() => _quantities.addAll(vorbelegt));
   }
 
   Future<void> _pickCustomer() async {

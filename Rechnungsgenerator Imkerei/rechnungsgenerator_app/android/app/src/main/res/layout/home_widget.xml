@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Das Widget auf dem Startbildschirm.
+
+    Oben, was offen ist, darunter wer noch zahlen muss, unten bis zu vier
+    Schnellknöpfe. Gefüllt wird es in HomeWidget.kt aus dem, was die App
+    abgelegt hat; hier steht nur, wo was hinkommt.
+
+    Zeilen, für die es nichts gibt, werden auf GONE gesetzt — ein leeres
+    Feld, das Platz wegnimmt, sieht aus wie ein Fehler.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/widget_flaeche"
+    android:padding="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:baselineAligned="false">
+
+        <TextView
+            android:id="@+id/widget_zahl"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:textColor="#FFFFFFFF"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="—"/>
+
+        <TextView
+            android:id="@+id/widget_summe"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:textColor="#FFFDA085"
+            android:maxLines="1"
+            android:text=""/>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/widget_entwuerfe"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:textSize="11sp"
+        android:textColor="#FF8A8A94"
+        android:maxLines="2"
+        android:ellipsize="end"
+        android:text=""/>
+
+    <TextView
+        android:id="@+id/widget_name1"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:textSize="12sp"
+        android:textColor="#FFE6E6EA"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:visibility="gone"
+        android:text=""/>
+
+    <TextView
+        android:id="@+id/widget_name2"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textSize="12sp"
+        android:textColor="#FFE6E6EA"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:visibility="gone"
+        android:text=""/>
+
+    <TextView
+        android:id="@+id/widget_name3"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textSize="12sp"
+        android:textColor="#FFE6E6EA"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:visibility="gone"
+        android:text=""/>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal"
+        android:baselineAligned="false">
+
+        <TextView
+            android:id="@+id/widget_knopf1"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/widget_knopf"
+            android:padding="6dp"
+            android:textSize="10sp"
+            android:textColor="#FFFDA085"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:visibility="gone"
+            android:text=""/>
+
+        <TextView
+            android:id="@+id/widget_knopf2"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/widget_knopf"
+            android:padding="6dp"
+            android:textSize="10sp"
+            android:textColor="#FFFDA085"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:visibility="gone"
+            android:text=""/>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="horizontal"
+        android:baselineAligned="false">
+
+        <TextView
+            android:id="@+id/widget_knopf3"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/widget_knopf"
+            android:padding="6dp"
+            android:textSize="10sp"
+            android:textColor="#FFFDA085"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:visibility="gone"
+            android:text=""/>
+
+        <TextView
+            android:id="@+id/widget_knopf4"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/widget_knopf"
+            android:padding="6dp"
+            android:textSize="10sp"
+            android:textColor="#FFFDA085"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:visibility="gone"
+            android:text=""/>
+    </LinearLayout>
+</LinearLayout>

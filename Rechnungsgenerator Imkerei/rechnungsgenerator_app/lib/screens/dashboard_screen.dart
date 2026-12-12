@@ -243,9 +243,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     // Dashboard-Listen: nur offene + abgearbeitete Angebote
     int byDate(InvoiceModel a, InvoiceModel b) => b.date.compareTo(a.date);
-    final openInvoices =
-        invoices.where((i) => i.normalizedStatus != 'paid').toList()
-          ..sort(byDate);
+    final openInvoices = invoices.where((i) => i.isOpen).toList()
+      ..sort(byDate);
     final openQuotes = quotes
         .where((q) =>
             q.normalizedStatus == 'draft' || q.normalizedStatus == 'sent')
@@ -921,13 +920,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${doc.invoiceNumber}  ·  $custName',
+                  // Der Name zuerst und allein auf der Zeile: Bei einer
+                  // offenen Rechnung ist die Frage „wer schuldet noch?",
+                  // nicht „welche Nummer hat sie". Standen beide auf einer
+                  // Zeile, war der Name der Teil, den die Kürzung
+                  // wegschnitt.
+                  Text(custName,
                       style: const TextStyle(
                           fontSize: 12, fontWeight: FontWeight.w600),
                       overflow: TextOverflow.ellipsis),
-                  Text(dateStr,
+                  Text('${doc.invoiceNumber}  ·  $dateStr',
                       style: const TextStyle(
-                          fontSize: 10, color: Color(0xFF8a8a94))),
+                          fontSize: 10, color: Color(0xFF8a8a94)),
+                      overflow: TextOverflow.ellipsis),
                 ],
               ),
             ),

@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 79 · 12. Dezember 2026
+Stand: Build 81 · 12. Dezember 2026
 
 **Dieses Blatt geht von null durch ein ganzes Bienenjahr.** Du fängst mit
 einer leeren App an, richtest den Betrieb ein, legst Völker an — von jeder
@@ -24,7 +24,7 @@ Worten, was anders soll. Was da steht, wird zum nächsten Build.
 erfundenen Völkern und Rechnungen arbeiten und danach aufräumen, ohne an
 deine echten Daten zu kommen.
 
-**Auf Build 79 kommst du über den Knopf in der App** — egal, welche Fassung
+**Auf Build 81 kommst du über den Knopf in der App** — egal, welche Fassung
 gerade drauf ist. Jede Fassung draußen verlangt **genau ein** passendes
 Paket; von Build 71 bis 75 hingen **zwei** an jeder Veröffentlichung (das
 universale und ein kleineres 64-Bit-Paket), darum sagte der Knopf „Der
@@ -43,6 +43,72 @@ Android → Einstellungen → Anzeige → Schriftgröße auf die größte Stufe
 (findest du dort nur drei Stufen, geh über Bedienungshilfen → Anzeige →
 Schriftgröße). Dann prüfst du beim Durchgehen die große Schrift mit, ohne
 einen zweiten Durchlauf. Am Ende zurückstellen.
+
+---
+
+## Ganz neu (Build 81) — Das Widget auf dem Startbildschirm
+
+Aus den Ideen: *„Homescreen-Widget mit den offenen Rechnungen"* und
+*„Schnellknöpfe für die üblichen Kunden"*.
+
+**Build 80 wird übersprungen.** Er soll Bestellungen aus Nachrichten
+auslesen, und dafür muss erst ein Sprachmodell und sein Preis abgesprochen
+sein. Darum springt die Buildnummer von 79 auf **81** — eine Lücke, kein
+Fehler.
+
+Auf dem Startbildschirm des Handys liegt jetzt ein BeeBrain-Widget:
+
+* **oben die Zahlen** — wie viele Rechnungen offen sind, was sie zusammen
+  ausmachen, und wie viele davon noch nicht heraus sind;
+* **darunter bis zu drei Namen** — wer noch zahlen muss, die jüngste
+  Rechnung zuerst;
+* **unten bis zu vier Schnellknöpfe** — Kunde und Posten, abgelesen aus
+  deinen vergangenen Rechnungen. Nichts davon ist gepflegt: Wer öfter
+  kauft, steht vorn.
+
+**Ein Tipp auf einen Knopf legt noch keine Rechnung an.** Er öffnet die
+Schnellrechnung mit Kunde und Posten schon darauf, und du legst sie dort an
+— wie bisher. So geht nichts an einen Kunden heraus, das du nicht gesehen
+hast.
+
+Das Widget liest die Datenbank **nicht** selbst (Android malt es, wenn die
+App nicht läuft). Die App legt die Zahlen ab, sobald sich an einer Rechnung
+etwas ändert. Darum: **nach dem Aufhängen BeeBrain einmal öffnen**, sonst
+steht dort „BeeBrain einmal öffnen, dann stehen die Zahlen hier."
+
+| # | Was du tust | Was dastehen muss | ✓ |
+|---|---|---|---|
+| X1 | Mehr → App-Information | **Build #81**, Datenbankversion **36** — unverändert, dieser Build legt keine Tabelle an. | |
+| X2 | Auf den Startbildschirm lange tippen → **Widgets** → **BeeBrain** suchen | Ein Eintrag **BeeBrain** mit der Beschreibung **„Offene Rechnungen und Schnellknöpfe für die üblichen Kunden."** In der Test-App steht er unter **BeeBrain Test** — beide Fassungen haben ihr eigenes Widget. | |
+| X3 | Das Widget auf den Startbildschirm ziehen, **ohne** die App vorher zu öffnen | Es erscheint mit **„—"** und dem Satz **„BeeBrain einmal öffnen, dann stehen die Zahlen hier."** Keine Null, keine erfundene Summe. | |
+| X4 | BeeBrain öffnen, wieder auf den Startbildschirm | Jetzt stehen die Zahlen: **„N offene Rechnungen"** (bei einer: **„1 offene Rechnung"**), darunter die **Summe** in Euro, darunter **„davon N Entwürfe"** — oder **„Alle gestellt."**, wenn keiner mehr Entwurf ist. | |
+| X5 | Alle Rechnungen in der App auf **bezahlt** setzen, zurück zum Startbildschirm | **„0 offene Rechnungen"**, Summe **0,00 €**, und darunter **„Alles bezahlt."** Keine Namen mehr. | |
+| X6 | Eine Rechnung wieder auf **gestellt** setzen | Das Widget zeigt sie **ohne Zutun** wieder: die Zahl steht auf 1, und der **Name des Kunden** steht darunter. Du musst das Widget nicht antippen und nichts auffrischen. | |
+| X7 | Drei Rechnungen an **drei verschiedene** Kunden offen lassen | Es stehen **drei Namen** da, der mit der **jüngsten** Rechnung zuerst. Mehr als drei werden nicht gezeigt — die Zahl oben zählt aber alle. | |
+| X8 | Bei **einem** Kunden **zwei** offene Rechnungen anlegen | Sein Name steht **einmal** da, nicht zweimal. Die Zahl oben zählt **beide**. | |
+| X9 | Einen Kunden mit offener Rechnung in der App **löschen** (falls möglich), oder eine Rechnung ohne gültigen Kunden ansehen | In der Zeile steht **„Unbekannter Kunde"** — nicht die Kennung und nicht leer. | |
+| X10 | Die Schnellknöpfe unten ansehen | Bis zu vier Knöpfe, je **Kundenname** und darunter z.B. **„12 × Sommerblüte 500 g"**. **Je Kunde höchstens einer** — vier Knöpfe für denselben Kunden wären drei verschenkt. | |
+| X11 | Einen Schnellknopf **antippen** | BeeBrain öffnet die **Schnellrechnung**. Der **Kunde steht schon** (keine Kundenfrage), und beim Posten steht die **Menge** aus dem Knopf. **Es ist noch keine Rechnung angelegt** — in der Rechnungsliste steht nichts Neues, bis du unten **anlegst**. | |
+| X12 | In der Schnellrechnung **zurück** gehen, ohne anzulegen | Nichts ist entstanden. Den Knopf noch einmal antippen: Die Schnellrechnung geht wieder vorbelegt auf — der Tipp wird also nicht „verbraucht", er ist einfach jedes Mal dieselbe Vorbelegung. | |
+| X13 | Rechnung aus dem Knopf wirklich **anlegen**, zurück zum Startbildschirm | Steht sie auf „gestellt", zählt das Widget sie mit und nennt den Kunden. Bar bezahlt → sie zählt **nicht** mit. | |
+| X14 | Das Widget antippen, aber **nicht** auf einem Knopf (die Fläche oben) | BeeBrain öffnet normal auf dem Start-Bildschirm. Keine Schnellrechnung. | |
+| X15 | Mit drei offenen Rechnungen und vier Knöpfen: das Widget in der Größe ansehen, in der es gelandet ist | **Alles ist zu sehen** — die Zahl, die Summe, die Entwurfszeile, drei Namen und vier Knöpfe. Steht etwas halb da oder fehlt eine Zeile, zieh das Widget an den Rändern **größer** und schreib mir, bei welcher Größe es passte. | |
+| X16 | Eine Rechnung **löschen**, die offen war | Das Widget zählt sie **nicht mehr** mit, ohne dass du es anfasst. | |
+| X17 | Handy **neu starten**, dann auf den Startbildschirm | Das Widget zeigt dieselben Zahlen wie vorher — sie liegen auf dem Gerät, nicht im Arbeitsspeicher. | |
+| X18 | Mehr → **Start-Bildschirm** in der App, Abschnitt **Offene Rechnungen** | Dieselben Zahlen wie im Widget. Weichen sie ab, schreib mir beide. | |
+
+**Das kann dieser Build noch nicht:**
+
+* **Kein Verschicken vom Startbildschirm.** Ein Knopf legt nichts an und
+  schickt nichts; er öffnet die Schnellrechnung vorbelegt. (So war es
+  abgesprochen: nichts geht ohne deinen Blick heraus.)
+* **Die Knöpfe lassen sich nicht selbst festlegen.** Welche vier
+  draufstehen, kommt aus den Rechnungen. Eine gepflegte Liste wäre eine
+  zweite Wahrheit, die beim ersten Preiswechsel falsch dasteht.
+* **Keine Völker, kein Lager, kein Wetter im Widget.** Nur die Rechnungen.
+* **Kein Widget für die Saisonarbeiten.** Was heute ansteht, steht in der
+  App.
+* **Kein iOS.** Android.
 
 ---
 
@@ -70,7 +136,7 @@ Zu finden unter **Mehr → Blühkalender → Blühkalender öffnen**.
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| W1 | Mehr → App-Information | **Build #79**, Datenbankversion **36** (zwei neue Tabellen: Blütezeiten und Beobachtungen). | |
+| W1 | Mehr → App-Information | **Build #81**, Datenbankversion **36** (zwei neue Tabellen: Blütezeiten und Beobachtungen). | |
 | W2 | Mehr → Abschnitt **Blühkalender** → **Blühkalender öffnen** | Der Kalender ist **leer**: „Noch keine Pflanze. Leg eine an – dann steht sie hier mit ihrem Balken im Jahr." Darüber die Karte **„Heute, <heutiges Datum>"** mit „Nach deinen Einträgen blüht heute nichts." Keine mitgelieferte Pflanze, kein Raps, keine Linde. | |
 | W3 | Unten rechts **+ Pflanze** | Ein Blatt „Pflanze aufnehmen": Feld **Trachtpflanze** (Auswahlliste, noch leer — keine Vorschläge), Feld **Stand (darf leer bleiben)**, zwei Knöpfe **blüht ab …** / **blüht bis …**, Notizfeld mit **Diktieren**. | |
 | W4 | Trachtpflanze: **Raps** tippen · Stand: **deinen Hausstand** wählen · **blüht ab …** | Ein Datumswähler mit der Überschrift **„Erster Blühtag – das Jahr zählt nicht"**. Nimm den **28. April**. Der Knopf heißt danach **28. April**. | |
@@ -136,7 +202,7 @@ und am Bienenstand ist keins.
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| V1 | Mehr → App-Information | **Build #79**, Datenbankversion **36** (Build 79 legt zwei Tabellen an: die Blütezeiten und die Beobachtungen). | |
+| V1 | Mehr → App-Information | **Build #81**, Datenbankversion **36** (Build 79 legt zwei Tabellen an: die Blütezeiten und die Beobachtungen). | |
 | V2 | Ein Volk öffnen → Maßnahme → Art **Durchsicht** → runter zum Abschnitt **Notiz** | Unter dem Feld „Beobachtungen" ein Knopf mit Mikrofon und dem Wort **Diktieren**. | |
 | V3 | **Diktieren** antippen | Androids Spracheingabe-Fenster kommt. Oben steht **„Beobachtungen zur Maßnahme"** — damit du siehst, in welches Feld du sprichst. | |
 | V4 | Sagen: „Zwei Waben Brut, Königin gesehen" | Das Fenster geht zu, und der Satz steht im Feld „Beobachtungen". | |
@@ -196,7 +262,7 @@ kaputt; prüfen kannst du alles am Frühjahrsgang.
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| U1 | Mehr → App-Information | **Build #79**, Datenbankversion **36** — Build 77 brachte die eigenen Schritte und ihre Haken, Build 79 die beiden Tabellen des Blühkalenders. | |
+| U1 | Mehr → App-Information | **Build #81**, Datenbankversion **36** — Build 77 brachte die eigenen Schritte und ihre Haken, Build 79 die beiden Tabellen des Blühkalenders. | |
 | U2 | Saison öffnen | Oben **Vorher besorgen (1)** mit der Karte „Frühjahrsvorbereitung", rechts **ab März**. Darunter „Jetzt dran" mit der **Restentmilbung** — und zwar nur dort. | |
 | U3 | Dieselbe Seite genau ansehen: steht eine Arbeit zweimal da? | **Nein.** Was in einem Gang steckt (Auswinterung, Wabentausch, Schiede, Honigraum), steht **nicht** zusätzlich einzeln unter „Jetzt dran" oder „Als Nächstes". Vorher stand jede Arbeit doppelt. | |
 | U4 | Die Karte „Frühjahrsvorbereitung" antippen | Unter der Beschreibung eine Zeile **„Stichtag setzen"**, darunter „Kein Tag gesetzt – es gilt der Zeitraum der Arbeiten". | |
@@ -249,12 +315,12 @@ seine Voraussetzung jetzt in der App: unter App-Information die Zeile
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| T1 | **Zuerst, bevor du irgendwas von Hand lädst:** Mehr → **Nach Aktualisierung suchen**, mit der Fassung, die gerade drauf ist | **Build 79 wird angeboten** — mit Buildnummer, Größe (~72 MB) und den Neuigkeiten. **Nicht** mehr der Satz „Der neuesten Veröffentlichung hängt kein installierbares Paket an." **Das ist die Prüfung dieses Builds.** Kommt doch der alte Satz, schreib mir, welche Buildnummer unter App-Information steht. | |
+| T1 | **Zuerst, bevor du irgendwas von Hand lädst:** Mehr → **Nach Aktualisierung suchen**, mit der Fassung, die gerade drauf ist | **Build 81 wird angeboten** — mit Buildnummer, Größe (~72 MB) und den Neuigkeiten. **Nicht** mehr der Satz „Der neuesten Veröffentlichung hängt kein installierbares Paket an." **Das ist die Prüfung dieses Builds.** Kommt doch der alte Satz, schreib mir, welche Buildnummer unter App-Information steht. | |
 | T2 | **Laden und installieren** antippen | Der Download läuft (über WLAN), danach fragt Android, ob installiert werden soll. Zustimmen → die App ersetzt sich selbst, **die Daten sind alle noch da**. Nichts von Hand, nichts über den Browser. | |
-| T3 | Mehr → App-Information | **Build #79**, Datenbankversion **36** (Build 79 legt zwei Tabellen an: die Blütezeiten und die Beobachtungen). | |
+| T3 | Mehr → App-Information | **Build #81**, Datenbankversion **36** (Build 79 legt zwei Tabellen an: die Blütezeiten und die Beobachtungen). | |
 | T4 | Dieselbe Seite, unter der Datenbankversion | Eine neue Zeile **Gerät**. Darin steht **`arm64 · 64-Bit`** oder **`arm · 32-Bit`** — ein Klartext, kein `android…`-Kürzel. **Schreib mir, was dasteht**: steht dort `arm64`, kann das kleine 42-MB-Paket ab dem nächsten Build wieder das einzige werden. | |
 | T5 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand."** | |
-| T6 | Auf GitHub die Veröffentlichung **build-79** öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-79.apk` (~72 MB) und `BeeBrain-Test-build-79.apk`. Kein `BeeBrain-64bit-…`. | |
+| T6 | Auf GitHub die Veröffentlichung **build-81** öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-81.apk` (~72 MB) und `BeeBrain-Test-build-81.apk`. Kein `BeeBrain-64bit-…`. | |
 | T7 | Dasselbe in der **Test-App** | Sie bietet weiter ihr eigenes Paket an (`-Test-`), nie das echte. Umgekehrt genauso: die echte App nimmt nie das Test-Paket. | |
 
 **Das kann dieser Build noch nicht:**
@@ -299,7 +365,7 @@ nichts abzulesen.
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| S1 | Mehr → App-Information | **Build #79**, Datenbankversion **36** (Build 79 legt zwei Tabellen an: die Blütezeiten und die Beobachtungen). | |
+| S1 | Mehr → App-Information | **Build #81**, Datenbankversion **36** (Build 79 legt zwei Tabellen an: die Blütezeiten und die Beobachtungen). | |
 | S2 | Reiter **Artikel** → zwei anlegen | **„Glas 500 g"**, Menge `1`, Einheit `Stk`, Preis `5,50`, Steuer `7`. Und **„Karton Honig"**, Menge `12`, Einheit `Stk`, Preis `60,00`, Steuer `7`. | |
 | S3 | Den **Plus-Knopf** unten antippen | Im Blatt steht **„Schnellrechnung"** als **erster** Eintrag, darunter klein „Kunde, die üblichen Posten antippen, fertig". | |
 | S4 | Antippen | Der Dialog **„Kunde auswählen"** kommt **sofort** — ohne dass du ihn suchen musst. Ganz oben ein **Suchfeld**, darunter die Überschrift **„ZULETZT ABGERECHNET"** mit dem Kunden aus Nr. 91, dann **„ALLE KUNDEN"**. | |
@@ -371,7 +437,7 @@ Für diesen Abschnitt brauchst du: **mindestens zwei aktive Völker** und
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| N1 | Mehr → App-Information | **Build #79**, Datenbankversion **36** (Build 79 legt zwei Tabellen an: die Blütezeiten und die Beobachtungen). | |
+| N1 | Mehr → App-Information | **Build #81**, Datenbankversion **36** (Build 79 legt zwei Tabellen an: die Blütezeiten und die Beobachtungen). | |
 | N2 | Reiter **Saison** aufmachen | Oben nach der Monatszeile ein neuer Abschnitt **„Vorher besorgen (1)"** mit einer Karte **„Frühjahrsvorbereitung"**. Rechts oben an der Karte **„ab März"**, darunter **„Packliste für alle 〈n〉 Völker"**. **Kein Fortschrittsbalken** — der neue Durchgang hat nicht angefangen. | |
 | N3 | Die Karte antippen | Der Bildschirm **„Frühjahrsvorbereitung"**. Oben der Satz, worum es geht, darunter eine Karte **„Ab März"** mit: **„Das steht noch nicht an – die Liste ist zum Besorgen. Gerechnet wird mit allen 〈n〉 Völkern, weil der neue Durchgang bei null anfängt; was im letzten Jahr gemacht wurde, zählt hier nicht."** | |
 | N4 | Abschnitt **Packliste** | Darüber **„Für alle 4 Arbeiten an 〈n〉 Völkern"**. Darunter **zehn** Posten mit Kästchen: Stockmeißel, Smoker + Rauchmaterial, Futterteig, Ersatzwaben, Mittelwände, Schiede, Honigraum-Zarge, Absperrgitter, Rähmchen, Drohnenrahmen. | |
@@ -439,7 +505,7 @@ gewogenes Volk mit Zielgewicht** (Ziel steht in Mehr → Zielgewicht).
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| N1 | Mehr → App-Information | **Build #79**, Datenbankversion **36** (Build 79 legt zwei Tabellen an: die Blütezeiten und die Beobachtungen). | |
+| N1 | Mehr → App-Information | **Build #81**, Datenbankversion **36** (Build 79 legt zwei Tabellen an: die Blütezeiten und die Beobachtungen). | |
 | N2 | Mehr → Lager → den Posten „Beuten" öffnen | Ein neuer Abschnitt **„Reparaturbedürftig"** unter den Orten, darin **„Alles in Ordnung."** und ein Knopf **„Schaden melden"**. | |
 | N3 | **„Schaden melden"** antippen | Ein Fenster: Menge (steht auf `1`), **„Was ist kaputt?"** mit blassem Beispiel „Boden morsch", **„Wo?"** (nur wenn der Posten Orte hat) und Notiz. | |
 | N4 | Menge `3`, „Boden morsch", Ort wählen, melden | Oben im Abschnitt rot: **„3 Stk nicht einsatzbereit — 7 Stk nutzbar"**, darunter die Zeile **„3 Stk · Boden morsch"** mit **„Heute gemeldet"** und dem Ort, dazu ein Haken- und ein Papierkorb-Symbol. | |
@@ -511,7 +577,7 @@ schalten. Dann ist sie 7 Tage überfällig.
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| N1 | Mehr → App-Information | **Build #79**, Datenbankversion **36** — die Zahlen des Builds, der gerade drauf ist. | |
+| N1 | Mehr → App-Information | **Build #81**, Datenbankversion **36** — die Zahlen des Builds, der gerade drauf ist. | |
 | N2 | Rechnungen, Chip **alle** | An der überfälligen Karte eine **rote Zeile** mit Uhr-Symbol: **„überfällig seit 7 Tagen · noch nichts verschickt"**, mit einem Pfeil rechts. Unten an der Karte ein neuer Knopf **„Zahlungserinnerung"**. | |
 | N3 | Start-Bildschirm aufmachen | Unter „Rechnungen gestellt" eine **rote Zeile „Rechnungen überfällig 1"**. Antippen führt in die Rechnungsliste. (Steht keine Rechnung überfällig, ist die Zeile gar nicht da — keine rote Null.) | |
 | N4 | Die rote Zeile an der Karte antippen | Ein Fenster „Rechnung …": **„Fällig war sie am 〈Datum〉 – überfällig seit 7 Tagen."**, darunter **„Noch nichts verschickt."** und unten **„Zahlungserinnerung steht ab 〈Fälligkeit + 7 Tage〉 an."** Schließen. | |
@@ -570,7 +636,7 @@ wechseln, in beide Richtungen, ohne vorher zu löschen.
 |---|---|---|---|
 | N1 | Auf GitHub die Veröffentlichung **build-71** öffnen | Drei Dateien zum Laden: `BeeBrain-build-71.apk` (72 MB), `BeeBrain-64bit-build-71.apk` (51 MB) und `BeeBrain-Test-build-71.apk`. | |
 | N2 | Das **64bit**-Paket laden und installieren | Der Download läuft durch. Die Installation ersetzt die vorhandene App ohne Rückfrage nach dem Löschen — und deine Daten sind alle noch da. | |
-| N3 | In der App: Mehr → App-Information | **Build #79**, Datenbankversion **36** — die Zahlen des Builds, der gerade drauf ist. | |
+| N3 | In der App: Mehr → App-Information | **Build #81**, Datenbankversion **36** — die Zahlen des Builds, der gerade drauf ist. | |
 | N4 | ~~Mehr → **Nach Aktualisierung suchen** (noch auf Build 70)~~ | **Hinfällig, und zwar von Anfang an.** Hier stand, es werde Build 71 mit der kleineren Größe angeboten. Das konnte nie passieren: Die Fassung auf dem Handy nimmt **genau ein** Paket, und sobald zwei echte anhängen, bietet sie **keins** an. Darum kam seit Build 71 immer „kein installierbares Paket". Behoben in **Build 76** — siehe den Block ganz oben. | |
 | N5 | ~~In der Test-App dasselbe~~ | **Hinfällig** aus demselben Grund. Richtig ist nur: Die Test-App nimmt ausschließlich das `-Test-`-Paket. | |
 
@@ -738,7 +804,7 @@ an (Teil 2 macht es gründlich).
 | 30 | **Eine alte Maßnahme ändern fragt nicht** | Die Maßnahme aus Nr. 28 wieder aufmachen, Notiz ändern, speichern → **keine** Rückfrage. Wer eine alte Maßnahme berichtigt, will nicht die heutige Königin überschreiben. | |
 | 31 | **Waben nur beim Ableger** | Maßnahme → Art **„Ableger gebildet"** → Abschnitt **„Waben"** mit „Waben aus dem Muttervolk". Bei jeder anderen Art darf er **nicht** da sein. Umgekehrt: „Was ist passiert" gibt es nur bei Art „Königin". | |
 | 32 | **Die Schritte sind deine Liste** | Mehr → Verzeichnisse → **„Schritte an der Königin"**: alle acht stehen da, lassen sich umbenennen, umsortieren, ausblenden, und du kannst eigene anlegen. Blende „Zelle gegeben" aus → am Maßnahmen-Bildschirm ist der Chip weg. **Aber:** Jahrgang und Herkunft zieht die App nur bei „zugesetzt" und „umgeweiselt" nach, nicht bei einem selbst angelegten Schritt — das hängt daran, was der Schritt bedeutet, nicht wie er heißt. | |
-| 33 | **Die Zahlen unten** | Mehr → App-Information: **Build #79**, **Datenbankversion 36**. | |
+| 33 | **Die Zahlen unten** | Mehr → App-Information: **Build #81**, **Datenbankversion 36**. | |
 
 **Das kann dieser Build noch nicht:** Ablegerbildung und Königinnenzucht
 stehen **nicht** in „Jetzt im Bienenjahr" — die Saison-Liste kennt sie noch
@@ -919,6 +985,7 @@ Das, was nicht an einem Monat hängt. Geh es am Ende durch.
 |---|---|---|---|
 | 108 | **Stecker am Wärmeschrank (Tapo)** | Mehr → Stecker am Wärmeschrank: Adresse und Konto eintragen, **Verbindung prüfen**. Das Passwort wird **nicht** auf dem Handy gespeichert — prüf, dass nach dem Verlassen des Bildschirms nichts davon dasteht. | |
 | 109 | **Scannen, alle drei Wege** | Mehr → Scannen: **Sucher** (Kamera), **QR-Code vom Foto**, **NFC-Chip**. Eine **unbekannte** Nummer muss beim ersten Mal zuzuordnen sein (Volk, Eimer oder Ort) und danach immer dorthin führen. | |
+| 109a | **Widget auf dem Startbildschirm** | Startbildschirm lange tippen → Widgets → **BeeBrain** aufhängen. Es zeigt die offenen Rechnungen, die Summe, die Entwürfe, bis zu drei Namen und bis zu vier Schnellknöpfe. Einen Knopf antippen → die **Schnellrechnung** geht mit Kunde und Posten vorbelegt auf, **ohne** dass schon etwas angelegt ist (siehe den Block „Ganz neu (Build 81)“ oben). | |
 | 110 | **Aufkleber** | Mehr → Aufkleber: für Ort, Volk, Eimer, Regal; Nummer von Hand oder automatisch. Ausgewählte drucken oder teilen, einen Aufkleber wieder **lösen**. | |
 | 111 | **Chip beschreiben** | Am Eimer, am Volk und auf dem Ort-Blatt je einen Chip beschreiben und wieder scannen. Brich einmal mitten im Beschreiben ab → es muss eine **Meldung** kommen, nicht still schiefgehen. Und ein Chip ohne Nummer darf nicht erfunden werden. | |
 | 112 | **Schild drucken (3D)** | Mehr → Schild drucken (3D): Vorlage (Volk, Eimer, Stand, Ort, Platzhalter), Inhalt wählen, Befestigung (Nur Platte, Zwei Löcher, Magnet, Klemme), Maße in Millimeter → **STL-Datei teilen**. Die Datei muss im Slicer **ohne Reparatur** aufgehen. | |
@@ -928,7 +995,7 @@ Das, was nicht an einem Monat hängt. Geh es am Ende durch.
 | 116 | **Fehlerberichte** | Mehr → Fehlerberichte: abgelegte Berichte kopieren, per Mail schicken, löschen. Erscheint am Start-Bildschirm **„Beim Lesen schiefgegangen"**, muss dort stehen, welche Daten es waren. | |
 | 117 | **Daten aus dem Rechnungsgenerator** | Mehr → Daten übernehmen: Absender, Bankdaten, Farben. Das Logo geht nur über eine Datei. | |
 | 118 | **Aktualisierung** | Mehr → Aktualisierung: nach einer neuen Fassung suchen. Steht die neueste drauf: **„Du bist auf dem neuesten Stand."** Steht eine ältere drauf, wird sie **angeboten** — der Satz vom fehlenden installierbaren Paket darf nicht mehr kommen. Installieren darf sie sich **nur auf Knopfdruck**, nie von allein. | |
-| 119 | **Die Zahlen am Ende** | Mehr → App-Information: Name **BeeBrain** (in der Test-App „BeeBrain Test"), Version **1.0.0**, Build **#79**, Datenbankversion **36**, **Gerät** `arm64 · 64-Bit` oder `arm · 32-Bit`. Die Zeilen „API-Version" und „Status" sind weg. | |
+| 119 | **Die Zahlen am Ende** | Mehr → App-Information: Name **BeeBrain** (in der Test-App „BeeBrain Test"), Version **1.0.0**, Build **#81**, Datenbankversion **36**, **Gerät** `arm64 · 64-Bit` oder `arm · 32-Bit`. Die Zeilen „API-Version" und „Status" sind weg. | |
 | 120 | **Zurücklesen** | Mehr → Zurücklesen → die Datei aus Nr. 51: Es muss **vorher fragen**, dass der Bestand ersetzt wird. Danach ist die App im Stand von Teil 1 — das ist die Probe, dass die Sicherung trägt. **Mach das zuletzt**, es wirft diesen Durchgang weg. | |
 | 121 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build mit großer Schrift. | |
 

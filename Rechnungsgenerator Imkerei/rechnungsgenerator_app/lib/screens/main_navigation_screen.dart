@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/models.dart';
+import '../services/home_widget_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
 import '../widgets/feedback_actions.dart';
@@ -12,7 +13,8 @@ class MainNavigationScreen extends StatefulWidget {
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
 }
 
-class _MainNavigationScreenState extends State<MainNavigationScreen> {
+class _MainNavigationScreenState extends State<MainNavigationScreen>
+    with WidgetsBindingObserver {
   int _selectedIndex = 0;
 
   static const Color _peach = Color(0xFFfda085);
@@ -115,6 +117,50 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   void initState() {
     super.initState();
     FeedbackService.logScreenLoad('MainNavigation');
+    WidgetsBinding.instance.addObserver(this);
+    // Kam der Start von einem Schnellknopf auf dem Startbildschirm, wartet
+    // dort ein Tipp. Erst nach dem ersten Bild, damit der Navigator steht.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _widgetTipp());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Lief die App schon, kommt sie vom Schnellknopf nur nach vorn – ohne
+    // diese Stelle bliebe der Tipp liegen.
+    if (state == AppLifecycleState.resumed) _widgetTipp();
+  }
+
+  /// Läuft gerade eine Schnellrechnung aus dem Widget?
+  ///
+  /// Sonst legte ein zweiter Tipp eine zweite Schnellrechnung über die
+  /// erste, und man müsste zweimal zurück.
+  bool _tippLaeuft = false;
+
+  /// Einen wartenden Tipp vom Startbildschirm einlösen.
+  ///
+  /// Angelegt wird dabei nichts: Die Schnellrechnung geht mit Kunde und
+  /// Posten schon darauf auf, und der Imker legt sie dort an.
+  Future<void> _widgetTipp() async {
+    if (_tippLaeuft) return;
+    final tipp = await HomeWidgetService.takeTap();
+    if (tipp == null || !mounted) return;
+    FeedbackService.logUserAction('Schnellknopf im Widget');
+    _tippLaeuft = true;
+    try {
+      await _schnellrechnung(
+        startCustomerId: tipp.customerId,
+        startItemKey: tipp.itemKey,
+        startQuantity: tipp.quantity,
+      );
+    } finally {
+      _tippLaeuft = false;
+    }
   }
 
   @override
@@ -240,10 +286,20 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   /// Der Beleg wird nicht gleich geöffnet: Am Hoftor ist er mit der
   /// Barzahlung fertig, und wer ihn doch braucht, hat den Knopf in der
   /// Nachricht.
-  Future<void> _schnellrechnung() async {
+  Future<void> _schnellrechnung({
+    String? startCustomerId,
+    String? startItemKey,
+    double? startQuantity,
+  }) async {
     final navigator = Navigator.of(context);
     final beleg = await navigator.push<InvoiceModel>(
-      MaterialPageRoute(builder: (_) => const QuickInvoiceScreen()),
+      MaterialPageRoute(
+        builder: (_) => QuickInvoiceScreen(
+          startCustomerId: startCustomerId,
+          startItemKey: startItemKey,
+          startQuantity: startQuantity,
+        ),
+      ),
     );
     if (beleg == null || !mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(

@@ -27,6 +27,7 @@ void main() {
   Future<void> seed(
     WidgetTester tester, {
     List<Map<String, Object?>> dokumente = const [],
+    List<CustomerModel> kunden = const [],
     List<HiveModel> voelker = const [],
     List<HoneyBucketModel> eimer = const [],
     List<StockItemModel> posten = const [],
@@ -45,6 +46,9 @@ void main() {
       datenbank.databaseForTests = db;
       einstellungen.databaseOverride = db;
       await einstellungen.load();
+      for (final k in kunden) {
+        await datenbank.insertCustomer(k);
+      }
       for (final d in dokumente) {
         await db.insert('invoices', d);
       }
@@ -160,6 +164,50 @@ void main() {
       await wartenAuf(tester, find.text('Rechnungen gestellt'),
           warum: 'die Zeile im Block');
       erwarteZeile('Rechnungen gestellt', '2');
+    });
+  });
+
+  group('Der Abschnitt „Offene Rechnungen"', () {
+    testWidgets('nennt den Kunden, der noch zahlen muss, auf einer eigenen '
+        'Zeile', (tester) async {
+      // Die Frage an einer offenen Rechnung ist „wer schuldet noch?".
+      // Standen Nummer und Name zusammen auf einer Zeile, schnitt die
+      // Kürzung genau den Namen weg.
+      await seed(
+        tester,
+        kunden: [
+          CustomerModel(
+            id: 'kunde-1',
+            name: 'Hofladen Meyer am langen Weg',
+            street: 'Straße 2',
+            zipcode: '54321',
+            city: 'Stadt',
+            createdAt: jetzt,
+          ),
+        ],
+        dokumente: [
+          dokumentZeile(
+              id: 'r1',
+              nummer: 'RE-2026-001',
+              typ: 'invoice',
+              stand: 'sent',
+              summe: 120),
+        ],
+      );
+      await oeffne(tester);
+
+      await wartenAuf(tester, find.text('Offene Rechnungen (1)'),
+          warum: 'der Abschnitt');
+      final name = find.text('Hofladen Meyer am langen Weg');
+      expect(name, findsOneWidget,
+          reason: 'der Name steht ungekürzt und für sich');
+      // Und die Nummer steht weiterhin da, nur klein darunter.
+      final zeile =
+          find.ancestor(of: name, matching: find.byType(InkWell)).first;
+      expect(
+          find.descendant(
+              of: zeile, matching: find.textContaining('RE-2026-001')),
+          findsOneWidget);
     });
   });
 

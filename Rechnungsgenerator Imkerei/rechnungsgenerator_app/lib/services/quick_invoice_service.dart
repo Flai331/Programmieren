@@ -38,6 +38,22 @@ class QuickInvoiceService {
   /// machen.
   static const bool isGrossPrice = true;
 
+  /// Die **Rechnungen** nach Kennung – Angebote und Bestellungen bleiben
+  /// draußen.
+  ///
+  /// Eine Stelle für beide Ableitungen (die Knöpfe in der Schnellrechnung
+  /// und die auf dem Startbildschirm): Ein Angebot ist kein Verkauf, und
+  /// diese Regel zweimal hinzuschreiben hieße, dass sie einmal vergessen
+  /// wird.
+  static Map<String, InvoiceModel> _rechnungenNachKennung(
+      List<InvoiceModel> invoices) {
+    final rechnungen = <String, InvoiceModel>{};
+    for (final beleg in invoices) {
+      if (beleg.isInvoice) rechnungen[beleg.id] = beleg;
+    }
+    return rechnungen;
+  }
+
   /// Die üblichen Posten, der häufigste zuerst.
   ///
   /// [invoices] und [items] sind alle Belege und alle Belegposten; gezählt
@@ -60,10 +76,7 @@ class QuickInvoiceService {
     String? customerId,
     int limit = 12,
   }) {
-    final rechnungen = <String, InvoiceModel>{};
-    for (final beleg in invoices) {
-      if (beleg.isInvoice) rechnungen[beleg.id] = beleg;
-    }
+    final rechnungen = _rechnungenNachKennung(invoices);
 
     final gesammelt = <String, _Tally>{};
     for (final posten in items) {
@@ -152,6 +165,83 @@ class QuickInvoiceService {
     gefunden.sort((a, b) => zuletzt[b.id]!.compareTo(zuletzt[a.id]!));
     if (limit <= 0 || gefunden.length <= limit) return gefunden;
     return gefunden.sublist(0, limit);
+  }
+
+  /// Die üblichen Paare aus Kunde und Posten – das häufigste zuerst.
+  ///
+  /// Für die Schnellknöpfe auf dem Startbildschirm des Handys. Abgelesen und
+  /// nicht gepflegt, wie alles in diesem Dienst: Wer dem Hofladen jeden
+  /// Monat einen Karton bringt, hat den Knopf dafür, ohne ihn anzulegen.
+  ///
+  /// Gezählt wird nur, was auf **Rechnungen** stand. Je Kunde kommt
+  /// höchstens ein Paar heraus: Vier Knöpfe für vier Posten desselben
+  /// Kunden wären kein Vorrat, sondern ein Posten-Menü.
+  ///
+  /// [customerNames] bildet Kundenkennung auf Namen ab. Ein Kunde ohne
+  /// Namen bekommt keinen Knopf – ein Knopf, auf dem eine Kennung steht,
+  /// sagt niemandem, was er tut.
+  static List<HomeWidgetButton> suggestPairs({
+    required List<InvoiceModel> invoices,
+    required List<InvoiceItemModel> items,
+    required Map<String, String> customerNames,
+    int limit = 4,
+  }) {
+    final rechnungen = _rechnungenNachKennung(invoices);
+
+    final gezaehlt = <String, _Pair>{};
+    for (final posten in items) {
+      final beleg = rechnungen[posten.invoiceId];
+      if (beleg == null) continue;
+      if (posten.description.trim().isEmpty) continue;
+      final name = customerNames[beleg.customerId];
+      if (name == null || name.trim().isEmpty) continue;
+      final schluessel =
+          '${beleg.customerId}@${QuickItem.keyOf(posten.description, posten.unit)}';
+      (gezaehlt[schluessel] ??= _Pair(beleg.customerId, name.trim(), posten))
+          .add(posten, beleg);
+    }
+
+    final liste = gezaehlt.values.toList()
+      ..sort((a, b) {
+        if (a.uses != b.uses) return b.uses.compareTo(a.uses);
+        if (a.lastUsed != b.lastUsed) return b.lastUsed.compareTo(a.lastUsed);
+        final kunde =
+            a.customerName.toLowerCase().compareTo(b.customerName.toLowerCase());
+        return kunde != 0
+            ? kunde
+            : a.description.toLowerCase().compareTo(b.description.toLowerCase());
+      });
+
+    final genommen = <String>{};
+    final knoepfe = <HomeWidgetButton>[];
+    for (final paar in liste) {
+      if (limit > 0 && knoepfe.length >= limit) break;
+      if (!genommen.add(paar.customerId)) continue;
+      knoepfe.add(paar.toButton());
+    }
+    return knoepfe;
+  }
+
+  /// Die Vorbelegung vom Schnellknopf auf dem Startbildschirm: welche Menge
+  /// auf welchem Knopf steht, wenn die Schnellrechnung aufgeht.
+  ///
+  /// Nur Posten, die auch unter [suggestions] stehen: Gezählt wird beim
+  /// Anlegen über die angezeigten Knöpfe, und eine Menge ohne Knopf wäre
+  /// eine Zahl, die niemand sieht. Eine Menge von null oder darunter
+  /// bekommt keinen Eintrag – ein Knopf, der mit null dasteht, sähe aus wie
+  /// gewählt.
+  static Map<String, double> prefill({
+    required List<QuickItem> suggestions,
+    String? itemKey,
+    double? quantity,
+  }) {
+    if (itemKey == null || itemKey.isEmpty) return const {};
+    final menge = quantity ?? 1;
+    if (menge <= 0) return const {};
+    for (final vorschlag in suggestions) {
+      if (vorschlag.key == itemKey) return {itemKey: menge};
+    }
+    return const {};
   }
 
   /// Aus den gewählten Posten die Rechnungsposten.
@@ -306,5 +396,57 @@ class _Tally {
         uses: uses,
         lastUsed: lastUsed,
         forCustomer: forCustomer,
+      );
+}
+
+/// Was beim Durchzählen zu einem Paar aus Kunde und Posten zusammenkommt.
+class _Pair {
+  final String customerId;
+  final String customerName;
+  final String description;
+  final String unit;
+  int uses = 0;
+  late DateTime lastUsed;
+
+  /// Wie oft welche Menge an diesen Kunden ging.
+  final Map<double, int> quantities = {};
+
+  _Pair(this.customerId, this.customerName, InvoiceItemModel ersterPosten)
+      : description = ersterPosten.description.trim(),
+        unit = ersterPosten.unit;
+
+  void add(InvoiceItemModel posten, InvoiceModel beleg) {
+    uses++;
+    if (posten.quantity > 0) {
+      quantities[posten.quantity] = (quantities[posten.quantity] ?? 0) + 1;
+    }
+    if (uses == 1 || beleg.date.isAfter(lastUsed)) lastUsed = beleg.date;
+  }
+
+  /// Die Menge, mit der dieser Kunde diesen Posten am häufigsten bekam.
+  ///
+  /// Bei Gleichstand die kleinere – dieselbe Regel wie beim Knopf in der
+  /// Schnellrechnung: zweimal tippen ist leichter, als herunterzuzählen.
+  double get quantity {
+    double? beste;
+    var haeufigkeit = 0;
+    for (final eintrag in quantities.entries) {
+      if (eintrag.value > haeufigkeit ||
+          (eintrag.value == haeufigkeit &&
+              beste != null &&
+              eintrag.key < beste)) {
+        beste = eintrag.key;
+        haeufigkeit = eintrag.value;
+      }
+    }
+    return beste ?? 1;
+  }
+
+  HomeWidgetButton toButton() => HomeWidgetButton(
+        customerId: customerId,
+        customerName: customerName,
+        itemKey: QuickItem.keyOf(description, unit),
+        itemLabel: description,
+        quantity: quantity,
       );
 }

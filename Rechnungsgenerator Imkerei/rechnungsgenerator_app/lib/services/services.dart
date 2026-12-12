@@ -36,3 +36,4 @@ export 'tapo_klap.dart';
 export 'tapo_service.dart';
 export 'supply_service.dart';
 export 'quick_invoice_service.dart';
+export 'home_widget_service.dart';

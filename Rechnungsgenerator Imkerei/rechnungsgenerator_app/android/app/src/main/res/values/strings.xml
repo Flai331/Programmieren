@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Texte, die Android selbst zeigt — nicht die App.
+
+    `app_name` steht absichtlich **nicht** hier: Den setzt Gradle je Fassung
+    („BeeBrain" und „BeeBrain Test"), und ein zweiter Eintrag hier würde mit
+    dem streiten.
+-->
+<resources>
+    <string name="widget_beschreibung">Offene Rechnungen und vier Schnellknöpfe</string>
+</resources>

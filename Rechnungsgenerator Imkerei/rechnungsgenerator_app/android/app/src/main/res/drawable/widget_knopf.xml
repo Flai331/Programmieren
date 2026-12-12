@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ein Schnellknopf. Derselbe Pfirsichton wie der Hauptknopf in der App. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#26FDA085"/>
+    <corners android:radius="12dp"/>
+    <stroke android:width="1dp" android:color="#59FDA085"/>
+</shape>
