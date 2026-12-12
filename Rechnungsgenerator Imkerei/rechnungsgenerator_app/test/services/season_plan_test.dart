@@ -76,9 +76,9 @@ void main() {
         .firstWhere((g) => g.bundle.id == 'fruehjahr');
   }
 
-  group('BundleDay – der Stichtag eines Gangs', () {
+  group('YearDay – der Stichtag eines Gangs', () {
     test('parse liest „3-15" als 15. März', () {
-      final tag = BundleDay.parse('3-15');
+      final tag = YearDay.parse('3-15');
       expect(tag, isNotNull);
       expect(tag!.month, 3);
       expect(tag.day, 15);
@@ -87,7 +87,7 @@ void main() {
     });
 
     test('parse gibt null bei allem, was kein Tag ist', () {
-      expect(BundleDay.parse(null), isNull);
+      expect(YearDay.parse(null), isNull);
       for (final wert in [
         '',
         '  ',
@@ -99,7 +99,7 @@ void main() {
         '3-0',
         '3-32',
       ]) {
-        expect(BundleDay.parse(wert), isNull,
+        expect(YearDay.parse(wert), isNull,
             reason: '„$wert" ist kein Tag – lieber keiner als ein falscher');
       }
     });
@@ -111,14 +111,14 @@ void main() {
     test('inYear: ein Tag, den der Monat nicht hat, rutscht ans Monatsende',
         () {
       // Der 31. Februar darf nicht in den März rutschen.
-      expect(BundleDay(month: 2, day: 31).inYear(2026), DateTime(2026, 2, 28),
+      expect(YearDay(month: 2, day: 31).inYear(2026), DateTime(2026, 2, 28),
           reason: '2026 ist kein Schaltjahr');
-      expect(BundleDay(month: 2, day: 31).inYear(2028), DateTime(2028, 2, 29),
+      expect(YearDay(month: 2, day: 31).inYear(2028), DateTime(2028, 2, 29),
           reason: '2028 ist ein Schaltjahr');
     });
 
     test('inYear: ein gewöhnlicher Tag bleibt, wo er ist', () {
-      expect(BundleDay(month: 3, day: 15).inYear(2026), DateTime(2026, 3, 15));
+      expect(YearDay(month: 3, day: 15).inYear(2026), DateTime(2026, 3, 15));
     });
   });
 
@@ -130,21 +130,21 @@ void main() {
 
     test('0, wenn der Tag heute ist', () {
       expect(
-          SeasonService.daysUntil(BundleDay(month: 4, day: 15),
+          SeasonService.daysUntil(YearDay(month: 4, day: 15),
               reference: DateTime(2026, 4, 15)),
           0);
     });
 
     test('positiv für einen Tag in der Zukunft', () {
       expect(
-          SeasonService.daysUntil(BundleDay(month: 4, day: 20),
+          SeasonService.daysUntil(YearDay(month: 4, day: 20),
               reference: DateTime(2026, 4, 15)),
           5);
     });
 
     test('negativ für einen Tag, der wenige Tage zurückliegt', () {
       expect(
-          SeasonService.daysUntil(BundleDay(month: 4, day: 12),
+          SeasonService.daysUntil(YearDay(month: 4, day: 12),
               reference: DateTime(2026, 4, 15)),
           -3);
     });
@@ -153,7 +153,7 @@ void main() {
         () {
       // Der 15. März 2026 liegt im Dezember 261 Tage zurück. Gemeint ist
       // der 15. März 2027: 104 Tage von hier.
-      final tage = SeasonService.daysUntil(BundleDay(month: 3, day: 15),
+      final tage = SeasonService.daysUntil(YearDay(month: 3, day: 15),
           reference: DateTime(2026, 12, 1));
       expect(tage, 104);
       expect(tage, greaterThan(0));
@@ -165,7 +165,7 @@ void main() {
       // noch im Fenster des laufenden Durchgangs – der Tag bleibt vorbei.
       // Ohne Zeitumstellung dazwischen, daher exakt.
       expect(
-          SeasonService.daysUntil(BundleDay(month: 4, day: 1),
+          SeasonService.daysUntil(YearDay(month: 4, day: 1),
               reference: DateTime(2026, 9, 29)),
           -181);
     });
@@ -176,17 +176,17 @@ void main() {
       // Stunden echte Zeit, und abgeschnitten wären das 30. Gerechnet wird
       // darum über Kalendertage.
       expect(
-          SeasonService.daysUntil(BundleDay(month: 4, day: 1),
+          SeasonService.daysUntil(YearDay(month: 4, day: 1),
               reference: DateTime(2026, 3, 1)),
           31);
       // Und zurück: der 1. März vom 1. April aus.
       expect(
-          SeasonService.daysUntil(BundleDay(month: 3, day: 1),
+          SeasonService.daysUntil(YearDay(month: 3, day: 1),
               reference: DateTime(2026, 4, 1)),
           -31);
       // Dasselbe über die Umstellung im Oktober.
       expect(
-          SeasonService.daysUntil(BundleDay(month: 11, day: 1),
+          SeasonService.daysUntil(YearDay(month: 11, day: 1),
               reference: DateTime(2026, 10, 1)),
           31);
     });
@@ -202,35 +202,35 @@ void main() {
 
     test('am Tag selbst steht „Heute"', () {
       expect(
-          SeasonService.dayDistanceLabel(BundleDay(month: 4, day: 15),
+          SeasonService.dayDistanceLabel(YearDay(month: 4, day: 15),
               reference: ref),
           'Heute');
     });
 
     test('Einzahl bei einem Tag: „in 1 Tag"', () {
       expect(
-          SeasonService.dayDistanceLabel(BundleDay(month: 4, day: 16),
+          SeasonService.dayDistanceLabel(YearDay(month: 4, day: 16),
               reference: ref),
           'in 1 Tag');
     });
 
     test('Mehrzahl ab zwei Tagen: „in 2 Tagen"', () {
       expect(
-          SeasonService.dayDistanceLabel(BundleDay(month: 4, day: 17),
+          SeasonService.dayDistanceLabel(YearDay(month: 4, day: 17),
               reference: ref),
           'in 2 Tagen');
     });
 
     test('Einzahl in der Vergangenheit: „vor 1 Tag"', () {
       expect(
-          SeasonService.dayDistanceLabel(BundleDay(month: 4, day: 14),
+          SeasonService.dayDistanceLabel(YearDay(month: 4, day: 14),
               reference: ref),
           'vor 1 Tag');
     });
 
     test('Mehrzahl in der Vergangenheit: „vor 3 Tagen"', () {
       expect(
-          SeasonService.dayDistanceLabel(BundleDay(month: 4, day: 12),
+          SeasonService.dayDistanceLabel(YearDay(month: 4, day: 12),
               reference: ref),
           'vor 3 Tagen');
     });

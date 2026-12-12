@@ -336,7 +336,7 @@ class _SeasonBundleScreenState extends State<SeasonBundleScreen> {
     final jetzt = DateTime.now();
     final gewaehlt = await showDatePicker(
       context: context,
-      initialDate: (vorhanden ?? BundleDay(month: jetzt.month, day: jetzt.day))
+      initialDate: (vorhanden ?? YearDay(month: jetzt.month, day: jetzt.day))
           .inYear(jetzt.year),
       firstDate: DateTime(jetzt.year, 1, 1),
       lastDate: DateTime(jetzt.year, 12, 31),
@@ -346,7 +346,7 @@ class _SeasonBundleScreenState extends State<SeasonBundleScreen> {
 
     await _service.setDay(
       _status.bundle.id,
-      BundleDay(month: gewaehlt.month, day: gewaehlt.day),
+      YearDay(month: gewaehlt.month, day: gewaehlt.day),
     );
     if (!mounted) return;
     setState(() {});

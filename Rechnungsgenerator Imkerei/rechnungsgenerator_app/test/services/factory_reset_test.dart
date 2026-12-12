@@ -141,6 +141,25 @@ void main() {
       'season_year': 2026,
       'done_at': '2026-04-02T00:00:00.000',
     });
+    // Blühkalender: ein eingetragener Zeitraum und eine Beobachtung.
+    await db.insert('bloom_spans', {
+      'id': 'b-1',
+      'plant': 'Raps',
+      'location': 'Hausstand',
+      'from_day': '4-28',
+      'to_day': '5-20',
+      'note': '',
+      'created_at': '2026-02-01T00:00:00.000',
+    });
+    await db.insert('bloom_sightings', {
+      'id': 'bs-1',
+      'plant': 'Raps',
+      'location': 'Hausstand',
+      'kind': 'beginn',
+      'seen_on': '2026-04-30T00:00:00.000',
+      'note': '',
+      'created_at': '2026-04-30T00:00:00.000',
+    });
     await db.insert('catalog_entries', {
       'catalog': 'hive_action',
       'entry_key': 'eigene',
@@ -189,6 +208,8 @@ void main() {
       'app_settings',
       'bundle_chores',
       'bundle_chore_marks',
+      'bloom_spans',
+      'bloom_sightings',
     ]) {
       expect(await zeilen(db, tabelle), 0, reason: tabelle);
     }

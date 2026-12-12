@@ -117,7 +117,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 35;
+  static const int _dbVersion = 36;
 
   /// Die Fassung des Schemas, die diese App anlegt und auf die sie hochzieht.
   static int get schemaVersion => _dbVersion;
@@ -250,7 +250,58 @@ class DatabaseService {
     if (oldVersion < 35) {
       await addBundleChoreTables(db);
     }
+    if (oldVersion < 36) {
+      await addBloomTables(db);
+    }
   }
+
+  /// Der Blühkalender: eingetragene Zeiträume und einzelne Beobachtungen.
+  ///
+  /// Zwei Tabellen und nicht eine: Der Zeitraum gilt jedes Jahr und hat
+  /// deshalb kein Jahr, die Beobachtung ist ein Ereignis an einem Tag.
+  /// Stünde beides in einer Zeile, müsste bei jeder Beobachtung der
+  /// Zeitraum mitgeschrieben werden — und dann wäre nicht mehr zu sehen,
+  /// was er selbst eingetragen und was er draußen gesehen hat.
+  ///
+  /// Fremdschlüssel sind in dieser Datenbank aus: Wird eine Pflanze
+  /// gelöscht, müssen ihre Beobachtungen von Hand mitgehen, siehe
+  /// `deleteBloomPlant`.
+  @visibleForTesting
+  Future<void> addBloomTables(Database db) async {
+    await db.execute(bloomSpansTableSql);
+    await db.execute(bloomSightingsTableSql);
+  }
+
+  /// DDL der eingetragenen Blütezeiten. `from_day`/`to_day` stehen als
+  /// `"4-28"` darin — Monat und Tag, kein Jahr (siehe `YearDay`).
+  @visibleForTesting
+  static const String bloomSpansTableSql = '''
+      CREATE TABLE IF NOT EXISTS bloom_spans (
+        id TEXT PRIMARY KEY,
+        plant TEXT,
+        location TEXT,
+        from_day TEXT,
+        to_day TEXT,
+        note TEXT,
+        created_at TEXT,
+        updated_at TEXT
+      )
+    ''';
+
+  /// DDL der Beobachtungen. `seen_on` ist ein volles Datum **mit** Jahr:
+  /// Erst aus mehreren Jahren wird ein Zeitraum.
+  @visibleForTesting
+  static const String bloomSightingsTableSql = '''
+      CREATE TABLE IF NOT EXISTS bloom_sightings (
+        id TEXT PRIMARY KEY,
+        plant TEXT,
+        location TEXT,
+        kind TEXT,
+        seen_on TEXT,
+        note TEXT,
+        created_at TEXT
+      )
+    ''';
 
   /// Die eigenen Schritte an den Gängen und ihre Haken je Saison.
   ///
@@ -1833,6 +1884,8 @@ class DatabaseService {
     await db.execute(repairsTableSql);
     await db.execute(bundleChoresTableSql);
     await db.execute(bundleChoreMarksTableSql);
+    await db.execute(bloomSpansTableSql);
+    await db.execute(bloomSightingsTableSql);
 
     await db.execute('''
       CREATE TABLE hives (
@@ -2772,6 +2825,82 @@ class DatabaseService {
         .delete('bundle_chore_marks', where: 'chore_id = ?', whereArgs: [id]);
     await db.delete('bundle_chores', where: 'id = ?', whereArgs: [id]);
     FeedbackService.logDbOperation('DELETE', 'bundle_chores', id: id);
+  }
+
+  // ── Der Blühkalender ───────────────────────────────────────────
+
+  /// Alle eingetragenen Blütezeiten.
+  ///
+  /// Sortiert nach Pflanze und Stand, damit der Eintrag ohne Stand (NULL)
+  /// vor den Ständen steht: Er ist die Grundlage, die für alle gilt.
+  Future<List<BloomSpan>> getBloomSpans() => readList(
+        operation: 'getBloomSpans',
+        table: 'bloom_spans',
+        query: (db) => db.query(
+          'bloom_spans',
+          orderBy: 'plant, location IS NOT NULL, location, id',
+        ),
+        build: BloomSpan.fromMap,
+      );
+
+  Future<void> insertBloomSpan(BloomSpan zeitraum) async {
+    final db = await database;
+    await db.insert('bloom_spans', zeitraum.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace);
+    FeedbackService.logDbOperation('INSERT', 'bloom_spans', id: zeitraum.id);
+  }
+
+  Future<void> updateBloomSpan(BloomSpan zeitraum) async {
+    final db = await database;
+    await db.update('bloom_spans', zeitraum.toMap(),
+        where: 'id = ?', whereArgs: [zeitraum.id]);
+    FeedbackService.logDbOperation('UPDATE', 'bloom_spans', id: zeitraum.id);
+  }
+
+  Future<void> deleteBloomSpan(String id) async {
+    final db = await database;
+    await db.delete('bloom_spans', where: 'id = ?', whereArgs: [id]);
+    FeedbackService.logDbOperation('DELETE', 'bloom_spans', id: id);
+  }
+
+  /// Alle Beobachtungen, die neueste zuerst.
+  Future<List<BloomSighting>> getBloomSightings() => readList(
+        operation: 'getBloomSightings',
+        table: 'bloom_sightings',
+        query: (db) => db.query(
+          'bloom_sightings',
+          orderBy: 'seen_on DESC, id',
+        ),
+        build: BloomSighting.fromMap,
+      );
+
+  Future<void> insertBloomSighting(BloomSighting beobachtung) async {
+    final db = await database;
+    await db.insert('bloom_sightings', beobachtung.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace);
+    FeedbackService.logDbOperation('INSERT', 'bloom_sightings',
+        id: beobachtung.id);
+  }
+
+  Future<void> deleteBloomSighting(String id) async {
+    final db = await database;
+    await db.delete('bloom_sightings', where: 'id = ?', whereArgs: [id]);
+    FeedbackService.logDbOperation('DELETE', 'bloom_sightings', id: id);
+  }
+
+  /// Eine Pflanze ganz aus dem Kalender nehmen: Zeiträume **und**
+  /// Beobachtungen.
+  ///
+  /// Fremdschlüssel sind aus, `ON DELETE CASCADE` würde nie feuern. Bliebe
+  /// eine Beobachtung stehen, stünde die Pflanze weiter im Kalender – nur
+  /// ohne den Zeitraum, den er gerade gelöscht hat.
+  Future<void> deleteBloomPlant(String plant) async {
+    final db = await database;
+    await db.delete('bloom_sightings', where: 'plant = ?', whereArgs: [plant]);
+    await db.delete('bloom_spans', where: 'plant = ?', whereArgs: [plant]);
+    // Beide Tabellen vermerken, sonst steht im Protokoll die halbe Wahrheit.
+    FeedbackService.logDbOperation('DELETE', 'bloom_sightings', id: plant);
+    FeedbackService.logDbOperation('DELETE', 'bloom_spans', id: plant);
   }
 
   /// Die Haken einer Saison – oder alle, wenn kein Jahr genannt ist.
@@ -3802,6 +3931,8 @@ class DatabaseService {
     // Fremdschlüssel sind aus.
     await db.delete('bundle_chore_marks');
     await db.delete('bundle_chores');
+    await db.delete('bloom_spans');
+    await db.delete('bloom_sightings');
     // Die gelernten Codes zeigen auf Eimer und Völker, die oben gerade
     // verschwunden sind. Bleiben sie liegen, führt ein Scan ins Leere.
     await db.delete('scan_codes');

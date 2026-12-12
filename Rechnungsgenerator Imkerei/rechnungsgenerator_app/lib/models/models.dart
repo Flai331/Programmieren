@@ -39,3 +39,7 @@ export 'quick_item.dart';
 export 'repair_model.dart';
 export 'feed_need.dart';
 export 'supply_forecast.dart';
+export 'year_day.dart';
+export 'bloom_span.dart';
+export 'bloom_sighting.dart';
+export 'bloom_window.dart';

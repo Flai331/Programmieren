@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 78 · 12. Dezember 2026
+Stand: Build 79 · 12. Dezember 2026
 
 **Dieses Blatt geht von null durch ein ganzes Bienenjahr.** Du fängst mit
 einer leeren App an, richtest den Betrieb ein, legst Völker an — von jeder
@@ -24,7 +24,7 @@ Worten, was anders soll. Was da steht, wird zum nächsten Build.
 erfundenen Völkern und Rechnungen arbeiten und danach aufräumen, ohne an
 deine echten Daten zu kommen.
 
-**Auf Build 78 kommst du über den Knopf in der App** — egal, welche Fassung
+**Auf Build 79 kommst du über den Knopf in der App** — egal, welche Fassung
 gerade drauf ist. Jede Fassung draußen verlangt **genau ein** passendes
 Paket; von Build 71 bis 75 hingen **zwei** an jeder Veröffentlichung (das
 universale und ein kleineres 64-Bit-Paket), darum sagte der Knopf „Der
@@ -46,6 +46,78 @@ einen zweiten Durchlauf. Am Ende zurückstellen.
 
 ---
 
+## Ganz neu (Build 79) — Der Blühkalender
+
+Aus der Idee: *„Persönlicher Blühkalender — Ort und Blütezeit der Pflanze."*
+
+**Die App bringt keine Blütezeiten mit.** In Soltau blüht der Raps Wochen
+nach dem am Oberrhein, und eine mitgelieferte Zahl wäre an jedem zweiten
+Stand falsch. Darum ist der Kalender beim ersten Öffnen leer. Du trägst
+zwei Dinge ein, und daraus rechnet die App:
+
+* einen **Zeitraum von Hand** („Raps blüht ab 28. April bis 20. Mai") — die
+  Grundlage, so wie du es aus Erfahrung weißt;
+* einzelne **Beobachtungen** („Raps blüht an — heute") — was du draußen
+  siehst.
+
+**Die Beobachtung schlägt die Handeingabe**, sobald es eine gibt: Was du im
+Mai gesehen hast, ist näher an der Wahrheit als die Zahl, die du im Winter
+getippt hast. Ab zwei Beobachtungen wird gemittelt, und der Kalender
+berichtigt sich über die Jahre selbst. Beides bleibt sichtbar — unter jeder
+Pflanze steht, woher der Zeitraum kommt.
+
+Zu finden unter **Mehr → Blühkalender → Blühkalender öffnen**.
+
+| # | Was du tust | Was dastehen muss | ✓ |
+|---|---|---|---|
+| W1 | Mehr → App-Information | **Build #79**, Datenbankversion **36** (zwei neue Tabellen: Blütezeiten und Beobachtungen). | |
+| W2 | Mehr → Abschnitt **Blühkalender** → **Blühkalender öffnen** | Der Kalender ist **leer**: „Noch keine Pflanze. Leg eine an – dann steht sie hier mit ihrem Balken im Jahr." Darüber die Karte **„Heute, <heutiges Datum>"** mit „Nach deinen Einträgen blüht heute nichts." Keine mitgelieferte Pflanze, kein Raps, keine Linde. | |
+| W3 | Unten rechts **+ Pflanze** | Ein Blatt „Pflanze aufnehmen": Feld **Trachtpflanze** (Auswahlliste, noch leer — keine Vorschläge), Feld **Stand (darf leer bleiben)**, zwei Knöpfe **blüht ab …** / **blüht bis …**, Notizfeld mit **Diktieren**. | |
+| W4 | Trachtpflanze: **Raps** tippen · Stand: **deinen Hausstand** wählen · **blüht ab …** | Ein Datumswähler mit der Überschrift **„Erster Blühtag – das Jahr zählt nicht"**. Nimm den **28. April**. Der Knopf heißt danach **28. April**. | |
+| W5 | **blüht bis …** → **20. Mai** → **Speichern** | Der Kalender zeigt eine Zeile: links **Raps** und darunter der Stand, in der Mitte ein **Balken** über das Jahr (Monatsbuchstaben J F M A M J J A S O N D darüber), rechts z.B. **„blüht in 137 Tagen"**. Eine **weiße Linie** im Balken steht auf heute. | |
+| W6 | Dieselbe Zeile **antippen** | Ein Blatt mit **Raps**, darunter **„28. April bis 20. Mai"** und der Herkunft **„von dir eingetragen"**. Darunter die Knöpfe **Zeitraum** und **Gesehen**, der Abschnitt **Beobachtungen** („Noch keine…") und unten **Pflanze aus dem Kalender nehmen**. | |
+| W7 | **Gesehen** → Chip **blüht an** bleibt gewählt → Datum **1. Mai dieses Jahres** → **Speichern** | Zurück im Kalender: die Raps-Zeile beginnt jetzt am **1. Mai** statt am 28. April — der Balken ist nach rechts gerutscht. | |
+| W8 | Die Zeile wieder antippen | Jetzt steht **„1. Mai bis 20. Mai"** und als Herkunft **„beobachtet, Eintrag als Grundlage"**. Darunter **„Beginn aus 1 Beobachtung"**. In der Liste die Zeile **„blüht an am 1.5.<Jahr> · <Stand>"**. Das Ende kommt weiter aus deinem Eintrag — nur den Beginn hast du gesehen. | |
+| W9 | **Gesehen** noch einmal, Art **blüht an**, Datum **11. Mai** (ein anderes Jahr ist nicht nötig) | Der Beginn steht nun auf **6. Mai** — dem Mittel aus dem 1. und dem 11. Mai. Im Blatt: **„Beginn aus 2 Beobachtungen, 10 Tage Streuung"**. | |
+| W10 | **Gesehen**, Art **verblüht**, Datum **22. Mai** | Jetzt sind **beide** Tage beobachtet: **„6. Mai bis 22. Mai"**, Herkunft **„beobachtet, Eintrag als Grundlage"**, darunter Beginn *und* Ende mit ihren Zahlen. | |
+| W11 | Im Datumswähler bei **Gesehen** nach vorn blättern | Tage **nach heute** lassen sich nicht wählen. Was noch nicht war, hast du nicht gesehen. | |
+| W12 | **Gesehen**, Art **blüht an**, Datum **im Oktober** (weit weg vom Mai) | Der Kalender rechnet den Beginn **nicht** mehr: im Blatt steht **„Beobachtungen liegen zu weit auseinander — es gilt dein eingetragener Zeitraum"**, und die Zeile beginnt wieder am **28. April**. Eine Blüte dauert keine fünf Monate — ein Tag genau dazwischen wäre erfunden. Die Oktober-Zeile danach über das **×** löschen, dann stimmt es wieder. | |
+| W13 | **+ Pflanze** → **Haselnuss**, Stand **leer lassen**, ab **20. Dezember**, bis **20. Februar** → Speichern | Die Zeile steht im Kalender, und ihr Balken ist in **zwei Stücken**: rechts bis zum Jahresende, links vom Jahresanfang. Ein Winterblüher wird nicht in die falsche Jahreshälfte gelegt. Links steht nur **Haselnuss**, ohne Stand. | |
+| W14 | **+ Pflanze** → **Linde**, Stand **leer**, ab **20. Juni**, bis **10. Juli** → Speichern | Eine Pflanze ohne Stand gilt **überall**: Ihr Zeitraum zählt an jedem Stand, an dem du für die Linde nichts eigenes eingetragen hast. Die Linde für jeden Stand neu einzutragen ist nicht nötig. | |
+| W15 | Zweites Volk an einen **zweiten Stand** stellen (Volk bearbeiten → Standort), dann den Kalender öffnen | Über der Heute-Karte eine Chip-Leiste: **alle Stände**, dein Hausstand, der zweite Stand. Sie **bricht um** und wird nicht seitwärts geschoben — bei großer Schrift siehst du alle Chips. | |
+| W16 | Chip **zweiter Stand** antippen | Die Liste zeigt die Pflanzen dieses Standes **und** Haselnuss und Linde (die für alle gelten) — aber **Raps** nicht, denn den hast du nur für den Hausstand eingetragen. | |
+| W17 | **Linde** antippen → **Zeitraum** → Stand auf den **zweiten Stand** stellen, ab **25. Juni**, bis **15. Juli** → Speichern | Jetzt gibt es die Linde **zweimal**: allgemein (20.6.–10.7.) und für diesen Stand (25.6.–15.7.). Beim Chip „zweiter Stand" steht sie **einmal** da, mit **25. Juni** — der eigene Eintrag gilt, nicht der allgemeine. | |
+| W18 | Dieselbe Linde-Zeile des Standes → **Zeitraum** → Stand wieder **leer** machen → Speichern | Es bleibt **eine** Linde ohne Stand übrig, mit **25. Juni**. Zwei Zeiträume für dasselbe Paar gäbe es nicht — welcher dann im Kalender steht, wäre Zufall. | |
+| W19 | Eine Pflanze so anlegen, dass sie **heute** blüht (ab gestern, bis in zwei Wochen) | Die Heute-Karte ist jetzt **grün umrandet** und nennt die Pflanze mit **„blüht seit 1 Tag"**. Die Zeile in der Liste hat einen **grünen** Pflanzennamen. | |
+| W20 | Saison-Liste öffnen (die Aufgabe, die gerade ansteht) | Unter der Aufgabe, bei der noch Völker offen sind, eine **grüne Zeile mit Blüten-Symbol**: **„<Stand>: <Pflanze> blüht seit 1 Tag"**. Blüht nichts oder steht für den Stand nichts im Kalender, ist dort **keine** Zeile — kein Satz „nichts blüht". | |
+| W21 | Mehr → **Auswahllisten anpassen** | Eine neue Liste **Trachtpflanze** mit deinen Pflanzen. Benenn **Raps** in **Winterraps** um: der Kalender zeigt danach Winterraps, Zeitraum und Beobachtungen hängen weiter dran. | |
+| W22 | In derselben Liste **Winterraps löschen** versuchen | Es wird **abgelehnt**, mit der Zahl: solange eine Blütezeit oder eine Beobachtung darauf steht, geht der Name nicht weg. | |
+| W23 | Mehr → **Auswahllisten anpassen** → **Stand** → deinen Hausstand umbenennen | Der Kalender zeigt den neuen Standnamen, und die Zeilen bleiben, wo sie waren. | |
+| W24 | Eine Pflanze antippen → **Pflanze aus dem Kalender nehmen** | Eine Rückfrage, die die Zahl nennt: „Der Zeitraum und **2 Beobachtungen** gehen mit. Das lässt sich nicht zurücknehmen." Nach **Löschen** ist die Pflanze weg — samt ihrer Beobachtungen, nicht nur der Zeitraum. | |
+| W25 | Mehr → **Daten sichern** → Sicherung schreiben, dann in der Test-App **alles löschen** und die Sicherung **zurücklesen** | Der Blühkalender ist wieder da: Zeiträume **und** Beobachtungen. Die beiden neuen Tabellen sind in der Sicherung. | |
+
+**Das kann dieser Build noch nicht:**
+
+* **Keine Meldung aufs Handy.** Der Kalender ruft nicht an, wenn der Raps
+  aufgeht. Was gerade blüht, steht im Kalender selbst und im Saisonplan bei
+  den Arbeiten an dem Stand — mehr nicht. (So war es abgesprochen.)
+* **Keine mitgelieferten Pflanzen und keine Vorschläge.** Auch die
+  Auswahlliste „Trachtpflanze" ist am Anfang leer. Jede Zahl, die die App
+  hier mitbrächte, wäre für deine Lage geraten.
+* **Kein Wetter und kein Vorjahresvergleich.** Ein warmer März verschiebt
+  die Blüte, und das weiß die App nicht. Sie mittelt nur, was du
+  eingetragen hast — und ein milder und ein kalter Frühling mitteln sich
+  gegenseitig weg.
+* **Keine Verbindung zum Honig.** Welche Tracht in welchem Eimer steckt,
+  schließt die App nicht aus dem Kalender. Die Sorte trägst du am Eimer
+  weiter selbst ein.
+* **Ein Zeitraum je Pflanze und Stand.** Zwei Rapsfelder am selben Stand
+  mit zwei Blühzeiten gehen nicht; dann nimm zwei Namen.
+* **Keine Beobachtung ohne Stand.** Gesehen wird immer an einem Ort — ein
+  Mittelwert über zwei Stände mit verschiedenen Lagen wäre falsch.
+
+---
+
 ## Ganz neu (Build 78) — Diktieren statt tippen
 
 Aus der Idee: *„Eingeben, ohne das Handy allzu dreckig zu machen."* An
@@ -64,7 +136,7 @@ und am Bienenstand ist keins.
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| V1 | Mehr → App-Information | **Build #78**, Datenbankversion **35** (unverändert — dieser Build legt keine Tabelle an). | |
+| V1 | Mehr → App-Information | **Build #79**, Datenbankversion **36** (Build 79 legt zwei Tabellen an: die Blütezeiten und die Beobachtungen). | |
 | V2 | Ein Volk öffnen → Maßnahme → Art **Durchsicht** → runter zum Abschnitt **Notiz** | Unter dem Feld „Beobachtungen" ein Knopf mit Mikrofon und dem Wort **Diktieren**. | |
 | V3 | **Diktieren** antippen | Androids Spracheingabe-Fenster kommt. Oben steht **„Beobachtungen zur Maßnahme"** — damit du siehst, in welches Feld du sprichst. | |
 | V4 | Sagen: „Zwei Waben Brut, Königin gesehen" | Das Fenster geht zu, und der Satz steht im Feld „Beobachtungen". | |
@@ -124,7 +196,7 @@ kaputt; prüfen kannst du alles am Frühjahrsgang.
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| U1 | Mehr → App-Information | **Build #78**, Datenbankversion **35** (zwei neue Tabellen: die eigenen Schritte und ihre Haken). | |
+| U1 | Mehr → App-Information | **Build #79**, Datenbankversion **36** — Build 77 brachte die eigenen Schritte und ihre Haken, Build 79 die beiden Tabellen des Blühkalenders. | |
 | U2 | Saison öffnen | Oben **Vorher besorgen (1)** mit der Karte „Frühjahrsvorbereitung", rechts **ab März**. Darunter „Jetzt dran" mit der **Restentmilbung** — und zwar nur dort. | |
 | U3 | Dieselbe Seite genau ansehen: steht eine Arbeit zweimal da? | **Nein.** Was in einem Gang steckt (Auswinterung, Wabentausch, Schiede, Honigraum), steht **nicht** zusätzlich einzeln unter „Jetzt dran" oder „Als Nächstes". Vorher stand jede Arbeit doppelt. | |
 | U4 | Die Karte „Frühjahrsvorbereitung" antippen | Unter der Beschreibung eine Zeile **„Stichtag setzen"**, darunter „Kein Tag gesetzt – es gilt der Zeitraum der Arbeiten". | |
@@ -177,12 +249,12 @@ seine Voraussetzung jetzt in der App: unter App-Information die Zeile
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| T1 | **Zuerst, bevor du irgendwas von Hand lädst:** Mehr → **Nach Aktualisierung suchen**, mit der Fassung, die gerade drauf ist | **Build 78 wird angeboten** — mit Buildnummer, Größe (~72 MB) und den Neuigkeiten. **Nicht** mehr der Satz „Der neuesten Veröffentlichung hängt kein installierbares Paket an." **Das ist die Prüfung dieses Builds.** Kommt doch der alte Satz, schreib mir, welche Buildnummer unter App-Information steht. | |
+| T1 | **Zuerst, bevor du irgendwas von Hand lädst:** Mehr → **Nach Aktualisierung suchen**, mit der Fassung, die gerade drauf ist | **Build 79 wird angeboten** — mit Buildnummer, Größe (~72 MB) und den Neuigkeiten. **Nicht** mehr der Satz „Der neuesten Veröffentlichung hängt kein installierbares Paket an." **Das ist die Prüfung dieses Builds.** Kommt doch der alte Satz, schreib mir, welche Buildnummer unter App-Information steht. | |
 | T2 | **Laden und installieren** antippen | Der Download läuft (über WLAN), danach fragt Android, ob installiert werden soll. Zustimmen → die App ersetzt sich selbst, **die Daten sind alle noch da**. Nichts von Hand, nichts über den Browser. | |
-| T3 | Mehr → App-Information | **Build #78**, Datenbankversion **35** (unverändert — dieser Build legt keine Tabelle an). | |
+| T3 | Mehr → App-Information | **Build #79**, Datenbankversion **36** (Build 79 legt zwei Tabellen an: die Blütezeiten und die Beobachtungen). | |
 | T4 | Dieselbe Seite, unter der Datenbankversion | Eine neue Zeile **Gerät**. Darin steht **`arm64 · 64-Bit`** oder **`arm · 32-Bit`** — ein Klartext, kein `android…`-Kürzel. **Schreib mir, was dasteht**: steht dort `arm64`, kann das kleine 42-MB-Paket ab dem nächsten Build wieder das einzige werden. | |
 | T5 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand."** | |
-| T6 | Auf GitHub die Veröffentlichung **build-78** öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-78.apk` (~72 MB) und `BeeBrain-Test-build-78.apk`. Kein `BeeBrain-64bit-…`. | |
+| T6 | Auf GitHub die Veröffentlichung **build-79** öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-79.apk` (~72 MB) und `BeeBrain-Test-build-79.apk`. Kein `BeeBrain-64bit-…`. | |
 | T7 | Dasselbe in der **Test-App** | Sie bietet weiter ihr eigenes Paket an (`-Test-`), nie das echte. Umgekehrt genauso: die echte App nimmt nie das Test-Paket. | |
 
 **Das kann dieser Build noch nicht:**
@@ -227,7 +299,7 @@ nichts abzulesen.
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| S1 | Mehr → App-Information | **Build #78**, Datenbankversion **35** (unverändert — dieser Build legt keine Tabelle an). | |
+| S1 | Mehr → App-Information | **Build #79**, Datenbankversion **36** (Build 79 legt zwei Tabellen an: die Blütezeiten und die Beobachtungen). | |
 | S2 | Reiter **Artikel** → zwei anlegen | **„Glas 500 g"**, Menge `1`, Einheit `Stk`, Preis `5,50`, Steuer `7`. Und **„Karton Honig"**, Menge `12`, Einheit `Stk`, Preis `60,00`, Steuer `7`. | |
 | S3 | Den **Plus-Knopf** unten antippen | Im Blatt steht **„Schnellrechnung"** als **erster** Eintrag, darunter klein „Kunde, die üblichen Posten antippen, fertig". | |
 | S4 | Antippen | Der Dialog **„Kunde auswählen"** kommt **sofort** — ohne dass du ihn suchen musst. Ganz oben ein **Suchfeld**, darunter die Überschrift **„ZULETZT ABGERECHNET"** mit dem Kunden aus Nr. 91, dann **„ALLE KUNDEN"**. | |
@@ -299,7 +371,7 @@ Für diesen Abschnitt brauchst du: **mindestens zwei aktive Völker** und
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| N1 | Mehr → App-Information | **Build #78**, Datenbankversion **35** (unverändert — dieser Build legt keine Tabelle an). | |
+| N1 | Mehr → App-Information | **Build #79**, Datenbankversion **36** (Build 79 legt zwei Tabellen an: die Blütezeiten und die Beobachtungen). | |
 | N2 | Reiter **Saison** aufmachen | Oben nach der Monatszeile ein neuer Abschnitt **„Vorher besorgen (1)"** mit einer Karte **„Frühjahrsvorbereitung"**. Rechts oben an der Karte **„ab März"**, darunter **„Packliste für alle 〈n〉 Völker"**. **Kein Fortschrittsbalken** — der neue Durchgang hat nicht angefangen. | |
 | N3 | Die Karte antippen | Der Bildschirm **„Frühjahrsvorbereitung"**. Oben der Satz, worum es geht, darunter eine Karte **„Ab März"** mit: **„Das steht noch nicht an – die Liste ist zum Besorgen. Gerechnet wird mit allen 〈n〉 Völkern, weil der neue Durchgang bei null anfängt; was im letzten Jahr gemacht wurde, zählt hier nicht."** | |
 | N4 | Abschnitt **Packliste** | Darüber **„Für alle 4 Arbeiten an 〈n〉 Völkern"**. Darunter **zehn** Posten mit Kästchen: Stockmeißel, Smoker + Rauchmaterial, Futterteig, Ersatzwaben, Mittelwände, Schiede, Honigraum-Zarge, Absperrgitter, Rähmchen, Drohnenrahmen. | |
@@ -367,7 +439,7 @@ gewogenes Volk mit Zielgewicht** (Ziel steht in Mehr → Zielgewicht).
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| N1 | Mehr → App-Information | **Build #78**, Datenbankversion **35** (unverändert — dieser Build legt keine Tabelle an). | |
+| N1 | Mehr → App-Information | **Build #79**, Datenbankversion **36** (Build 79 legt zwei Tabellen an: die Blütezeiten und die Beobachtungen). | |
 | N2 | Mehr → Lager → den Posten „Beuten" öffnen | Ein neuer Abschnitt **„Reparaturbedürftig"** unter den Orten, darin **„Alles in Ordnung."** und ein Knopf **„Schaden melden"**. | |
 | N3 | **„Schaden melden"** antippen | Ein Fenster: Menge (steht auf `1`), **„Was ist kaputt?"** mit blassem Beispiel „Boden morsch", **„Wo?"** (nur wenn der Posten Orte hat) und Notiz. | |
 | N4 | Menge `3`, „Boden morsch", Ort wählen, melden | Oben im Abschnitt rot: **„3 Stk nicht einsatzbereit — 7 Stk nutzbar"**, darunter die Zeile **„3 Stk · Boden morsch"** mit **„Heute gemeldet"** und dem Ort, dazu ein Haken- und ein Papierkorb-Symbol. | |
@@ -439,7 +511,7 @@ schalten. Dann ist sie 7 Tage überfällig.
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| N1 | Mehr → App-Information | **Build #78**, Datenbankversion **35** — die Zahlen des Builds, der gerade drauf ist. | |
+| N1 | Mehr → App-Information | **Build #79**, Datenbankversion **36** — die Zahlen des Builds, der gerade drauf ist. | |
 | N2 | Rechnungen, Chip **alle** | An der überfälligen Karte eine **rote Zeile** mit Uhr-Symbol: **„überfällig seit 7 Tagen · noch nichts verschickt"**, mit einem Pfeil rechts. Unten an der Karte ein neuer Knopf **„Zahlungserinnerung"**. | |
 | N3 | Start-Bildschirm aufmachen | Unter „Rechnungen gestellt" eine **rote Zeile „Rechnungen überfällig 1"**. Antippen führt in die Rechnungsliste. (Steht keine Rechnung überfällig, ist die Zeile gar nicht da — keine rote Null.) | |
 | N4 | Die rote Zeile an der Karte antippen | Ein Fenster „Rechnung …": **„Fällig war sie am 〈Datum〉 – überfällig seit 7 Tagen."**, darunter **„Noch nichts verschickt."** und unten **„Zahlungserinnerung steht ab 〈Fälligkeit + 7 Tage〉 an."** Schließen. | |
@@ -498,7 +570,7 @@ wechseln, in beide Richtungen, ohne vorher zu löschen.
 |---|---|---|---|
 | N1 | Auf GitHub die Veröffentlichung **build-71** öffnen | Drei Dateien zum Laden: `BeeBrain-build-71.apk` (72 MB), `BeeBrain-64bit-build-71.apk` (51 MB) und `BeeBrain-Test-build-71.apk`. | |
 | N2 | Das **64bit**-Paket laden und installieren | Der Download läuft durch. Die Installation ersetzt die vorhandene App ohne Rückfrage nach dem Löschen — und deine Daten sind alle noch da. | |
-| N3 | In der App: Mehr → App-Information | **Build #78**, Datenbankversion **35** — die Zahlen des Builds, der gerade drauf ist. | |
+| N3 | In der App: Mehr → App-Information | **Build #79**, Datenbankversion **36** — die Zahlen des Builds, der gerade drauf ist. | |
 | N4 | ~~Mehr → **Nach Aktualisierung suchen** (noch auf Build 70)~~ | **Hinfällig, und zwar von Anfang an.** Hier stand, es werde Build 71 mit der kleineren Größe angeboten. Das konnte nie passieren: Die Fassung auf dem Handy nimmt **genau ein** Paket, und sobald zwei echte anhängen, bietet sie **keins** an. Darum kam seit Build 71 immer „kein installierbares Paket". Behoben in **Build 76** — siehe den Block ganz oben. | |
 | N5 | ~~In der Test-App dasselbe~~ | **Hinfällig** aus demselben Grund. Richtig ist nur: Die Test-App nimmt ausschließlich das `-Test-`-Paket. | |
 
@@ -666,7 +738,7 @@ an (Teil 2 macht es gründlich).
 | 30 | **Eine alte Maßnahme ändern fragt nicht** | Die Maßnahme aus Nr. 28 wieder aufmachen, Notiz ändern, speichern → **keine** Rückfrage. Wer eine alte Maßnahme berichtigt, will nicht die heutige Königin überschreiben. | |
 | 31 | **Waben nur beim Ableger** | Maßnahme → Art **„Ableger gebildet"** → Abschnitt **„Waben"** mit „Waben aus dem Muttervolk". Bei jeder anderen Art darf er **nicht** da sein. Umgekehrt: „Was ist passiert" gibt es nur bei Art „Königin". | |
 | 32 | **Die Schritte sind deine Liste** | Mehr → Verzeichnisse → **„Schritte an der Königin"**: alle acht stehen da, lassen sich umbenennen, umsortieren, ausblenden, und du kannst eigene anlegen. Blende „Zelle gegeben" aus → am Maßnahmen-Bildschirm ist der Chip weg. **Aber:** Jahrgang und Herkunft zieht die App nur bei „zugesetzt" und „umgeweiselt" nach, nicht bei einem selbst angelegten Schritt — das hängt daran, was der Schritt bedeutet, nicht wie er heißt. | |
-| 33 | **Die Zahlen unten** | Mehr → App-Information: **Build #78**, **Datenbankversion 35**. | |
+| 33 | **Die Zahlen unten** | Mehr → App-Information: **Build #79**, **Datenbankversion 36**. | |
 
 **Das kann dieser Build noch nicht:** Ablegerbildung und Königinnenzucht
 stehen **nicht** in „Jetzt im Bienenjahr" — die Saison-Liste kennt sie noch
@@ -764,6 +836,7 @@ Stelle, wo es anfällt.
 |---|---|---|---|
 | 68 | **Honigraum aufsetzen** | Saison-Liste → „Honigraum aufsetzen": In der Beschreibung muss stehen, dass **der Drohnenrahmen dabei mit in den Brutraum** kommt, und in der Packliste **Honigraum-Zarge, Absperrgitter, 10 Rähmchen und 1 Drohnenrahmen je Volk**. Dann je Volk eine Maßnahme eintragen. | |
 | 68a | **Drohnenrahmen ausschneiden** | Ab **Mai** steht in der Saison-Liste **„Drohnenrahmen ausschneiden"** (Mai–Juli) — das ist die wiederkehrende Arbeit, nicht das Einsetzen. Packliste: **Stockmeißel** und **Eimer für Drohnenbrut**. | |
+| 68b | **Blühkalender füllen** | Mehr → **Blühkalender** → **+ Pflanze**: **Raps** am Hausstand, ab 28. April bis 20. Mai. Siehst du draußen, dass es anfängt: Zeile antippen → **Gesehen** → Datum von heute. Ab zwei Beobachtungen rechnet der Kalender mit **deinen** Tagen statt mit dem eingetragenen Zeitraum (siehe den Block „Ganz neu (Build 79)" oben). Was gerade blüht, steht als grüne Zeile unter den Saison-Aufgaben an dem Stand. | |
 | 69 | **Material kommt vor der Ernte** | Mehr → Lager → Lieferung eintragen (wie Nr. 66), diesmal 500 g-Gläser und Kartons. Prüf, dass der Bestand am **Ort** ankommt, den du angibst, und dass die Gläser danach am Start-Bildschirm nicht mehr unter „Unter Mindestbestand" stehen. | |
 
 ## Mai / Juni — Schwarmkontrolle, Ableger, Königinnen, Schwärme
@@ -855,7 +928,7 @@ Das, was nicht an einem Monat hängt. Geh es am Ende durch.
 | 116 | **Fehlerberichte** | Mehr → Fehlerberichte: abgelegte Berichte kopieren, per Mail schicken, löschen. Erscheint am Start-Bildschirm **„Beim Lesen schiefgegangen"**, muss dort stehen, welche Daten es waren. | |
 | 117 | **Daten aus dem Rechnungsgenerator** | Mehr → Daten übernehmen: Absender, Bankdaten, Farben. Das Logo geht nur über eine Datei. | |
 | 118 | **Aktualisierung** | Mehr → Aktualisierung: nach einer neuen Fassung suchen. Steht die neueste drauf: **„Du bist auf dem neuesten Stand."** Steht eine ältere drauf, wird sie **angeboten** — der Satz vom fehlenden installierbaren Paket darf nicht mehr kommen. Installieren darf sie sich **nur auf Knopfdruck**, nie von allein. | |
-| 119 | **Die Zahlen am Ende** | Mehr → App-Information: Name **BeeBrain** (in der Test-App „BeeBrain Test"), Version **1.0.0**, Build **#78**, Datenbankversion **35**, **Gerät** `arm64 · 64-Bit` oder `arm · 32-Bit`. Die Zeilen „API-Version" und „Status" sind weg. | |
+| 119 | **Die Zahlen am Ende** | Mehr → App-Information: Name **BeeBrain** (in der Test-App „BeeBrain Test"), Version **1.0.0**, Build **#79**, Datenbankversion **36**, **Gerät** `arm64 · 64-Bit` oder `arm · 32-Bit`. Die Zeilen „API-Version" und „Status" sind weg. | |
 | 120 | **Zurücklesen** | Mehr → Zurücklesen → die Datei aus Nr. 51: Es muss **vorher fragen**, dass der Bestand ersetzt wird. Danach ist die App im Stand von Teil 1 — das ist die Probe, dass die Sicherung trägt. **Mach das zuletzt**, es wirft diesen Durchgang weg. | |
 | 121 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build mit großer Schrift. | |
 
@@ -883,8 +956,12 @@ Damit du am Gerät nicht danach suchst:
   er passiert ist. „Zehn Zellen aus Volk 3" gibt es als eigene Liste nicht.
 * **Kein Kalender.** „Jetzt im Bienenjahr" geht nach Monat, nicht nach
   Termin. Einen Termin für den 12. Mai kann man nicht setzen.
-* **Keine Spracheingabe**, kein Blühkalender, kein Auslesen von Bestellungen
-  aus WhatsApp oder Mail — alles offline, alles von Hand.
+* **Kein Auslesen von Bestellungen aus WhatsApp oder Mail** — alles
+  offline, alles von Hand. Spracheingabe gibt es seit Build 78, den
+  Blühkalender seit Build 79.
+* **Der Blühkalender bringt keine Pflanzen mit** und meldet nichts aufs
+  Handy. Er rechnet nur mit dem, was du einträgst und draußen siehst —
+  Wetter und Vorjahresvergleich kennt er nicht.
 * **Die Schnellrechnung kann nur Rechnungen** — keine Angebote, keine
   Bestellungen, keinen Posten von Hand und keinen freien Preis. Dafür ist
   der Rechnungs-Editor da.

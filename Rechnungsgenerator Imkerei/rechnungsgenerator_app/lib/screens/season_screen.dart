@@ -89,8 +89,9 @@ class _SeasonScreenState extends State<SeasonScreen> {
           );
         }
 
-        final alle = snap.data?.tasks ?? const <SeasonTaskStatus>[];
-        final alleGruppen = snap.data?.bundles ?? const <SeasonBundleStatus>[];
+        final stand = snap.data;
+        final alle = stand?.tasks ?? const <SeasonTaskStatus>[];
+        final alleGruppen = stand?.bundles ?? const <SeasonBundleStatus>[];
         final gruppen = SeasonService.dueBundles(alleGruppen);
         final gruppenVorlauf =
             SeasonService.upcomingBundles(alleGruppen, heute);
@@ -159,14 +160,15 @@ class _SeasonScreenState extends State<SeasonScreen> {
               if (anstehend.isEmpty)
                 _hint('In diesem Monat steht nichts an')
               else
-                for (final s in anstehend) _taskCard(s),
+                for (final s in anstehend) _taskCard(s, stand),
 
               const SizedBox(height: 20),
               _header('Als Nächstes', kommend.length),
               if (kommend.isEmpty)
                 _hint('Nichts in den nächsten zwei Monaten')
               else
-                for (final s in kommend) _taskCard(s, dimmed: true),
+                for (final s in kommend)
+                  _taskCard(s, stand, dimmed: true),
             ],
           ),
         );
@@ -297,7 +299,52 @@ class _SeasonScreenState extends State<SeasonScreen> {
     );
   }
 
-  Widget _taskCard(SeasonTaskStatus s, {bool dimmed = false}) {
+  /// Was an den Ständen der offenen Völker gerade blüht — aus dem
+  /// Blühkalender.
+  ///
+  /// Nur, wenn dort etwas eingetragen ist: Ein Satz „nichts blüht" wäre an
+  /// jedem Stand falsch, an dem er nur noch nichts eingetragen hat.
+  List<Widget> _bloomLines(SeasonOverview stand, SeasonTaskStatus s) {
+    final zeilen = stand.bloomingFor(s);
+    if (zeilen.isEmpty) return const [];
+    return [
+      const SizedBox(height: 8),
+      for (final (ort, fenster) in zeilen)
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 1),
+                child: Icon(Icons.local_florist, size: 12, color: _green),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  '$ort: ${_bloomText(stand.today, fenster)}',
+                  style: const TextStyle(
+                      fontSize: 11, color: _green, height: 1.35),
+                ),
+              ),
+            ],
+          ),
+        ),
+    ];
+  }
+
+  /// „Raps blüht seit 4 Tagen · Löwenzahn blüht seit 11 Tagen"
+  ///
+  /// [heute] kommt aus der Übersicht und wird hier **nicht** selbst
+  /// geholt: Sonst stünde über einer Karte ein anderer Tag als in der
+  /// Rechnung, die sie füllt.
+  String _bloomText(YearDay heute, List<BloomWindow> fenster) => [
+        for (final f in fenster)
+          '${f.plant} ${f.statusOn(heute)?.label ?? ''}'.trim(),
+      ].join(' · ');
+
+  Widget _taskCard(SeasonTaskStatus s, SeasonOverview? stand,
+      {bool dimmed = false}) {
     final fertig = s.isComplete;
     final farbe = fertig ? _green : _peach;
 
@@ -372,6 +419,7 @@ class _SeasonScreenState extends State<SeasonScreen> {
                   ],
                 ],
               ),
+              if (stand != null) ..._bloomLines(stand, s),
             ],
           ),
         ),

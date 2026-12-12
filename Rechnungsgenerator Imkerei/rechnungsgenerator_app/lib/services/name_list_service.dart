@@ -137,6 +137,12 @@ class NameFields {
     hint: 'z.B. Hausstand, Zuhause',
     columns: [
       NameColumn('hives', 'location', what: 'Völker'),
+      // Seit Build 79 hängt der Blühkalender am Stand. Beide Zeilen
+      // **tragen** den Namen: Wird der Stand umbenannt, muss die Blütezeit
+      // mitziehen, und solange dort etwas steht, darf er nicht weg — sonst
+      // zeigt der Kalender Trachten an einem Stand, den es nicht gibt.
+      NameColumn('bloom_spans', 'location', what: 'Blütezeiten'),
+      NameColumn('bloom_sightings', 'location', what: 'Beobachtungen'),
       _schild,
     ],
   );
@@ -255,6 +261,21 @@ class NameFields {
     columns: [NameColumn('purchases', 'supplier', what: 'Einkäufe')],
   );
 
+  /// Die Trachtpflanze im Blühkalender — „Raps", „Linde".
+  ///
+  /// Keine mitgelieferten Vorschläge: Welche Tracht an einem Stand steht,
+  /// weiß der Imker und nicht die App. Ein Vorschlag „Raps" an einem Stand
+  /// ohne Rapsfeld wäre geraten.
+  static const NameField plant = NameField(
+    key: 'pflanze',
+    title: 'Trachtpflanze',
+    hint: 'z.B. Raps, Linde',
+    columns: [
+      NameColumn('bloom_spans', 'plant', what: 'Blütezeiten'),
+      NameColumn('bloom_sightings', 'plant', what: 'Beobachtungen'),
+    ],
+  );
+
   static const NameField letterPlace = NameField(
     key: 'brief_ort',
     title: 'Ort im Briefkopf',
@@ -293,6 +314,7 @@ class NameFields {
     cashNote,
     letterPlace,
     supplier,
+    plant,
   ];
 }
 

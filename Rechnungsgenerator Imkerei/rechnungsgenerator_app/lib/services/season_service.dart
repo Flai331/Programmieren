@@ -2,6 +2,7 @@ import 'package:uuid/uuid.dart';
 
 import '../models/models.dart';
 import '../utils/app_utils.dart';
+import 'bloom_service.dart';
 import 'database_service.dart';
 import 'personalization_service.dart';
 
@@ -293,7 +294,46 @@ class SeasonOverview {
   final List<SeasonTaskStatus> tasks;
   final List<SeasonBundleStatus> bundles;
 
-  const SeasonOverview({required this.tasks, required this.bundles});
+  /// Was heute blüht, je Stand — aus dem Blühkalender (Build 79).
+  ///
+  /// Hier und nicht im Bildschirm: Ob am Hausstand Raps blüht, hängt an
+  /// den Einträgen des Imkers und nicht daran, welche Aufgabe gerade
+  /// angezeigt wird. Steht nichts im Kalender, ist die Karte leer — es wird
+  /// nichts erfunden.
+  final Map<String, List<BloomWindow>> bloomingByLocation;
+
+  /// Der Tag, auf den der ganze Bildschirm gerechnet ist — ohne Jahr.
+  ///
+  /// Hier und nicht im Bildschirm: Fragte der sich selbst nach dem heutigen
+  /// Tag, stünde über einer Karte ein anderer Tag als in der Rechnung, die
+  /// sie füllt. Über Mitternacht hinweg wäre das sichtbar falsch.
+  final YearDay today;
+
+  SeasonOverview({
+    required this.tasks,
+    required this.bundles,
+    this.bloomingByLocation = const {},
+    YearDay? today,
+  }) : today = today ?? YearDay.of(DateTime.now());
+
+  /// Was an den Ständen der noch offenen Völker einer Aufgabe blüht.
+  ///
+  /// Je Stand einmal, in der Reihenfolge der Stände: Blüht an zwei Ständen
+  /// dasselbe, steht es zweimal da — und das ist richtig, denn er fährt zu
+  /// zwei Ständen.
+  List<(String, List<BloomWindow>)> bloomingFor(SeasonTaskStatus stand) {
+    final staende = <String>[];
+    for (final h in stand.openHives) {
+      final ort = h.hive.location?.trim() ?? '';
+      if (ort.isNotEmpty && !staende.contains(ort)) staende.add(ort);
+    }
+    staende.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    return [
+      for (final ort in staende)
+        if ((bloomingByLocation[ort] ?? const []).isNotEmpty)
+          (ort, bloomingByLocation[ort]!),
+    ];
+  }
 }
 
 /// Berechnet aus Völkern und erfassten Maßnahmen, was in der Saison ansteht.
@@ -304,7 +344,11 @@ class SeasonOverview {
 class SeasonService {
   final DatabaseService _db;
 
-  SeasonService([DatabaseService? db]) : _db = db ?? DatabaseService();
+  final BloomService _bloom;
+
+  SeasonService([DatabaseService? db, BloomService? bloom])
+      : _db = db ?? DatabaseService(),
+        _bloom = bloom ?? BloomService(db: db);
 
   /// Stand aller Aufgaben des Imkerjahres.
   Future<List<SeasonTaskStatus>> loadAll({DateTime? reference}) async {
@@ -327,7 +371,26 @@ class SeasonService {
     return SeasonOverview(
       tasks: stati,
       bundles: buildBundles(stati, chores: chores, marks: marks),
+      bloomingByLocation: await _blooming(reference: reference),
+      today: YearDay.of(reference ?? DateTime.now()),
     );
+  }
+
+  /// Was heute an welchem Stand blüht — ein Zug über den Blühkalender.
+  ///
+  /// Einmal geladen und je Stand ausgewertet, nicht je Aufgabe neu: Bei
+  /// sechs Aufgaben und vier Ständen wären es sonst 24 Abfragen für dieselbe
+  /// Auskunft.
+  Future<Map<String, List<BloomWindow>>> _blooming(
+      {DateTime? reference}) async {
+    final kalender = await _bloom.loadOverview(reference: reference);
+    return {
+      for (final ort in kalender.locations)
+        ort: [
+          for (final f in kalender.forLocation(ort))
+            if (f.statusOn(kalender.today)?.isBlooming ?? false) f,
+        ],
+    };
   }
 
   /// Der Stichtag eines Gangs, wie der Imker ihn gesetzt hat – null, wenn
@@ -335,12 +398,12 @@ class SeasonService {
   ///
   /// Eine Stelle für den Tag: Der Bildschirm fragt hier und nicht selbst in
   /// den Einstellungen nach.
-  static BundleDay? dayOf(String bundleId) => BundleDay.parse(
+  static YearDay? dayOf(String bundleId) => YearDay.parse(
         PersonalizationService().text(BundleDay.keyFor(bundleId), ''),
       );
 
   /// Setzt den Stichtag oder nimmt ihn mit null wieder weg.
-  Future<void> setDay(String bundleId, BundleDay? tag) =>
+  Future<void> setDay(String bundleId, YearDay? tag) =>
       PersonalizationService()
           .setText(BundleDay.keyFor(bundleId), tag?.stored ?? '');
 
@@ -349,7 +412,7 @@ class SeasonService {
   /// Gerechnet wird auf den Durchgang, nicht auf das Kalenderjahr: Im
   /// Dezember liegt der Frühjahrstag im nächsten Jahr, nicht elf Monate in
   /// der Vergangenheit.
-  static int? daysUntil(BundleDay? tag, {DateTime? reference}) {
+  static int? daysUntil(YearDay? tag, {DateTime? reference}) {
     if (tag == null) return null;
     final jetzt = reference ?? DateTime.now();
     final heute = DateTime(jetzt.year, jetzt.month, jetzt.day);
@@ -376,7 +439,7 @@ class SeasonService {
   ///
   /// Beide Bildschirme schreiben denselben Satz – darum steht er hier und
   /// nicht zweimal in der Oberfläche.
-  static String dayDistanceLabel(BundleDay? tag, {DateTime? reference}) {
+  static String dayDistanceLabel(YearDay? tag, {DateTime? reference}) {
     final tage = daysUntil(tag, reference: reference);
     if (tage == null) {
       return 'Kein Tag gesetzt – es gilt der Zeitraum der Arbeiten';

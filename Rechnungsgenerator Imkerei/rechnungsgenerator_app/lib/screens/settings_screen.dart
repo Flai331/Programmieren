@@ -8,6 +8,7 @@ import '../utils/db_read_issues.dart';
 import '../utils/feedback_service.dart';
 import '../utils/file_storage.dart';
 import 'catalog_screen.dart';
+import 'bloom_calendar_screen.dart';
 import 'places_screen.dart';
 import 'senders_screen.dart';
 import 'files_screen.dart';
@@ -1318,6 +1319,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 },
                 icon: const Icon(Icons.place_outlined),
                 label: const Text('Orte pflegen'),
+              ),
+            ),
+            const SizedBox(height: 32),
+
+            // ── Blühkalender ──────────────────────────────────────
+            const Text(
+              'Blühkalender',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Wann welche Tracht an welchem Stand blüht. Die App bringt '
+              'keine Blütezeiten mit – in deiner Lage blüht es anders als '
+              'im Lehrbuch. Du trägst einen Zeitraum ein, und was du '
+              'draußen siehst, berichtigt ihn über die Jahre. Was gerade '
+              'blüht, steht auch im Saisonplan bei den Arbeiten an dem '
+              'Stand.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const BloomCalendarScreen()),
+                  );
+                },
+                icon: const Icon(Icons.local_florist_outlined),
+                label: const Text('Blühkalender öffnen'),
               ),
             ),
             const SizedBox(height: 32),
