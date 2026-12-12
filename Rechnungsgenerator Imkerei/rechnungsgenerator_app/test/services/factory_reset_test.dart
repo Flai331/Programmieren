@@ -125,6 +125,22 @@ void main() {
     });
     await db.insert('app_settings',
         {'name': 'invoice_number_pattern', 'value': 'RE-{jahr}-{nr}'});
+    // Die eigenen Schritte an einem Gang und ein Haken dazu: selbst
+    // eingetragen, also Daten und nicht Katalog.
+    await db.insert('bundle_chores', {
+      'id': 's-1',
+      'bundle_id': 'fruehjahr',
+      'title': 'Beuten reinigen',
+      'hint': '',
+      'position': 0,
+      'created_at': '2026-02-01T00:00:00.000',
+    });
+    await db.insert('bundle_chore_marks', {
+      'id': 'h-1',
+      'chore_id': 's-1',
+      'season_year': 2026,
+      'done_at': '2026-04-02T00:00:00.000',
+    });
     await db.insert('catalog_entries', {
       'catalog': 'hive_action',
       'entry_key': 'eigene',
@@ -171,6 +187,8 @@ void main() {
       'stock_movements',
       'scan_codes',
       'app_settings',
+      'bundle_chores',
+      'bundle_chore_marks',
     ]) {
       expect(await zeilen(db, tabelle), 0, reason: tabelle);
     }

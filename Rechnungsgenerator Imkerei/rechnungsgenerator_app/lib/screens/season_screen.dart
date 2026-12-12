@@ -21,19 +21,19 @@ class _SeasonScreenState extends State<SeasonScreen> {
   static const _green = Color(0xFF22c55e);
 
   final _service = SeasonService();
-  late Future<List<SeasonTaskStatus>> _future;
+  late Future<SeasonOverview> _future;
 
   @override
   void initState() {
     super.initState();
     FeedbackService.logScreenLoad('Saison');
-    _future = _service.loadAll();
+    _future = _service.loadOverview();
   }
 
   void _reload() {
     if (!mounted) return;
     setState(() {
-      _future = _service.loadAll();
+      _future = _service.loadOverview();
     });
   }
 
@@ -67,7 +67,7 @@ class _SeasonScreenState extends State<SeasonScreen> {
   Widget build(BuildContext context) {
     final heute = DateTime.now();
 
-    return FutureBuilder<List<SeasonTaskStatus>>(
+    return FutureBuilder<SeasonOverview>(
       future: _future,
       builder: (ctx, snap) {
         if (snap.connectionState == ConnectionState.waiting) {
@@ -89,13 +89,20 @@ class _SeasonScreenState extends State<SeasonScreen> {
           );
         }
 
-        final alle = snap.data ?? const <SeasonTaskStatus>[];
-        final anstehend = SeasonService.due(alle);
-        final kommend = SeasonService.upcoming(alle, heute);
-        final alleGruppen = SeasonService.buildBundles(alle);
+        final alle = snap.data?.tasks ?? const <SeasonTaskStatus>[];
+        final alleGruppen = snap.data?.bundles ?? const <SeasonBundleStatus>[];
         final gruppen = SeasonService.dueBundles(alleGruppen);
         final gruppenVorlauf =
             SeasonService.upcomingBundles(alleGruppen, heute);
+
+        // Was oben in einem Gang steht, kommt unten nicht noch einmal
+        // einzeln: Seit Build 77 stecken die meisten Arbeiten in einem Gang,
+        // und dreimal dieselbe Zeile macht den Bildschirm unlesbar. Welche
+        // Arbeiten drin sind, sagt der Gang selbst.
+        final obenGezeigt = [...gruppen, ...gruppenVorlauf];
+        final einzeln = SeasonService.withoutBundled(alle, obenGezeigt);
+        final anstehend = SeasonService.due(einzeln);
+        final kommend = SeasonService.upcoming(einzeln, heute);
         final voelker = alle.isEmpty ? 0 : alle.first.total;
 
         if (voelker == 0) {
@@ -186,6 +193,11 @@ class _SeasonScreenState extends State<SeasonScreen> {
   Widget _bundleCard(SeasonBundleStatus g) {
     final fertig = g.isComplete;
     final farbe = fertig ? _green : _peach;
+    // Der Stichtag steht schon auf der Karte: Wer die Liste öffnet, will
+    // meist nur wissen, ob es dringend ist.
+    final tag = SeasonService.dayOf(g.bundle.id);
+    final offeneVoelker = g.openHives.length;
+    final offeneSchritte = g.openChores().length;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
@@ -215,6 +227,17 @@ class _SeasonScreenState extends State<SeasonScreen> {
                       style: const TextStyle(fontSize: 10, color: _muted)),
                 ],
               ),
+              if (tag != null) ...[
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    const Icon(Icons.event, size: 12, color: _peach),
+                    const SizedBox(width: 6),
+                    Text('${tag.label} · ${SeasonService.dayDistanceLabel(tag)}',
+                        style: const TextStyle(fontSize: 11, color: _muted)),
+                  ],
+                ),
+              ],
               // Im Vorlauf gibt es keinen Fortschritt: Der neue Durchgang
               // hat nicht begonnen, und der alte sagt nichts über ihn.
               if (!g.isPreview) ...[
@@ -244,9 +267,22 @@ class _SeasonScreenState extends State<SeasonScreen> {
                       style: const TextStyle(fontSize: 11, color: _muted),
                     ),
                   ),
-                  if (!fertig && !g.isPreview) ...[
+                  // Steht nur noch ein eigener Schritt offen, wäre
+                  // „0 Völker offen" eine falsche Auskunft – dann steht da,
+                  // was wirklich fehlt.
+                  if (!g.isPreview && offeneVoelker > 0) ...[
                     const SizedBox(width: 8),
-                    Text('${g.openHives.length} Völker offen',
+                    Text('$offeneVoelker Völker offen',
+                        style: const TextStyle(
+                            fontSize: 11,
+                            color: _peach,
+                            fontWeight: FontWeight.w600)),
+                  ] else if (!g.isPreview && offeneSchritte > 0) ...[
+                    const SizedBox(width: 8),
+                    Text(
+                        offeneSchritte == 1
+                            ? '1 Schritt offen'
+                            : '$offeneSchritte Schritte offen',
                         style: const TextStyle(
                             fontSize: 11,
                             color: _peach,

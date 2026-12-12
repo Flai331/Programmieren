@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 76 · 11. Dezember 2026
+Stand: Build 77 · 12. Dezember 2026
 
 **Dieses Blatt geht von null durch ein ganzes Bienenjahr.** Du fängst mit
 einer leeren App an, richtest den Betrieb ein, legst Völker an — von jeder
@@ -24,12 +24,12 @@ Worten, was anders soll. Was da steht, wird zum nächsten Build.
 erfundenen Völkern und Rechnungen arbeiten und danach aufräumen, ohne an
 deine echten Daten zu kommen.
 
-**Auf Build 76 kommst du über den Knopf in der App** — egal, welche Fassung
+**Auf Build 77 kommst du über den Knopf in der App** — egal, welche Fassung
 gerade drauf ist. Jede Fassung draußen verlangt **genau ein** passendes
 Paket; von Build 71 bis 75 hingen **zwei** an jeder Veröffentlichung (das
 universale und ein kleineres 64-Bit-Paket), darum sagte der Knopf „Der
-neuesten Veröffentlichung hängt kein installierbares Paket an." An Build 76
-hängt nur noch **eines** — damit stimmt es für alle. Also: Mehr → **Nach
+neuesten Veröffentlichung hängt kein installierbares Paket an." Seit Build
+76 hängt nur noch **eines** — damit stimmt es für alle. Also: Mehr → **Nach
 Aktualisierung suchen**.
 
 Von Hand geht es natürlich weiter:
@@ -43,6 +43,63 @@ Android → Einstellungen → Anzeige → Schriftgröße auf die größte Stufe
 (findest du dort nur drei Stufen, geh über Bedienungshilfen → Anzeige →
 Schriftgröße). Dann prüfst du beim Durchgehen die große Schrift mit, ohne
 einen zweiten Durchlauf. Am Ende zurückstellen.
+
+---
+
+## Ganz neu (Build 77) — Der Saisonplan: eigene Schritte und ein Stichtag
+
+Ein Gang war bisher eine Packliste für die Arbeiten, die an jedes Volk
+kommen. Was dazugehört, aber an **keinem** Volk hängt — Beuten reinigen,
+Futter bestellen, Wasserstelle einrichten —, stand nirgends. Das trägst du
+jetzt selbst ein: **eigene Schritte** je Gang, mit Haken. Dazu ein
+**Stichtag** je Gang, den du setzt. Und zwei weitere Gänge aus den
+vorhandenen Arbeiten.
+
+**Nichts davon ist geraten.** Welche Schritte du machst und wann, weiß nur
+du; die App bringt die Gänge mit und lässt dich den Inhalt eintragen. Am
+ersten Tag ist es darum etwas leer.
+
+**Im Dezember siehst du nur einen Gang** — „Frühjahrsvorbereitung" unter
+*Vorher besorgen (ab März)*. Die beiden neuen Gänge haben ihre Monate im
+Sommer und Herbst und tauchen erst dort auf. Das ist richtig und nicht
+kaputt; prüfen kannst du alles am Frühjahrsgang.
+
+| # | Was du tust | Was dastehen muss | ✓ |
+|---|---|---|---|
+| U1 | Mehr → App-Information | **Build #77**, Datenbankversion **35** (zwei neue Tabellen: die eigenen Schritte und ihre Haken). | |
+| U2 | Saison öffnen | Oben **Vorher besorgen (1)** mit der Karte „Frühjahrsvorbereitung", rechts **ab März**. Darunter „Jetzt dran" mit der **Restentmilbung** — und zwar nur dort. | |
+| U3 | Dieselbe Seite genau ansehen: steht eine Arbeit zweimal da? | **Nein.** Was in einem Gang steckt (Auswinterung, Wabentausch, Schiede, Honigraum), steht **nicht** zusätzlich einzeln unter „Jetzt dran" oder „Als Nächstes". Vorher stand jede Arbeit doppelt. | |
+| U4 | Die Karte „Frühjahrsvorbereitung" antippen | Unter der Beschreibung eine Zeile **„Stichtag setzen"**, darunter „Kein Tag gesetzt – es gilt der Zeitraum der Arbeiten". | |
+| U5 | Diese Zeile antippen, im Kalender den **15. März** wählen | Oben steht jetzt **15. März**, darunter **„in N Tagen"** (vom 12. Dezember aus: 93). Unten die Meldung „Steht jetzt im Gang. Eine Meldung schickt die App dazu noch nicht." | |
+| U6 | Zurück zur Saison-Liste | Auf der Karte steht jetzt eine Zeile mit Kalendersymbol: **15. März · in N Tagen**. | |
+| U7 | Gang wieder öffnen, Abschnitt **Eigene Schritte (0)** | Der Hinweis „Noch keine. Trag ein, was du bei diesem Gang sonst noch machst – Beuten reinigen, Futter bestellen, Wasserstelle einrichten." und darunter **Schritt hinzufügen**. | |
+| U8 | **Schritt hinzufügen** → Titel „Mittelwände bestellen", Hinweis „30 Stück, Imkerei Müller" → Speichern | Die Überschrift wird **Eigene Schritte (1)**, die Zeile steht da mit Haken links, dem Hinweis klein darunter und einem Bleistift rechts. | |
+| U9 | Noch zwei anlegen: „Beuten reinigen" und „Wasserstelle einrichten" | **Eigene Schritte (3)**, in der Reihenfolge, in der du sie eingetragen hast — nicht alphabetisch, nicht umgekehrt. | |
+| U10 | Den Haken bei „Mittelwände bestellen" setzen | Der Text wird durchgestrichen und blass. **Das geht hier im Vorlauf ausdrücklich** — bestellen tut man im Winter. | |
+| U11 | Zurück und den Gang noch einmal öffnen | Der Haken ist **noch da**. (Wäre er weg, wäre er nie gespeichert worden.) | |
+| U12 | Auf der Saison-Liste die Karte ansehen | Rechts unten **2 Schritte offen** (die Völker sind im Vorlauf noch nicht gezählt). | |
+| U13 | Beim Bleistift von „Beuten reinigen" den Titel auf „Beuten desinfizieren" ändern | Die Zeile heißt jetzt so, der Haken und die Stelle in der Liste bleiben. | |
+| U14 | Beim Bleistift von „Wasserstelle einrichten" auf **Löschen** | Die Zeile ist weg, **Eigene Schritte (2)**. | |
+| U15 | Einen Schritt mit **leerem** Titel anlegen wollen | Unten die Meldung **„Ohne Text kein Schritt"**, nichts wird angelegt. | |
+| U16 | Mehr → **Alles löschen**, dann Saison öffnen | Die eigenen Schritte sind weg (sie gehören zu deinen Daten), die Gänge selbst stehen wieder da. Den Stichtag bitte danach noch einmal setzen. | |
+
+**Das kann dieser Build noch nicht:**
+
+* **Es kommt keine Meldung zum Stichtag.** Der Tag steht in der App, die App
+  erinnert nicht daran. Das steht auch so dabei — ein Aufkleber, der eine
+  Meldung zusagt, die nicht kommt, wäre schlimmer als keiner.
+* **Die beiden neuen Gänge siehst du erst in ihren Monaten:** „Abräumen und
+  behandeln" ab Juni (Honigernte + Sommerbehandlung), „Einwintern" ab August
+  (Einfütterung + Wintervorbereitung). Im Dezember sind sie nicht zu finden.
+* **Ein Stichtag gilt für den Gang, nicht für eine einzelne Arbeit.** Für
+  „Honigraum aufsetzen" allein gibt es keinen Tag.
+* **Die eigenen Schritte haben kein Material.** Sie kommen nicht in die
+  Packliste und rechnen nichts gegen das Lager.
+* **Ein Haken gilt für eine Saison.** Im nächsten Jahr steht derselbe
+  Schritt wieder offen da — das ist gewollt, aber am Gerät erst nächstes
+  Frühjahr zu sehen.
+* **Die Reihenfolge der Schritte lässt sich nicht ziehen.** Sie ist die, in
+  der du sie eingetragen hast.
 
 ---
 
@@ -62,12 +119,12 @@ seine Voraussetzung jetzt in der App: unter App-Information die Zeile
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| T1 | **Zuerst, bevor du irgendwas von Hand lädst:** Mehr → **Nach Aktualisierung suchen**, mit der Fassung, die gerade drauf ist | **Build 76 wird angeboten** — mit Buildnummer, Größe (~72 MB) und den Neuigkeiten. **Nicht** mehr der Satz „Der neuesten Veröffentlichung hängt kein installierbares Paket an." **Das ist die Prüfung dieses Builds.** Kommt doch der alte Satz, schreib mir, welche Buildnummer unter App-Information steht. | |
+| T1 | **Zuerst, bevor du irgendwas von Hand lädst:** Mehr → **Nach Aktualisierung suchen**, mit der Fassung, die gerade drauf ist | **Build 77 wird angeboten** — mit Buildnummer, Größe (~72 MB) und den Neuigkeiten. **Nicht** mehr der Satz „Der neuesten Veröffentlichung hängt kein installierbares Paket an." **Das ist die Prüfung dieses Builds.** Kommt doch der alte Satz, schreib mir, welche Buildnummer unter App-Information steht. | |
 | T2 | **Laden und installieren** antippen | Der Download läuft (über WLAN), danach fragt Android, ob installiert werden soll. Zustimmen → die App ersetzt sich selbst, **die Daten sind alle noch da**. Nichts von Hand, nichts über den Browser. | |
-| T3 | Mehr → App-Information | **Build #76**, Datenbankversion **34** (unverändert — dieser Build legt keine Tabelle an). | |
+| T3 | Mehr → App-Information | **Build #77**, Datenbankversion **35**. | |
 | T4 | Dieselbe Seite, unter der Datenbankversion | Eine neue Zeile **Gerät**. Darin steht **`arm64 · 64-Bit`** oder **`arm · 32-Bit`** — ein Klartext, kein `android…`-Kürzel. **Schreib mir, was dasteht**: steht dort `arm64`, kann das kleine 42-MB-Paket ab dem nächsten Build wieder das einzige werden. | |
 | T5 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand."** | |
-| T6 | Auf GitHub die Veröffentlichung **build-76** öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-76.apk` (~72 MB) und `BeeBrain-Test-build-76.apk`. Kein `BeeBrain-64bit-…`. | |
+| T6 | Auf GitHub die Veröffentlichung **build-77** öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-77.apk` (~72 MB) und `BeeBrain-Test-build-77.apk`. Kein `BeeBrain-64bit-…`. | |
 | T7 | Dasselbe in der **Test-App** | Sie bietet weiter ihr eigenes Paket an (`-Test-`), nie das echte. Umgekehrt genauso: die echte App nimmt nie das Test-Paket. | |
 
 **Das kann dieser Build noch nicht:**
@@ -112,7 +169,7 @@ nichts abzulesen.
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| S1 | Mehr → App-Information | **Build #76**, Datenbankversion **34** (unverändert — dieser Build legt keine Tabelle an). | |
+| S1 | Mehr → App-Information | **Build #77**, Datenbankversion **35**. | |
 | S2 | Reiter **Artikel** → zwei anlegen | **„Glas 500 g"**, Menge `1`, Einheit `Stk`, Preis `5,50`, Steuer `7`. Und **„Karton Honig"**, Menge `12`, Einheit `Stk`, Preis `60,00`, Steuer `7`. | |
 | S3 | Den **Plus-Knopf** unten antippen | Im Blatt steht **„Schnellrechnung"** als **erster** Eintrag, darunter klein „Kunde, die üblichen Posten antippen, fertig". | |
 | S4 | Antippen | Der Dialog **„Kunde auswählen"** kommt **sofort** — ohne dass du ihn suchen musst. Ganz oben ein **Suchfeld**, darunter die Überschrift **„ZULETZT ABGERECHNET"** mit dem Kunden aus Nr. 91, dann **„ALLE KUNDEN"**. | |
@@ -184,7 +241,7 @@ Für diesen Abschnitt brauchst du: **mindestens zwei aktive Völker** und
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| N1 | Mehr → App-Information | **Build #76**, Datenbankversion **34** (unverändert — dieser Build legt keine Tabelle an). | |
+| N1 | Mehr → App-Information | **Build #77**, Datenbankversion **35**. | |
 | N2 | Reiter **Saison** aufmachen | Oben nach der Monatszeile ein neuer Abschnitt **„Vorher besorgen (1)"** mit einer Karte **„Frühjahrsvorbereitung"**. Rechts oben an der Karte **„ab März"**, darunter **„Packliste für alle 〈n〉 Völker"**. **Kein Fortschrittsbalken** — der neue Durchgang hat nicht angefangen. | |
 | N3 | Die Karte antippen | Der Bildschirm **„Frühjahrsvorbereitung"**. Oben der Satz, worum es geht, darunter eine Karte **„Ab März"** mit: **„Das steht noch nicht an – die Liste ist zum Besorgen. Gerechnet wird mit allen 〈n〉 Völkern, weil der neue Durchgang bei null anfängt; was im letzten Jahr gemacht wurde, zählt hier nicht."** | |
 | N4 | Abschnitt **Packliste** | Darüber **„Für alle 4 Arbeiten an 〈n〉 Völkern"**. Darunter **zehn** Posten mit Kästchen: Stockmeißel, Smoker + Rauchmaterial, Futterteig, Ersatzwaben, Mittelwände, Schiede, Honigraum-Zarge, Absperrgitter, Rähmchen, Drohnenrahmen. | |
@@ -218,9 +275,9 @@ zurückstellst.
 
 **Was dieser Build noch nicht kann:**
 
-* **Nur eine Gruppe.** Die Frühjahrsvorbereitung. Sommer (Schwarmkontrolle,
-  Drohnenrahmen) und Herbst (Behandlung, Einfüttern, Einwintern) sind noch
-  einzelne Aufgaben.
+* ~~**Nur eine Gruppe.** Die Frühjahrsvorbereitung.~~ **Überholt durch Build
+  77:** Dazu kamen „Abräumen und behandeln" und „Einwintern". Drohnenrahmen
+  und Schwarmkontrolle stehen weiter einzeln.
 * **Die Haken an der Packliste werden nicht gespeichert.** Wer die App
   zuklappt, fängt beim Packen von vorn an.
 * **Es gibt keinen Zettel zum Ausdrucken** und kein Teilen der Packliste.
@@ -252,7 +309,7 @@ gewogenes Volk mit Zielgewicht** (Ziel steht in Mehr → Zielgewicht).
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| N1 | Mehr → App-Information | **Build #76**, Datenbankversion **34**. | |
+| N1 | Mehr → App-Information | **Build #77**, Datenbankversion **35**. | |
 | N2 | Mehr → Lager → den Posten „Beuten" öffnen | Ein neuer Abschnitt **„Reparaturbedürftig"** unter den Orten, darin **„Alles in Ordnung."** und ein Knopf **„Schaden melden"**. | |
 | N3 | **„Schaden melden"** antippen | Ein Fenster: Menge (steht auf `1`), **„Was ist kaputt?"** mit blassem Beispiel „Boden morsch", **„Wo?"** (nur wenn der Posten Orte hat) und Notiz. | |
 | N4 | Menge `3`, „Boden morsch", Ort wählen, melden | Oben im Abschnitt rot: **„3 Stk nicht einsatzbereit — 7 Stk nutzbar"**, darunter die Zeile **„3 Stk · Boden morsch"** mit **„Heute gemeldet"** und dem Ort, dazu ein Haken- und ein Papierkorb-Symbol. | |
@@ -324,7 +381,7 @@ schalten. Dann ist sie 7 Tage überfällig.
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| N1 | Mehr → App-Information | **Build #76**, Datenbankversion **34** — die Zahlen des Builds, der gerade drauf ist. | |
+| N1 | Mehr → App-Information | **Build #77**, Datenbankversion **35** — die Zahlen des Builds, der gerade drauf ist. | |
 | N2 | Rechnungen, Chip **alle** | An der überfälligen Karte eine **rote Zeile** mit Uhr-Symbol: **„überfällig seit 7 Tagen · noch nichts verschickt"**, mit einem Pfeil rechts. Unten an der Karte ein neuer Knopf **„Zahlungserinnerung"**. | |
 | N3 | Start-Bildschirm aufmachen | Unter „Rechnungen gestellt" eine **rote Zeile „Rechnungen überfällig 1"**. Antippen führt in die Rechnungsliste. (Steht keine Rechnung überfällig, ist die Zeile gar nicht da — keine rote Null.) | |
 | N4 | Die rote Zeile an der Karte antippen | Ein Fenster „Rechnung …": **„Fällig war sie am 〈Datum〉 – überfällig seit 7 Tagen."**, darunter **„Noch nichts verschickt."** und unten **„Zahlungserinnerung steht ab 〈Fälligkeit + 7 Tage〉 an."** Schließen. | |
@@ -383,7 +440,7 @@ wechseln, in beide Richtungen, ohne vorher zu löschen.
 |---|---|---|---|
 | N1 | Auf GitHub die Veröffentlichung **build-71** öffnen | Drei Dateien zum Laden: `BeeBrain-build-71.apk` (72 MB), `BeeBrain-64bit-build-71.apk` (51 MB) und `BeeBrain-Test-build-71.apk`. | |
 | N2 | Das **64bit**-Paket laden und installieren | Der Download läuft durch. Die Installation ersetzt die vorhandene App ohne Rückfrage nach dem Löschen — und deine Daten sind alle noch da. | |
-| N3 | In der App: Mehr → App-Information | **Build #76**, Datenbankversion **34** — die Zahlen des Builds, der gerade drauf ist. | |
+| N3 | In der App: Mehr → App-Information | **Build #77**, Datenbankversion **35** — die Zahlen des Builds, der gerade drauf ist. | |
 | N4 | ~~Mehr → **Nach Aktualisierung suchen** (noch auf Build 70)~~ | **Hinfällig, und zwar von Anfang an.** Hier stand, es werde Build 71 mit der kleineren Größe angeboten. Das konnte nie passieren: Die Fassung auf dem Handy nimmt **genau ein** Paket, und sobald zwei echte anhängen, bietet sie **keins** an. Darum kam seit Build 71 immer „kein installierbares Paket". Behoben in **Build 76** — siehe den Block ganz oben. | |
 | N5 | ~~In der Test-App dasselbe~~ | **Hinfällig** aus demselben Grund. Richtig ist nur: Die Test-App nimmt ausschließlich das `-Test-`-Paket. | |
 
@@ -551,7 +608,7 @@ an (Teil 2 macht es gründlich).
 | 30 | **Eine alte Maßnahme ändern fragt nicht** | Die Maßnahme aus Nr. 28 wieder aufmachen, Notiz ändern, speichern → **keine** Rückfrage. Wer eine alte Maßnahme berichtigt, will nicht die heutige Königin überschreiben. | |
 | 31 | **Waben nur beim Ableger** | Maßnahme → Art **„Ableger gebildet"** → Abschnitt **„Waben"** mit „Waben aus dem Muttervolk". Bei jeder anderen Art darf er **nicht** da sein. Umgekehrt: „Was ist passiert" gibt es nur bei Art „Königin". | |
 | 32 | **Die Schritte sind deine Liste** | Mehr → Verzeichnisse → **„Schritte an der Königin"**: alle acht stehen da, lassen sich umbenennen, umsortieren, ausblenden, und du kannst eigene anlegen. Blende „Zelle gegeben" aus → am Maßnahmen-Bildschirm ist der Chip weg. **Aber:** Jahrgang und Herkunft zieht die App nur bei „zugesetzt" und „umgeweiselt" nach, nicht bei einem selbst angelegten Schritt — das hängt daran, was der Schritt bedeutet, nicht wie er heißt. | |
-| 33 | **Die Zahlen unten** | Mehr → App-Information: **Build #76**, **Datenbankversion 34**. | |
+| 33 | **Die Zahlen unten** | Mehr → App-Information: **Build #77**, **Datenbankversion 35**. | |
 
 **Das kann dieser Build noch nicht:** Ablegerbildung und Königinnenzucht
 stehen **nicht** in „Jetzt im Bienenjahr" — die Saison-Liste kennt sie noch
@@ -631,6 +688,8 @@ Stelle, wo es anfällt.
 |---|---|---|---|
 | 61 | **Jetzt im Bienenjahr** | Start-Bildschirm → Karte „Jetzt im Bienenjahr": Für März/April müssen **Auswinterung**, **Alte Waben austauschen** und **Schiede setzen** dastehen, darunter „Als Nächstes" die zwei Folgemonate. Steht gerade ein anderer Monat an, tippe die Aufgabe über die Saison-Liste an. | |
 | 61a | **In einem Gang** | Saison-Liste → ganz oben der Abschnitt **„In einem Gang"** mit **„Frühjahrsvorbereitung"**: eine Packliste für alle vier Frühjahrsarbeiten. Vor März steht sie unter **„Vorher besorgen"** (siehe den Block „Ganz neu (Build 74)" oben). | |
+| 61b | **Eigene Schritte und Stichtag** | Den Gang öffnen: oben die Zeile **Stichtag** (setzen → steht auf der Karte mit „in N Tagen"), darunter **Eigene Schritte**. Trag „Beuten reinigen" ein, hak es ab, geh heraus und wieder hinein — der Haken ist noch da. Im nächsten Jahr steht der Schritt wieder offen. Eine Meldung zum Stichtag kommt **nicht**. | |
+| 61c | **Nichts steht doppelt** | Die vier Frühjahrsarbeiten dürfen **nur** im Gang stehen, nicht zusätzlich einzeln unter „Jetzt dran". Dasselbe im Sommer für Honigernte und Varroa Sommer, im Herbst für Einfütterung und Wintervorbereitung. | |
 | 62 | **Eine Aufgabe aufmachen** | „Auswinterung" antippen: Es müssen **alle Völker mit ihrem Stand** dastehen, dazu die **Packliste** (Stockmeißel, Smoker, Futterteig 1 kg je Volk, Ersatzwaben 2 Stück je Volk) und **„Das fehlt im Lager"** mit dem Weg dorthin. | |
 | 63 | **Durchsicht eintragen** | An einem Volk → Maßnahme → Art **„Durchsicht"** → Brutwaben `4`, besetzte Waben `7`, Sanftmut `4`, Königin gesehen ✓, Schwarmzellen aus, Foto anhängen, Notiz → speichern. Im Verlauf muss die Zeile mit allen Zahlen dastehen. | |
 | 64 | **Wabentausch mit Lagerabgang** | Maßnahme → Art **„Wabenerneuerung"** → speichern: Die App muss fragen, ob sie **Mittelwände** abbuchen soll. Ja → im Lager müssen sie fehlen. | |
@@ -737,7 +796,7 @@ Das, was nicht an einem Monat hängt. Geh es am Ende durch.
 | 116 | **Fehlerberichte** | Mehr → Fehlerberichte: abgelegte Berichte kopieren, per Mail schicken, löschen. Erscheint am Start-Bildschirm **„Beim Lesen schiefgegangen"**, muss dort stehen, welche Daten es waren. | |
 | 117 | **Daten aus dem Rechnungsgenerator** | Mehr → Daten übernehmen: Absender, Bankdaten, Farben. Das Logo geht nur über eine Datei. | |
 | 118 | **Aktualisierung** | Mehr → Aktualisierung: nach einer neuen Fassung suchen. Steht die neueste drauf: **„Du bist auf dem neuesten Stand."** Steht eine ältere drauf, wird sie **angeboten** — der Satz vom fehlenden installierbaren Paket darf nicht mehr kommen. Installieren darf sie sich **nur auf Knopfdruck**, nie von allein. | |
-| 119 | **Die Zahlen am Ende** | Mehr → App-Information: Name **BeeBrain** (in der Test-App „BeeBrain Test"), Version **1.0.0**, Build **#76**, Datenbankversion **34**, **Gerät** `arm64 · 64-Bit` oder `arm · 32-Bit`. Die Zeilen „API-Version" und „Status" sind weg. | |
+| 119 | **Die Zahlen am Ende** | Mehr → App-Information: Name **BeeBrain** (in der Test-App „BeeBrain Test"), Version **1.0.0**, Build **#77**, Datenbankversion **35**, **Gerät** `arm64 · 64-Bit` oder `arm · 32-Bit`. Die Zeilen „API-Version" und „Status" sind weg. | |
 | 120 | **Zurücklesen** | Mehr → Zurücklesen → die Datei aus Nr. 51: Es muss **vorher fragen**, dass der Bestand ersetzt wird. Danach ist die App im Stand von Teil 1 — das ist die Probe, dass die Sicherung trägt. **Mach das zuletzt**, es wirft diesen Durchgang weg. | |
 | 121 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build mit großer Schrift. | |
 
@@ -752,8 +811,12 @@ Damit du am Gerät nicht danach suchst:
   setzen, Drohnenrahmen ausschneiden, Honigraum, Schwarmkontrolle,
   Honigernte, Varroa Sommer, Einfütterung, Wintervorbereitung,
   Restentmilbung) — Ableger und Zucht gehen über das Volk.
-* **Nur eine Gruppe „in einem Gang".** Die Frühjahrsvorbereitung. Für
-  Sommer und Herbst gibt es die Aufgaben einzeln.
+* **Drei Gänge.** Frühjahrsvorbereitung (März–Mai), Abräumen und behandeln
+  (Juni–September), Einwintern (August–November). Drohnenrahmen,
+  Schwarmkontrolle und Restentmilbung stehen einzeln — sie fallen nicht mit
+  einer anderen Arbeit zusammen.
+* **Zum Stichtag kommt keine Meldung.** Er steht in der App, erinnert aber
+  nicht; Android-Meldungen gibt es nur für den Wärmeschrank.
 * **Keine Zuchtserie.** Jeder Schritt an der Königin steht am Volk, an dem
   er passiert ist. „Zehn Zellen aus Volk 3" gibt es als eigene Liste nicht.
 * **Kein Kalender.** „Jetzt im Bienenjahr" geht nach Monat, nicht nach

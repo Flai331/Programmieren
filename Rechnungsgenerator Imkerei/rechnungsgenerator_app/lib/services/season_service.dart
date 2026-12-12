@@ -1,6 +1,9 @@
+import 'package:uuid/uuid.dart';
+
 import '../models/models.dart';
 import '../utils/app_utils.dart';
 import 'database_service.dart';
+import 'personalization_service.dart';
 
 /// Ein Volk im Zusammenhang einer Saison-Aufgabe.
 class SeasonHiveStatus {
@@ -86,16 +89,43 @@ class BundleHiveStatus {
   String get label => openTasks.map((t) => t.title).join(' · ');
 }
 
+/// Ein eigener Schritt mit seinem Haken für diesen Durchgang.
+class BundleChoreStatus {
+  final BundleChore chore;
+
+  /// Der Haken dieser Saison – null, wenn offen.
+  final BundleChoreMark? mark;
+
+  const BundleChoreStatus({required this.chore, this.mark});
+
+  bool get isDone => mark != null;
+}
+
 /// Stand einer Gruppe: die Aufgaben und eine gemeinsame Packliste.
 ///
-/// Der Fortschritt zählt **Volk-Arbeiten**, nicht Völker: Bei vier Aufgaben
-/// und zehn Völkern sind es vierzig Handgriffe. „7 von 10 Völkern" wäre
-/// falsch, solange bei jedem noch etwas anderes fehlt.
+/// Der Fortschritt zählt **Handgriffe**, nicht Völker: Bei vier Aufgaben und
+/// zehn Völkern sind es vierzig, und jeder eigene Schritt ist einer mehr.
+/// „7 von 10 Völkern" wäre falsch, solange bei jedem noch etwas anderes
+/// fehlt.
 class SeasonBundleStatus {
   final SeasonBundle bundle;
 
   /// Die Stände der Aufgaben, in der Reihenfolge der Gruppe.
   final List<SeasonTaskStatus> tasks;
+
+  /// Die eigenen Schritte dieses Gangs, in ihrer Reihenfolge.
+  ///
+  /// Sie hängen an keinem Volk und stehen in keiner Maßnahme – darum sind
+  /// sie das Einzige an einem Gang, das gespeichert wird.
+  final List<BundleChore> choreList;
+
+  /// Die Haken der eigenen Schritte – **über alle Jahre**.
+  ///
+  /// Hier liegen sie unausgewertet, weil erst der Stand sagt, welches Jahr
+  /// gemeint ist: Im Vorlauf ist es der kommende Durchgang, nicht der
+  /// letzte. Würde der Haken beim Laden schon einem Jahr zugeordnet, wäre
+  /// er im Vorlauf dem falschen zugeordnet.
+  final List<BundleChoreMark> choreMarks;
 
   /// Gesetzt, wenn dieser Stand ein **Vorlauf** ist: der Monat, in dem die
   /// Gruppe das nächste Mal ansteht.
@@ -109,10 +139,25 @@ class SeasonBundleStatus {
   const SeasonBundleStatus({
     required this.bundle,
     required this.tasks,
+    this.choreList = const [],
+    this.choreMarks = const [],
     this.previewMonth,
   });
 
   bool get isPreview => previewMonth != null;
+
+  /// Die eigenen Schritte mit dem Haken **dieses** Durchgangs.
+  ///
+  /// Abgeleitet und nicht mitgeschleppt: So steht die Zuordnung Haken→Jahr
+  /// an einer Stelle, und im Vorlauf ist es von sich aus der kommende
+  /// Durchgang.
+  List<BundleChoreStatus> chores({DateTime? reference}) =>
+      SeasonService.choreStatuses(
+        bundleId: bundle.id,
+        seasonYear: seasonYear(reference: reference),
+        chores: choreList,
+        marks: choreMarks,
+      );
 
   /// Steht in diesem Monat mindestens eine der Aufgaben an?
   bool get isDue => tasks.any((t) => t.isDue);
@@ -120,16 +165,45 @@ class SeasonBundleStatus {
   /// Die Völker, über die gerechnet wird – dieselben für alle Aufgaben.
   int get hiveCount => tasks.isEmpty ? 0 : tasks.first.total;
 
-  /// Alle Handgriffe der Gruppe: Völker mal Aufgaben.
-  int get total => hiveCount * tasks.length;
+  /// Das Jahr dieses Durchgangs.
+  ///
+  /// Abgeleitet aus dem Zeitraum der ersten Aufgabe und nicht getippt: Bei
+  /// einem Gang über den Jahreswechsel ist es das Jahr, in dem er
+  /// **begonnen** hat — sonst wäre der Dezember eine andere Saison als der
+  /// Januar danach, obwohl es derselbe Gang ist.
+  ///
+  /// Im Vorlauf zählt der kommende Durchgang: Er beginnt im Vorlaufmonat,
+  /// und liegt der vor dem laufenden Monat, dann im nächsten Jahr.
+  int seasonYear({DateTime? reference}) {
+    final monat = previewMonth;
+    if (monat == null) {
+      return tasks.isEmpty ? 0 : tasks.first.window.start.year;
+    }
+    final jetzt = reference ?? DateTime.now();
+    return monat < jetzt.month ? jetzt.year + 1 : jetzt.year;
+  }
+
+  /// Alle Handgriffe der Gruppe: Völker mal Aufgaben, dazu die eigenen
+  /// Schritte. Ein eigener Schritt ist ein Handgriff wie jeder andere – er
+  /// hängt nur an keinem Volk.
+  int get total => hiveCount * tasks.length + choreList.length;
 
   int get doneCount {
     var summe = 0;
     for (final t in tasks) {
       summe += t.doneCount;
     }
+    for (final c in chores()) {
+      if (c.isDone) summe += 1;
+    }
     return summe;
   }
+
+  /// Die eigenen Schritte, die in diesem Durchgang noch offen sind.
+  List<BundleChoreStatus> openChores({DateTime? reference}) =>
+      chores(reference: reference)
+          .where((c) => !c.isDone)
+          .toList(growable: false);
 
   int get openCount => total - doneCount;
 
@@ -209,6 +283,19 @@ class SeasonBundleStatus {
   }
 }
 
+/// Alles, was der Saison-Bildschirm auf einmal braucht: die Aufgaben und die
+/// Gänge, die aus denselben Aufgaben gebaut sind.
+///
+/// Beides in einem Zug, weil der Bildschirm beides zeigt. Zweimal laden hieße
+/// dieselbe Datenbankfrage zweimal – und zwei Stände, die auseinanderlaufen
+/// können, wenn zwischen den Abfragen etwas erfasst wird.
+class SeasonOverview {
+  final List<SeasonTaskStatus> tasks;
+  final List<SeasonBundleStatus> bundles;
+
+  const SeasonOverview({required this.tasks, required this.bundles});
+}
+
 /// Berechnet aus Völkern und erfassten Maßnahmen, was in der Saison ansteht.
 ///
 /// Der Stand wird abgeleitet, nicht gespeichert: Was erledigt ist, steht
@@ -225,6 +312,99 @@ class SeasonService {
     final hives = await _db.getAllHives();
     final actions = await _db.getAllHiveActions();
     return buildStatuses(hives: hives, actions: actions, reference: now);
+  }
+
+  /// Die Gänge mit dem Stand ihrer Arbeiten **und** ihrer eigenen Schritte.
+  Future<List<SeasonBundleStatus>> loadBundles({DateTime? reference}) async =>
+      (await loadOverview(reference: reference)).bundles;
+
+  /// Aufgaben und Gänge in einem Zug – für den Saison-Bildschirm, der beides
+  /// zeigt.
+  Future<SeasonOverview> loadOverview({DateTime? reference}) async {
+    final stati = await loadAll(reference: reference);
+    final chores = await _db.getBundleChores();
+    final marks = await _db.getBundleChoreMarks();
+    return SeasonOverview(
+      tasks: stati,
+      bundles: buildBundles(stati, chores: chores, marks: marks),
+    );
+  }
+
+  /// Der Stichtag eines Gangs, wie der Imker ihn gesetzt hat – null, wenn
+  /// keiner steht. Dann gilt das Monatsfenster der Arbeiten.
+  ///
+  /// Eine Stelle für den Tag: Der Bildschirm fragt hier und nicht selbst in
+  /// den Einstellungen nach.
+  static BundleDay? dayOf(String bundleId) => BundleDay.parse(
+        PersonalizationService().text(BundleDay.keyFor(bundleId), ''),
+      );
+
+  /// Setzt den Stichtag oder nimmt ihn mit null wieder weg.
+  Future<void> setDay(String bundleId, BundleDay? tag) =>
+      PersonalizationService()
+          .setText(BundleDay.keyFor(bundleId), tag?.stored ?? '');
+
+  /// Wie viele Tage noch bis zum Stichtag – negativ, wenn er vorbei ist.
+  ///
+  /// Gerechnet wird auf den Durchgang, nicht auf das Kalenderjahr: Im
+  /// Dezember liegt der Frühjahrstag im nächsten Jahr, nicht elf Monate in
+  /// der Vergangenheit.
+  static int? daysUntil(BundleDay? tag, {DateTime? reference}) {
+    if (tag == null) return null;
+    final jetzt = reference ?? DateTime.now();
+    final heute = DateTime(jetzt.year, jetzt.month, jetzt.day);
+    var ziel = tag.inYear(heute.year);
+    // Mehr als ein halbes Jahr vorbei heißt: gemeint ist der nächste.
+    if (_dayGap(ziel, heute) < -182) {
+      ziel = tag.inYear(heute.year + 1);
+    }
+    return _dayGap(ziel, heute);
+  }
+
+  /// Ganze Tage von [von] bis [bis] – über Kalendertage, nicht über die
+  /// verstrichene Zeit.
+  ///
+  /// Zwischen März und Oktober liegt die Zeitumstellung: `difference(...)`
+  /// gibt dort eine Stunde zu wenig, und `inDays` schneidet sie auf einen
+  /// Tag weniger ab. Über UTC gerechnet gibt es diese Stunde nicht.
+  static int _dayGap(DateTime bis, DateTime von) =>
+      DateTime.utc(bis.year, bis.month, bis.day)
+          .difference(DateTime.utc(von.year, von.month, von.day))
+          .inDays;
+
+  /// Wie weit der Stichtag weg ist, in Klartext.
+  ///
+  /// Beide Bildschirme schreiben denselben Satz – darum steht er hier und
+  /// nicht zweimal in der Oberfläche.
+  static String dayDistanceLabel(BundleDay? tag, {DateTime? reference}) {
+    final tage = daysUntil(tag, reference: reference);
+    if (tage == null) {
+      return 'Kein Tag gesetzt – es gilt der Zeitraum der Arbeiten';
+    }
+    if (tage == 0) return 'Heute';
+    if (tage > 0) return 'in $tage ${tage == 1 ? "Tag" : "Tagen"}';
+    final her = -tage;
+    return 'vor $her ${her == 1 ? "Tag" : "Tagen"}';
+  }
+
+  /// Hakt einen eigenen Schritt für diesen Durchgang ab oder nimmt den Haken
+  /// zurück. Gibt zurück, ob er danach gesetzt ist.
+  Future<bool> toggleChore({
+    required BundleChoreStatus status,
+    required int seasonYear,
+    DateTime? now,
+  }) async {
+    if (status.isDone) {
+      await _db.unmarkBundleChore(status.chore.id, seasonYear);
+      return false;
+    }
+    await _db.markBundleChore(BundleChoreMark(
+      id: const Uuid().v4(),
+      choreId: status.chore.id,
+      seasonYear: seasonYear,
+      doneAt: now ?? DateTime.now(),
+    ));
+    return true;
   }
 
   /// Reine Berechnung ohne Datenbank – so ist die Logik testbar.
@@ -283,7 +463,10 @@ class SeasonService {
   /// Eine Gruppe ohne auffindbare Aufgabe fällt heraus: Eine Karte, hinter
   /// der nichts steht, ist schlimmer als keine Karte.
   static List<SeasonBundleStatus> buildBundles(
-      List<SeasonTaskStatus> alle) {
+    List<SeasonTaskStatus> alle, {
+    List<BundleChore> chores = const [],
+    List<BundleChoreMark> marks = const [],
+  }) {
     final nachId = {for (final s in alle) s.task.id: s};
     final gruppen = <SeasonBundleStatus>[];
     for (final bundle in SeasonBundleCatalog.bundles) {
@@ -292,9 +475,67 @@ class SeasonService {
           if (nachId[id] != null) nachId[id]!,
       ];
       if (stati.isEmpty) continue;
-      gruppen.add(SeasonBundleStatus(bundle: bundle, tasks: stati));
+      gruppen.add(SeasonBundleStatus(
+        bundle: bundle,
+        tasks: stati,
+        choreList: [for (final c in chores) if (c.bundleId == bundle.id) c],
+        choreMarks: marks,
+      ));
     }
     return gruppen;
+  }
+
+  /// Die Schritte eines Gangs mit dem Haken **dieser** Saison.
+  ///
+  /// Ein Haken aus einem anderen Jahr zählt nicht: Der Gang kommt jedes Jahr
+  /// wieder, und was im letzten Frühjahr getan wurde, ist für das nächste
+  /// nicht erledigt.
+  static List<BundleChoreStatus> choreStatuses({
+    required String bundleId,
+    required int seasonYear,
+    required List<BundleChore> chores,
+    required List<BundleChoreMark> marks,
+  }) {
+    final eigene = chores.where((c) => c.bundleId == bundleId).toList()
+      ..sort((a, b) {
+        final nach = a.position.compareTo(b.position);
+        if (nach != 0) return nach;
+        final zeit = a.createdAt.compareTo(b.createdAt);
+        if (zeit != 0) return zeit;
+        return a.id.compareTo(b.id);
+      });
+
+    return [
+      for (final c in eigene)
+        BundleChoreStatus(
+          chore: c,
+          mark: _markFor(c.id, seasonYear, marks),
+        ),
+    ];
+  }
+
+  static BundleChoreMark? _markFor(
+      String choreId, int seasonYear, List<BundleChoreMark> marks) {
+    for (final m in marks) {
+      if (m.choreId == choreId && m.seasonYear == seasonYear) return m;
+    }
+    return null;
+  }
+
+  /// Die Aufgaben ohne die, die in einer der [bundles] schon oben stehen.
+  ///
+  /// Sonst stünde jede Arbeit zweimal auf dem Bildschirm: einmal im Gang und
+  /// einmal darunter einzeln. Welche Arbeiten in einem Gang sind, sagt der
+  /// Gang selbst – man muss sie nicht noch einmal suchen.
+  static List<SeasonTaskStatus> withoutBundled(
+    List<SeasonTaskStatus> tasks,
+    List<SeasonBundleStatus> bundles,
+  ) {
+    final drin = <String>{
+      for (final g in bundles)
+        for (final t in g.tasks) t.task.id,
+    };
+    return tasks.where((t) => !drin.contains(t.task.id)).toList();
   }
 
   /// Dieselbe Gruppe als **Vorlauf** für [month]: nichts erledigt.
@@ -306,6 +547,12 @@ class SeasonService {
       SeasonBundleStatus(
         bundle: g.bundle,
         previewMonth: month,
+        // Die eigenen Schritte kommen samt ihrer Haken mit, aber der Stand
+        // rechnet sie auf den **kommenden** Durchgang: „Mittelwände
+        // bestellen" ist genau das, was man im Vorlauf schon abhakt, und
+        // was im letzten Frühjahr bestellt wurde, zählt dafür nicht.
+        choreList: g.choreList,
+        choreMarks: g.choreMarks,
         tasks: [
           for (final t in g.tasks)
             SeasonTaskStatus(

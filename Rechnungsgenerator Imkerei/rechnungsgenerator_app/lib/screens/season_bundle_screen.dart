@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
+
+import '../models/models.dart';
 import '../services/database_service.dart';
 import '../services/season_service.dart';
 import '../services/stock_service.dart';
@@ -28,6 +31,7 @@ class _SeasonBundleScreenState extends State<SeasonBundleScreen> {
   static const _red = Color(0xFFff6b7a);
 
   final _db = DatabaseService();
+  final _service = SeasonService();
 
   late SeasonBundleStatus _status;
 
@@ -59,14 +63,9 @@ class _SeasonBundleScreenState extends State<SeasonBundleScreen> {
   }
 
   Future<void> _refresh() async {
-    final hives = await _db.getAllHives();
-    final actions = await _db.getAllHiveActions();
-    final alle = SeasonService.buildStatuses(
-      hives: hives,
-      actions: actions,
-      reference: DateTime.now(),
-    );
-    final gruppen = SeasonService.buildBundles(alle);
+    // Über den Dienst und nicht selbst zusammengebaut: Sonst fehlten hier
+    // die eigenen Schritte, und ein Haken wäre nach dem Neuladen weg.
+    final gruppen = await _service.loadBundles();
     if (!mounted) return;
     final vorlauf = _status.previewMonth;
     setState(() {
@@ -101,6 +100,7 @@ class _SeasonBundleScreenState extends State<SeasonBundleScreen> {
     final abgleich = StockService.coverage(packliste, _balances);
     final fehlt = abgleich.where((c) => c.isShort).toList(growable: false);
     final offeneVoelker = _status.openHives;
+    final schritte = _status.chores();
 
     return PopScope(
       canPop: false,
@@ -115,8 +115,35 @@ class _SeasonBundleScreenState extends State<SeasonBundleScreen> {
           children: [
             Text(_status.bundle.description,
                 style: const TextStyle(fontSize: 13, height: 1.4)),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
+            _dayRow(),
+            const SizedBox(height: 12),
             if (_status.isPreview) _previewCard() else _progressCard(),
+            const SizedBox(height: 20),
+
+            // ── Die eigenen Schritte ──
+            // Alles, was zu diesem Gang gehört, aber an keinem Volk hängt.
+            _section('Eigene Schritte (${schritte.length})'),
+            if (schritte.isEmpty)
+              _hint('Noch keine. Trag ein, was du bei diesem Gang sonst noch '
+                  'machst – Beuten reinigen, Futter bestellen, Wasserstelle '
+                  'einrichten.')
+            else
+              Card(
+                child: Column(
+                  children: [for (final c in schritte) _choreRow(c)],
+                ),
+              ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => _editChore(null),
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Schritt hinzufügen'),
+                style: TextButton.styleFrom(foregroundColor: _peach),
+              ),
+            ),
             const SizedBox(height: 20),
 
             // ── Die gemeinsame Packliste ──
@@ -259,6 +286,213 @@ class _SeasonBundleScreenState extends State<SeasonBundleScreen> {
           ),
         ),
       );
+
+  /// Der Stichtag: was dasteht und wie weit es noch ist.
+  ///
+  /// Ohne gesetzten Tag ein Angebot, keine leere Zeile – und mit Tag der
+  /// klare Hinweis, dass die App deswegen **nicht** von sich aus meldet.
+  Widget _dayRow() {
+    final tag = SeasonService.dayOf(_status.bundle.id);
+    final unten = SeasonService.dayDistanceLabel(tag);
+
+    return InkWell(
+      onTap: _editDay,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            Icon(tag == null ? Icons.event_outlined : Icons.event,
+                size: 18, color: tag == null ? _muted : _peach),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(tag == null ? 'Stichtag setzen' : tag.label,
+                      style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: tag == null ? _muted : null)),
+                  const SizedBox(height: 2),
+                  Text(unten,
+                      style: const TextStyle(fontSize: 10, color: _muted)),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, size: 18, color: _muted),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Den Stichtag setzen oder wegnehmen.
+  ///
+  /// Über den Datumswähler, aber nur Tag und Monat zählen: Der Gang kommt
+  /// jedes Jahr wieder. Das Jahr im Wähler ist darum nur Beiwerk.
+  Future<void> _editDay() async {
+    final vorhanden = SeasonService.dayOf(_status.bundle.id);
+    final jetzt = DateTime.now();
+    final gewaehlt = await showDatePicker(
+      context: context,
+      initialDate: (vorhanden ?? BundleDay(month: jetzt.month, day: jetzt.day))
+          .inYear(jetzt.year),
+      firstDate: DateTime(jetzt.year, 1, 1),
+      lastDate: DateTime(jetzt.year, 12, 31),
+      helpText: 'Tag und Monat – das Jahr zählt nicht',
+    );
+    if (gewaehlt == null) return;
+
+    await _service.setDay(
+      _status.bundle.id,
+      BundleDay(month: gewaehlt.month, day: gewaehlt.day),
+    );
+    if (!mounted) return;
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Steht jetzt im Gang. Eine Meldung schickt die App '
+            'dazu noch nicht.'),
+      ),
+    );
+  }
+
+  /// Eine Zeile der eigenen Schritte: Haken, Text, Ändern.
+  Widget _choreRow(BundleChoreStatus c) {
+    final fertig = c.isDone;
+
+    return CheckboxListTile(
+      value: fertig,
+      // Auch im Vorlauf abhakbar: „Mittelwände bestellen" macht man
+      // gerade dort, und der Haken zählt dann für den kommenden Durchgang.
+      onChanged: (_) => _toggleChore(c),
+      controlAffinity: ListTileControlAffinity.leading,
+      dense: true,
+      activeColor: _peach,
+      title: Text(
+        c.chore.title,
+        style: TextStyle(
+          fontSize: 13,
+          decoration: fertig ? TextDecoration.lineThrough : null,
+          color: fertig ? _muted : null,
+        ),
+      ),
+      subtitle: c.chore.hint.isEmpty
+          ? null
+          : Text(c.chore.hint,
+              style: const TextStyle(fontSize: 10, color: _muted)),
+      secondary: IconButton(
+        icon: const Icon(Icons.edit_outlined, size: 18, color: _muted),
+        tooltip: 'Ändern',
+        onPressed: () => _editChore(c.chore),
+      ),
+    );
+  }
+
+  /// Hakt einen eigenen Schritt ab – für **diesen** Durchgang.
+  Future<void> _toggleChore(BundleChoreStatus c) async {
+    await _service.toggleChore(
+      status: c,
+      seasonYear: _status.seasonYear(),
+    );
+    _changed = true;
+    await _refresh();
+  }
+
+  /// Einen Schritt anlegen oder ändern; [vorhanden] null heißt: neu.
+  Future<void> _editChore(BundleChore? vorhanden) async {
+    final titel = TextEditingController(text: vorhanden?.title ?? '');
+    final hinweis = TextEditingController(text: vorhanden?.hint ?? '');
+
+    final tat = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(vorhanden == null ? 'Schritt hinzufügen' : 'Schritt ändern'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: titel,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Was ist zu tun',
+                hintText: 'z.B. Beuten reinigen',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: hinweis,
+              decoration: const InputDecoration(
+                labelText: 'Hinweis (darf leer bleiben)',
+                hintText: 'z.B. mit Soda, nicht mit Essig',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          if (vorhanden != null)
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, 'loeschen'),
+              child: const Text('Löschen',
+                  style: TextStyle(color: Color(0xFFff6b7a))),
+            ),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Abbruch')),
+          ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, 'speichern'),
+              child: const Text('Speichern')),
+        ],
+      ),
+    );
+
+    final name = titel.text.trim();
+    final hinweisText = hinweis.text.trim();
+    titel.dispose();
+    hinweis.dispose();
+
+    if (tat == null) return;
+
+    if (tat == 'loeschen' && vorhanden != null) {
+      // Die Haken gehen mit – Fremdschlüssel sind aus, siehe
+      // DatabaseService.deleteBundleChore.
+      await _db.deleteBundleChore(vorhanden.id);
+      _changed = true;
+      await _refresh();
+      return;
+    }
+
+    if (name.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Ohne Text kein Schritt')),
+      );
+      return;
+    }
+
+    if (vorhanden == null) {
+      // Ans Ende: die Reihenfolge ist die, in der er sie eingetragen hat.
+      final vorhandene = _status.chores();
+      final letzte =
+          vorhandene.isEmpty ? -1 : vorhandene.last.chore.position;
+      await _db.insertBundleChore(BundleChore(
+        id: const Uuid().v4(),
+        bundleId: _status.bundle.id,
+        title: name,
+        hint: hinweisText,
+        position: letzte + 1,
+        createdAt: DateTime.now(),
+      ));
+    } else {
+      await _db.updateBundleChore(vorhanden.copyWith(
+        title: name,
+        hint: hinweisText,
+      ));
+    }
+
+    _changed = true;
+    await _refresh();
+  }
 
   Widget _section(String t) => Padding(
         padding: const EdgeInsets.only(bottom: 8, top: 4),

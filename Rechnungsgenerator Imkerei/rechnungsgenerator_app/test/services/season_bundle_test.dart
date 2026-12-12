@@ -401,8 +401,9 @@ void main() {
         reference: DateTime(2026, 4, 15),
       );
       final gruppen = SeasonService.buildBundles(alle);
-      expect(gruppen.length, SeasonBundleCatalog.bundles.length);
-      final g = gruppen.single;
+      expect(gruppen.length, SeasonBundleCatalog.bundles.length,
+          reason: 'jeder Gang des Katalogs kommt mit');
+      final g = gruppen.firstWhere((x) => x.bundle.id == 'fruehjahr');
       expect(g.tasks.map((t) => t.task.id),
           ['auswinterung', 'wabentausch', 'schiede', 'honigraum']);
     });
@@ -412,13 +413,23 @@ void main() {
     });
 
     test('dueBundles zeigt nur, was jetzt ansteht', () {
-      final alle = SeasonService.buildStatuses(
-        hives: [_hive('h1')],
-        actions: const [],
-        reference: DateTime(2026, 8, 15), // Sommer: kein Frühjahr
-      );
-      expect(SeasonService.dueBundles(SeasonService.buildBundles(alle)),
-          isEmpty);
+      List<String> anstehend(DateTime wann) => SeasonService.dueBundles(
+            SeasonService.buildBundles(SeasonService.buildStatuses(
+              hives: [_hive('h1')],
+              actions: const [],
+              reference: wann,
+            )),
+          ).map((g) => g.bundle.id).toList();
+
+      // August: Ernte und Behandlung laufen, Einfütterung fängt an – das
+      // Frühjahr ist lange vorbei.
+      expect(anstehend(DateTime(2026, 8, 15)),
+          containsAll(['abraeumen', 'einwintern']));
+      expect(anstehend(DateTime(2026, 8, 15)), isNot(contains('fruehjahr')));
+
+      // Januar: die Restentmilbung steht an, aber die gehört zu keinem
+      // Gang – also steht hier kein Gang.
+      expect(anstehend(DateTime(2027, 1, 15)), isEmpty);
     });
 
     test('Fertiges rutscht nach unten', () {
@@ -491,20 +502,26 @@ void main() {
       expect(_entry(g.packList, 'Mittelwände').quantity, 12);
     });
 
+    /// Nur das Frühjahr aus dem Vorlauf – die anderen Gänge haben ihre
+    /// eigenen Monate und gehen diese Prüfungen nichts an.
+    List<SeasonBundleStatus> nurFruehjahr(List<SeasonBundleStatus> liste) =>
+        liste.where((g) => g.bundle.id == 'fruehjahr').toList();
+
     test('was ansteht, steht nicht im Vorlauf', () {
       // Im April läuft das Frühjahr – dann ist es kein Vorlauf mehr.
       final v = _vorlauf(reference: DateTime(2026, 4, 15));
-      expect(v, isEmpty);
+      expect(nurFruehjahr(v), isEmpty);
     });
 
     test('im Sommer ist das Frühjahr noch zu weit weg', () {
       // Juni: März ist neun Monate hin, nicht drei.
-      expect(_vorlauf(reference: DateTime(2026, 6, 15)), isEmpty);
+      expect(nurFruehjahr(_vorlauf(reference: DateTime(2026, 6, 15))),
+          isEmpty);
     });
 
     test('der Vorlauf rechnet über den Jahreswechsel', () {
       // Januar + 2 = März.
-      final v = _vorlauf(reference: DateTime(2027, 1, 10));
+      final v = nurFruehjahr(_vorlauf(reference: DateTime(2027, 1, 10)));
       expect(v.single.previewMonth, 3);
     });
 

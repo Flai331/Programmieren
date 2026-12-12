@@ -101,7 +101,11 @@ jobs:
         run: flutter analyze --no-fatal-warnings --no-fatal-infos
 
       - name: Tests
-        run: flutter test
+        # In der Zeitzone, in der die App benutzt wird. Der Läufer steht auf
+        # UTC, und UTC hat keine Sommerzeit — Rechenfehler über die
+        # Zeitumstellung (ein Tag zu wenig zwischen März und Oktober) wären
+        # dort unsichtbar und erst am Gerät zu merken.
+        run: TZ=Europe/Berlin flutter test
 
       - name: Signaturschlüssel einrichten
         env:

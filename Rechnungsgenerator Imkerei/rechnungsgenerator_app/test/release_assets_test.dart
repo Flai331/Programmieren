@@ -87,4 +87,18 @@ void main() {
 
     expect(pakete, ['APK', 'TEST_APK']);
   });
+
+  test('die Tests laufen in der Zeitzone des Geräts', () {
+    final text = datei.readAsStringSync();
+
+    expect(
+      text,
+      contains('TZ=Europe/Berlin flutter test'),
+      reason: 'Der Läufer steht auf UTC, und UTC hat keine Sommerzeit. Eine '
+          'Datumsrechnung, die zwischen März und Oktober einen Tag '
+          'verliert, wäre dort grün und erst am Gerät zu merken. Fällt '
+          'diese Zeile weg, prüft der Zeitumstellungs-Test in '
+          'season_plan_test.dart nichts mehr.',
+    );
+  });
 }

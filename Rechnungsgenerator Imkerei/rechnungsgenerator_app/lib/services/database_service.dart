@@ -117,7 +117,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 34;
+  static const int _dbVersion = 35;
 
   /// Die Fassung des Schemas, die diese App anlegt und auf die sie hochzieht.
   static int get schemaVersion => _dbVersion;
@@ -247,7 +247,53 @@ class DatabaseService {
     if (oldVersion < 34) {
       await addRepairTable(db);
     }
+    if (oldVersion < 35) {
+      await addBundleChoreTables(db);
+    }
   }
+
+  /// Die eigenen Schritte an den Gängen und ihre Haken je Saison.
+  ///
+  /// Zwei Tabellen und nicht eine: Der Schritt bleibt über die Jahre, der
+  /// Haken gilt nur für einen Durchgang. Stünde beides in einer Zeile, wäre
+  /// „dieses Jahr gemacht" dasselbe wie „es gibt diesen Schritt" — und beim
+  /// Abhaken im nächsten Frühjahr müsste der Schritt neu getippt werden.
+  ///
+  /// Fremdschlüssel sind in dieser Datenbank aus: Beim Löschen eines
+  /// Schritts müssen seine Haken von Hand mitgehen, siehe
+  /// `deleteBundleChore`.
+  @visibleForTesting
+  Future<void> addBundleChoreTables(Database db) async {
+    await db.execute(bundleChoresTableSql);
+    await db.execute(bundleChoreMarksTableSql);
+  }
+
+  /// DDL der eigenen Schritte. Als Konstante, damit Neuanlage, Migration und
+  /// Test dasselbe Schema bekommen.
+  @visibleForTesting
+  static const String bundleChoresTableSql = '''
+      CREATE TABLE IF NOT EXISTS bundle_chores (
+        id TEXT PRIMARY KEY,
+        bundle_id TEXT,
+        title TEXT,
+        hint TEXT,
+        position INTEGER,
+        created_at TEXT
+      )
+    ''';
+
+  /// DDL der Haken. `chore_id` und `season_year` zusammen eindeutig: Zweimal
+  /// abhaken in derselben Saison ist kein zweiter Haken.
+  @visibleForTesting
+  static const String bundleChoreMarksTableSql = '''
+      CREATE TABLE IF NOT EXISTS bundle_chore_marks (
+        id TEXT PRIMARY KEY,
+        chore_id TEXT,
+        season_year INTEGER,
+        done_at TEXT,
+        UNIQUE (chore_id, season_year)
+      )
+    ''';
 
   /// Das Material, das da ist, aber nicht benutzt werden kann.
   ///
@@ -1785,6 +1831,8 @@ class DatabaseService {
     await db.execute(sendersTableSql);
     await db.execute(remindersTableSql);
     await db.execute(repairsTableSql);
+    await db.execute(bundleChoresTableSql);
+    await db.execute(bundleChoreMarksTableSql);
 
     await db.execute('''
       CREATE TABLE hives (
@@ -2679,6 +2727,87 @@ class DatabaseService {
     final db = await database;
     await db.delete('repairs', where: 'id = ?', whereArgs: [id]);
     FeedbackService.logDbOperation('DELETE', 'repairs', id: id);
+  }
+
+  // ── Die eigenen Schritte an den Gängen ─────────────────────────
+
+  /// Alle eigenen Schritte in ihrer Reihenfolge – oder die eines Gangs.
+  ///
+  /// Sortiert nach `position`, bei gleichem Wert nach Anlagezeit: So
+  /// rutscht ein neuer Schritt ans Ende und nicht irgendwohin.
+  Future<List<BundleChore>> getBundleChores({String? bundleId}) => readList(
+        operation: 'getBundleChores',
+        table: 'bundle_chores',
+        query: (db) => db.query(
+          'bundle_chores',
+          where: bundleId == null ? null : 'bundle_id = ?',
+          whereArgs: bundleId == null ? null : [bundleId],
+          orderBy: 'position, created_at, id',
+        ),
+        build: BundleChore.fromMap,
+      );
+
+  Future<void> insertBundleChore(BundleChore schritt) async {
+    final db = await database;
+    await db.insert('bundle_chores', schritt.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace);
+    FeedbackService.logDbOperation('INSERT', 'bundle_chores', id: schritt.id);
+  }
+
+  Future<void> updateBundleChore(BundleChore schritt) async {
+    final db = await database;
+    await db.update('bundle_chores', schritt.toMap(),
+        where: 'id = ?', whereArgs: [schritt.id]);
+    FeedbackService.logDbOperation('UPDATE', 'bundle_chores', id: schritt.id);
+  }
+
+  /// Löscht einen Schritt **mit seinen Haken**.
+  ///
+  /// Fremdschlüssel sind in dieser Datenbank aus, `ON DELETE CASCADE` würde
+  /// nie feuern. Bliebe ein Haken stehen, zählte er bei einem später
+  /// angelegten Schritt mit derselben Kennung wieder mit.
+  Future<void> deleteBundleChore(String id) async {
+    final db = await database;
+    await db
+        .delete('bundle_chore_marks', where: 'chore_id = ?', whereArgs: [id]);
+    await db.delete('bundle_chores', where: 'id = ?', whereArgs: [id]);
+    FeedbackService.logDbOperation('DELETE', 'bundle_chores', id: id);
+  }
+
+  /// Die Haken einer Saison – oder alle, wenn kein Jahr genannt ist.
+  Future<List<BundleChoreMark>> getBundleChoreMarks({int? seasonYear}) =>
+      readList(
+        operation: 'getBundleChoreMarks',
+        table: 'bundle_chore_marks',
+        query: (db) => db.query(
+          'bundle_chore_marks',
+          where: seasonYear == null ? null : 'season_year = ?',
+          whereArgs: seasonYear == null ? null : [seasonYear],
+          orderBy: 'done_at, id',
+        ),
+        build: BundleChoreMark.fromMap,
+      );
+
+  /// Setzt den Haken für Schritt und Saison.
+  ///
+  /// `replace` auf die Eindeutigkeit von Schritt und Jahr: Zweimal abhaken
+  /// bleibt ein Haken, nur das Datum wird neuer.
+  Future<void> markBundleChore(BundleChoreMark haken) async {
+    final db = await database;
+    await db.insert('bundle_chore_marks', haken.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace);
+    FeedbackService.logDbOperation('INSERT', 'bundle_chore_marks',
+        id: haken.id);
+  }
+
+  /// Nimmt den Haken für Schritt und Saison zurück.
+  Future<void> unmarkBundleChore(String choreId, int seasonYear) async {
+    final db = await database;
+    await db.delete('bundle_chore_marks',
+        where: 'chore_id = ? AND season_year = ?',
+        whereArgs: [choreId, seasonYear]);
+    FeedbackService.logDbOperation('DELETE', 'bundle_chore_marks',
+        id: '$choreId/$seasonYear');
   }
 
   // ── Die Orte eines Lagerpostens ────────────────────────────────
@@ -3667,6 +3796,12 @@ class DatabaseService {
     // nichts, eine Datei ohne Zeile wäre für immer unsichtbar und läge
     // trotzdem im Speicher.
     await FileStorage.deleteAll();
+    // Die eigenen Schritte an den Gängen sind seine Daten, nicht der
+    // Katalog: „Beuten reinigen" hat er selbst eingetragen, und nach
+    // „alle Daten löschen" darf es nicht mehr dastehen. Die Haken zuerst —
+    // Fremdschlüssel sind aus.
+    await db.delete('bundle_chore_marks');
+    await db.delete('bundle_chores');
     // Die gelernten Codes zeigen auf Eimer und Völker, die oben gerade
     // verschwunden sind. Bleiben sie liegen, führt ein Scan ins Leere.
     await db.delete('scan_codes');
