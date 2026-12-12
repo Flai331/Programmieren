@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../models/place_model.dart';
 import '../services/name_list_service.dart';
 import '../services/place_service.dart';
+import '../widgets/dictate_button.dart';
 import '../widgets/place_target_picker.dart' show iconForFlow;
 
 const _muted = Color(0xFF8a8a94);
@@ -449,6 +450,11 @@ class _OrtDialogState extends State<_OrtDialog> {
               controller: _notiz,
               maxLines: 2,
               decoration: _deco('Notiz (freiwillig)', null),
+            ),
+            DictateButton(
+              controller: _notiz,
+              prompt: 'Notiz zum Ort',
+              accent: _peach,
             ),
             if (_problem != null)
               Padding(

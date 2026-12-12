@@ -7,6 +7,7 @@ import '../services/honey_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/bucket_code.dart';
 import '../utils/feedback_service.dart';
+import '../widgets/dictate_button.dart';
 import '../widgets/name_picker.dart';
 import '../widgets/origin_fields.dart';
 import '../widgets/place_prompt.dart';
@@ -513,6 +514,11 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
             maxLines: 2,
             textCapitalization: TextCapitalization.sentences,
             decoration: _deco('Notiz', hint: 'optional'),
+          ),
+          DictateButton(
+            controller: _note,
+            prompt: 'Notiz zum Eimer',
+            accent: _peach,
           ),
         ],
       ),

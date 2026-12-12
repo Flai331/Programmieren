@@ -8,6 +8,7 @@ import '../services/order_service.dart';
 import '../services/stock_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
+import '../widgets/dictate_button.dart';
 import '../widgets/customer_picker.dart';
 
 /// Eine Bestellung aufschreiben: Kunde, Zeilen, Termine. Mehr nicht.
@@ -354,6 +355,11 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                   textCapitalization: TextCapitalization.sentences,
                   decoration: _deco('Notiz',
                       hint: 'z.B. holt selbst ab, klingelt hinten'),
+                ),
+                DictateButton(
+                  controller: _note,
+                  prompt: 'Notiz zur Bestellung',
+                  accent: _peach,
                 ),
                 const SizedBox(height: 22),
 

@@ -80,6 +80,39 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SpeechInput.KANAL)
+            .setMethodCallHandler { aufruf, antwort ->
+                when (aufruf.method) {
+                    "available" -> antwort.success(SpeechInput.available(this))
+
+                    "listen" -> {
+                        if (offenesDiktat != null) {
+                            // Zwei offene Fenster hätten eine wartende
+                            // Dart-Seite, die niemand mehr beantwortet.
+                            antwort.error(
+                                "schon_offen",
+                                "Die Spracheingabe ist schon auf.",
+                                null
+                            )
+                        } else if (!SpeechInput.open(
+                                this,
+                                aufruf.argument<String>("prompt")
+                            )
+                        ) {
+                            antwort.error(
+                                "keine_spracheingabe",
+                                "Auf diesem Gerät nimmt keine App Sprache an.",
+                                null
+                            )
+                        } else {
+                            offenesDiktat = antwort
+                        }
+                    }
+
+                    else -> antwort.notImplemented()
+                }
+            }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, MailSender.KANAL)
             .setMethodCallHandler { aufruf, antwort ->
                 when (aufruf.method) {
@@ -229,6 +262,9 @@ class MainActivity : FlutterActivity() {
     /** Die wartende Dart-Seite, solange der Dateiwähler offen ist. */
     private var offeneAuswahl: MethodChannel.Result? = null
 
+    /** Die wartende Dart-Seite, solange das Diktat-Fenster offen ist. */
+    private var offenesDiktat: MethodChannel.Result? = null
+
     /**
      * Die Antwort des Dateiwählers.
      *
@@ -238,6 +274,16 @@ class MainActivity : FlutterActivity() {
      */
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+
+        if (requestCode == SpeechInput.ANFRAGE) {
+            val diktat = offenesDiktat ?: return
+            offenesDiktat = null
+            // Abbrechen und „nichts verstanden" sind dasselbe: null. Die
+            // Dart-Seite lässt das Feld dann, wie es war.
+            diktat.success(SpeechInput.result(resultCode, data))
+            return
+        }
+
         if (requestCode != FileChooser.ANFRAGE) return
         val antwort = offeneAuswahl ?: return
         offeneAuswahl = null

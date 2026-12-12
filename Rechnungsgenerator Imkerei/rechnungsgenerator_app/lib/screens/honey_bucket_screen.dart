@@ -18,6 +18,7 @@ import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
 import '../utils/label_sharing.dart';
 import '../utils/photo_storage.dart';
+import '../widgets/dictate_button.dart';
 import '../widgets/bottling_prompt.dart';
 import '../widgets/origin_fields.dart';
 import '../widgets/chip_write_button.dart';
@@ -2525,6 +2526,11 @@ class _BasicsSheetState extends State<_BasicsSheet> {
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 isDense: true,
               ),
+            ),
+            DictateButton(
+              controller: _note,
+              prompt: 'Notiz zum Eimer',
+              accent: _peach,
             ),
             const SizedBox(height: 18),
             const Text('Gewicht',

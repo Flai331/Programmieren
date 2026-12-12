@@ -8,6 +8,7 @@ import '../services/stock_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
 import '../utils/photo_storage.dart';
+import '../widgets/dictate_button.dart';
 import '../widgets/name_picker.dart';
 import 'honey_bucket_new_screen.dart';
 import 'stock_item_screen.dart';
@@ -896,6 +897,11 @@ class _HiveActionEditScreenState extends State<HiveActionEditScreen> {
             decoration: _deco('Beobachtungen', hint: 'Frei eintragen'),
             maxLines: 4,
             minLines: 2,
+          ),
+          DictateButton(
+            controller: _note,
+            prompt: 'Beobachtungen zur Maßnahme',
+            accent: _peach,
           ),
           const SizedBox(height: 16),
 

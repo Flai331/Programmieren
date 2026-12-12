@@ -9,6 +9,7 @@ import '../services/stock_place_service.dart';
 import '../services/stock_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
+import '../widgets/dictate_button.dart';
 import '../widgets/customer_picker.dart';
 import '../widgets/place_prompt.dart';
 
@@ -1268,6 +1269,11 @@ class _StockItemScreenState extends State<StockItemScreen> {
             textCapitalization: TextCapitalization.sentences,
             decoration: _deco('Notiz', hint: 'Lieferant, Lagerplatz, …'),
           ),
+          DictateButton(
+            controller: _note,
+            prompt: 'Notiz zum Posten',
+            accent: _peach,
+          ),
           const SizedBox(height: 20),
 
           if (!neu) ...[
@@ -1784,6 +1790,11 @@ class _StockItemScreenState extends State<StockItemScreen> {
                     labelText: 'Was ist kaputt?',
                     hintText: 'Boden morsch',
                   ),
+                ),
+                DictateButton(
+                  controller: problemCtrl,
+                  prompt: 'Was ist kaputt?',
+                  accent: _peach,
                 ),
                 if (_stand?.places.isNotEmpty == true) ...[
                   const SizedBox(height: 10),

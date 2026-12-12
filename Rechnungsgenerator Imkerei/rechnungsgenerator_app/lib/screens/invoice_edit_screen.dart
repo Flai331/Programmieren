@@ -9,6 +9,7 @@ import '../utils/utils.dart';
 import '../utils/feedback_service.dart';
 import '../widgets/invoice_item_widget.dart';
 import '../widgets/invoice_layout_canvas.dart';
+import '../widgets/dictate_button.dart';
 import '../widgets/gradient_button.dart';
 import '../widgets/feedback_actions.dart';
 import '../widgets/cached_picture.dart';
@@ -1842,6 +1843,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
               'Zusatzinformationen',
               hint: 'z.B. Lieferung erfolgt innerhalb von 3 Werktagen',
             ),
+          ),
+          DictateButton(
+            controller: _additionalInfoCtrl,
+            prompt: 'Zusatzinformationen zur Rechnung',
+            onChanged: () => setState(() {}),
           ),
           const SizedBox(height: 24),
 

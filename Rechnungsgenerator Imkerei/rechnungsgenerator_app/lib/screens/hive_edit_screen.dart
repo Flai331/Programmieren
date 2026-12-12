@@ -12,6 +12,7 @@ import '../services/place_short_service.dart';
 import '../services/pdf_label_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/label_sharing.dart';
+import '../widgets/dictate_button.dart';
 import '../widgets/chip_write_button.dart';
 import '../widgets/name_picker.dart';
 import '../widgets/scan_codes_card.dart';
@@ -642,6 +643,11 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
             decoration: _deco('Notizen / Auffälligkeiten'),
             maxLines: 4,
             minLines: 2,
+          ),
+          DictateButton(
+            controller: _notes,
+            prompt: 'Notiz zum Volk',
+            accent: _peach,
           ),
           const SizedBox(height: 8),
 

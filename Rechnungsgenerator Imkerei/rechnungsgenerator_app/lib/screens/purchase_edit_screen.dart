@@ -14,6 +14,7 @@ import '../services/stock_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
 import '../utils/photo_storage.dart';
+import '../widgets/dictate_button.dart';
 import '../widgets/name_picker.dart';
 
 /// Eine Lieferung eintragen: was gekommen ist, was es gekostet hat, der
@@ -675,6 +676,11 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
                 maxLines: 2,
                 decoration: _deko('Notiz',
                     hinweis: 'z.B. Palette, Versand inklusive'),
+              ),
+              DictateButton(
+                controller: _notiz,
+                prompt: 'Notiz zum Einkauf',
+                accent: _peach,
               ),
             ],
           ),
