@@ -131,3 +131,17 @@ test('Filament-Bibliothek: alle Seiten lesen und mit eigenen Rollen abgleichen',
   assert.equal(rows[0].localRemaining, 700);
   assert.equal(rows[0].diff, -60);
 });
+
+test('Filament-Bibliothek: Bambu ignoriert offset/limit → keine Doppelten', () => {
+  const srv = createServer();
+  const post = (b) => srv.post({ ...b, key: srv.key });
+  post({ a: 'bambuLogin', email: 'a@b.de', password: 'direkt' });
+  const liste = Array.from({ length: 31 }, (_, i) => ({ id: 500 + i, filamentType: 'PLA', filamentName: 'PLA Basic', color: '#FFFFFFFF', netWeight: 1000, totalNetWeight: 1000 }));
+  const orig = srv.bambu.response;
+  srv.bambu.response = (m, url, opt) => (url.includes('filament/v2') ? (srv.bambu.calls.push(url), { code: 200, json: { hits: liste } }) : orig(m, url, opt));
+  const r = post({ a: 'bambuSpools' });
+  assert.equal(r.ok, true);
+  assert.equal(r.rollen.length, 31);
+  assert.equal(new Set(r.rollen.map((x) => x.id)).size, 31);
+  assert.ok(srv.bambu.calls.filter((u) => u.includes('filament/v2')).length <= 2);
+});

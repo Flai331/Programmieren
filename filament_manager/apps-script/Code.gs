@@ -348,7 +348,7 @@ function bambuGet_(pfad) {
 // Filament-Bibliothek (Filament-Manager in Bambu Studio / Bambu Handy) – nur lesen.
 // Schnittstelle wie in Bambu Studio: GET /v1/design-user-service/my/filament/v2 → { total, hits: [...] }
 function bambuRollen_() {
-  var alle = [];
+  var alle = [], gesehen = {};
   var offset = 0, LIM = 20;
   for (var seite = 0; seite < 50; seite++) {
     var r = bambuGet_('/v1/design-user-service/my/filament/v2?offset=' + offset + '&limit=' + LIM);
@@ -357,10 +357,18 @@ function bambuRollen_() {
     var j = r.json || {};
     var hits = j.hits || (j.data && (j.data.hits || j.data)) || j.filaments || [];
     if (!Array.isArray(hits)) hits = [];
-    alle = alle.concat(hits);
+    // Jede Rolle nur einmal (falls Bambu offset ignoriert und immer dieselbe Liste schickt)
+    var neu = 0;
+    hits.forEach(function (h) {
+      var id = String(h && h.id);
+      if (!h || gesehen[id]) return;
+      gesehen[id] = true;
+      alle.push(h);
+      neu++;
+    });
     offset += hits.length;
     var total = Number(j.total || (j.data && j.data.total)) || 0;
-    if (!hits.length || (total && offset >= total) || (!total && hits.length < LIM)) break;
+    if (!hits.length || !neu || (total && alle.length >= total) || hits.length < LIM) break;
   }
   return {
     ok: true,

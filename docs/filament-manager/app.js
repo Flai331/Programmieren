@@ -1929,6 +1929,7 @@ function bambuCard() {
     <div class="row">
       <button class="primary" data-act="bambu-now">Jetzt abrufen</button>
       <button data-act="bambu-lib">🧵 Filament-Bibliothek übernehmen</button>
+      ${lastBambuImport() ? `<button data-act="bambu-undo">↩︎ Letzten Bibliothek-Import entfernen (${lastBambuImport().spools.length} Rollen)</button>` : ''}
       ${b.fehler ? '<button data-act="bambu-login">Neu anmelden</button>' : ''}
       <button data-act="bambu-logout">Abmelden</button>
     </div>
@@ -1936,6 +1937,17 @@ function bambuCard() {
 }
 
 // ---------- Filament-Bibliothek aus Bambu Studio / Bambu Handy übernehmen (nur lesen) ----------
+
+/** Zuletzt aus der Bambu-Bibliothek neu angelegte Rollen (ohne gebuchte Drucke) – zum Rückgängigmachen */
+function lastBambuImport() {
+  // neue Rollen aus dem Import: bambuImport-Zeitstempel (ältere Version: rfid-Feld vorhanden, ohne Kaufdatum)
+  const stamp = (x) => x.bambuImport || ('rfid' in x && x.purchaseDate === '' && x.created) || '';
+  const imported = state.spools.filter((x) => stamp(x));
+  if (!imported.length) return null;
+  const at = imported.map(stamp).sort().pop();
+  const spools = imported.filter((x) => stamp(x) === at && !L.spoolUsages(x.id, state.prints).length);
+  return spools.length ? { at, spools } : null;
+}
 
 async function bambuLibraryDialog() {
   openModal(`${head('Filament-Bibliothek von Bambu')}<div class="mbody"><p>Lade deine Rollen aus der Bambu-Cloud …</p></div>`);
@@ -1954,7 +1966,12 @@ async function bambuLibraryDialog() {
     openModal(`${head('Filament-Bibliothek von Bambu')}<div class="mbody"><p style="color:var(--danger)">${msg}</p></div>`);
     return;
   }
-  const cloud = (r.rollen || []).filter((c) => Number(c.status) !== 2);
+  const seenIds = new Set();
+  const cloud = (r.rollen || []).filter((c) => {
+    if (Number(c.status) === 2 || seenIds.has(String(c.id))) return false;
+    seenIds.add(String(c.id));
+    return true;
+  });
   if (!cloud.length) {
     openModal(`${head('Filament-Bibliothek von Bambu')}<div class="mbody"><p>In deiner Bambu-Bibliothek sind keine Rollen.</p></div>`);
     return;
@@ -2013,7 +2030,7 @@ async function bambuLibraryDialog() {
             id: L.uid('s'), brand: b.brand, material: b.material, colorName: b.colorName, colorHex: b.colorHex,
             netWeight: b.netWeight, emptyWeight: state.settings.defaultEmpty, diameter: 1.75, price: 0,
             purchaseDate: '', bambuId: b.bambuId, cloudId: b.cloudId, rfid: b.rfid, note: b.note,
-            location: loc, weighings: [], archived: false, created: now,
+            location: loc, weighings: [], archived: false, created: now, bambuImport: now,
           };
           if (b.remaining !== null && b.remaining < b.netWeight) sp.weighings.push({ date: now, remaining: b.remaining, source: 'bambu' });
           state.spools.push(sp);
@@ -2270,6 +2287,16 @@ document.addEventListener('click', async (e) => {
     case 'inbox-open': openInbox(); break;
     case 'bambu-login': bambuLoginDialog(); break;
     case 'bambu-lib': bambuLibraryDialog(); break;
+    case 'bambu-undo': {
+      const imp = lastBambuImport();
+      if (!imp) break;
+      if (!confirm(`${imp.spools.length} Rollen aus dem Bambu-Import vom ${fmtDateTime(imp.at)} entfernen?\nRollen, auf die schon Drucke gebucht sind, bleiben stehen. Übernommene Reste bei verknüpften Rollen werden zurückgenommen.`)) break;
+      const ids = new Set(imp.spools.map((x) => x.id));
+      state.spools = state.spools.filter((x) => !ids.has(x.id));
+      for (const sp of state.spools) if (sp.weighings) sp.weighings = sp.weighings.filter((w) => !(w.source === 'bambu' && w.date === imp.at));
+      await save(); render(); toast(`${ids.size} Rollen entfernt`);
+      break;
+    }
     case 'bambu-now': {
       el.disabled = true;
       try {
