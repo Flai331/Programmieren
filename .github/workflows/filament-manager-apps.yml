@@ -70,7 +70,14 @@ jobs:
         working-directory: filament_manager/android
         env:
           MERKER_KEYSTORE_PASSWORD: ${{ secrets.MERKER_KEYSTORE_PASSWORD }}
-        run: gradle assembleRelease -PversionCode=${{ github.run_number }} -PupdateTag=filament-manager --no-daemon
+        run: |
+          # Maven Central drosselt gelegentlich (HTTP 429) – dann nach einer Pause erneut versuchen
+          for i in 1 2 3; do
+            gradle assembleRelease -PversionCode=${{ github.run_number }} -PupdateTag=filament-manager --no-daemon && exit 0
+            echo "Build-Versuch $i fehlgeschlagen – neuer Versuch in $((i * 60)) s"
+            sleep $((i * 60))
+          done
+          exit 1
 
       - name: Signatur der APK prüfen
         run: |
