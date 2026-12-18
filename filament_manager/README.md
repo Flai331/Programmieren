@@ -4,6 +4,11 @@ Web-App (PWA) für Filament-Lager und 3D-Druck-Aufträge. Läuft im Browser auf 
 
 Online (nach Merge in `main`): `https://flai331.github.io/Programmieren/filament-manager/`
 
+### Spulenart & Leergewicht
+Beim Anlegen/Wiegen einer Rolle gibt es das Feld **Spulenart**: Die App kennt die Leergewichte gängiger Spulen (z. B. Bambu Lab Kunststoff 250 g, Bambu Pappe 196 g, Sunlu 189 g, eSun Pappe 170 g, Elegoo Pappe 154 g, Polymaker 140 g, Prusament 193 g, Jayo 120 g, …) und wählt sie nach der Marke automatisch vor. Quelle: [SpoolmanDB](https://github.com/Donkie/SpoolmanDB), abgeglichen mit Forum-Messungen und Herstellerangaben – Abweichungen von ±5–10 g sind normal.
+- **„Leergewicht nach Marke setzen“** (unten in der Rollenliste) trägt die Spulenart für alle bisherigen Rollen nach; frühere Waagen-Messungen werden mit dem neuen Leergewicht nachgerechnet.
+- Am genauesten: eine **neue, volle Rolle wiegen** → im Wiegen-Dialog „Rolle ist neu und voll“ tippen, dann wird Leergewicht = Waage − Netto.
+
 ## Funktionen
 
 **Filament & Lagerplatz**

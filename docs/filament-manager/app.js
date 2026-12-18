@@ -300,7 +300,8 @@ function viewFilament() {
     html += `<div class="empty"><p>Nichts gefunden.</p></div>`;
   } else {
     html += `<div class="list">${list.map(spoolCard).join('')}</div>`;
-    html += `<p style="text-align:center;margin:18px 0 80px"><button data-act="spools-clear">🗑 Rollen löschen …</button></p>`;
+    const untyped = tareCandidates().length;
+    html += `<p style="text-align:center;margin:18px 0 80px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">${untyped ? `<button data-act="tare-guess">⚖️ Leergewicht nach Marke setzen (${untyped})</button>` : ''}<button data-act="spools-clear">🗑 Rollen löschen …</button></p>`;
   }
   html += `<button class="primary fab" data-act="new-spool">＋ Rolle</button>`;
   return html;
@@ -354,7 +355,7 @@ function spoolDetail(id) {
         <dt>Marke</dt><dd>${esc(s.brand || '–')}</dd>
         <dt>Material</dt><dd>${esc(s.material || '–')} · ${esc(s.diameter || 1.75)} mm</dd>
         <dt>Farbe</dt><dd>${esc(s.colorName || L.baseColorName(s.colorHex))} <small>${esc(s.colorHex)}</small></dd>
-        <dt>Leerspule</dt><dd>${esc(s.emptyWeight || 0)} g</dd>
+        <dt>Leerspule</dt><dd>${esc(s.emptyWeight || 0)} g${spoolTypeLabel(s) ? ` <small>(${esc(spoolTypeLabel(s))})</small>` : ''}</dd>
         <dt>Preis</dt><dd>${s.price ? L.formatMoney(s.price) + ` (${L.formatMoney(L.pricePerGram(s) * 1000)}/kg)` : '–'}</dd>
         <dt>Gekauft</dt><dd>${fmtDate(s.purchaseDate)}</dd>
         ${s.weighings && s.weighings.length ? `<dt>Gewogen</dt><dd>${fmtDateTime(r.weighedAt)}</dd>` : ''}
@@ -413,6 +414,78 @@ function decodeLocation(val, text) {
 const MATERIALS = ['PLA', 'PLA Basic', 'PLA Matte', 'PLA Silk', 'PLA-CF', 'PETG', 'PETG HF', 'PETG-CF', 'ABS', 'ASA', 'TPU 95A', 'PA-CF', 'PC', 'PVA', 'Support'];
 const BRANDS = () => [...new Set(['Bambu Lab', 'Sunlu', 'eSun', 'Elegoo', 'Polymaker', 'Prusament', 'Geeetech', 'Jayo', 'Extrudr', 'DasFilament', ...state.spools.map((s) => s.brand).filter(Boolean)])];
 
+// Rollen ohne Spulenart, deren Marke wir kennen
+function tareCandidates() {
+  return state.spools.filter((x) => !x.archived && !x.spoolType).map((x) => ({ sp: x, t: L.guessSpoolType(x.brand, x.material) })).filter((x) => x.t);
+}
+function tareGuessDialog() {
+  const list = tareCandidates();
+  openModal(`<form id="tare-form">
+    ${head('Leergewicht nach Marke')}
+    <div class="mbody">
+      <p class="muted">Für diese Rollen ist noch keine Spulenart gesetzt. Vorschlag nach Marke – bei Bedarf einzeln ändern. Frühere Waagen-Messungen werden mit dem neuen Leergewicht nachgerechnet.</p>
+      <div class="list">${list.map(({ sp, t }, i) => `<div class="card">
+        <div>${sw(sp.colorHex, 's')} <b>${esc(L.spoolTitle(sp))}</b> <span class="muted">jetzt ${esc(sp.emptyWeight || 0)} g</span></div>
+        <select name="t${i}" style="width:100%;margin-top:6px">${spoolTypeOptions(t.id).replace('– eigene Angabe / selbst gewogen –', '– so lassen –')}</select>
+      </div>`).join('')}</div>
+    </div>
+    <div class="mfoot"><button type="button" data-close>Abbrechen</button><button class="primary" type="submit">Übernehmen</button></div>
+  </form>`, (root) => {
+    $('#tare-form', root).addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      let n = 0;
+      list.forEach(({ sp }, i) => {
+        const t = L.spoolTypeById(fd.get('t' + i));
+        if (!t) return;
+        sp.spoolType = t.id;
+        setEmptyWeight(sp, t.weight);
+        n++;
+      });
+      await save(); closeModal(); render(); toast(`${n} Rollen aktualisiert`);
+    });
+  });
+}
+
+function spoolTypeOptions(sel) {
+  return `<option value="">– eigene Angabe / selbst gewogen –</option>${L.SPOOL_TYPES.map((t) => `<option value="${t.id}" ${t.id === sel ? 'selected' : ''}>${esc(t.label)} · ${t.weight} g</option>`).join('')}`;
+}
+function spoolTypeLabel(s) {
+  const t = L.spoolTypeById(s.spoolType);
+  return t ? t.label : '';
+}
+// Leergewicht ändern: frühere Waagen-Messungen (Brutto − Spule) mitkorrigieren, Bambu-Werte sind absolut
+function setEmptyWeight(sp, w) {
+  const old = Number(sp.emptyWeight) || 0;
+  const neu = Number(w) || 0;
+  if (old !== neu) for (const x of sp.weighings || []) if (!x.source) x.remaining = Math.max(0, L.round(x.remaining + old - neu, 1));
+  sp.emptyWeight = neu;
+}
+// Spulenart-Auswahl im Formular: füllt Leergewicht, folgt der Marke solange nicht selbst gewählt
+function wireSpoolType(root, form, { netToo } = {}) {
+  const sel = form.spoolType;
+  const empty = form.emptyWeight || form.empty;
+  let manual = !!sel.value || !!form.dataset.manualType;
+  const apply = (t) => {
+    if (!t) return;
+    sel.value = t.id;
+    empty.value = t.weight;
+    if (netToo && form.netWeight && !form.netWeight.dataset.touched) form.netWeight.value = t.net;
+    empty.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  sel.addEventListener('change', () => { manual = true; apply(L.spoolTypeById(sel.value)); });
+  empty.addEventListener('input', (e) => {
+    if (!e.isTrusted) return;
+    const t = L.spoolTypeById(sel.value);
+    if (t && Number(empty.value) !== t.weight) sel.value = '';
+    manual = true;
+  });
+  if (form.netWeight) form.netWeight.addEventListener('input', (e) => { if (e.isTrusted) form.netWeight.dataset.touched = '1'; });
+  const follow = () => { if (!manual) apply(L.guessSpoolType(form.brand.value, form.material.value)); };
+  if (form.brand) { form.brand.addEventListener('input', follow); form.brand.addEventListener('change', follow); form.material.addEventListener('change', follow); }
+  return follow;
+}
+
 function spoolForm(id, copyFrom) {
   const existing = id ? spoolById(id) : null;
   const st = state.settings;
@@ -420,6 +493,7 @@ function spoolForm(id, copyFrom) {
     ...(copyFrom ? { ...copyFrom, id: undefined, weighings: [], location: null, archived: false, homeLocation: null } : {}),
     netWeight: copyFrom ? copyFrom.netWeight : st.defaultNet,
     emptyWeight: copyFrom ? copyFrom.emptyWeight : st.defaultEmpty,
+    spoolType: copyFrom ? copyFrom.spoolType || '' : '',
     diameter: copyFrom ? copyFrom.diameter : 1.75,
     colorHex: copyFrom ? copyFrom.colorHex : '#FFFFFF',
     purchaseDate: today(),
@@ -446,6 +520,7 @@ function spoolForm(id, copyFrom) {
       <label class="f" id="loc-text-wrap" style="${loc && loc.kind === 'other' ? '' : 'display:none'}">Ort (Freitext)
         <input name="locText" value="${esc(loc && loc.text)}" placeholder="z. B. Regal oben">
       </label>
+      <label class="f">Spulenart (für das Leergewicht)<select name="spoolType">${spoolTypeOptions(s.spoolType)}</select></label>
       <div class="row">
         <label class="f">Netto (g)<input name="netWeight" inputmode="decimal" value="${esc(s.netWeight)}"></label>
         <label class="f">Leerspule (g)<input name="emptyWeight" inputmode="decimal" value="${esc(s.emptyWeight)}"></label>
@@ -462,6 +537,7 @@ function spoolForm(id, copyFrom) {
         <input name="gross" inputmode="decimal" placeholder="z. B. 780">
       </label>
       <label class="f">Anzahl gleicher Rollen<input name="count" type="number" min="1" max="20" value="1"></label>`}
+      <label class="check" id="same-brand" style="display:none"><input type="checkbox" name="sameBrand"> <span></span></label>
       <label class="f">Bambu-Filament-ID (optional, verbessert die Zuordnung)<input name="bambuId" value="${esc(s.bambuId)}" placeholder="z. B. GFA00"></label>
       <label class="f">Notiz<textarea name="note">${esc(s.note)}</textarea></label>
       ${existing ? `<label class="check"><input type="checkbox" name="archived" ${s.archived ? 'checked' : ''}> Aufgebraucht / ausgemustert (Platz wird frei)</label>
@@ -475,7 +551,20 @@ function spoolForm(id, copyFrom) {
     </form>`, (root) => {
     const sel = $('select[name=loc]', root);
     sel.addEventListener('change', () => { $('#loc-text-wrap', root).style.display = sel.value === 'other' ? '' : 'none'; });
-    $('#spool-form', root).addEventListener('submit', async (e) => {
+    const form = $('#spool-form', root);
+    const others = () => state.spools.filter((x) => x !== existing && !x.spoolType && x.brand && x.brand.trim().toLowerCase() === form.brand.value.trim().toLowerCase());
+    const updSame = () => {
+      const n = others().length;
+      const t = L.spoolTypeById(form.spoolType.value);
+      $('#same-brand', root).style.display = n && t ? '' : 'none';
+      if (n && t) $('#same-brand span', root).textContent = `Auch für ${n} weitere ${form.brand.value.trim()}-Rolle${n > 1 ? 'n' : ''} ohne Spulenart übernehmen (${t.weight} g)`;
+    };
+    const follow = wireSpoolType(root, form, { netToo: !existing });
+    form.addEventListener('input', updSame);
+    form.addEventListener('change', updSame);
+    if (!existing && !copyFrom) follow();
+    updSame();
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
       const location = decodeLocation(fd.get('loc'), fd.get('locText'));
@@ -486,12 +575,14 @@ function spoolForm(id, copyFrom) {
         colorHex: L.normHex(fd.get('colorHex')),
         netWeight: num(fd.get('netWeight'), 1000),
         emptyWeight: num(fd.get('emptyWeight'), 0),
+        spoolType: String(fd.get('spoolType') || ''),
         diameter: num(fd.get('diameter'), 1.75),
         price: num(fd.get('price'), 0),
         purchaseDate: fd.get('purchaseDate') || '',
         bambuId: String(fd.get('bambuId') || '').trim().toUpperCase(),
         note: String(fd.get('note') || ''),
       };
+      if (fd.get('sameBrand') === 'on' && data.spoolType) for (const x of others()) { x.spoolType = data.spoolType; setEmptyWeight(x, data.emptyWeight); }
       if (existing) {
         const occ = L.occupant(location, state.spools, existing.id);
         if (occ) {
@@ -502,6 +593,7 @@ function spoolForm(id, copyFrom) {
         data.archived = fd.get('archived') === 'on';
         if (data.archived && !existing.archived) data.location = { kind: 'empty' };
         else data.location = location;
+        setEmptyWeight(existing, data.emptyWeight);
         Object.assign(existing, data);
         await save();
         closeModal();
@@ -541,7 +633,9 @@ function weighDialog(id) {
     <div class="mbody">
       <p>Lege die Rolle (mit Spule) auf die Waage. Die Schätzung wird ab jetzt von diesem Wert aus weitergerechnet.</p>
       <label class="f">Waagengewicht inkl. Spule (g)<input name="gross" inputmode="decimal" autofocus required></label>
+      <label class="f">Spulenart<select name="spoolType">${spoolTypeOptions(s.spoolType)}</select></label>
       <label class="f">Gewicht der leeren Spule (g)<input name="empty" inputmode="decimal" value="${esc(s.emptyWeight || 0)}"></label>
+      <button type="button" class="small" data-full>Rolle ist neu und voll → Leergewicht daraus berechnen (Waage − ${esc(s.netWeight || 1000)} g)</button>
       <p class="muted">Bisher geschätzt: ${L.formatGrams(r.remaining)} Filament (= ${L.formatGrams(r.remaining + (Number(s.emptyWeight) || 0))} auf der Waage)</p>
       <p id="weigh-preview" class="muted"></p>
     </div>
@@ -554,9 +648,18 @@ function weighDialog(id) {
         ? `→ ${L.formatGrams(L.remainingFromScale(g, num(f.empty.value)))} Filament (Abweichung ${L.round(L.remainingFromScale(g, num(f.empty.value)) - r.remaining, 0)} g)` : '';
     };
     f.addEventListener('input', upd);
+    wireSpoolType(root, f);
+    $('[data-full]', root).addEventListener('click', () => {
+      const g = num(f.gross.value, NaN);
+      if (!Number.isFinite(g)) { toast('Erst das Waagengewicht eintragen'); f.gross.focus(); return; }
+      f.empty.value = Math.max(0, L.round(g - (Number(s.netWeight) || 1000), 0));
+      f.spoolType.value = '';
+      upd();
+    });
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
-      s.emptyWeight = num(f.empty.value);
+      setEmptyWeight(s, num(f.empty.value));
+      s.spoolType = f.spoolType.value;
       s.weighings = s.weighings || [];
       s.weighings.push({ date: new Date().toISOString(), remaining: L.remainingFromScale(num(f.gross.value), s.emptyWeight) });
       await save();
@@ -2067,7 +2170,8 @@ async function bambuLibraryDialog() {
           let loc = b.ams && !L.occupant(b.ams, state.spools) ? b.ams : L.firstFreeSlot(state.spools, state.settings) || { kind: 'none' };
           const sp = {
             id: L.uid('s'), brand: b.brand, material: b.material, colorName: b.colorName, colorHex: b.colorHex,
-            netWeight: b.netWeight, emptyWeight: state.settings.defaultEmpty, diameter: 1.75, price: 0,
+            netWeight: b.netWeight, emptyWeight: (L.guessSpoolType(b.brand, b.material) || { weight: state.settings.defaultEmpty }).weight,
+            spoolType: (L.guessSpoolType(b.brand, b.material) || { id: '' }).id, diameter: 1.75, price: 0,
             purchaseDate: '', bambuId: b.bambuId, cloudId: b.cloudId, rfid: b.rfid, note: b.note,
             location: loc, weighings: [], archived: false, created: now, bambuImport: now,
           };
@@ -2327,6 +2431,7 @@ document.addEventListener('click', async (e) => {
     case 'bambu-login': bambuLoginDialog(); break;
     case 'bambu-lib': bambuLibraryDialog(); break;
     case 'spools-clear': spoolsClearDialog(); break;
+    case 'tare-guess': tareGuessDialog(); break;
     case 'bambu-undo': {
       const imp = lastBambuImport();
       if (!imp) break;

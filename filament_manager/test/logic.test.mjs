@@ -351,3 +351,18 @@ test('Angebot: Materialien und Farben aller Zeilen', () => {
   const lines = L.docLines(o, { unit: 1, qty: 2, labor: 0, extras: 0, minFill: 0 }, L.pricingFor({}, o));
   assert.equal(lines[0].detail, '3D-Druck, PLA weiß / PLA rot / PETG schwarz matt');
 });
+
+test('Spulenart: Leergewicht nach Marke schätzen', async () => {
+  const L = await import('../web/logic.js');
+  assert.equal(L.guessSpoolType('Bambu Lab', 'PLA Basic').weight, 250);
+  assert.equal(L.guessSpoolType('Bambu Lab', 'PPA-CF').id, 'bambu-pappe');
+  assert.equal(L.guessSpoolType('SUNLU', 'PETG').weight, 189);
+  assert.equal(L.guessSpoolType('Polymaker', 'PLA').weight, 140);
+  assert.equal(L.guessSpoolType('Prusament', 'PETG').weight, 193);
+  assert.equal(L.guessSpoolType('eSUN', 'PLA+').id, 'esun-pappe');
+  assert.equal(L.guessSpoolType('Unbekannt GmbH', 'PLA'), null);
+  assert.equal(L.guessSpoolType('', 'PLA'), null);
+  const ids = L.SPOOL_TYPES.map((t) => t.id);
+  assert.equal(new Set(ids).size, ids.length, 'IDs eindeutig');
+  for (const t of L.SPOOL_TYPES) assert.ok(t.weight > 50 && t.weight < 400 && t.net > 0, t.id);
+});

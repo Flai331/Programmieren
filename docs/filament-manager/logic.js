@@ -202,6 +202,62 @@ export function spoolRemaining(spool, prints) {
   };
 }
 
+/**
+ * Leergewichte gängiger Spulen (g). Quelle: SpoolmanDB (github.com/Donkie/SpoolmanDB, Community-Datenbank
+ * mit Herstellerangaben/Messungen), abgeglichen mit Messungen aus Bambu-/Prusa-Forum und Hersteller-FAQ
+ * (Polymaker 140 ± 7 g). Abweichungen von ±5–10 g zwischen Chargen sind normal; Pappe nimmt Feuchte auf.
+ * brand: Regex auf die Marke, mat: optional Regex auf das Material (für die automatische Auswahl).
+ */
+export const SPOOL_TYPES = [
+  { id: 'bambu', label: 'Bambu Lab – Kunststoffspule (wiederverwendbar)', weight: 250, net: 1000, brand: /bambu/i },
+  { id: 'bambu-ht', label: 'Bambu Lab – Kunststoff grau/schwarz (Hochtemperatur)', weight: 216, net: 1000 },
+  { id: 'bambu-pappe', label: 'Bambu Lab – Pappspule (z. B. PPA-CF)', weight: 196, net: 1000, brand: /bambu/i, mat: /\b(PPA|PPS)/i },
+  { id: 'sunlu', label: 'Sunlu – Kunststoff', weight: 189, net: 1000, brand: /sunlu/i },
+  { id: 'sunlu-leicht', label: 'Sunlu – Kunststoff leicht (transparent)', weight: 139, net: 1000 },
+  { id: 'esun-pappe', label: 'eSun – Pappspule', weight: 170, net: 1000, brand: /e-?sun/i },
+  { id: 'esun', label: 'eSun – Kunststoff (transparent)', weight: 240, net: 1000 },
+  { id: 'elegoo', label: 'Elegoo – Pappspule', weight: 154, net: 1000, brand: /elegoo/i },
+  { id: 'polymaker', label: 'Polymaker – Pappspule 1 kg', weight: 140, net: 1000, brand: /polymaker|polyterra|polylite/i },
+  { id: 'polymaker-750', label: 'Polymaker – Pappspule 750 g', weight: 125, net: 750 },
+  { id: 'prusament', label: 'Prusament – Kunststoff 1 kg', weight: 193, net: 1000, brand: /prusa/i },
+  { id: 'jayo', label: 'Jayo – Pappspule (1,1 kg)', weight: 120, net: 1100, brand: /jayo/i },
+  { id: 'overture', label: 'Overture – Pappspule', weight: 155, net: 1000, brand: /overture/i },
+  { id: 'anycubic', label: 'Anycubic', weight: 127, net: 1000, brand: /anycubic/i },
+  { id: 'creality-pappe', label: 'Creality – Pappspule', weight: 120, net: 1000, brand: /creality/i },
+  { id: 'creality', label: 'Creality – Kunststoff', weight: 225, net: 1000 },
+  { id: 'geeetech', label: 'Geeetech – Kunststoff', weight: 180, net: 1000, brand: /geeetech/i },
+  { id: 'qidi', label: 'QIDI – Kunststoff', weight: 245, net: 1000, brand: /qidi/i },
+  { id: 'snapmaker', label: 'Snapmaker', weight: 154, net: 1000, brand: /snapmaker/i },
+  { id: 'kingroon', label: 'Kingroon – Kunststoff', weight: 142, net: 1000, brand: /kingroon/i },
+  { id: 'dasfilament', label: 'Das Filament – Kunststoff', weight: 214, net: 1000, brand: /das ?filament/i },
+  { id: 'extrudr', label: 'Extrudr – Kunststoff 750 g', weight: 260, net: 750, brand: /extrudr/i },
+  { id: 'devil', label: 'Devil Design – Kunststoff', weight: 260, net: 1000, brand: /devil/i },
+  { id: 'fiberlogy', label: 'Fiberlogy – Kunststoff 750 g', weight: 260, net: 750, brand: /fiberlogy/i },
+  { id: '3djake', label: '3DJake – Kunststoff', weight: 231, net: 1000, brand: /3d ?jake/i },
+  { id: 'hatchbox', label: 'Hatchbox – Kunststoff', weight: 251, net: 1000, brand: /hatchbox/i },
+  { id: 'inland', label: 'Inland', weight: 150, net: 1000, brand: /inland/i },
+  { id: 'azurefilm', label: 'AzureFilm', weight: 164, net: 1000, brand: /azure/i },
+  { id: 'fillamentum', label: 'Fillamentum – Kunststoff 750 g', weight: 230, net: 750, brand: /fillamentum/i },
+  { id: 'addnorth', label: 'add:north – Kunststoff 750 g', weight: 207, net: 750, brand: /add.?north/i },
+  { id: 'formfutura', label: 'Formfutura – Pappspule 250 g', weight: 130, net: 250 },
+  { id: 'rosa3d', label: 'Rosa3D – Kunststoff', weight: 250, net: 1000, brand: /rosa/i },
+  { id: 'generic-pappe', label: 'Andere – Pappspule 1 kg (Durchschnitt)', weight: 150, net: 1000 },
+  { id: 'generic', label: 'Andere – Kunststoff 1 kg (Durchschnitt)', weight: 220, net: 1000 },
+  { id: 'generic-mini', label: 'Andere – Kunststoff 250–500 g (klein)', weight: 140, net: 500 },
+];
+
+export function spoolTypeById(id) {
+  return SPOOL_TYPES.find((t) => t.id === id) || null;
+}
+
+/** Wahrscheinlichste Spulenart zu Marke (+ Material); null wenn unbekannt. */
+export function guessSpoolType(brand, material = '') {
+  const b = String(brand || '');
+  if (!b.trim()) return null;
+  const hits = SPOOL_TYPES.filter((t) => t.brand && t.brand.test(b));
+  return hits.find((t) => t.mat && t.mat.test(material)) || hits.find((t) => !t.mat) || null;
+}
+
 /** Restmenge aus Waagen-Gewicht (Rolle inkl. Spule). */
 export function remainingFromScale(gross, emptyWeight) {
   return Math.max(0, round((Number(gross) || 0) - (Number(emptyWeight) || 0), 1));
