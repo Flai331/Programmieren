@@ -39,7 +39,7 @@ function makeSheet(name) {
 // Nachgebaute Bambu-Cloud (nur was Code.gs benutzt).
 export function createBambu() {
   const b = {
-    tasks: [], validTokens: new Set(), calls: [], codeSent: 0,
+    tasks: [], spools: [], validTokens: new Set(), calls: [], codeSent: 0,
     response(method, url, opt) {
       const body = opt.payload ? JSON.parse(opt.payload) : {};
       const auth = (opt.headers || {}).Authorization || '';
@@ -61,6 +61,13 @@ export function createBambu() {
         const tok = auth.replace('Bearer ', '');
         if (!b.validTokens.has(tok)) return { code: 401, json: { message: 'unauthorized' } };
         return { code: 200, json: { total: b.tasks.length, hits: b.tasks } };
+      }
+      if (path.startsWith('/v1/design-user-service/my/filament/v2')) {
+        const tok = auth.replace('Bearer ', '');
+        if (!b.validTokens.has(tok)) return { code: 401, json: { message: 'unauthorized' } };
+        const q = new URLSearchParams(path.split('?')[1] || '');
+        const off = Number(q.get('offset')) || 0, lim = Math.min(20, Number(q.get('limit')) || 20); // Server begrenzt auf 20
+        return { code: 200, json: { total: b.spools.length, hits: b.spools.slice(off, off + lim) } };
       }
       return { code: 404, json: {} };
     },

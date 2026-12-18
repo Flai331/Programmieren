@@ -329,20 +329,56 @@ function vorschauSichern_(id, url) {
   } catch (e) { /* Vorschau ist nur nett, nicht nötig */ }
 }
 
-function bambuHolen_() {
+// GET an die Bambu-Cloud mit gespeichertem Token; verlängert das Token bei Bedarf.
+function bambuGet_(pfad) {
   var p = props_();
   var token = p.getProperty('bambuToken');
-  if (!token) return { ok: false, fehler: 'nicht angemeldet' };
+  if (!token) return { fehler: 'nicht angemeldet' };
   var bis = Number(p.getProperty('bambuBis')) || 0;
   if (bis && bis - Date.now() < 14 * 24 * 3600 * 1000 && bambuErneuern_()) token = p.getProperty('bambuToken');
-  var r = bambuRuf_('get', '/v1/user-service/my/tasks?limit=50', null, token);
-  if ((r.code === 401 || r.code === 403) && bambuErneuern_()) {
-    r = bambuRuf_('get', '/v1/user-service/my/tasks?limit=50', null, p.getProperty('bambuToken'));
-  }
+  var r = bambuRuf_('get', pfad, null, token);
+  if ((r.code === 401 || r.code === 403) && bambuErneuern_()) r = bambuRuf_('get', pfad, null, p.getProperty('bambuToken'));
   if (r.code === 401 || r.code === 403) {
     p.setProperty('bambuFehler', 'Anmeldung abgelaufen – bitte in der App neu anmelden');
-    return { ok: false, fehler: 'anmeldung' };
+    return { fehler: 'anmeldung' };
   }
+  return r;
+}
+
+// Filament-Bibliothek (Filament-Manager in Bambu Studio / Bambu Handy) – nur lesen.
+// Schnittstelle wie in Bambu Studio: GET /v1/design-user-service/my/filament/v2 → { total, hits: [...] }
+function bambuRollen_() {
+  var alle = [];
+  var offset = 0, LIM = 20;
+  for (var seite = 0; seite < 50; seite++) {
+    var r = bambuGet_('/v1/design-user-service/my/filament/v2?offset=' + offset + '&limit=' + LIM);
+    if (r.fehler) return { ok: false, fehler: r.fehler };
+    if (r.code >= 300) return { ok: false, fehler: 'bambu_' + r.code };
+    var j = r.json || {};
+    var hits = j.hits || (j.data && (j.data.hits || j.data)) || j.filaments || [];
+    if (!Array.isArray(hits)) hits = [];
+    alle = alle.concat(hits);
+    offset += hits.length;
+    var total = Number(j.total || (j.data && j.data.total)) || 0;
+    if (!hits.length || (total && offset >= total) || (!total && hits.length < LIM)) break;
+  }
+  return {
+    ok: true,
+    rollen: alle.map(function (h) {
+      return {
+        id: String(h.id), typ: h.filamentType || h.category || '', name: h.filamentName || '', marke: h.filamentVendor || '',
+        fid: h.filamentId || '', rfid: h.RFID || '', farbe: h.color || '', farben: h.colors || null,
+        rest: h.netWeight, gesamt: h.totalNetWeight, notiz: h.note || '', status: h.status, art: h.createType || '',
+        imDrucker: !!h.inPrinter, ams: h.amsId, slot: h.slotId, geaendert: h.updatedAt || h.createdAt || 0
+      };
+    })
+  };
+}
+
+function bambuHolen_() {
+  var p = props_();
+  var r = bambuGet_('/v1/user-service/my/tasks?limit=50');
+  if (r.fehler) return { ok: false, fehler: r.fehler };
   if (r.code >= 300 || !r.json.hits) {
     p.setProperty('bambuFehler', 'Bambu antwortet nicht wie erwartet (' + r.code + ')');
     return { ok: false, fehler: 'bambu_' + r.code };
@@ -410,6 +446,7 @@ function doPost(e) {
       case 'bambuCode': return antwort_(bambuCode_(req));
       case 'bambuLogout': return antwort_(bambuAbmelden_());
       case 'bambuNow': return antwort_(bambuHolen_());
+      case 'bambuSpools': return antwort_(bambuRollen_());
       default: return antwort_({ ok: false, fehler: 'aktion' });
     }
   } catch (err) {

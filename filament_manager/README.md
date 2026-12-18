@@ -51,6 +51,7 @@ Online (nach Merge in `main`): `https://flai331.github.io/Programmieren/filament
 - Alle 30 Minuten holt das Script neue, fertige Drucke (Gramm je AMS-Slot, Farbe, Material, Vorschaubild) in den „Eingang“ – ohne dass ein Gerät an sein muss
 - Die App zeigt „Neue Drucke vom Drucker“ mit vorgeschlagenen Rollen (AMS-Slot) zum Bestätigen; erledigte verschwinden auf allen Geräten
 - Rückfall vom Laptop: `tools/bambu_cloud_export.py --server … --key …`
+- **Filament-Bibliothek übernehmen** (Mehr → Bambu-Cloud): liest die Rollenliste aus dem Filament-Manager von Bambu Studio / Bambu Handy (gleiche Cloud-Schnittstelle wie Bambu Studio, `design-user-service/my/filament/v2`, nur lesend). Verknüpft per Cloud-ID, RFID oder Material+Farbe, legt fehlende Rollen an (AMS-Platz bzw. erster freier Box-Platz) und übernimmt auf Wunsch den Rest von Bambu
 
 **Sonstiges**
 - Statistik: Lagerbestand, Restwert, Verbrauch im Monat

@@ -62,6 +62,8 @@ Oben rechts zeigt die App den Stand: ☁️✓ abgeglichen · ☁️• Änderun
 4. Fertig. Das Google-Script holt jetzt **alle 30 Minuten** neue, fertige Drucke (auch wenn PC und Handy aus
    sind). In der App erscheint unter „Drucke“ **„Neue Drucke vom Drucker“** – Rollen prüfen, **Buchen**.
 
+- **Filament-Bibliothek:** Unter **Mehr → Bambu-Cloud → 🧵 Filament-Bibliothek übernehmen** holt die App deine Rollen aus dem
+  Filament-Manager von Bambu Studio / Bambu Handy (nur lesen). Braucht den aktuellen Code.gs (siehe „Update“ unten).
 - Gespeichert wird im Script nur das Zugangs-Token, **nicht das Passwort**. Das Token wird automatisch
   verlängert; falls nicht, zeigt die App „bitte neu anmelden“.
 - Abgebrochene Drucke: Bambu meldet den geplanten Verbrauch – bei „Gedruckt bis (%)“ angeben, wie weit er kam.

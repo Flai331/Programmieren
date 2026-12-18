@@ -1928,10 +1928,124 @@ function bambuCard() {
     </dl>
     <div class="row">
       <button class="primary" data-act="bambu-now">Jetzt abrufen</button>
+      <button data-act="bambu-lib">🧵 Filament-Bibliothek übernehmen</button>
       ${b.fehler ? '<button data-act="bambu-login">Neu anmelden</button>' : ''}
       <button data-act="bambu-logout">Abmelden</button>
     </div>
   </div>`;
+}
+
+// ---------- Filament-Bibliothek aus Bambu Studio / Bambu Handy übernehmen (nur lesen) ----------
+
+async function bambuLibraryDialog() {
+  openModal(`${head('Filament-Bibliothek von Bambu')}<div class="mbody"><p>Lade deine Rollen aus der Bambu-Cloud …</p></div>`);
+  let r;
+  try {
+    r = await S.makeCaller(meta.url, meta.key)({ a: 'bambuSpools' });
+  } catch (err) {
+    r = { ok: false, fehler: err.message };
+  }
+  if (!modal().open) return;
+  if (!r || !r.ok) {
+    const f = r && r.fehler;
+    const msg = f === 'aktion' ? 'Dein Google-Script ist noch die alte Version. Bitte den neuen Code.gs einfügen und neu bereitstellen (Bereitstellungen verwalten → Bearbeiten → Neue Version).'
+      : f === 'anmeldung' || f === 'nicht angemeldet' ? 'Bambu-Anmeldung fehlt oder ist abgelaufen – bitte unter Mehr → Bambu-Cloud neu anmelden.'
+      : `Bambu antwortet nicht wie erwartet (${esc(f || 'unbekannt')}). Die Schnittstelle ist nicht offiziell dokumentiert.`;
+    openModal(`${head('Filament-Bibliothek von Bambu')}<div class="mbody"><p style="color:var(--danger)">${msg}</p></div>`);
+    return;
+  }
+  const cloud = (r.rollen || []).filter((c) => Number(c.status) !== 2);
+  if (!cloud.length) {
+    openModal(`${head('Filament-Bibliothek von Bambu')}<div class="mbody"><p>In deiner Bambu-Bibliothek sind keine Rollen.</p></div>`);
+    return;
+  }
+  const rows = L.matchBambuSpools(cloud, state.spools, state.prints);
+  const live = state.spools.filter((s) => !s.archived);
+  const g = (n) => (n === null || n === undefined ? '?' : L.formatGrams(n));
+  const option = (row) => {
+    const near = live.slice().sort((a, b) => L.colorDistance(a.colorHex, row.b.colorHex) - L.colorDistance(b.colorHex, row.b.colorHex));
+    return `<option value="new" ${row.local ? '' : 'selected'}>＋ Als neue Rolle anlegen</option>
+      <option value="skip">– nicht übernehmen</option>
+      <optgroup label="Mit eigener Rolle verknüpfen">${near.map((s) => `<option value="${esc(s.id)}" ${row.local && row.local.id === s.id ? 'selected' : ''}>${esc(L.spoolTitle(s))} · ${esc(L.locationLabel(s.location))} · ${esc(g(rem(s).remaining))}</option>`).join('')}</optgroup>`;
+  };
+  const HOW = { id: '<span class="badge ok">verknüpft</span>', rfid: '<span class="badge ok">RFID</span>', guess: '<span class="badge info">Vorschlag</span>' };
+  const takeDefault = (row) => row.local && row.b.remaining !== null && Math.abs(row.diff) >= 20 && (row.c.art === 'ams' || row.how === 'guess' && !(row.local.weighings || []).length);
+  const counts = { neu: rows.filter((x) => !x.local).length, link: rows.filter((x) => x.local).length };
+  openModal(`<form id="bambulib-form">
+    ${head('Filament-Bibliothek von Bambu')}
+    <div class="mbody">
+      <p class="muted">${cloud.length} Rollen in Bambu Studio / Bambu Handy · ${counts.link} passen zu deinen Rollen · ${counts.neu} neu. Bambu wird dabei nur gelesen, nichts wird dort geändert.</p>
+      <div class="list">${rows.map((row, i) => `
+        <div class="card" data-row="${i}">
+          <div>${sw(row.b.colorHex, 's')} <b>${esc([row.b.brand, row.b.material].filter(Boolean).join(' '))}</b> ${esc(row.b.colorName)} ${HOW[row.how] || '<span class="badge warn">neu</span>'}</div>
+          <div class="meta muted">Bambu: ${g(row.b.remaining)} von ${g(row.b.netWeight)}${row.b.rfid ? ' · mit Chip' : ''}${row.b.ams ? ` · ${esc(L.locationLabel(row.b.ams))}` : ''}${row.b.note ? ` · ${esc(row.b.note)}` : ''}</div>
+          <select name="act${i}" style="width:100%;margin-top:6px">${option(row)}</select>
+          <label class="check" data-take="${i}" style="margin-top:6px;${row.local && row.b.remaining !== null ? '' : 'display:none'}"><input type="checkbox" name="take${i}" ${takeDefault(row) ? 'checked' : ''}>
+            Rest von Bambu übernehmen (${g(row.b.remaining)})<span class="muted" data-cur="${i}">${row.local ? ` – App sagt ${g(row.localRemaining)}` : ''}</span></label>
+        </div>`).join('')}</div>
+    </div>
+    <div class="mfoot"><button type="button" data-close>Abbrechen</button><button class="primary" type="submit">Übernehmen</button></div>
+    </form>`, (root) => {
+    const form = $('#bambulib-form', root);
+    form.addEventListener('change', (e) => {
+      const m = /^act(\d+)$/.exec(e.target.name || '');
+      if (!m) return;
+      const i = Number(m[1]);
+      const v = e.target.value;
+      const lab = $(`[data-take="${i}"]`, root);
+      const sp = spoolById(v);
+      lab.style.display = sp && rows[i].b.remaining !== null ? '' : 'none';
+      $(`[data-cur="${i}"]`, root).textContent = sp ? ` – App sagt ${g(rem(sp).remaining)}` : '';
+    });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const now = new Date().toISOString();
+      const linked = new Set();
+      let neu = 0, verk = 0, rest = 0;
+      for (let i = 0; i < rows.length; i++) {
+        const { b } = rows[i];
+        const v = fd.get('act' + i);
+        if (!v || v === 'skip') continue;
+        if (v === 'new') {
+          let loc = b.ams && !L.occupant(b.ams, state.spools) ? b.ams : L.firstFreeSlot(state.spools, state.settings) || { kind: 'none' };
+          const sp = {
+            id: L.uid('s'), brand: b.brand, material: b.material, colorName: b.colorName, colorHex: b.colorHex,
+            netWeight: b.netWeight, emptyWeight: state.settings.defaultEmpty, diameter: 1.75, price: 0,
+            purchaseDate: '', bambuId: b.bambuId, cloudId: b.cloudId, rfid: b.rfid, note: b.note,
+            location: loc, weighings: [], archived: false, created: now,
+          };
+          if (b.remaining !== null && b.remaining < b.netWeight) sp.weighings.push({ date: now, remaining: b.remaining, source: 'bambu' });
+          state.spools.push(sp);
+          neu++;
+          continue;
+        }
+        const sp = spoolById(v);
+        if (!sp || linked.has(sp.id)) continue;
+        linked.add(sp.id);
+        sp.cloudId = b.cloudId;
+        if (b.rfid) sp.rfid = b.rfid;
+        if (!sp.bambuId && b.bambuId) sp.bambuId = b.bambuId;
+        if (!sp.colorHex && b.colorHex) sp.colorHex = b.colorHex;
+        verk++;
+        if (fd.get('take' + i) === 'on' && b.remaining !== null) {
+          sp.weighings = sp.weighings || [];
+          sp.weighings.push({ date: now, remaining: b.remaining, source: 'bambu' });
+          rest++;
+        }
+      }
+      // eine Cloud-ID gehört nur zu einer Rolle
+      const seen = new Map();
+      for (const sp of state.spools) {
+        if (!sp.cloudId) continue;
+        if (seen.has(sp.cloudId) && !linked.has(sp.id)) delete sp.cloudId; else seen.set(sp.cloudId, sp.id);
+      }
+      await save();
+      closeModal();
+      render();
+      toast([neu ? `${neu} neu angelegt` : '', verk ? `${verk} verknüpft` : '', rest ? `${rest}× Rest übernommen` : ''].filter(Boolean).join(' · ') || 'Nichts geändert');
+    });
+  });
 }
 
 function bambuLoginDialog() {
@@ -2155,6 +2269,7 @@ document.addEventListener('click', async (e) => {
     }
     case 'inbox-open': openInbox(); break;
     case 'bambu-login': bambuLoginDialog(); break;
+    case 'bambu-lib': bambuLibraryDialog(); break;
     case 'bambu-now': {
       el.disabled = true;
       try {

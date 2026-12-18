@@ -912,3 +912,79 @@ export function upsertCustomer(list, c) {
   out.sort((a, b) => a.name.localeCompare(b.name, 'de'));
   return { list: out, id };
 }
+
+
+// ---------- Filament-Bibliothek aus der Bambu-Cloud (Bambu Studio / Handy) ----------
+
+/** RFID aus Bambu ist nur echt, wenn nicht leer/nur Nullen. */
+export function validRfid(r) {
+  const x = String(r || '').trim();
+  return x.length >= 8 && !/^0+$/.test(x) ? x.toUpperCase() : '';
+}
+
+/** Bambu-Rolle (vom Google-Script, Felder id/typ/name/marke/fid/rfid/farbe/rest/gesamt …) → Felder einer App-Rolle */
+export function bambuToSpool(c, settings = {}) {
+  const colorHex = normHex(c.farbe || (Array.isArray(c.farben) && c.farben[0]) || '');
+  const typ = String(c.typ || '').trim();
+  const name = String(c.name || '').trim();
+  const material = name && (!typ || name.toUpperCase().includes(typ.toUpperCase())) ? name : (typ || name || 'PLA');
+  const gesamt = Number(c.gesamt) > 0 ? Number(c.gesamt) : (settings.defaultNet || 1000);
+  const rest = Number.isFinite(Number(c.rest)) && c.rest !== null && c.rest !== '' ? Math.max(0, Math.min(gesamt, Number(c.rest))) : null;
+  let ams = null;
+  const a = Number(c.ams), sl = Number(c.slot);
+  if (c.imDrucker && Number.isInteger(a) && a >= 0 && a < 16 && Number.isInteger(sl) && sl >= 0 && sl < 4) ams = { kind: 'ams', unit: a + 1, slot: sl + 1 };
+  return {
+    brand: String(c.marke || '').trim(),
+    material,
+    colorHex,
+    colorName: colorHex ? baseColorName(colorHex) : '',
+    netWeight: gesamt,
+    remaining: rest,
+    cloudId: String(c.id || ''),
+    rfid: validRfid(c.rfid),
+    bambuId: String(c.fid || '').toUpperCase(),
+    note: String(c.notiz || ''),
+    ams,
+  };
+}
+
+function sameMaterial(a, b) {
+  const A = fold(a).replace(/[^a-z0-9]/g, ''), B = fold(b).replace(/[^a-z0-9]/g, '');
+  return !!A && !!B && (A === B || A.startsWith(B) || B.startsWith(A));
+}
+
+/**
+ * Bambu-Bibliothek mit den eigenen Rollen abgleichen.
+ * Jede Bambu-Rolle bekommt: how = 'id' (schon verknüpft) | 'rfid' | 'guess' (Vorschlag) | '' (neu), local = App-Rolle.
+ */
+export function matchBambuSpools(cloud, spools, prints) {
+  const used = new Set();
+  const live = spools.filter((s) => !s.archived);
+  const rows = cloud.map((c) => ({ c, b: bambuToSpool(c), local: null, how: '' }));
+  for (const r of rows) {
+    const s = live.find((x) => !used.has(x.id) && x.cloudId && x.cloudId === r.b.cloudId);
+    if (s) { r.local = s; r.how = 'id'; used.add(s.id); }
+  }
+  for (const r of rows) {
+    if (r.local || !r.b.rfid) continue;
+    const s = live.find((x) => !used.has(x.id) && validRfid(x.rfid) === r.b.rfid);
+    if (s) { r.local = s; r.how = 'rfid'; used.add(s.id); }
+  }
+  for (const r of rows) {
+    if (r.local) continue;
+    let best = null, bestD = Infinity;
+    for (const s of live) {
+      if (used.has(s.id) || s.cloudId) continue;
+      if (!sameMaterial(s.material, r.b.material) && !sameMaterial(s.material, r.c.typ)) continue;
+      if (r.b.brand && s.brand && fold(r.b.brand) !== fold(s.brand)) continue;
+      const d = colorDistance(s.colorHex, r.b.colorHex);
+      if (d < 12 && d < bestD) { bestD = d; best = s; }
+    }
+    if (best) { r.local = best; r.how = 'guess'; used.add(best.id); }
+  }
+  for (const r of rows) {
+    r.localRemaining = r.local ? spoolRemaining(r.local, prints).remaining : null;
+    r.diff = r.local && r.b.remaining !== null ? round(r.b.remaining - r.localRemaining, 1) : 0;
+  }
+  return rows;
+}

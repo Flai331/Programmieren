@@ -94,3 +94,40 @@ test('Laptop-Rückfall: inboxAdd legt Drucke in den Eingang', () => {
   assert.equal(post({ a: 'inboxAdd', tasks: [task(20)] }).neu, 0);
   assert.equal(post({ a: 'inbox' }).items.length, 2);
 });
+
+test('Filament-Bibliothek: alle Seiten lesen und mit eigenen Rollen abgleichen', () => {
+  const srv = createServer();
+  const post = (b) => srv.post({ ...b, key: srv.key });
+  assert.equal(post({ a: 'bambuSpools' }).fehler, 'nicht angemeldet');
+  post({ a: 'bambuLogin', email: 'a@b.de', password: 'direkt' });
+  const hit = (id, o = {}) => ({ id, createType: 'manual', filamentVendor: 'Bambu Lab', filamentType: 'PLA', filamentName: 'PLA Basic', filamentId: 'GFA00', RFID: '0000000000000000', color: '#FFFFFFFF', colorType: 2, colors: null, netWeight: 1000, totalNetWeight: 1000, note: '', status: 0, ...o });
+  srv.bambu.spools = Array.from({ length: 45 }, (_, i) => hit(1000 + i));
+  srv.bambu.spools[0] = hit(1000, { filamentType: 'PETG', filamentName: 'PETG HF', color: '#000000FF', netWeight: 640, RFID: 'A1B2C3D4E5F60708', createType: 'ams', inPrinter: true, amsId: 0, slotId: 2 });
+  const r = post({ a: 'bambuSpools' });
+  assert.equal(r.ok, true);
+  assert.equal(r.rollen.length, 45); // 3 Seiten à 20
+  assert.equal(srv.bambu.calls.filter((u) => u.includes('filament/v2')).length, 3);
+  const c = r.rollen[0];
+  assert.deepEqual([c.id, c.typ, c.name, c.rest, c.gesamt, c.rfid, c.imDrucker], ['1000', 'PETG', 'PETG HF', 640, 1000, 'A1B2C3D4E5F60708', true]);
+
+  const b = L.bambuToSpool(c);
+  assert.deepEqual([b.brand, b.material, b.colorHex, b.colorName, b.netWeight, b.remaining, b.rfid, b.bambuId], ['Bambu Lab', 'PETG HF', '#000000', 'Schwarz', 1000, 640, 'A1B2C3D4E5F60708', 'GFA00']);
+  assert.deepEqual(b.ams, { kind: 'ams', unit: 1, slot: 3 });
+  assert.equal(L.bambuToSpool(r.rollen[1]).rfid, ''); // Nullen = kein Chip
+  assert.equal(L.bambuToSpool({ id: 9, typ: 'PLA', name: 'Matte Ivory', farbe: '#EEEEEE' }).material, 'PLA'); // Name ohne Material → Typ
+
+  // Abgleich: per Cloud-ID, per RFID, per Material+Farbe, sonst neu
+  const spools = [
+    { id: 'a', brand: 'Bambu Lab', material: 'PETG HF', colorHex: '#050505', netWeight: 1000, rfid: 'a1b2c3d4e5f60708', weighings: [] },
+    { id: 'b', brand: 'Bambu Lab', material: 'PLA Basic', colorHex: '#FAFAFA', netWeight: 1000, weighings: [] },
+    { id: 'c', brand: 'Sunlu', material: 'PLA', colorHex: '#FFFFFF', netWeight: 1000, weighings: [] }, // andere Marke
+    { id: 'd', brand: 'Bambu Lab', material: 'PLA Basic', colorHex: '#FFFFFF', netWeight: 1000, cloudId: '1003', weighings: [] },
+  ];
+  const prints = [{ id: 'p1', date: '2026-12-01', filaments: [{ spoolId: 'a', grams: 300 }] }];
+  const rows = L.matchBambuSpools(r.rollen.slice(0, 5), spools, prints);
+  assert.deepEqual(rows.map((x) => [x.c.id, x.how, x.local && x.local.id]), [
+    ['1000', 'rfid', 'a'], ['1001', 'guess', 'b'], ['1002', '', null], ['1003', 'id', 'd'], ['1004', '', null],
+  ]);
+  assert.equal(rows[0].localRemaining, 700);
+  assert.equal(rows[0].diff, -60);
+});
