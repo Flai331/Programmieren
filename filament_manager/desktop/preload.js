@@ -11,4 +11,6 @@ contextBridge.exposeInMainWorld('DesktopBridge', {
   updateDownload: () => ipcRenderer.send('fm-update-download'),
   updateCanInstall: () => true,
   updateInstall: () => { ipcRenderer.send('fm-update-install'); return 'installer'; },
+  // Datei im Standard-Programm öffnen (Fotos-App zum Zoomen, PDF, Slicer …)
+  openFile: (name, mime, b64) => ipcRenderer.send('fm-open-file', { name, mime, b64 }),
 });

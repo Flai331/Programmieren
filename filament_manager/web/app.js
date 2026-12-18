@@ -213,6 +213,7 @@ function requestClose() {
 }
 // Android-Zurück-Taste (MainActivity): true = Fenster war offen und wurde behandelt
 window.fmBack = () => {
+  if (viewer().open) { closeViewer(); return true; }
   if (!modal().open) return false;
   requestClose();
   return true;
@@ -930,7 +931,7 @@ function printEdit(id, preset = {}) {
     <form id="print-form">
     ${head(existing ? 'Druck bearbeiten' : 'Druck manuell eintragen')}
     <div class="mbody">
-      ${p.thumbId ? `<img class="thumb" data-blob="${esc(p.thumbId)}" alt="" style="width:110px;height:110px">` : ''}
+      ${p.thumbId ? `<img class="thumb" data-blob="${esc(p.thumbId)}" data-act="zoom" data-name="Vorschau.png" alt="" style="width:110px;height:110px;cursor:zoom-in">` : ''}
       ${printFields(p, 0)}
       <label class="f">Druckzeit (Stunden)<input name="hours" inputmode="decimal" value="${esc(p.durationS ? L.round(p.durationS / 3600, 2) : '')}"></label>
       <p class="muted">Letzte Filament-Zeile leer lassen, wenn nicht gebraucht. Gramm aus Bambu Studio (Slicer-Vorschau) übernehmen.</p>
@@ -1077,8 +1078,9 @@ function orderDetail(id) {
         ${o.license ? `<p><small>Lizenz: ${esc((L.LICENSES.find((l) => l.id === o.license) || {}).label)}</small>${o.license === 'nc' && o.price ? ' <span class="badge danger">NC-Lizenz – Verkauf nicht erlaubt!</span>' : ''}</p>` : `<p><small class="muted">Lizenz prüfen: Viele Modelle sind nur für nicht-kommerzielle Nutzung.</small></p>`}` : ''}
 
       ${o.measurements ? `<h3>Maße & Beschreibung</h3><div class="card pre">${esc(o.measurements)}</div>` : ''}
-      ${images.length ? `<h3>Fotos</h3><div class="gallery">${images.map((ph) => `<div class="ph"><img data-blob="${esc(ph.id)}" data-act="zoom" alt=""></div>`).join('')}</div>` : ''}
+      ${images.length ? `<h3>Fotos</h3><div class="gallery" data-gallery>${images.map((ph) => `<div class="ph"><img data-blob="${esc(ph.id)}" data-act="zoom" data-name="${esc(ph.name || 'Foto.jpg')}" alt=""></div>`).join('')}</div>` : ''}
       ${files.length ? `<h3>Dateien</h3>${files.map((f) => `<div class="filerow"><a href="#" data-act="download" data-blobid="${esc(f.id)}" data-name="${esc(f.name)}">📎 ${esc(f.name)}</a>
+        <button type="button" class="small ghost" data-act="open-ext" data-blobid="${esc(f.id)}" data-name="${esc(f.name)}" title="Mit anderer App öffnen">↗ Öffnen</button>
         ${f.analysis ? `<small class="muted">${f.analysis.kind === 'sliced' ? 'geslict, exakt' : `${f.analysis.size.map((n) => Math.round(n)).join('×')} mm${M.fitsPrinter(f.analysis.size) ? '' : ' ⚠️ zu groß für P1S'}`}</small>` : ''}</div>`).join('')}` : ''}
       ${o.notes ? `<h3>Notizen</h3><div class="pre">${esc(o.notes)}</div>` : ''}
 
@@ -1296,6 +1298,22 @@ function sliceDefaults() {
   return { ...M.DEFAULT_SLICE, ...(state.settings.calc || {}) };
 }
 
+/** Datei für einen Auftrag ablegen: Bilder verkleinern, 3D-Dateien auswerten. Gibt den Eintrag für o.photos zurück. */
+async function storeOrderFile(f, cameraImage = false) {
+  const isModel = MODEL_RE.test(f.name || '');
+  const isImage = cameraImage || (!isModel && /^image\//.test(f.type || ''));
+  const blob = isImage ? await resizeImage(f) : f;
+  const pid = L.uid('ph');
+  await putBlob(pid, blob);
+  let name = f.name || 'Foto.jpg';
+  if (isImage && !/\.jpe?g$/i.test(name)) name = name.replace(/\.[a-z0-9]+$/i, '') + '.jpg';
+  const entry = { id: pid, name, type: isImage ? 'image/jpeg' : (f.type || 'application/octet-stream') };
+  if (isModel) {
+    try { entry.analysis = await analyzeForOrder(f); } catch (err) { entry.error = err.message; }
+  }
+  return entry;
+}
+
 /** Datei auswerten; das Ergebnis wird im Auftrag gespeichert (Neuberechnung ohne Datei, auch auf anderen Geräten). */
 async function analyzeForOrder(file) {
   const res = await analyzeModelFile(file);
@@ -1468,7 +1486,7 @@ function orderForm(id) {
       ? `geslict · ${a.filaments.length} Farbe${a.filaments.length > 1 ? 'n' : ''}`
       : `${a.size.map((n) => Math.round(n)).join('×')} mm${M.fitsPrinter(a.size) ? '' : ' ⚠️ zu groß für P1S'}`) : '';
     return /^image\//.test(ph.type || 'image/') && !MODEL_RE.test(ph.name || '')
-      ? `<div class="ph"><img data-blob="${esc(ph.id)}" alt=""><button type="button" class="x" data-rm="${i}">✕</button></div>`
+      ? `<div class="ph"><img data-blob="${esc(ph.id)}" data-act="zoom" data-name="${esc(ph.name || 'Foto.jpg')}" alt=""><button type="button" class="x" data-rm="${i}">✕</button></div>`
       : `<div class="ph card filecard">${MODEL_RE.test(ph.name) ? '🧊' : '📎'} ${esc(ph.name)}${info ? `<br><small class="muted">${esc(info)}</small>` : ''}<button type="button" class="x" data-rm="${i}">✕</button></div>`;
   }).join('');
 
@@ -1499,7 +1517,7 @@ function orderForm(id) {
 
       <div class="dropzone" id="order-drop">
         <div><b>Fotos & Dateien</b> <small class="muted">– STL/3MF/OBJ werden automatisch berechnet, auch mehrere Teile/Farben</small></div>
-        <div class="gallery" id="photo-list">${filesHtml()}</div>
+        <div class="gallery" id="photo-list" data-gallery>${filesHtml()}</div>
         <div class="row">
           <label class="btn">📷 Foto<input type="file" accept="image/*" capture="environment" id="photo-cam" hidden></label>
           <label class="btn">📎 Dateien / Bilder<input type="file" multiple id="file-add" hidden></label>
@@ -1631,23 +1649,12 @@ function orderForm(id) {
     const addFiles = async (files, cameraImage = false) => {
       for (const f of files) {
         const isModel = MODEL_RE.test(f.name || '');
-        const isImage = cameraImage || (!isModel && /^image\//.test(f.type || ''));
-        const blob = isImage ? await resizeImage(f) : f;
-        const pid = L.uid('ph');
-        await putBlob(pid, blob);
-        added.push(pid);
-        const entry = { id: pid, name: f.name || 'Foto.jpg', type: isImage ? 'image/jpeg' : (f.type || 'application/octet-stream') };
-        if (isModel) {
-          msg.hidden = false;
-          msg.textContent = `Rechne ${f.name} …`;
-          try {
-            entry.analysis = await analyzeForOrder(f);
-            msg.hidden = true;
-            $('#sect-druck', root).open = true;
-          } catch (err) {
-            msg.textContent = `${f.name}: ${err.message}`;
-          }
-        }
+        if (isModel) { msg.hidden = false; msg.textContent = `Rechne ${f.name} …`; }
+        const entry = await storeOrderFile(f, cameraImage);
+        added.push(entry.id);
+        if (entry.error) msg.textContent = `${f.name}: ${entry.error}`;
+        else if (isModel) { msg.hidden = true; $('#sect-druck', root).open = true; }
+        delete entry.error;
         draft.photos.push(entry);
       }
       modalDirty = true;
@@ -1889,6 +1896,7 @@ function syncCard() {
       <dt>Zuletzt</dt><dd>${meta.lastSync ? fmtDateTime(meta.lastSync) : 'noch nie'}</dd>
       <dt>Offen</dt><dd>${dirty ? `${dirty} Änderung(en)` : 'nichts'}</dd>
       ${meta.lastError ? `<dt>Fehler</dt><dd style="color:var(--danger)">${esc(meta.lastError)}</dd>` : ''}
+      ${(meta.blobFailed || []).length ? `<dt>Dateien</dt><dd><span class="badge warn">${meta.blobFailed.length} nicht hochgeladen</span> <small class="muted">${esc(meta.blobFailed.map(blobLabel).join(', '))} – leer oder beschädigt; der Rest wird normal abgeglichen.</small></dd>` : ''}
     </dl>
     <p class="muted">Gleicht automatisch ab: beim Öffnen, nach Änderungen und alle 1½ Minuten. Ohne Internet arbeitest du normal weiter.</p>
     <div class="row">
@@ -1987,6 +1995,16 @@ function bambuLoginDialog() {
       }
     });
   });
+}
+
+// Wozu gehört eine Datei? (für Hinweise beim Abgleich)
+function blobLabel(id) {
+  for (const o of state.orders) {
+    const ph = (o.photos || []).find((x) => x.id === id);
+    if (ph) return `${ph.name || 'Foto'} (${o.title || 'Auftrag'})`;
+  }
+  const p = state.prints.find((x) => x.thumbId === id);
+  return p ? `Vorschaubild ${p.name || ''}`.trim() : id;
 }
 
 function syncHelp() {
@@ -2096,7 +2114,19 @@ document.addEventListener('click', async (e) => {
       try { await navigator.clipboard.writeText(text); toast('Kopiert'); } catch { prompt('Text:', text); }
       break;
     }
-    case 'zoom': openModal(`${head('Foto')}<div class="lightbox"><img src="${el.src}" alt=""></div>`); break;
+    case 'zoom': {
+      const group = el.closest('[data-gallery]');
+      const imgs = group ? $$('img[data-act=zoom]', group) : [el];
+      openViewer(imgs.map((i) => ({ id: i.dataset.blob, name: i.dataset.name || 'Foto.jpg' })), Math.max(0, imgs.indexOf(el)));
+      break;
+    }
+    case 'open-ext': {
+      e.preventDefault();
+      const b = await getBlob(el.dataset.blobid);
+      if (b) openExternal(b, el.dataset.name);
+      else toast('Datei ist auf diesem Gerät noch nicht da');
+      break;
+    }
     case 'download': {
       e.preventDefault();
       const b = await getBlob(el.dataset.blobid);
@@ -2262,9 +2292,7 @@ window.addEventListener('drop', async (e) => {
   document.body.classList.remove('dragging');
   const files = [...(e.dataTransfer.files || [])];
   if (!files.length) return;
-  if (window.__orderDrop && modal().open && $('#order-form')) { window.__orderDrop(files); return; }
-  if (ui.tab !== 'drucke') setTab('drucke');
-  await handleFiles(files);
+  receiveShared(files, '');
 });
 
 // Klick neben das Fenster: nur reine Ansichten schließen, Formulare bleiben offen
@@ -2399,11 +2427,295 @@ window.onSharedFile = async () => {
   if (!window.AndroidBridge || !window.AndroidBridge.takeSharedFile) return;
   let f;
   try { f = JSON.parse(window.AndroidBridge.takeSharedFile() || 'null'); } catch { f = null; }
-  if (!f || !f.data) return;
-  const file = new File([b64ToBlob(f.data)], f.name || 'Datei', { lastModified: Date.now() });
-  if (ui.tab !== 'drucke') setTab('drucke');
-  await handleFiles([file]);
+  if (!f) return;
+  const list = Array.isArray(f.files) ? f.files : f.data ? [f] : [];
+  const files = list.filter((x) => x && x.data).map((x) => new File([b64ToBlob(x.data, x.type)], x.name || 'Datei', { type: x.type || '', lastModified: Date.now() }));
+  if (!files.length && !(f.text || '').trim()) return;
+  receiveShared(files, f.text || '');
 };
+
+// ---------- Geteilt / hineingezogen: Druck buchen, neuer Auftrag oder zu einem Auftrag ----------
+
+const PRINT_RE = /(\.gcode|\.json|\.gcode\.3mf)$/i;
+const URL_RE = /https?:\/\/[^\s<>"]+/g;
+
+async function receiveShared(files, text) {
+  text = String(text || '').trim();
+  // Auftragsformular offen → direkt dorthin
+  if (window.__orderDrop && modal().open && $('#order-form') && files.length) { window.__orderDrop(files); return; }
+  // nur Druckdateien (geslicte 3MF, G-Code, Cloud-JSON) → wie bisher als Druck importieren
+  if (files.length && !text && files.every((f) => PRINT_RE.test(f.name || ''))) {
+    if (ui.tab !== 'drucke') setTab('drucke');
+    await handleFiles(files);
+    return;
+  }
+  sharedDialog(files, text);
+}
+
+function sharedDialog(files, text) {
+  const urls = text.match(URL_RE) || [];
+  const may3mfPrint = files.length && files.every((f) => /\.3mf$/i.test(f.name || ''));
+  const orders = state.orders.filter((o) => o.status !== 'uebergeben')
+    .sort((a, b) => String(b.updated || b.created || '').localeCompare(String(a.updated || a.created || '')));
+  const prev = files.map((f) => (/^image\//.test(f.type || '') ? URL.createObjectURL(f) : ''));
+  const what = [files.length ? `${files.length} Datei${files.length > 1 ? 'en' : ''}` : '', urls.length ? `${urls.length} Link${urls.length > 1 ? 's' : ''}` : (text && !files.length ? 'Text' : '')].filter(Boolean).join(' + ');
+  openModal(`<form id="share-form" onsubmit="return false">
+    ${head(`Geteilt: ${what}`)}
+    <div class="mbody">
+      ${files.length ? `<div class="gallery">${files.map((f, i) => prev[i] ? `<div class="ph"><img src="${prev[i]}" alt=""></div>` : `<div class="ph card filecard">${MODEL_RE.test(f.name) ? '🧊' : '📎'} ${esc(f.name)}</div>`).join('')}</div>` : ''}
+      ${text ? `<div class="card pre" style="margin-top:8px">${esc(text)}</div>` : ''}
+      <div class="row" style="margin-top:12px">
+        <button type="button" class="primary" data-sh="new">＋ Neuer Auftrag damit</button>
+        ${may3mfPrint ? '<button type="button" data-sh="print">🖨️ Als Druck buchen</button>' : ''}
+      </div>
+      ${orders.length ? `<h3>… oder zu einem Auftrag hinzufügen</h3>
+        ${orders.length > 5 ? '<input type="search" id="sh-q" placeholder="Auftrag oder Kunde suchen …" style="width:100%;margin-bottom:8px">' : ''}
+        <div class="list" id="sh-list">${orders.map((o) => `<button type="button" class="card sh-o" data-sh="add" data-oid="${esc(o.id)}" data-text="${esc(`${o.title || ''} ${o.customer || ''}`.toLowerCase())}">
+          <b>${esc(o.title || 'Ohne Titel')}</b><br><small class="muted">${esc(o.customer || '–')} · ${esc(statusLabel(o.status))}${o.deadline ? ` · bis ${fmtDate(o.deadline)}` : ''}</small></button>`).join('')}</div>` : '<p class="muted">Noch keine offenen Aufträge.</p>'}
+    </div></form>`, (root) => {
+    const cleanup = () => prev.forEach((u) => u && URL.revokeObjectURL(u));
+    const q = $('#sh-q', root);
+    if (q) q.addEventListener('input', () => {
+      const t = q.value.trim().toLowerCase();
+      $$('.sh-o', root).forEach((b) => { b.style.display = !t || b.dataset.text.includes(t) ? '' : 'none'; });
+    });
+    root.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-sh]');
+      if (!b) return;
+      cleanup();
+      if (b.dataset.sh === 'print') {
+        closeModal();
+        if (ui.tab !== 'drucke') setTab('drucke');
+        await handleFiles(files);
+      } else if (b.dataset.sh === 'new') {
+        closeModal();
+        if (ui.tab !== 'auftraege') setTab('auftraege');
+        orderForm(null);
+        const form = $('#order-form');
+        if (!form) return;
+        const model = files.find((f) => MODEL_RE.test(f.name || ''));
+        if (model && !form.title.value) form.title.value = model.name.replace(/(\.gcode)?\.(stl|3mf|obj)$/i, '').replace(/[_-]+/g, ' ');
+        if (urls.length) form.urls.value = urls.join('\n');
+        const rest = text.replace(URL_RE, '').trim();
+        if (rest && form.notes) form.notes.value = rest;
+        modalDirty = true;
+        if (files.length) await window.__orderDrop(files);
+        else form.dispatchEvent(new Event('change', { bubbles: true }));
+      } else if (b.dataset.sh === 'add') {
+        b.disabled = true;
+        await attachToOrder(b.dataset.oid, files, text);
+      }
+    });
+  });
+}
+
+async function attachToOrder(id, files, text) {
+  const o = orderById(id);
+  if (!o) return;
+  toast('Füge hinzu …');
+  o.photos = o.photos || [];
+  const errs = [];
+  for (const f of files) {
+    const entry = await storeOrderFile(f);
+    if (entry.error) errs.push(`${f.name}: ${entry.error}`);
+    delete entry.error;
+    o.photos.push(entry);
+  }
+  const urls = text.match(URL_RE) || [];
+  if (urls.length) o.urls = [...new Set([...(o.urls || []), ...urls])];
+  const rest = text.replace(URL_RE, '').trim();
+  if (rest) o.notes = [o.notes, rest].filter(Boolean).join('\n');
+  refreshDerived(o);
+  o.updated = new Date().toISOString();
+  await save();
+  render();
+  orderDetail(id);
+  toast(errs.length ? errs.join(' · ') : `Zu „${o.title || 'Auftrag'}“ hinzugefügt`);
+}
+
+// ---------- Fotos ansehen: zoomen (Finger, Mausrad, Doppeltippen), wischen, extern öffnen ----------
+
+const viewer = () => $('#viewer');
+let vw = null;
+
+async function blobUrlFor(id) {
+  if (!urlCache.has(id)) {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `<img data-blob="${esc(id)}">`;
+    await hydrate(wrap);
+  }
+  return urlCache.get(id) || '';
+}
+
+function openViewer(items, index = 0) {
+  items = items.filter((x) => x && x.id);
+  if (!items.length) return;
+  vw = { items, i: Math.min(index, items.length - 1), s: 1, x: 0, y: 0 };
+  const d = viewer();
+  d.innerHTML = `<div class="vbar"><span id="v-count"></span><span style="flex:1"></span>
+      <button type="button" id="v-ext" title="Mit anderer App öffnen (z. B. Galerie, Fotos)">↗ Öffnen</button>
+      <button type="button" id="v-close" title="Schließen (Esc)">✕</button></div>
+    <div class="vstage" id="v-stage"><img id="v-img" alt="" draggable="false"></div>
+    <button type="button" class="vnav prev" id="v-prev" aria-label="Vorheriges Foto">‹</button>
+    <button type="button" class="vnav next" id="v-next" aria-label="Nächstes Foto">›</button>
+    <div class="vhint">Zoomen: zwei Finger, Doppeltippen oder Mausrad · Wischen: nächstes Foto</div>`;
+  if (!d.open) d.showModal();
+  $('#v-close', d).onclick = closeViewer;
+  $('#v-prev', d).onclick = () => viewerGo(-1);
+  $('#v-next', d).onclick = () => viewerGo(1);
+  $('#v-ext', d).onclick = async () => {
+    const it = vw.items[vw.i];
+    const b = await getBlob(it.id).catch(() => null);
+    if (b) openExternal(b, it.name); else toast('Foto ist auf diesem Gerät noch nicht da');
+  };
+  viewerGestures($('#v-stage', d));
+  viewerShow();
+}
+
+function closeViewer() {
+  const d = viewer();
+  if (d.open) d.close();
+  d.innerHTML = '';
+  vw = null;
+}
+
+function viewerApply(anim) {
+  const img = $('#v-img');
+  if (!img || !vw) return;
+  img.style.transition = anim ? 'transform .2s' : 'none';
+  img.style.transform = `translate(${vw.x}px, ${vw.y}px) scale(${vw.s})`;
+}
+
+async function viewerShow() {
+  if (!vw) return;
+  const it = vw.items[vw.i];
+  vw.s = 1; vw.x = 0; vw.y = 0;
+  const img = $('#v-img');
+  img.src = await blobUrlFor(it.id);
+  viewerApply(false);
+  const many = vw.items.length > 1;
+  $('#v-count').textContent = many ? `${vw.i + 1} / ${vw.items.length}` : '';
+  $('#v-prev').hidden = !many;
+  $('#v-next').hidden = !many;
+  for (const k of [-1, 1]) { const n = vw.items[(vw.i + k + vw.items.length) % vw.items.length]; if (n) blobUrlFor(n.id); }
+}
+
+function viewerGo(step) {
+  if (!vw || vw.items.length < 2) { if (vw) { vw.x = 0; viewerApply(true); } return; }
+  vw.i = (vw.i + step + vw.items.length) % vw.items.length;
+  viewerShow();
+}
+
+function viewerClamp(stage) {
+  const max = (n) => Math.max(0, (vw.s - 1) * n / 2);
+  const w = stage.clientWidth, h = stage.clientHeight;
+  vw.x = Math.max(-max(w), Math.min(max(w), vw.x));
+  vw.y = Math.max(-max(h), Math.min(max(h), vw.y));
+  if (vw.s <= 1.01) { vw.s = 1; vw.x = 0; vw.y = 0; }
+}
+
+function viewerZoomAt(stage, factor, cx, cy) {
+  const r = stage.getBoundingClientRect();
+  const px = cx - r.left - r.width / 2, py = cy - r.top - r.height / 2;
+  const s2 = Math.max(1, Math.min(6, vw.s * factor));
+  const k = s2 / vw.s;
+  vw.x = px - (px - vw.x) * k;
+  vw.y = py - (py - vw.y) * k;
+  vw.s = s2;
+  viewerClamp(stage);
+}
+
+function viewerGestures(stage) {
+  const pts = new Map();
+  let g = null; // Ausgangslage der aktuellen Geste
+  let lastTap = 0;
+  const snap = () => {
+    const p = [...pts.values()];
+    g = { s: vw.s, x: vw.x, y: vw.y, p0: p[0] ? { ...p[0] } : null, moved: false, t: Date.now(), n: p.length };
+    if (p.length >= 2) {
+      g.dist = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1;
+      g.mid = { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 };
+    }
+  };
+  stage.addEventListener('pointerdown', (e) => {
+    if (!vw) return;
+    stage.setPointerCapture(e.pointerId);
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    snap();
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (!vw || !pts.has(e.pointerId) || !g) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const p = [...pts.values()];
+    if (p.length >= 2 && g.dist) {
+      const dist = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+      const mid = { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 };
+      vw.s = g.s; vw.x = g.x + (mid.x - g.mid.x); vw.y = g.y + (mid.y - g.mid.y);
+      viewerZoomAt(stage, dist / g.dist, mid.x, mid.y);
+      g.moved = true;
+    } else if (p.length === 1 && g.p0) {
+      const dx = p[0].x - g.p0.x, dy = p[0].y - g.p0.y;
+      if (Math.abs(dx) + Math.abs(dy) > 8) g.moved = true;
+      if (vw.s > 1) { vw.x = g.x + dx; vw.y = g.y + dy; viewerClamp(stage); }
+      else { vw.x = dx; vw.y = 0; } // Wisch-Vorschau
+    }
+    viewerApply(false);
+  });
+  const end = (e) => {
+    if (!vw || !pts.has(e.pointerId)) return;
+    const startP = g && g.p0;
+    const wasSingle = g && g.n === 1;
+    pts.delete(e.pointerId);
+    if (wasSingle && !pts.size) {
+      const dx = e.clientX - startP.x, dy = e.clientY - startP.y;
+      if (!g.moved && Date.now() - g.t < 300) {
+        // Tippen: zweimal kurz hintereinander = zoomen
+        if (Date.now() - lastTap < 320) {
+          if (vw.s > 1) { vw.s = 1; vw.x = 0; vw.y = 0; } else viewerZoomAt(stage, 2.5, e.clientX, e.clientY);
+          viewerApply(true);
+          lastTap = 0;
+        } else lastTap = Date.now();
+      } else if (vw.s <= 1) {
+        if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) { viewerGo(dx < 0 ? 1 : -1); return; }
+        if (dy > 120 && Math.abs(dy) > Math.abs(dx) * 1.5) { closeViewer(); return; } // nach unten ziehen = schließen
+        vw.x = 0; vw.y = 0; viewerApply(true);
+      }
+    }
+    if (pts.size) snap(); else g = null;
+  };
+  stage.addEventListener('pointerup', end);
+  stage.addEventListener('pointercancel', end);
+  stage.addEventListener('wheel', (e) => {
+    if (!vw) return;
+    e.preventDefault();
+    viewerZoomAt(stage, e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX, e.clientY);
+    viewerApply(false);
+  }, { passive: false });
+}
+
+viewer().addEventListener('cancel', (e) => { e.preventDefault(); closeViewer(); });
+viewer().addEventListener('keydown', (e) => {
+  if (!vw) return;
+  if (e.key === 'ArrowLeft') viewerGo(-1);
+  else if (e.key === 'ArrowRight') viewerGo(1);
+  else if (e.key === '+' || e.key === '=') { const st = $('#v-stage'); const r = st.getBoundingClientRect(); viewerZoomAt(st, 1.4, r.left + r.width / 2, r.top + r.height / 2); viewerApply(true); }
+  else if (e.key === '-') { const st = $('#v-stage'); const r = st.getBoundingClientRect(); viewerZoomAt(st, 1 / 1.4, r.left + r.width / 2, r.top + r.height / 2); viewerApply(true); }
+});
+
+/** Datei mit einer anderen App öffnen: Android (Galerie, PDF-Viewer …), Windows (Standard-Programm), Browser (neuer Tab) */
+async function openExternal(blob, name) {
+  name = name || 'datei';
+  if (/^image\/jpeg/.test(blob.type) && !/\.jpe?g$/i.test(name)) name += '.jpg';
+  const nb = window.AndroidBridge || window.DesktopBridge;
+  if (nb && nb.openFile) {
+    nb.openFile(name, blob.type || 'application/octet-stream', await blobToB64(blob));
+    return;
+  }
+  const url = URL.createObjectURL(blob);
+  const w = window.open(url, '_blank');
+  if (!w) downloadBlob(blob, name);
+  setTimeout(() => URL.revokeObjectURL(url), 120000);
+}
 
 // ---------- Start ----------
 

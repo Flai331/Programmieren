@@ -1,7 +1,8 @@
 // Windows-App: Fenster um die Web-App (web/), Daten bleiben im App-Profil (IndexedDB).
 // Selbst-Update über electron-updater aus dem GitHub-Release "filament-manager" (latest.yml).
-const { app, BrowserWindow, ipcMain, protocol, net, shell, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, protocol, net, shell, Menu, dialog } = require('electron');
 const path = require('path');
+const fs = require('fs');
 const { pathToFileURL } = require('url');
 
 const SMOKE = process.argv.includes('--smoke-test');
@@ -53,6 +54,25 @@ ipcMain.on('fm-update-check', () => {
 });
 ipcMain.on('fm-update-download', () => {
   getUpdater().downloadUpdate().catch((e) => send({ state: 'error', msg: String(e && e.message || e).slice(0, 200) }));
+});
+// Anhänge im Standard-Programm öffnen – nur harmlose Dateitypen (keine Programme/Skripte aus Kundendateien)
+const OPEN_OK = /\.(jpe?g|png|gif|webp|bmp|heic|pdf|stl|3mf|obj|step|stp|gcode|txt|csv|json|svg)$/i;
+ipcMain.on('fm-open-file', async (_e, { name, b64 } = {}) => {
+  try {
+    let safe = String(name || 'datei').replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').slice(0, 120).trim() || 'datei';
+    if (!OPEN_OK.test(safe)) {
+      dialog.showMessageBox(win, { type: 'info', message: 'Dieser Dateityp wird aus Sicherheitsgründen nicht direkt geöffnet. Bitte über den Datei-Link speichern.' });
+      return;
+    }
+    const dir = path.join(app.getPath('temp'), 'filament-manager');
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, safe);
+    fs.writeFileSync(file, Buffer.from(String(b64 || ''), 'base64'));
+    const err = await shell.openPath(file);
+    if (err) dialog.showMessageBox(win, { type: 'warning', message: 'Öffnen fehlgeschlagen: ' + err });
+  } catch (e) {
+    console.error('fm-open-file', e);
+  }
 });
 ipcMain.on('fm-update-install', () => {
   setImmediate(() => getUpdater().quitAndInstall(true, true));

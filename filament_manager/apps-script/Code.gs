@@ -147,7 +147,7 @@ function dateiFinden_(id) {
 }
 
 function dateiAblegen_(req) {
-  if (!sichereId_(req.id) || !req.b64) return { ok: false, fehler: 'ungueltig' };
+  if (!sichereId_(req.id) || typeof req.b64 !== 'string') return { ok: false, fehler: 'ungueltig' };
   if (dateiFinden_(req.id)) return { ok: true, vorhanden: true };
   var blob = Utilities.newBlob(Utilities.base64Decode(req.b64), req.type || 'application/octet-stream', req.id);
   var f = ordner_().createFile(blob);

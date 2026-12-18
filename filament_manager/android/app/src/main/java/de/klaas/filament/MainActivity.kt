@@ -26,6 +26,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.webkit.WebViewAssetLoader
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
@@ -196,42 +197,57 @@ class MainActivity : ComponentActivity() {
         if (receiveFile(intent)) webView.evaluateJavascript("window.onSharedFile&&window.onSharedFile()", null)
     }
 
-    // Datei aus ACTION_SEND (Teilen) bzw. ACTION_VIEW (Öffnen mit) lesen – nur content:-Adressen
+    // Dateien/Text aus ACTION_SEND / ACTION_SEND_MULTIPLE (Teilen, z. B. aus WhatsApp) bzw. ACTION_VIEW (Öffnen mit).
+    // Nur content:-Adressen. Ergebnis für die Web-App: {files:[{name,type,data}], text}
     private fun receiveFile(i: Intent?): Boolean {
         if (i == null) return false
-        val uri: Uri = when (i.action) {
-            Intent.ACTION_SEND -> (if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-                else @Suppress("DEPRECATION") i.getParcelableExtra(Intent.EXTRA_STREAM)) ?: return false
-            Intent.ACTION_VIEW -> i.data ?: return false
+        val uris = mutableListOf<Uri>()
+        var text: String? = null
+        when (i.action) {
+            Intent.ACTION_SEND -> {
+                (if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                    else @Suppress("DEPRECATION") i.getParcelableExtra(Intent.EXTRA_STREAM))?.let { uris.add(it) }
+                text = i.getStringExtra(Intent.EXTRA_TEXT)
+            }
+            Intent.ACTION_SEND_MULTIPLE -> {
+                (if (Build.VERSION.SDK_INT >= 33) i.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                    else @Suppress("DEPRECATION") i.getParcelableArrayListExtra(Intent.EXTRA_STREAM))?.let { uris.addAll(it) }
+                text = i.getStringExtra(Intent.EXTRA_TEXT)
+            }
+            Intent.ACTION_VIEW -> i.data?.let { uris.add(it) }
             else -> return false
         }
-        if (uri.scheme != "content") return false
-        try {
-            var name = uri.lastPathSegment?.substringAfterLast('/') ?: "Datei"
-            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-                if (c.moveToFirst() && !c.isNull(0)) name = c.getString(0)
-            }
-            val bytes = contentResolver.openInputStream(uri)?.use { inp ->
-                val out = java.io.ByteArrayOutputStream()
-                val buf = ByteArray(64 * 1024)
-                while (true) {
-                    val n = inp.read(buf)
-                    if (n < 0) break
-                    out.write(buf, 0, n)
-                    if (out.size() > 60 * 1024 * 1024) throw IllegalStateException("Datei zu groß (über 60 MB)")
+        val files = JSONArray()
+        var total = 0L
+        for (uri in uris) {
+            if (uri.scheme != "content") continue
+            try {
+                var name = uri.lastPathSegment?.substringAfterLast('/') ?: "Datei"
+                contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                    if (c.moveToFirst() && !c.isNull(0)) name = c.getString(0)
                 }
-                out.toByteArray()
-            } ?: return false
-            sharedFile = JSONObject()
-                .put("name", name)
-                .put("data", Base64.encodeToString(bytes, Base64.NO_WRAP))
-                .toString()
-            i.action = Intent.ACTION_MAIN // nach Drehen/Neustart nicht erneut importieren
-            return true
-        } catch (e: Exception) {
-            toast("Datei konnte nicht gelesen werden: ${e.message}")
-            return false
+                val type = contentResolver.getType(uri) ?: i.type ?: ""
+                val bytes = contentResolver.openInputStream(uri)?.use { inp ->
+                    val out = java.io.ByteArrayOutputStream()
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = inp.read(buf)
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                        if (total + out.size() > 60L * 1024 * 1024) throw IllegalStateException("zusammen über 60 MB")
+                    }
+                    out.toByteArray()
+                } ?: continue
+                total += bytes.size
+                files.put(JSONObject().put("name", name).put("type", type).put("data", Base64.encodeToString(bytes, Base64.NO_WRAP)))
+            } catch (e: Exception) {
+                toast("Datei konnte nicht gelesen werden: ${e.message}")
+            }
         }
+        if (files.length() == 0 && text.isNullOrBlank()) return false
+        sharedFile = JSONObject().put("files", files).put("text", text ?: "").toString()
+        i.action = Intent.ACTION_MAIN // nach Drehen/Neustart nicht erneut übernehmen
+        return true
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -264,6 +280,31 @@ class MainActivity : ComponentActivity() {
                 pendingSave = bytes
                 createDoc.mime = mime.ifEmpty { "application/octet-stream" }
                 saveDoc.launch(name)
+            }
+        }
+
+        // Datei mit einer anderen App öffnen (Galerie zum Zoomen, PDF-Viewer, Slicer …)
+        @JavascriptInterface
+        fun openFile(name: String, mime: String, b64: String) {
+            try {
+                val bytes = Base64.decode(b64, Base64.DEFAULT)
+                val dir = File(cacheDir, "shared").apply { mkdirs() }
+                val safe = name.replace(Regex("[^\\p{L}\\p{N}._ -]"), "_").take(100).ifBlank { "datei" }
+                val file = File(dir, safe)
+                file.writeBytes(bytes)
+                val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.files", file)
+                val view = Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, mime.ifEmpty { "application/octet-stream" })
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                runOnUiThread {
+                    try {
+                        startActivity(Intent.createChooser(view, "Öffnen mit"))
+                    } catch (e: ActivityNotFoundException) {
+                        toast("Keine App zum Öffnen gefunden")
+                    }
+                }
+            } catch (e: Exception) {
+                toast("Öffnen fehlgeschlagen: ${e.message}")
             }
         }
 

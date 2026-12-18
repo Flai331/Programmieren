@@ -144,3 +144,20 @@ test('Offener Dialog behält seine Referenz, wenn ein Abgleich die Rolle ändert
   assert.equal(ref.colorName, 'Neu');
   assert.equal(b.state.spools[0], ref);
 });
+
+test('Leere/abgelehnte Datei stoppt den Abgleich nicht', async () => {
+  const srv = createServer();
+  const pc = device(srv);
+  pc.state.orders.push({ id: 'o1', title: 'Halter', quantity: 1, status: 'anfrage', photos: [{ id: 'leer1', type: 'image/jpeg', name: 'kaputt.jpg' }, { id: 'ph2', type: 'image/jpeg', name: 'gut.jpg' }, { id: 'bad id!', type: 'image/jpeg', name: 'x.jpg' }] });
+  pc.store.set('leer1', new Blob([], { type: 'image/jpeg' }));
+  pc.store.set('ph2', new Blob(['FOTO'], { type: 'image/jpeg' }));
+  pc.store.set('bad id!', new Blob(['X'], { type: 'image/jpeg' }));
+  pc.save();
+  const r = await pc.sync();
+  assert.equal(r.uploaded, 1);
+  assert.equal(r.failed, 2);
+  assert.ok(pc.meta.lastSync);
+  assert.equal(pc.meta.lastError, '');
+  assert.deepEqual(pc.meta.blobFailed.sort(), ['bad id!', 'leer1']);
+  assert.equal(srv.sheets.get('Auftraege').data.length, 2); // Auftrag selbst ist angekommen
+});

@@ -26,6 +26,8 @@ Online (nach Merge in `main`): `https://flai331.github.io/Programmieren/filament
 **Aufträge**
 - Zwei Arten: Modell aus dem Netz (Links zu MakerWorld/Printables/Thingiverse …, Lizenz-Hinweis bei NC-Modellen) oder selbst konstruieren (Maße/Beschreibung)
 - Fotos direkt mit der Handykamera, weitere Dateien (STL, 3MF, PDF) anhängen
+- **Aus WhatsApp & Co. teilen:** Fotos, Dateien und Links (auch mehrere) per „Teilen → Filament-Manager“ – die App fragt: neuer Auftrag, zu welchem Auftrag hinzufügen oder (bei Druckdateien) als Druck buchen. Am PC dasselbe per Drag & Drop
+- **Foto-Betrachter:** Fotos antippen → Vollbild, zoomen (zwei Finger, Doppeltippen, Mausrad), nach links/rechts wischen, nach unten ziehen schließt; „↗ Öffnen“ zeigt Fotos und Dateien in der Galerie-/Fotos-App bzw. dem Standardprogramm
 - Stückzahl, Termin (Überfällig-Warnung), Material/Farbwunsch, Preis, bezahlt
 - Status: Anfrage → Angebot → Konstruktion → Druckbereit → Im Druck → Fertig → Übergeben
 - Importierte Drucke einem Auftrag zuordnen → Stückzahl zählt hoch, Status springt automatisch auf „Im Druck“/„Fertig“

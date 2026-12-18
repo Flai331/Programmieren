@@ -203,10 +203,10 @@ export async function runSync(state, meta, call, blobs) {
   changed += applyResponse(state, meta, push, res);
 
   await syncInbox(meta, call);
-  const { uploaded, downloaded } = await syncBlobs(state, meta, call, blobs);
+  const { uploaded, downloaded, failed } = await syncBlobs(state, meta, call, blobs);
   meta.lastSync = new Date().toISOString();
   meta.lastError = '';
-  return { changed, uploaded, downloaded, pushed: push.length };
+  return { changed, uploaded, downloaded, failed, pushed: push.length };
 }
 
 /** Eingang (neue Drucke aus der Bambu-Cloud): Erledigte melden, offene holen. */
@@ -227,6 +227,7 @@ async function syncInbox(meta, call) {
 async function syncBlobs(state, meta, call, blobs) {
   const refs = blobRefs(state);
   let uploaded = 0, downloaded = 0;
+  const failed = [];
   for (const id of refs) {
     const local = await blobs.get(id);
     if (meta.blobs[id]) {
@@ -236,8 +237,12 @@ async function syncBlobs(state, meta, call, blobs) {
       continue;
     }
     if (local) {
-      const res = await call({ a: 'put', id, type: local.type || 'application/octet-stream', b64: await blobs.toB64(local) });
-      check(res);
+      // Eine kaputte/leere Datei darf nicht den ganzen Abgleich stoppen
+      const b64 = local.size ? await blobs.toB64(local) : '';
+      if (!b64) { failed.push(id); continue; }
+      const res = await call({ a: 'put', id, type: local.type || 'application/octet-stream', b64 });
+      if (res && res.fehler && FEHLER[res.fehler]) check(res); // Schlüssel/Setup: echter Fehler
+      if (!res || res.ok !== true) { failed.push(id); continue; }
       meta.blobs[id] = 1;
       uploaded++;
     } else {
@@ -254,7 +259,8 @@ async function syncBlobs(state, meta, call, blobs) {
     const res = await call({ a: 'del', ids: gone });
     if (res && res.ok) for (const id of gone) delete meta.blobs[id];
   }
-  return { uploaded, downloaded };
+  meta.blobFailed = failed;
+  return { uploaded, downloaded, failed: failed.length };
 }
 
 const FEHLER = {
