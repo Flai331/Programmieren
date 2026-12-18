@@ -150,8 +150,8 @@ class _PlacesScreenState extends State<PlacesScreen> {
                   ),
                 const SizedBox(height: 16),
                 const Text(
-                  'Bienenstände stehen nicht hier: die kommen von den '
-                  'Völkern und werden dort gepflegt.',
+                  'Bienenstände stehen nicht hier: die haben ihre eigene '
+                  'Liste unter „Mehr → Bienenstände".',
                   style: TextStyle(fontSize: 10, color: _muted, height: 1.35),
                 ),
               ],

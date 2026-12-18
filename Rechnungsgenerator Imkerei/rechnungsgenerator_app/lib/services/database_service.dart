@@ -117,7 +117,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 36;
+  static const int _dbVersion = 37;
 
   /// Die Fassung des Schemas, die diese App anlegt und auf die sie hochzieht.
   static int get schemaVersion => _dbVersion;
@@ -252,6 +252,118 @@ class DatabaseService {
     }
     if (oldVersion < 36) {
       await addBloomTables(db);
+    }
+    if (oldVersion < 37) {
+      await createApiaries(db);
+      await fillApiariesFromHives(db);
+    }
+  }
+
+  /// DDL der Bienenstände. Seit Build 82 ist der Stand eine Zeile und nicht
+  /// mehr der Freitext an jedem Volk.
+  ///
+  /// Der **Name** bleibt der Verweis (`hives.location`,
+  /// `bloom_spans.location`, `scan_codes.target`) — eine Kennung an den
+  /// Völkern wäre eine zweite Wahrheit über denselben Namen. Darum steht
+  /// hier `UNIQUE` auf dem Namen, wie bei den Orten.
+  ///
+  /// Der Aufstellungsort steht nicht hier: Er ist der Text an den Völkern
+  /// (`hives.position`) und trägt sein Kürzel in `place_shorts`.
+  @visibleForTesting
+  static const String apiariesTableSql = '''
+      CREATE TABLE IF NOT EXISTS apiaries (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL UNIQUE,
+        address TEXT,
+        latitude REAL,
+        longitude REAL,
+        landowner TEXT,
+        landowner_note TEXT,
+        note TEXT,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT
+      )
+    ''';
+
+  @visibleForTesting
+  static Future<void> createApiaries(Database db) async {
+    await db.execute(apiariesTableSql);
+  }
+
+  /// Schritt auf v37: aus den Ständen an den Völkern werden Zeilen.
+  ///
+  /// Gelesen wird aus allen Spalten, die den Standnamen tragen — Völker und
+  /// Blühkalender. Geschrieben wird **nichts an den Völkern**: Der Name
+  /// bleibt dort stehen und ist weiter der Verweis. Darum gibt es hier auch
+  /// keinen Bericht wie bei den Orten: Es wird nichts umgeschrieben, nur
+  /// aufgeschrieben, was schon da war.
+  ///
+  /// Welche Schreibweise gewinnt, entscheidet die Häufigkeit: Steht
+  /// „Hausstand" an acht Völkern und „hausstand" an einem, heißt der Stand
+  /// „Hausstand". Bei Gleichstand die zuerst gelesene — geraten wird nicht,
+  /// und umbenennen kann der Imker auf seinem Bildschirm.
+  @visibleForTesting
+  static Future<void> fillApiariesFromHives(Database db) async {
+    final gezaehlt = <String, Map<String, int>>{};
+
+    Future<void> lesen(String tabelle, String spalte) async {
+      final vorhanden = await db.rawQuery(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+          [tabelle]);
+      if (vorhanden.isEmpty) return;
+      final reihen = await db.query(tabelle, columns: [spalte]);
+      for (final reihe in reihen) {
+        final roh = (reihe[spalte] as String? ?? '').trim();
+        if (roh.isEmpty) continue;
+        final schluessel = roh.toLowerCase();
+        final formen = gezaehlt.putIfAbsent(schluessel, () => <String, int>{});
+        formen[roh] = (formen[roh] ?? 0) + 1;
+      }
+    }
+
+    await lesen('hives', 'location');
+    await lesen('bloom_spans', 'location');
+    await lesen('bloom_sightings', 'location');
+
+    if (gezaehlt.isEmpty) return;
+
+    // Schon angelegte Stände nicht doppeln: Ein zweiter Lauf derselben
+    // Wanderung darf nichts kaputtmachen.
+    final da = <String>{};
+    for (final reihe in await db.query('apiaries', columns: ['name'])) {
+      da.add((reihe['name'] as String? ?? '').trim().toLowerCase());
+    }
+
+    // Hinter die schon vorhandenen einsortieren, nicht über sie: Läuft die
+    // Wanderung ein zweites Mal, soll die bestehende Reihenfolge stehen
+    // bleiben.
+    final hoechste =
+        await db.rawQuery('SELECT MAX(sort_order) AS m FROM apiaries');
+    final jetzt = DateTime.now();
+    var reihe = ((hoechste.first['m'] as num?)?.toInt() ?? -1) + 1;
+    var angelegt = 0;
+    for (final eintrag in gezaehlt.entries) {
+      if (da.contains(eintrag.key)) continue;
+      var beste = '';
+      var meiste = -1;
+      for (final form in eintrag.value.entries) {
+        if (form.value > meiste) {
+          beste = form.key;
+          meiste = form.value;
+        }
+      }
+      if (beste.isEmpty) continue;
+      await db.insert('apiaries', {
+        'id': const Uuid().v4(),
+        'name': beste,
+        'sort_order': reihe++,
+        'created_at': jetzt.toIso8601String(),
+      });
+      angelegt++;
+    }
+    if (angelegt > 0) {
+      FeedbackService.log('🐝 $angelegt Bienenstände aus den Völkern gemacht');
     }
   }
 
@@ -1924,6 +2036,7 @@ class DatabaseService {
     await createBucketTimers(db);
     await createPlaces(db);
     await createStockPlaces(db);
+    await createApiaries(db);
 
     FeedbackService.log('🗄️ SQLite-Schema erstellt (v$_dbVersion)');
   }

@@ -2,6 +2,7 @@ import 'package:beebrain/models/models.dart';
 import 'package:beebrain/screens/hive_edit_screen.dart';
 import 'package:beebrain/services/database_service.dart';
 import 'package:beebrain/services/personalization_service.dart';
+import 'package:beebrain/widgets/apiary_picker.dart';
 import 'package:beebrain/widgets/name_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -112,17 +113,23 @@ void main() {
 
   /// Einen Namen im Feld [feld] wählen: bekannt steht er als Zeile in der
   /// Auswahl, neu als „übernehmen" darunter.
+  ///
+  /// Der **Standort** hat seit Build 82 seine eigene Auswahl: Die Stände
+  /// stehen in der Tabelle `apiaries` und nicht mehr in der Namensliste.
+  /// Darum ein anderes Widget und ein anderer Satz zum Neuanlegen.
   Future<void> waehle(WidgetTester tester, String feld, String name) async {
-    await tester.tap(find.widgetWithText(NamePickerField, feld));
-    await wartenAuf(
-      tester,
-      find.widgetWithText(TextField, 'Suchen oder neu tippen'),
-      warum: 'die Auswahl für $feld',
+    final stand = feld == 'Standort';
+    await tester.tap(stand
+        ? find.widgetWithText(ApiaryPickerField, feld)
+        : find.widgetWithText(NamePickerField, feld));
+    // Das Suchfeld über den Dialog suchen, nicht über sein Etikett: Beide
+    // Auswahlen haben genau eines, und das Etikett wandert beim Tippen.
+    final suchfeld = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(TextField),
     );
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Suchen oder neu tippen'),
-      name,
-    );
+    await wartenAuf(tester, suchfeld, warum: 'die Auswahl für $feld');
+    await tester.enterText(suchfeld.first, name);
     await tester.pump();
     // Die Vorschläge kommen aus der Datenbank: erst wenn sie da sind, ist
     // klar, ob der Name schon bekannt ist.
@@ -131,13 +138,21 @@ void main() {
       () => find.byType(CircularProgressIndicator).evaluate().isEmpty,
       warum: 'die Vorschläge für $feld',
     );
-    final neu = find.text('„$name" übernehmen');
+    final neu =
+        find.text(stand ? 'Stand „$name" anlegen' : '„$name" übernehmen');
     if (neu.evaluate().isNotEmpty) {
       await tester.tap(neu);
     } else {
       await tester.tap(find.widgetWithText(ListTile, name));
     }
     await tester.pump();
+    // Die Stände-Auswahl legt den Stand wirklich an, bevor sie zugeht. Wer
+    // hier nicht wartet, tippt in den noch offenen Dialog hinein.
+    await wartenBis(
+      tester,
+      () => find.byType(AlertDialog).evaluate().isEmpty,
+      warum: 'die Auswahl für $feld geht zu',
+    );
   }
 
   testWidgets('ein neues Volk bekommt an seinem Stand die 1', (tester) async {

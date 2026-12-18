@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 81 · 12. Dezember 2026
+Stand: Build 82 · 18. Dezember 2026
 
 **Dieses Blatt geht von null durch ein ganzes Bienenjahr.** Du fängst mit
 einer leeren App an, richtest den Betrieb ein, legst Völker an — von jeder
@@ -24,7 +24,7 @@ Worten, was anders soll. Was da steht, wird zum nächsten Build.
 erfundenen Völkern und Rechnungen arbeiten und danach aufräumen, ohne an
 deine echten Daten zu kommen.
 
-**Auf Build 81 kommst du über den Knopf in der App** — egal, welche Fassung
+**Auf Build 82 kommst du über den Knopf in der App** — egal, welche Fassung
 gerade drauf ist. Jede Fassung draußen verlangt **genau ein** passendes
 Paket; von Build 71 bis 75 hingen **zwei** an jeder Veröffentlichung (das
 universale und ein kleineres 64-Bit-Paket), darum sagte der Knopf „Der
@@ -43,6 +43,60 @@ Android → Einstellungen → Anzeige → Schriftgröße auf die größte Stufe
 (findest du dort nur drei Stufen, geh über Bedienungshilfen → Anzeige →
 Schriftgröße). Dann prüfst du beim Durchgehen die große Schrift mit, ohne
 einen zweiten Durchlauf. Am Ende zurückstellen.
+
+---
+
+## Ganz neu (Build 82) — Die Bienenstände bekommen eine eigene Liste
+
+Aus der Idee: *„Stände mit Adresse, Koordinaten und Grundstückseigentümer."*
+
+Bis Build 81 war ein Stand nur ein **Wort am Volk**. Stand er an zehn
+Völkern, stand er zehnmal da; wer ihn tippte, konnte ihn auch vertippen,
+und mehr als den Namen konnte er nicht tragen. Jetzt ist er eine **eigene
+Zeile** mit Adresse, Koordinaten, Grundstückseigentümer und Notiz — unter
+**Mehr → Bienenstände**.
+
+**Deine vorhandenen Stände sind schon drin.** Beim ersten Start nach dem
+Update liest die App die Standnamen von den Völkern und aus dem
+Blühkalender und legt für jeden eine Zeile an. Steht derselbe Stand in zwei
+Schreibweisen da („Zuhause" und „zuhause"), gewinnt die **häufigere**. An
+den Völkern wird dabei **nichts** geändert.
+
+**Was dieser Build noch nicht kann:** Die App weiß **nicht**, wie viele
+Plätze ein Aufstellungsort insgesamt hat. „Frei: 3" meint darum nur die
+**Lücken zwischen** den vergebenen Nummern — hinter der höchsten Nummer
+kann noch Platz sein oder auch nicht, und geraten wird daran nichts. Und:
+Setzt du ein **bestehendes** Volk auf einen anderen Stand, ändert sich sein
+**Name** sofort (er wird aus Stand und Kürzel gebildet), die **Nummer**
+bleibt aber die alte. Ist sie am neuen Stand schon vergeben, steht sie dort
+**rot** — umnummerieren musst du von Hand.
+
+| # | Was du tust | Was dastehen muss | ✓ |
+|---|---|---|---|
+| Y1 | Mehr → App-Information | **Build #82**, Datenbankversion **37** (Build 82 legt die Tabelle der Bienenstände an). | |
+| Y2 | Mehr → **Bienenstände** | Die Liste deiner Stände — **jeder Stand, der an einem Volk steht, ist schon da**. Keiner doppelt, keiner in zwei Schreibweisen. Unten die Fußnote **„Lagerorte stehen nicht hier: Keller, Wärmeschrank und Abfüllplatz sind unter „Orte"."** | |
+| Y3 | Mehr → **Orte** aufmachen und unten nachsehen | Dort steht **„Bienenstände stehen nicht hier: die haben ihre eigene Liste unter „Mehr → Bienenstände"."** — die beiden Listen verweisen aufeinander, keine Namen doppelt. | |
+| Y4 | In den Bienenständen auf **+** → Name **Waldstand**, sonst nichts → speichern | Der Stand steht in der Liste. **Ohne Adresse, ohne Koordinaten** — nur der Name ist Pflicht. | |
+| Y5 | **Waldstand** antippen → Adresse eintragen, Koordinaten **`52.1234, 9.5678`**, Eigentümer **Forstamt Soltau**, Absprache **„mündlich, jährlich"**, Notiz → speichern | Alles steht am Stand. Die Koordinaten erscheinen als **52.123400, 9.567800** (sechs Stellen). | |
+| Y6 | Noch einmal öffnen, die Koordinaten auf **`52,1234 9,5678`** ändern (Dezimalkommas, Leerzeichen statt Komma) → speichern | **Dieselben** Koordinaten wie vorher. Die App liest beide Schreibweisen — so, wie das Handy sie zeigt und wie Google sie kopiert. | |
+| Y7 | Koordinaten auf **`etwa beim Waldrand`** ändern → speichern | **Es wird nicht gespeichert.** Darunter steht: **„Die Koordinaten lese ich nicht. Zwei Zahlen, so wie das Handy sie zeigt: 52.1234, 9.5678. Geraten wird daran nichts."** Keine erfundene Zahl, keine Null. | |
+| Y8 | Koordinaten **`95.0, 9.5`** eintragen (Breite über 90) → speichern | Dieselbe Meldung. Eine Breite über 90 gibt es nicht. | |
+| Y9 | Das Koordinatenfeld **leeren** → speichern | Die Koordinaten sind weg, Adresse und Eigentümer bleiben. Auf der Standseite steht die Karte **ohne** Koordinatenzeile. | |
+| Y10 | Koordinaten wieder eintragen, dann auf der Standseite **„In der Karte öffnen"** | Deine Karten-App geht auf und zeigt **genau diesen Punkt**. (Hast du keine Karten-App, kommt eine Meldung — kein stiller Fehlschlag.) | |
+| Y11 | Auf der Standseite **„Kopieren"** | Kurze Rückmeldung, und in einer Nachricht eingefügt stehen die **Koordinaten als Text** — zum Weiterschicken. | |
+| Y12 | Ein **Volk** anlegen (Völker → +), beim **Standort** tippen | Es kommt die **Stände-Auswahl** mit deinen Ständen, je mit **Adresse und Koordinaten** als Untertitel. Tippst du einen Namen, den es noch nicht gibt, steht da **„Stand „X" anlegen"** — und nach dem Tippen ist er sofort in der Liste unter Mehr → Bienenstände. | |
+| Y13 | Mehr → **Auswahllisten anpassen** aufmachen | **„Standort" steht dort nicht mehr.** Die Stände werden auf ihrem eigenen Bildschirm gepflegt — ein Feld, eine Stelle. **„Aufstellungsort"** steht weiter da (das ist „WS", „Reihe 2" und so). | |
+| Y14 | Am Stand **Waldstand**: drei Völker anlegen, alle mit Aufstellungsort **Reihe 1**, Nummern **1, 2, 4** | Auf der Standseite steht unter **Reihe 1**: die drei Völker und dahinter **„Frei: 3"** — die Lücke. Hinter der 4 wird **nichts** als frei behauptet. | |
+| Y15 | Ein viertes Volk mit **Nummer 2** am selben Aufstellungsort anlegen | Die **2 steht rot** da — zwei Völker auf demselben Platz. Die App ändert nichts von selbst, sie zeigt es dir. | |
+| Y16 | Ein Volk auf einen **anderen Stand** umsetzen (Volk → Standort ändern → speichern) | Sein **Name** ändert sich sofort auf den neuen Stand (z.B. aus „1 WS Zuhause" wird „1 WS Waldstand"). Die **Nummer bleibt** die alte — ist sie dort schon vergeben, steht sie rot (siehe oben). | |
+| Y17 | Auf der Standseite auf ein **Volk** tippen | Du landest direkt beim Volk. Zurück führt wieder auf die Standseite. | |
+| Y18 | Einen Stand **umbenennen** (Waldstand → **Waldstand Nord**) | Die Völker heißen sofort nach dem neuen Stand. Im **Blühkalender** steht der neue Name an den Zeiträumen und Beobachtungen, und ein **Schild**, das auf den Stand zeigt, zeigt weiter — nichts bleibt auf dem alten Namen hängen. | |
+| Y19 | Einen Stand auf den Namen eines **anderen** umbenennen (Waldstand Nord → **Zuhause**) | Vorher kommt eine **Rückfrage**: die beiden werden **zusammengelegt**. Haben beide denselben Aufstellungsort, warnt sie dazu, dass dort Nummern doppelt werden können. Danach gibt es **einen** Stand und alle Völker stehen darauf. | |
+| Y20 | Einen Stand **löschen**, auf dem noch Völker stehen | **Geht nicht** — mit dem Satz, dass noch etwas darauf steht. Kein Volk verliert seinen Stand. | |
+| Y21 | Die Völker wegnehmen (umsetzen oder abgeben), dann löschen | Jetzt geht es. Der Name ist auch aus der Auswahl verschwunden. | |
+| Y22 | In der Liste einen Stand mit dem Griff rechts **ziehen** | Die Reihenfolge bleibt, auch nach dem Schließen und Neuöffnen — die Auswahl beim Volk kommt in derselben Reihenfolge. | |
+| Y23 | Einen **neuen** Stand anlegen (noch kein Volk darauf), dann einen **Aufkleber** anlegen (Mehr → Aufkleber → +) und bei „Worauf zeigt das Schild?" nachsehen | Der neue Stand steht **mit zur Wahl**, obwohl noch kein Volk darauf steht. (Bis Build 81 kamen die Stände von den Völkern — ein leerer Stand fehlte dort.) | |
+| Y24 | Auf der Standseite die Karte **„Blüht hier gerade"** ansehen | Was an **diesem** Stand gerade blüht (aus dem Blühkalender). Hast du dort nichts eingetragen, steht es leer da — keine mitgelieferte Blütezeit. | |
 
 ---
 
@@ -78,7 +132,7 @@ steht dort „BeeBrain einmal öffnen, dann stehen die Zahlen hier."
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| X1 | Mehr → App-Information | **Build #81**, Datenbankversion **36** — unverändert, dieser Build legt keine Tabelle an. | |
+| X1 | Mehr → App-Information | **Build #82**, Datenbankversion **37** (Build 82 legt die Tabelle der Bienenstände an). | |
 | X2 | Auf den Startbildschirm lange tippen → **Widgets** → **BeeBrain** suchen | Ein Eintrag **BeeBrain** mit der Beschreibung **„Offene Rechnungen und Schnellknöpfe für die üblichen Kunden."** In der Test-App steht er unter **BeeBrain Test** — beide Fassungen haben ihr eigenes Widget. | |
 | X3 | Das Widget auf den Startbildschirm ziehen, **ohne** die App vorher zu öffnen | Es erscheint mit **„—"** und dem Satz **„BeeBrain einmal öffnen, dann stehen die Zahlen hier."** Keine Null, keine erfundene Summe. | |
 | X4 | BeeBrain öffnen, wieder auf den Startbildschirm | Jetzt stehen die Zahlen: **„N offene Rechnungen"** (bei einer: **„1 offene Rechnung"**), darunter die **Summe** in Euro, darunter **„davon N Entwürfe"** — oder **„Alle gestellt."**, wenn keiner mehr Entwurf ist. | |
@@ -136,7 +190,7 @@ Zu finden unter **Mehr → Blühkalender → Blühkalender öffnen**.
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| W1 | Mehr → App-Information | **Build #81**, Datenbankversion **36** (zwei neue Tabellen: Blütezeiten und Beobachtungen). | |
+| W1 | Mehr → App-Information | **Build #82**, Datenbankversion **37** (Build 82 legt die Tabelle der Bienenstände an). | |
 | W2 | Mehr → Abschnitt **Blühkalender** → **Blühkalender öffnen** | Der Kalender ist **leer**: „Noch keine Pflanze. Leg eine an – dann steht sie hier mit ihrem Balken im Jahr." Darüber die Karte **„Heute, <heutiges Datum>"** mit „Nach deinen Einträgen blüht heute nichts." Keine mitgelieferte Pflanze, kein Raps, keine Linde. | |
 | W3 | Unten rechts **+ Pflanze** | Ein Blatt „Pflanze aufnehmen": Feld **Trachtpflanze** (Auswahlliste, noch leer — keine Vorschläge), Feld **Stand (darf leer bleiben)**, zwei Knöpfe **blüht ab …** / **blüht bis …**, Notizfeld mit **Diktieren**. | |
 | W4 | Trachtpflanze: **Raps** tippen · Stand: **deinen Hausstand** wählen · **blüht ab …** | Ein Datumswähler mit der Überschrift **„Erster Blühtag – das Jahr zählt nicht"**. Nimm den **28. April**. Der Knopf heißt danach **28. April**. | |
@@ -158,7 +212,7 @@ Zu finden unter **Mehr → Blühkalender → Blühkalender öffnen**.
 | W20 | Saison-Liste öffnen (die Aufgabe, die gerade ansteht) | Unter der Aufgabe, bei der noch Völker offen sind, eine **grüne Zeile mit Blüten-Symbol**: **„<Stand>: <Pflanze> blüht seit 1 Tag"**. Blüht nichts oder steht für den Stand nichts im Kalender, ist dort **keine** Zeile — kein Satz „nichts blüht". | |
 | W21 | Mehr → **Auswahllisten anpassen** | Eine neue Liste **Trachtpflanze** mit deinen Pflanzen. Benenn **Raps** in **Winterraps** um: der Kalender zeigt danach Winterraps, Zeitraum und Beobachtungen hängen weiter dran. | |
 | W22 | In derselben Liste **Winterraps löschen** versuchen | Es wird **abgelehnt**, mit der Zahl: solange eine Blütezeit oder eine Beobachtung darauf steht, geht der Name nicht weg. | |
-| W23 | Mehr → **Auswahllisten anpassen** → **Stand** → deinen Hausstand umbenennen | Der Kalender zeigt den neuen Standnamen, und die Zeilen bleiben, wo sie waren. | |
+| W23 | Mehr → **Bienenstände** → deinen Hausstand umbenennen (seit Build 82 nicht mehr unter „Auswahllisten anpassen") | Der Kalender zeigt den neuen Standnamen, und die Zeilen bleiben, wo sie waren. | |
 | W24 | Eine Pflanze antippen → **Pflanze aus dem Kalender nehmen** | Eine Rückfrage, die die Zahl nennt: „Der Zeitraum und **2 Beobachtungen** gehen mit. Das lässt sich nicht zurücknehmen." Nach **Löschen** ist die Pflanze weg — samt ihrer Beobachtungen, nicht nur der Zeitraum. | |
 | W25 | Mehr → **Daten sichern** → Sicherung schreiben, dann in der Test-App **alles löschen** und die Sicherung **zurücklesen** | Der Blühkalender ist wieder da: Zeiträume **und** Beobachtungen. Die beiden neuen Tabellen sind in der Sicherung. | |
 
@@ -202,7 +256,7 @@ und am Bienenstand ist keins.
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| V1 | Mehr → App-Information | **Build #81**, Datenbankversion **36** (Build 79 legt zwei Tabellen an: die Blütezeiten und die Beobachtungen). | |
+| V1 | Mehr → App-Information | **Build #82**, Datenbankversion **37** (Build 82 legt die Tabelle der Bienenstände an). | |
 | V2 | Ein Volk öffnen → Maßnahme → Art **Durchsicht** → runter zum Abschnitt **Notiz** | Unter dem Feld „Beobachtungen" ein Knopf mit Mikrofon und dem Wort **Diktieren**. | |
 | V3 | **Diktieren** antippen | Androids Spracheingabe-Fenster kommt. Oben steht **„Beobachtungen zur Maßnahme"** — damit du siehst, in welches Feld du sprichst. | |
 | V4 | Sagen: „Zwei Waben Brut, Königin gesehen" | Das Fenster geht zu, und der Satz steht im Feld „Beobachtungen". | |
@@ -262,7 +316,7 @@ kaputt; prüfen kannst du alles am Frühjahrsgang.
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| U1 | Mehr → App-Information | **Build #81**, Datenbankversion **36** — Build 77 brachte die eigenen Schritte und ihre Haken, Build 79 die beiden Tabellen des Blühkalenders. | |
+| U1 | Mehr → App-Information | **Build #82**, Datenbankversion **37** (Build 82 legt die Tabelle der Bienenstände an). | |
 | U2 | Saison öffnen | Oben **Vorher besorgen (1)** mit der Karte „Frühjahrsvorbereitung", rechts **ab März**. Darunter „Jetzt dran" mit der **Restentmilbung** — und zwar nur dort. | |
 | U3 | Dieselbe Seite genau ansehen: steht eine Arbeit zweimal da? | **Nein.** Was in einem Gang steckt (Auswinterung, Wabentausch, Schiede, Honigraum), steht **nicht** zusätzlich einzeln unter „Jetzt dran" oder „Als Nächstes". Vorher stand jede Arbeit doppelt. | |
 | U4 | Die Karte „Frühjahrsvorbereitung" antippen | Unter der Beschreibung eine Zeile **„Stichtag setzen"**, darunter „Kein Tag gesetzt – es gilt der Zeitraum der Arbeiten". | |
@@ -315,9 +369,9 @@ seine Voraussetzung jetzt in der App: unter App-Information die Zeile
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| T1 | **Zuerst, bevor du irgendwas von Hand lädst:** Mehr → **Nach Aktualisierung suchen**, mit der Fassung, die gerade drauf ist | **Build 81 wird angeboten** — mit Buildnummer, Größe (~72 MB) und den Neuigkeiten. **Nicht** mehr der Satz „Der neuesten Veröffentlichung hängt kein installierbares Paket an." **Das ist die Prüfung dieses Builds.** Kommt doch der alte Satz, schreib mir, welche Buildnummer unter App-Information steht. | |
+| T1 | **Zuerst, bevor du irgendwas von Hand lädst:** Mehr → **Nach Aktualisierung suchen**, mit der Fassung, die gerade drauf ist | **Build 82 wird angeboten** — mit Buildnummer, Größe (~72 MB) und den Neuigkeiten. **Nicht** mehr der Satz „Der neuesten Veröffentlichung hängt kein installierbares Paket an." **Das ist die Prüfung dieses Builds.** Kommt doch der alte Satz, schreib mir, welche Buildnummer unter App-Information steht. | |
 | T2 | **Laden und installieren** antippen | Der Download läuft (über WLAN), danach fragt Android, ob installiert werden soll. Zustimmen → die App ersetzt sich selbst, **die Daten sind alle noch da**. Nichts von Hand, nichts über den Browser. | |
-| T3 | Mehr → App-Information | **Build #81**, Datenbankversion **36** (Build 79 legt zwei Tabellen an: die Blütezeiten und die Beobachtungen). | |
+| T3 | Mehr → App-Information | **Build #82**, Datenbankversion **37** (Build 82 legt die Tabelle der Bienenstände an). | |
 | T4 | Dieselbe Seite, unter der Datenbankversion | Eine neue Zeile **Gerät**. Darin steht **`arm64 · 64-Bit`** oder **`arm · 32-Bit`** — ein Klartext, kein `android…`-Kürzel. **Schreib mir, was dasteht**: steht dort `arm64`, kann das kleine 42-MB-Paket ab dem nächsten Build wieder das einzige werden. | |
 | T5 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand."** | |
 | T6 | Auf GitHub die Veröffentlichung **build-81** öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-81.apk` (~72 MB) und `BeeBrain-Test-build-81.apk`. Kein `BeeBrain-64bit-…`. | |
@@ -365,7 +419,7 @@ nichts abzulesen.
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| S1 | Mehr → App-Information | **Build #81**, Datenbankversion **36** (Build 79 legt zwei Tabellen an: die Blütezeiten und die Beobachtungen). | |
+| S1 | Mehr → App-Information | **Build #82**, Datenbankversion **37** (Build 82 legt die Tabelle der Bienenstände an). | |
 | S2 | Reiter **Artikel** → zwei anlegen | **„Glas 500 g"**, Menge `1`, Einheit `Stk`, Preis `5,50`, Steuer `7`. Und **„Karton Honig"**, Menge `12`, Einheit `Stk`, Preis `60,00`, Steuer `7`. | |
 | S3 | Den **Plus-Knopf** unten antippen | Im Blatt steht **„Schnellrechnung"** als **erster** Eintrag, darunter klein „Kunde, die üblichen Posten antippen, fertig". | |
 | S4 | Antippen | Der Dialog **„Kunde auswählen"** kommt **sofort** — ohne dass du ihn suchen musst. Ganz oben ein **Suchfeld**, darunter die Überschrift **„ZULETZT ABGERECHNET"** mit dem Kunden aus Nr. 91, dann **„ALLE KUNDEN"**. | |
@@ -437,7 +491,7 @@ Für diesen Abschnitt brauchst du: **mindestens zwei aktive Völker** und
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| N1 | Mehr → App-Information | **Build #81**, Datenbankversion **36** (Build 79 legt zwei Tabellen an: die Blütezeiten und die Beobachtungen). | |
+| N1 | Mehr → App-Information | **Build #82**, Datenbankversion **37** (Build 82 legt die Tabelle der Bienenstände an). | |
 | N2 | Reiter **Saison** aufmachen | Oben nach der Monatszeile ein neuer Abschnitt **„Vorher besorgen (1)"** mit einer Karte **„Frühjahrsvorbereitung"**. Rechts oben an der Karte **„ab März"**, darunter **„Packliste für alle 〈n〉 Völker"**. **Kein Fortschrittsbalken** — der neue Durchgang hat nicht angefangen. | |
 | N3 | Die Karte antippen | Der Bildschirm **„Frühjahrsvorbereitung"**. Oben der Satz, worum es geht, darunter eine Karte **„Ab März"** mit: **„Das steht noch nicht an – die Liste ist zum Besorgen. Gerechnet wird mit allen 〈n〉 Völkern, weil der neue Durchgang bei null anfängt; was im letzten Jahr gemacht wurde, zählt hier nicht."** | |
 | N4 | Abschnitt **Packliste** | Darüber **„Für alle 4 Arbeiten an 〈n〉 Völkern"**. Darunter **zehn** Posten mit Kästchen: Stockmeißel, Smoker + Rauchmaterial, Futterteig, Ersatzwaben, Mittelwände, Schiede, Honigraum-Zarge, Absperrgitter, Rähmchen, Drohnenrahmen. | |
@@ -505,7 +559,7 @@ gewogenes Volk mit Zielgewicht** (Ziel steht in Mehr → Zielgewicht).
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| N1 | Mehr → App-Information | **Build #81**, Datenbankversion **36** (Build 79 legt zwei Tabellen an: die Blütezeiten und die Beobachtungen). | |
+| N1 | Mehr → App-Information | **Build #82**, Datenbankversion **37** (Build 82 legt die Tabelle der Bienenstände an). | |
 | N2 | Mehr → Lager → den Posten „Beuten" öffnen | Ein neuer Abschnitt **„Reparaturbedürftig"** unter den Orten, darin **„Alles in Ordnung."** und ein Knopf **„Schaden melden"**. | |
 | N3 | **„Schaden melden"** antippen | Ein Fenster: Menge (steht auf `1`), **„Was ist kaputt?"** mit blassem Beispiel „Boden morsch", **„Wo?"** (nur wenn der Posten Orte hat) und Notiz. | |
 | N4 | Menge `3`, „Boden morsch", Ort wählen, melden | Oben im Abschnitt rot: **„3 Stk nicht einsatzbereit — 7 Stk nutzbar"**, darunter die Zeile **„3 Stk · Boden morsch"** mit **„Heute gemeldet"** und dem Ort, dazu ein Haken- und ein Papierkorb-Symbol. | |
@@ -577,7 +631,7 @@ schalten. Dann ist sie 7 Tage überfällig.
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| N1 | Mehr → App-Information | **Build #81**, Datenbankversion **36** — die Zahlen des Builds, der gerade drauf ist. | |
+| N1 | Mehr → App-Information | **Build #82**, Datenbankversion **37** — die Zahlen des Builds, der gerade drauf ist. | |
 | N2 | Rechnungen, Chip **alle** | An der überfälligen Karte eine **rote Zeile** mit Uhr-Symbol: **„überfällig seit 7 Tagen · noch nichts verschickt"**, mit einem Pfeil rechts. Unten an der Karte ein neuer Knopf **„Zahlungserinnerung"**. | |
 | N3 | Start-Bildschirm aufmachen | Unter „Rechnungen gestellt" eine **rote Zeile „Rechnungen überfällig 1"**. Antippen führt in die Rechnungsliste. (Steht keine Rechnung überfällig, ist die Zeile gar nicht da — keine rote Null.) | |
 | N4 | Die rote Zeile an der Karte antippen | Ein Fenster „Rechnung …": **„Fällig war sie am 〈Datum〉 – überfällig seit 7 Tagen."**, darunter **„Noch nichts verschickt."** und unten **„Zahlungserinnerung steht ab 〈Fälligkeit + 7 Tage〉 an."** Schließen. | |
@@ -636,7 +690,7 @@ wechseln, in beide Richtungen, ohne vorher zu löschen.
 |---|---|---|---|
 | N1 | Auf GitHub die Veröffentlichung **build-71** öffnen | Drei Dateien zum Laden: `BeeBrain-build-71.apk` (72 MB), `BeeBrain-64bit-build-71.apk` (51 MB) und `BeeBrain-Test-build-71.apk`. | |
 | N2 | Das **64bit**-Paket laden und installieren | Der Download läuft durch. Die Installation ersetzt die vorhandene App ohne Rückfrage nach dem Löschen — und deine Daten sind alle noch da. | |
-| N3 | In der App: Mehr → App-Information | **Build #81**, Datenbankversion **36** — die Zahlen des Builds, der gerade drauf ist. | |
+| N3 | In der App: Mehr → App-Information | **Build #82**, Datenbankversion **37** — die Zahlen des Builds, der gerade drauf ist. | |
 | N4 | ~~Mehr → **Nach Aktualisierung suchen** (noch auf Build 70)~~ | **Hinfällig, und zwar von Anfang an.** Hier stand, es werde Build 71 mit der kleineren Größe angeboten. Das konnte nie passieren: Die Fassung auf dem Handy nimmt **genau ein** Paket, und sobald zwei echte anhängen, bietet sie **keins** an. Darum kam seit Build 71 immer „kein installierbares Paket". Behoben in **Build 76** — siehe den Block ganz oben. | |
 | N5 | ~~In der Test-App dasselbe~~ | **Hinfällig** aus demselben Grund. Richtig ist nur: Die Test-App nimmt ausschließlich das `-Test-`-Paket. | |
 
@@ -804,7 +858,7 @@ an (Teil 2 macht es gründlich).
 | 30 | **Eine alte Maßnahme ändern fragt nicht** | Die Maßnahme aus Nr. 28 wieder aufmachen, Notiz ändern, speichern → **keine** Rückfrage. Wer eine alte Maßnahme berichtigt, will nicht die heutige Königin überschreiben. | |
 | 31 | **Waben nur beim Ableger** | Maßnahme → Art **„Ableger gebildet"** → Abschnitt **„Waben"** mit „Waben aus dem Muttervolk". Bei jeder anderen Art darf er **nicht** da sein. Umgekehrt: „Was ist passiert" gibt es nur bei Art „Königin". | |
 | 32 | **Die Schritte sind deine Liste** | Mehr → Verzeichnisse → **„Schritte an der Königin"**: alle acht stehen da, lassen sich umbenennen, umsortieren, ausblenden, und du kannst eigene anlegen. Blende „Zelle gegeben" aus → am Maßnahmen-Bildschirm ist der Chip weg. **Aber:** Jahrgang und Herkunft zieht die App nur bei „zugesetzt" und „umgeweiselt" nach, nicht bei einem selbst angelegten Schritt — das hängt daran, was der Schritt bedeutet, nicht wie er heißt. | |
-| 33 | **Die Zahlen unten** | Mehr → App-Information: **Build #81**, **Datenbankversion 36**. | |
+| 33 | **Die Zahlen unten** | Mehr → App-Information: **Build #82**, **Datenbankversion 37**. | |
 
 **Das kann dieser Build noch nicht:** Ablegerbildung und Königinnenzucht
 stehen **nicht** in „Jetzt im Bienenjahr" — die Saison-Liste kennt sie noch
@@ -841,7 +895,7 @@ Eimer ohne Ort da.
 | 39 | **Firmendaten** | Mehr → Firmendaten: Name, Mail, Telefon, Website, Adresse, Steuernummer, Bank, PayPal eintragen → speichern → wieder aufmachen: steht alles noch da? | |
 | 40 | **Rechnungsnummern** | Mehr → Rechnungsnummern: Vorlage festlegen → unten muss die **Vorschau der nächsten Nummer** stehen. | |
 | 41 | **Orte anlegen** | Mehr → Orte → anlegen: **„Hausstand"** (nur Bienenstand), **„Keller Regal"** (hier liegt was), **„Wärmeschrank"** (hier wird gearbeitet → Wärmeschrank), **„Abfüllplatz"** (hier wird gearbeitet → abfüllen). Je Ort eine Notiz dazu. | |
-| 42 | **Jede Auswahl zeigt nur ihre eigenen Orte** | Am Volk darf unter „Standort" **kein** Lagerort („Keller Regal") auftauchen; am Eimer unter „Ort" **kein** Bienenstand. Standort und Aufstellungsort kommen von den Völkern, die Lagerorte sind die Liste „Orte". | |
+| 42 | **Jede Auswahl zeigt nur ihre eigenen Orte** | Am Volk darf unter „Standort" **kein** Lagerort („Keller Regal") auftauchen; am Eimer unter „Ort" **kein** Bienenstand. Der Standort kommt seit Build 82 aus der Liste „Bienenstände", der Aufstellungsort von den Völkern, die Lagerorte aus der Liste „Orte". | |
 | 43 | **Ort umbenennen zieht überall mit** | An „Hausstand" den Stift → „Hausstand 1": Der Satz muss **vorher sagen**, was es trifft. Danach: Steht das Volk am neuen Namen? Der Eimer im Keller auch? Ein gedrucktes Schild noch gültig? | |
 | 44 | **Löschen ist gesperrt, solange etwas darauf steht** | Im selben Dialog der Mülleimer an einem Ort, an dem ein Volk oder ein Eimer steht → er muss **stehenbleiben** und sagen, wo der Name noch steht. | |
 | 45 | **Artikel anlegen** | Reiter Artikel → drei anlegen: „Honig 500 g Glas", „Honig 250 g Glas", „Kerze" — mit Preis, Einheit und MwSt.-Satz. | |
@@ -970,6 +1024,7 @@ Das Herz des Jahres — und das, was Build 67 neu kann.
 
 | # | Was | So prüfst du es | Notiz |
 |---|---|---|---|
+| 104a | **Am Bienenstand nachsehen** | Mehr → **Bienenstände** → einen Stand → **Am Stand**: Adresse und Koordinaten (mit „In der Karte öffnen" und „Kopieren"), wem das Land gehört, die Notiz, was hier gerade blüht, und wer hier steht — je Aufstellungsort mit den Nummern, den **Lücken** dazwischen („Frei: 3") und doppelten Nummern in **rot**. | |
 | 105 | **Restentmilbung** | Saison-Liste → „Restentmilbung" (brutfreie Zeit, **nur einmal je Winter**) → Packliste (Oxalsäure 50 ml je Volk) → je Volk eine Maßnahme „Varroabehandlung" → abbuchen lassen. | |
 | 106 | **Die Auswertung im Ganzen** | Reiter Stats von oben nach unten: **Zusammen** (Rechnungen und Kasse, Monate), **Honig** (je Sorte abgefüllt und im Eimer, Zukauf, Durchschnitt, Top-Kunden), **Stockgewicht**, **Ausgaben** (Einkäufe des Jahres, je Lieferant, Vorsteuer, noch offen, und der Honigzukauf getrennt in „darin" und „dazu"). Die Jahresliste oben muss alle Jahre zeigen, in denen etwas passiert ist. | |
 | 106a | **Einkaufsliste fürs nächste Jahr** | Mehr → **Futter und Einkauf** → Reiter Einkaufsliste: Oben die Grundlage („Aus 〈Jahr〉 · 〈n〉 Völker heute · geplant 〈n〉"), je Posten der Verbrauch des Jahres und je Volk, dazu „Brauchen … · … da · … kaufen" (oder grün „reicht"). Die geplante Völkerzahl ändern → alles rechnet neu. Die Summe sagt, wenn Posten **ohne Preis** nicht darin enthalten sind. Verkaufte Gläser stehen **nicht** darauf. | |
@@ -995,7 +1050,7 @@ Das, was nicht an einem Monat hängt. Geh es am Ende durch.
 | 116 | **Fehlerberichte** | Mehr → Fehlerberichte: abgelegte Berichte kopieren, per Mail schicken, löschen. Erscheint am Start-Bildschirm **„Beim Lesen schiefgegangen"**, muss dort stehen, welche Daten es waren. | |
 | 117 | **Daten aus dem Rechnungsgenerator** | Mehr → Daten übernehmen: Absender, Bankdaten, Farben. Das Logo geht nur über eine Datei. | |
 | 118 | **Aktualisierung** | Mehr → Aktualisierung: nach einer neuen Fassung suchen. Steht die neueste drauf: **„Du bist auf dem neuesten Stand."** Steht eine ältere drauf, wird sie **angeboten** — der Satz vom fehlenden installierbaren Paket darf nicht mehr kommen. Installieren darf sie sich **nur auf Knopfdruck**, nie von allein. | |
-| 119 | **Die Zahlen am Ende** | Mehr → App-Information: Name **BeeBrain** (in der Test-App „BeeBrain Test"), Version **1.0.0**, Build **#81**, Datenbankversion **36**, **Gerät** `arm64 · 64-Bit` oder `arm · 32-Bit`. Die Zeilen „API-Version" und „Status" sind weg. | |
+| 119 | **Die Zahlen am Ende** | Mehr → App-Information: Name **BeeBrain** (in der Test-App „BeeBrain Test"), Version **1.0.0**, Build **#82**, Datenbankversion **37**, **Gerät** `arm64 · 64-Bit` oder `arm · 32-Bit`. Die Zeilen „API-Version" und „Status" sind weg. | |
 | 120 | **Zurücklesen** | Mehr → Zurücklesen → die Datei aus Nr. 51: Es muss **vorher fragen**, dass der Bestand ersetzt wird. Danach ist die App im Stand von Teil 1 — das ist die Probe, dass die Sicherung trägt. **Mach das zuletzt**, es wirft diesen Durchgang weg. | |
 | 121 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build mit großer Schrift. | |
 

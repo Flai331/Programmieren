@@ -9,6 +9,7 @@ import '../utils/feedback_service.dart';
 import '../utils/file_storage.dart';
 import 'catalog_screen.dart';
 import 'bloom_calendar_screen.dart';
+import 'apiaries_screen.dart';
 import 'places_screen.dart';
 import 'senders_screen.dart';
 import 'files_screen.dart';
@@ -1319,6 +1320,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 },
                 icon: const Icon(Icons.place_outlined),
                 label: const Text('Orte pflegen'),
+              ),
+            ),
+            const SizedBox(height: 32),
+
+            // ── Bienenstände ──────────────────────────────────────
+            const Text(
+              'Bienenstände',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Wo die Völker stehen. Je Stand die Adresse oder die '
+              'Koordinaten zum Hinfinden, wem das Land gehört und was '
+              'abgesprochen ist. Am Stand steht, wer dort steht und was '
+              'gerade blüht. Der Aufstellungsort („Reihe 2") gehört nicht '
+              'in den Namen – der wird am Volk gewählt und trägt das '
+              'Kürzel.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const ApiariesScreen()),
+                  );
+                },
+                icon: const Icon(Icons.hive_outlined),
+                label: const Text('Bienenstände pflegen'),
               ),
             ),
             const SizedBox(height: 32),

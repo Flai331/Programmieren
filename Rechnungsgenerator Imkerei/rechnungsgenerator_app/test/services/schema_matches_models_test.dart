@@ -31,6 +31,7 @@ void main() {
   /// ungeprüft zu bleiben.
   const zuordnung = <String, String>{
     'address_template_model.dart': 'address_templates',
+    'apiary_model.dart': 'apiaries',
     'bloom_span.dart': 'bloom_spans',
     'bloom_sighting.dart': 'bloom_sightings',
     'booking_rule_model.dart': 'booking_rules',

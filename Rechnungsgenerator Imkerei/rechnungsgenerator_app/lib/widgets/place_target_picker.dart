@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../models/place_model.dart';
 import '../models/place_name.dart';
+import '../services/apiary_service.dart';
 import '../services/name_list_service.dart';
 import '../services/place_service.dart';
 import 'place_prompt.dart' show askForNewPlace;
@@ -35,8 +36,9 @@ class PlaceTarget {
 /// der Wahl zu lesen.
 ///
 /// Zur Wahl stehen die Orte aus der Liste **und** die Bienenstände — ein
-/// Schild an „Reihe 2" ist so gut wie eines am „Keller". Die Stände sind
-/// (noch) keine Zeilen, sondern die Namen an den Völkern.
+/// Schild an „Reihe 2" ist so gut wie eines am „Keller". Die Stände kommen
+/// aus ihrer eigenen Liste, die Aufstellungsorte weiter von den Völkern.
+/// Darum bekommt auch ein frisch angelegter Stand ohne Volk ein Schild.
 ///
 /// `null` heißt abgebrochen.
 Future<PlaceTarget?> askForPlaceTarget(
@@ -46,6 +48,7 @@ Future<PlaceTarget?> askForPlaceTarget(
   int? number,
   PlaceService? dienst,
   NameListService? namen,
+  ApiaryService? staende,
 }) =>
     showDialog<PlaceTarget>(
       context: context,
@@ -55,6 +58,7 @@ Future<PlaceTarget?> askForPlaceTarget(
         number: number,
         dienst: dienst ?? PlaceService(),
         namen: namen ?? NameListService(),
+        staende: staende ?? ApiaryService(),
       ),
     );
 
@@ -74,6 +78,7 @@ class _TargetPicker extends StatefulWidget {
   final int? number;
   final PlaceService dienst;
   final NameListService namen;
+  final ApiaryService staende;
 
   const _TargetPicker({
     required this.titel,
@@ -81,6 +86,7 @@ class _TargetPicker extends StatefulWidget {
     required this.number,
     required this.dienst,
     required this.namen,
+    required this.staende,
   });
 
   @override
@@ -111,7 +117,9 @@ class _TargetPickerState extends State<_TargetPicker> {
 
   Future<void> _laden() async {
     final orte = await widget.dienst.all();
-    final standorte = await widget.namen.names(NameFields.hiveLocation);
+    // Die Stände stehen in ihrer eigenen Liste; die Aufstellungsorte („WS",
+    // „Reihe 2") hängen weiter an den Völkern.
+    final standorte = await widget.staende.all();
     final plaetze = await widget.namen.names(NameFields.hiveSpot);
     if (!mounted) return;
     setState(() {
@@ -120,7 +128,7 @@ class _TargetPickerState extends State<_TargetPicker> {
       // oben bei den Orten und nicht noch einmal als Stand.
       final gesehen = {for (final o in orte) o.name.toLowerCase()};
       _staende = [
-        for (final n in [...standorte, ...plaetze])
+        for (final n in [...standorte.map((s) => s.name), ...plaetze])
           if (gesehen.add(n.toLowerCase())) n,
       ];
       final eigen = (_ziel ?? '').trim();

@@ -13,6 +13,7 @@ import '../services/pdf_label_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/label_sharing.dart';
 import '../widgets/dictate_button.dart';
+import '../widgets/apiary_picker.dart';
 import '../widgets/chip_write_button.dart';
 import '../widgets/name_picker.dart';
 import '../widgets/scan_codes_card.dart';
@@ -516,8 +517,11 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
           Row(children: [
             Expanded(
               flex: 3,
-              child: NamePickerField(
-                feld: NameFields.hiveLocation,
+              // Seit Build 82 kommt der Stand aus der Tabelle `apiaries`
+              // und nicht mehr aus dem Freitext an den Völkern: Umbenannt
+              // und gelöscht wird er auf seinem eigenen Bildschirm, hier
+              // nur gewählt oder neu angelegt.
+              child: ApiaryPickerField(
                 wert: _location.text,
                 decoration: _deco('Standort', hint: 'z.B. Hausstand'),
                 onChanged: (wert) {

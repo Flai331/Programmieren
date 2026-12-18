@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../services/bloom_service.dart';
 import '../services/name_list_service.dart';
+import '../widgets/apiary_picker.dart';
 import '../widgets/dictate_button.dart';
 import '../widgets/name_picker.dart';
 
@@ -474,8 +475,7 @@ class _SpanSheetState extends State<_SpanSheet> {
                 onChanged: (w) => setState(() => _pflanze = w),
               ),
             const SizedBox(height: 12),
-            NamePickerField(
-              feld: NameFields.hiveLocation,
+            ApiaryPickerField(
               wert: _stand,
               leerText: 'alle Stände',
               decoration: const InputDecoration(
@@ -860,8 +860,7 @@ class _SightingSheetState extends State<_SightingSheet> {
               ],
             ),
             const SizedBox(height: 12),
-            NamePickerField(
-              feld: NameFields.hiveLocation,
+            ApiaryPickerField(
               wert: _stand,
               decoration: const InputDecoration(
                 labelText: 'Stand',

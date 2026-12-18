@@ -131,6 +131,13 @@ class NameFields {
   /// Getrennt vom Lagerort, seit der Imker beides nebeneinander pflegt:
   /// In der Auswahl am Volk hat der Keller nichts zu suchen, und am Eimer
   /// nicht der Hausstand.
+  ///
+  /// Die **Liste** der Stände ist seit Build 82 die Tabelle `apiaries`,
+  /// nicht mehr das zusammengelesene Freitextfeld an den Völkern. Dieses
+  /// Feld sagt nur noch, wen ein Umbenennen trifft und wer das Löschen
+  /// sperrt; darum steht es — wie [storagePlace] — **nicht** in [all]:
+  /// Stände werden auf ihrem eigenen Bildschirm gepflegt und nicht unter
+  /// „Auswahllisten anpassen".
   static const NameField hiveLocation = NameField(
     key: 'standort',
     title: 'Standort',
@@ -302,7 +309,6 @@ class NameFields {
   );
 
   static const List<NameField> all = [
-    hiveLocation,
     hiveSpot,
     hiveKind,
     queenOrigin,
