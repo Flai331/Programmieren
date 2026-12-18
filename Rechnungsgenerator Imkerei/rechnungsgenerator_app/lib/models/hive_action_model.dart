@@ -55,6 +55,23 @@ class HiveActionModel {
   /// und die will man beim nächsten Griff ins Volk wissen.
   final int? framesTaken;
 
+  /// Die Art des Ablegers, der bei dieser Maßnahme entstand – siehe
+  /// [NucleusKinds]. Null bei allem, was kein Ableger ist.
+  ///
+  /// Steht an der **Maßnahme** und nicht am Ableger: Wie ein Volk entstanden
+  /// ist, gehört zu dem Tag, an dem es entstand. Ein Flugling ist vier Wochen
+  /// später ein Wirtschaftsvolk – die Art ist Geschichte, kein Zustand.
+  final String? nucleusKind;
+
+  /// Das Volk, das bei dieser Maßnahme entstand.
+  ///
+  /// Dadurch kommen die **Spendervölker** eines Ablegers zusammen: Werden
+  /// aus drei Völkern Waben genommen, steht an jedem der drei eine Maßnahme,
+  /// und alle drei zeigen hierher. Die Wabenzahl steht je Spender in
+  /// [framesTaken] – eine zweite Liste am Ableger wäre dieselbe Zahl
+  /// zweimal.
+  final String? targetHiveId;
+
   /// Lokale Dateipfade der angehängten Fotos
   final List<String> photoPaths;
 
@@ -85,6 +102,8 @@ class HiveActionModel {
     this.treatment,
     this.queenStep,
     this.framesTaken,
+    this.nucleusKind,
+    this.targetHiveId,
     this.photoPaths = const [],
     this.seasonTask,
     required this.createdAt,
@@ -103,6 +122,11 @@ class HiveActionModel {
     final parts = <String>[];
 
     if ((treatment ?? '').isNotEmpty) parts.add(treatment!);
+    // Die Ablegerart zuerst: Sie sagt, was da überhaupt gemacht wurde, und
+    // die Wabenzahl dahinter sagt, wie viel.
+    if ((nucleusKind ?? '').isNotEmpty) {
+      parts.add(NucleusKinds.labelOf(nucleusKind!));
+    }
     if ((queenStep ?? '').isNotEmpty) parts.add(QueenSteps.labelOf(queenStep!));
     if (amount != null) parts.add(_formatAmount(amount!, unit));
     // „3 Waben abgegeben" und nicht „3 Waben": die Zahl steht am
@@ -141,6 +165,8 @@ class HiveActionModel {
         'treatment': treatment,
         'queen_step': queenStep,
         'frames_taken': framesTaken,
+        'nucleus_kind': nucleusKind,
+        'target_hive_id': targetHiveId,
         'photo_paths': photoPaths.isEmpty ? null : jsonEncode(photoPaths),
         'season_task': seasonTask,
         'created_at': createdAt.toIso8601String(),
@@ -163,6 +189,8 @@ class HiveActionModel {
         treatment: m['treatment'] as String?,
         queenStep: m['queen_step'] as String?,
         framesTaken: m['frames_taken'] as int?,
+        nucleusKind: m['nucleus_kind'] as String?,
+        targetHiveId: m['target_hive_id'] as String?,
         photoPaths: _photosFromDb(m['photo_paths']),
         seasonTask: m['season_task'] as String?,
         createdAt: DateTime.parse(m['created_at'] as String),
@@ -204,6 +232,8 @@ class HiveActionModel {
     String? treatment,
     String? queenStep,
     int? framesTaken,
+    String? nucleusKind,
+    String? targetHiveId,
     List<String>? photoPaths,
     String? seasonTask,
     DateTime? createdAt,
@@ -225,6 +255,8 @@ class HiveActionModel {
         treatment: treatment ?? this.treatment,
         queenStep: queenStep ?? this.queenStep,
         framesTaken: framesTaken ?? this.framesTaken,
+        nucleusKind: nucleusKind ?? this.nucleusKind,
+        targetHiveId: targetHiveId ?? this.targetHiveId,
         photoPaths: photoPaths ?? this.photoPaths,
         seasonTask: seasonTask ?? this.seasonTask,
         createdAt: createdAt ?? this.createdAt,
@@ -398,4 +430,59 @@ class QueenSteps {
   /// angelegter Schritt zieht darum nichts nach.
   static bool bringsNewQueen(String? step) =>
       step == introduced || step == replaced;
+}
+
+/// Die Arten, auf die ein Ableger entstehen kann.
+///
+/// Ein Verzeichnis und keine feste Liste: Jeder Betrieb macht andere, und wer
+/// nie einen Flugling bildet, blendet ihn aus. Was hier steht, ist nur ein
+/// **Etikett an der Maßnahme** – die App rechnet nichts daraus. Wie viele
+/// Spendervölker eine Art braucht, weiß der Imker; die App schreibt es ihm
+/// nicht vor.
+class NucleusKinds {
+  NucleusKinds._();
+
+  static const String brood = 'brutableger';
+  static const String collectedBrood = 'sammelbrutableger';
+  static const String flyer = 'flugling';
+  static const String shakenSwarm = 'fegling';
+  static const String broodling = 'brutling';
+  static const String intermediate = 'zwischenableger';
+  static const String weakened = 'schroepfableger';
+  static const String matingUnit = 'begattungseinheit';
+
+  /// Reihenfolge der Werkseinstellung: die gebräuchlichsten zuerst, dann die
+  /// Arten, bei denen das Volk am Platz geteilt wird, zuletzt das
+  /// Begattungskästchen.
+  static const List<String> defaultAll = [
+    brood,
+    collectedBrood,
+    shakenSwarm,
+    flyer,
+    broodling,
+    weakened,
+    intermediate,
+    matingUnit,
+  ];
+
+  static const Map<String, String> defaultLabels = {
+    brood: 'Brutableger',
+    collectedBrood: 'Sammelbrutableger',
+    shakenSwarm: 'Fegling (Kunstschwarm)',
+    flyer: 'Flugling',
+    broodling: 'Brutling',
+    weakened: 'Schröpfableger',
+    intermediate: 'Zwischenableger',
+    matingUnit: 'Begattungskästchen',
+  };
+
+  static final SimpleCatalog catalog = SimpleCatalog(
+    name: Catalogs.nucleusKind,
+    defaultKeys: defaultAll,
+    defaultLabels: defaultLabels,
+  );
+
+  static List<String> get all => catalog.keys;
+
+  static String labelOf(String kind) => catalog.labelOf(kind);
 }

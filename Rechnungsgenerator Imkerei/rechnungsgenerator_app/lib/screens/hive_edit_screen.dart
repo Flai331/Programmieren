@@ -16,6 +16,7 @@ import '../widgets/dictate_button.dart';
 import '../widgets/apiary_picker.dart';
 import '../widgets/chip_write_button.dart';
 import '../widgets/name_picker.dart';
+import '../widgets/nucleus_dialog.dart';
 import '../widgets/scan_codes_card.dart';
 import 'hive_action_edit_screen.dart';
 
@@ -81,6 +82,12 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
   /// Maßnahmen-Verlauf des Volkes (leer bei einem neuen Volk).
   List<HiveActionModel> _actions = [];
 
+  /// Die Maßnahmen, aus denen dieses Volk entstanden ist – eine je
+  /// Spendervolk. Sie stehen an den **anderen** Völkern und werden darum
+  /// eigens geholt; bei einem zugekauften oder vor der App angelegten Volk
+  /// bleibt die Liste leer.
+  List<HiveActionModel> _herkunft = [];
+
   @override
   void initState() {
     super.initState();
@@ -95,6 +102,7 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
         if (_current != null) _populate(_current!);
         _kuerzel.text = await _kuerzelDienst.of(_position.text) ?? '';
         _actions = await _db.getHiveActions(widget.hiveId!);
+        _herkunft = await _db.getNucleusDonors(widget.hiveId!);
       } else {
         // Neu: Default-Werte vorbelegen. Die Nummer zählt je Stand, also
         // steht sie erst fest, wenn der Stand dasteht – bis dahin die
@@ -742,7 +750,14 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
           ),
         ),
 
-        if (mutter != null) ...[
+        // Woraus er wirklich gemacht wurde: alle Spendervölker mit ihren
+        // Waben. Steht an der Stelle der einen Mutterzeile, wenn es die
+        // Maßnahmen dazu gibt – zwei Listen derselben Herkunft wären eine
+        // zu viel.
+        if (_herkunft.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          _herkunftKarte(),
+        ] else if (mutter != null) ...[
           const SizedBox(height: 8),
           _lineageZeile(
             icon: Icons.arrow_upward,
@@ -785,6 +800,73 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
           ),
         ],
       ],
+    );
+  }
+
+  /// Woraus dieses Volk entstanden ist: Art, Datum und jedes Spendervolk
+  /// mit seinen Waben.
+  ///
+  /// Alles abgelesen aus den Maßnahmen der Spendervölker – am Ableger selbst
+  /// steht keine Zahl, die hier noch einmal gepflegt werden müsste. Ein
+  /// Spendervolk, das gelöscht wurde, fehlt in [_alleVoelker]; dann steht
+  /// dort, dass es das Volk nicht mehr gibt, statt einer leeren Zeile.
+  Widget _herkunftKarte() {
+    final erste = _herkunft.first;
+    final art = erste.nucleusKind;
+    final kopf = art == null
+        ? 'Gebildet am ${AppUtils.formatDate(erste.date)}'
+        : '${NucleusKinds.labelOf(art)} vom '
+            '${AppUtils.formatDate(erste.date)}';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(kopf,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 2),
+        Text(
+          _herkunft.length == 1 ? 'aus einem Volk:' : 'aus ${_herkunft.length} '
+              'Völkern:',
+          style: const TextStyle(fontSize: 11, color: _muted),
+        ),
+        const SizedBox(height: 4),
+        for (final spur in _herkunft) _herkunftZeile(spur),
+      ],
+    );
+  }
+
+  Widget _herkunftZeile(HiveActionModel spur) {
+    HiveModel? volk;
+    for (final v in _alleVoelker) {
+      if (v.id == spur.hiveId) {
+        volk = v;
+        break;
+      }
+    }
+    final waben = spur.framesTaken;
+    final zusatz = waben == null ? '' : ' · $waben Waben';
+
+    if (volk == null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            const Icon(Icons.arrow_upward, size: 15, color: _muted),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text('ein gelöschtes Volk$zusatz',
+                  style: const TextStyle(fontSize: 13, color: _muted)),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final ziel = volk;
+    return _lineageZeile(
+      icon: Icons.arrow_upward,
+      text: '${ziel.displayLabel}$zusatz',
+      onTap: () => _openHive(ziel),
     );
   }
 
@@ -835,93 +917,27 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
   /// Das neue Volk entsteht sofort, mit Nummer, Stand und Art schon
   /// gesetzt – am Stand will man nicht ein Formular ausfüllen, sondern
   /// weiterarbeiten. Nachbessern kann man danach im Ableger.
+  ///
+  /// Seit Build 83 kommen mehrere Spendervölker in Frage und der Ableger
+  /// darf auf einen anderen Stand: Ein Sammelbrutableger ist aus mehreren
+  /// gemacht, und gegen den Rückflug stellt man ihn weg.
   Future<void> _ablegerBilden() async {
     final mutter = _current;
     if (mutter == null) return;
 
+    final plan = await askForNucleus(
+      context,
+      mutter: mutter,
+      alleVoelker: _alleVoelker,
+      db: _db,
+    );
+    if (plan == null || !mounted) return;
+
     final nummer = await _db.getNextHiveNumber(
-      location: mutter.location,
-      position: mutter.position,
+      location: plan.location,
+      position: plan.position,
     );
     if (!mounted) return;
-
-    final waben = TextEditingController();
-    var datum = DateTime.now();
-
-    final gemacht = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setzen) => AlertDialog(
-          title: const Text('Ableger bilden'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Aus ${mutter.displayLabel} wird ein Ableger. Er bekommt '
-                'Nummer $nummer am selben Stand und die Art „Ableger".',
-                style: const TextStyle(fontSize: 13),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: waben,
-                keyboardType: TextInputType.number,
-                decoration: _deco('Waben aus dem Muttervolk',
-                    hint: 'wenn du es weißt'),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Steht danach im Verlauf des Muttervolks – damit du beim '
-                'nächsten Griff weißt, wie weit du es geschwächt hast.',
-                style: TextStyle(fontSize: 11, color: _muted),
-              ),
-              const SizedBox(height: 14),
-              InkWell(
-                onTap: () async {
-                  final gewaehlt = await showDatePicker(
-                    context: ctx,
-                    initialDate: datum,
-                    firstDate: DateTime(datum.year - 2),
-                    lastDate: DateTime(datum.year + 1),
-                  );
-                  if (gewaehlt != null) setzen(() => datum = gewaehlt);
-                },
-                child: Row(
-                  children: [
-                    const Icon(Icons.event, size: 16, color: _peach),
-                    const SizedBox(width: 6),
-                    Text(AppUtils.formatDate(datum),
-                        style: const TextStyle(fontSize: 13)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Abbrechen'),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _peach,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Bilden'),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    if (gemacht != true) {
-      waben.dispose();
-      return;
-    }
-
-    final anzahlWaben = int.tryParse(waben.text.trim());
-    waben.dispose();
 
     try {
       final jetzt = DateTime.now();
@@ -933,24 +949,37 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
         // Die Königin des Ablegers ist noch keine: Jahrgang und Herkunft
         // bleiben leer, bis eine da ist. Die der Mutter zu übernehmen wäre
         // geraten – und falsch, sobald er sich eine nachschafft.
-        motherId: mutter.id,
-        location: mutter.location,
-        position: mutter.position,
+        //
+        // Bei mehreren Spendern zeigt die Abstammung auf das erste Volk –
+        // das, von dem aus gebildet wurde. Der Dialog sagt das dazu, und
+        // die übrigen Spender stehen vollständig in ihren Maßnahmen.
+        motherId: plan.donors.first.hiveId,
+        location: plan.location,
+        position: plan.position,
         createdAt: jetzt,
       );
-      await _db.insertHive(ableger);
-
-      // Die Maßnahme am Muttervolk: Hier steht die Schwächung, und hier
+      // Je Spendervolk eine Maßnahme: Dort steht die Schwächung, und dort
       // sucht man sie auch – im Verlauf des Volkes, aus dem etwas weg ist.
-      await _db.insertHiveAction(HiveActionModel(
-        id: const Uuid().v4(),
-        hiveId: mutter.id,
-        date: datum,
-        type: HiveActionTypes.nucleus,
-        note: 'Ableger ${ableger.displayLabel}',
-        framesTaken: anzahlWaben,
-        createdAt: jetzt,
-      ));
+      // Alle zeigen auf denselben Ableger, darum lässt sich an ihm ablesen,
+      // woraus er gemacht wurde.
+      //
+      // Volk und Maßnahmen gehen zusammen hinein: Bricht es in der Mitte ab,
+      // stünde sonst ein Ableger da, aus dem angeblich nichts weggenommen
+      // wurde.
+      await _db.insertNucleus(ableger, [
+        for (final spender in plan.donors)
+          HiveActionModel(
+            id: const Uuid().v4(),
+            hiveId: spender.hiveId,
+            date: plan.date,
+            type: HiveActionTypes.nucleus,
+            note: 'Ableger ${ableger.displayLabel}',
+            framesTaken: spender.frames,
+            nucleusKind: plan.kind,
+            targetHiveId: ableger.id,
+            createdAt: jetzt,
+          ),
+      ]);
 
       _alleVoelker = await _db.getAllHives();
       await _reloadActions();

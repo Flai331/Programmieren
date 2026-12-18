@@ -141,6 +141,11 @@ class Catalogs {
   /// „Zelle gegeben" nie und blendet es aus.
   static const String queenStep = 'koenigin_schritt';
 
+  /// Die Arten, auf die ein Ableger entstehen kann – siehe `NucleusKinds`.
+  /// Ein Verzeichnis, weil jeder andere bildet: Wer nie einen Flugling
+  /// macht, blendet ihn aus, und wer eine eigene Art hat, trägt sie ein.
+  static const String nucleusKind = 'ableger_art';
+
   /// Die Handlungen, zu denen Buchungsregeln gehören – siehe
   /// `BookingActions`. Ein Verzeichnis wie die anderen, damit eigene
   /// Handlungen keine zweite Verwaltung brauchen.
@@ -156,6 +161,7 @@ class Catalogs {
     stockReason,
     hiveActionType,
     queenStep,
+    nucleusKind,
     bookingAction,
   ];
 
@@ -168,6 +174,7 @@ class Catalogs {
     stockReason: 'Buchungsgründe',
     hiveActionType: 'Maßnahmen am Volk',
     queenStep: 'Schritte an der Königin',
+    nucleusKind: 'Ablegerarten',
     bookingAction: 'Handlungen am Lager',
   };
 
@@ -188,6 +195,9 @@ class Catalogs {
     queenStep: 'Was an der Königin geschehen ist. Die Reihenfolge ist der '
         'Weg von der Zelle bis zur legenden Königin. Beim Zusetzen zieht die '
         'App Jahrgang und Herkunft ans Volk nach.',
+    nucleusKind: 'Wie du Ableger bildest. Steht beim Bilden zur Wahl und '
+        'danach im Verlauf der Spendervölker. Die App rechnet nichts daraus '
+        '– wie viele Völker eine Art braucht, weißt du.',
     bookingAction: 'Arbeiten, bei denen das Lager mitbucht. Was dabei '
         'abgeht und entsteht, steht unter „Buchungsregeln".',
   };

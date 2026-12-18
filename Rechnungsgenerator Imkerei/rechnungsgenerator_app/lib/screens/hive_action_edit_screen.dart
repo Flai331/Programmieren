@@ -63,6 +63,10 @@ class _HiveActionEditScreenState extends State<HiveActionEditScreen> {
   /// Welcher Schritt an der Königin – `null`, solange nichts gewählt ist.
   String? _queenStep;
 
+  /// Die Ablegerart – nur bei „Ableger gebildet". Null heißt „nicht gesagt",
+  /// und das bleibt es auch: Eine Art zu raten wäre schlimmer als keine.
+  String? _nucleusKind;
+
   /// Jahrgang und Herkunft der neuen Königin, wenn eine zugesetzt wurde.
   ///
   /// Stehen hier und nicht nur am Volk, weil der Imker sie beim Zusetzen
@@ -126,6 +130,7 @@ class _HiveActionEditScreenState extends State<HiveActionEditScreen> {
     _treatment.text = a.treatment ?? '';
     _queenStep = a.queenStep;
     _framesTaken.text = a.framesTaken?.toString() ?? '';
+    _nucleusKind = a.nucleusKind;
     _temper = a.temper;
     _queenSeen = a.queenSeen ?? false;
     _swarmCells = a.swarmCells ?? false;
@@ -159,6 +164,12 @@ class _HiveActionEditScreenState extends State<HiveActionEditScreen> {
       treatment: withTreatment ? _nullable(_treatment.text) : null,
       queenStep: withQueenStep ? _queenStep : null,
       framesTaken: withFrames ? int.tryParse(_framesTaken.text) : null,
+      nucleusKind: withFrames ? _nucleusKind : null,
+      // Der Verweis auf den Ableger wird hier nicht gewählt, sondern
+      // weitergetragen: Er ist beim Bilden entstanden. Nur wer die Maßnahme
+      // auf eine andere Art umstellt, verliert ihn – dann ist es keine
+      // Ablegerbildung mehr.
+      targetHiveId: withFrames ? _current?.targetHiveId : null,
       photoPaths: _photos,
       seasonTask: _seasonTask,
       createdAt: _current?.createdAt ?? DateTime.now(),
@@ -849,9 +860,31 @@ class _HiveActionEditScreenState extends State<HiveActionEditScreen> {
             const SizedBox(height: 16),
           ],
 
-          // ── Waben (Ableger gebildet) ──
+          // ── Waben und Art (Ableger gebildet) ──
           if (withFrames) ...[
-            _section('Waben'),
+            _section('Ableger'),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final art in NucleusKinds.all)
+                  ChoiceChip(
+                    label: Text(NucleusKinds.labelOf(art),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: _nucleusKind == art ? Colors.white : null,
+                          fontWeight:
+                              _nucleusKind == art ? FontWeight.w600 : null,
+                        )),
+                    selected: _nucleusKind == art,
+                    onSelected: (sel) =>
+                        setState(() => _nucleusKind = sel ? art : null),
+                    selectedColor: _peach,
+                    visualDensity: VisualDensity.compact,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
             TextField(
               controller: _framesTaken,
               keyboardType: TextInputType.number,

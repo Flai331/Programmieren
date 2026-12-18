@@ -117,7 +117,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 37;
+  static const int _dbVersion = 38;
 
   /// Die Fassung des Schemas, die diese App anlegt und auf die sie hochzieht.
   static int get schemaVersion => _dbVersion;
@@ -257,6 +257,21 @@ class DatabaseService {
       await createApiaries(db);
       await fillApiariesFromHives(db);
     }
+    if (oldVersion < 38) {
+      await addNucleusColumns(db);
+    }
+  }
+
+  /// Die beiden Spalten, mit denen eine Ablegerbildung vollständig wird.
+  ///
+  /// Bestehende Ablegermaßnahmen bleiben, wie sie sind: Sie haben keine Art
+  /// und zeigen auf kein Volk. Das nachzutragen hieße raten, welcher Ableger
+  /// damals aus welcher Maßnahme wurde — die Abstammung steht an den Völkern
+  /// (`hives.mother_id`), und die bleibt gültig.
+  @visibleForTesting
+  static Future<void> addNucleusColumns(Database db) async {
+    await addColumnIfMissing(db, 'hive_actions', 'nucleus_kind', 'TEXT');
+    await addColumnIfMissing(db, 'hive_actions', 'target_hive_id', 'TEXT');
   }
 
   /// DDL der Bienenstände. Seit Build 82 ist der Stand eine Zeile und nicht
@@ -1524,6 +1539,8 @@ class DatabaseService {
         treatment TEXT,
         queen_step TEXT,
         frames_taken INTEGER,
+        nucleus_kind TEXT,
+        target_hive_id TEXT,
         photo_paths TEXT,
         season_task TEXT,
         created_at TEXT,
@@ -2682,6 +2699,15 @@ class DatabaseService {
       where: 'mother_id = ?',
       whereArgs: [id],
     );
+    // Dasselbe für die Maßnahmen, die auf dieses Volk zeigen: Die Schwächung
+    // am Spendervolk bleibt stehen — die Waben sind wirklich hinausgegangen
+    // —, nur der Verweis auf den Ableger wird geleert.
+    await db.update(
+      'hive_actions',
+      {'target_hive_id': null},
+      where: 'target_hive_id = ?',
+      whereArgs: [id],
+    );
     await db.delete('hives', where: 'id = ?', whereArgs: [id]);
     FeedbackService.logDbOperation('DELETE', 'hives', id: id);
   }
@@ -2726,6 +2752,23 @@ class DatabaseService {
           where: 'hive_id = ?',
           whereArgs: [hiveId],
           orderBy: 'date DESC, created_at DESC',
+        ),
+        build: HiveActionModel.fromMap,
+      );
+
+  /// Die Maßnahmen, aus denen dieses Volk entstanden ist – eine je
+  /// Spendervolk, in der Reihenfolge, in der sie eingetragen wurden.
+  ///
+  /// Nichts wird doppelt geführt: Die Schwächung steht am Spendervolk, und
+  /// wer wissen will, woraus ein Ableger kam, dreht dieselbe Spalte um.
+  Future<List<HiveActionModel>> getNucleusDonors(String hiveId) => readList(
+        operation: 'getNucleusDonors',
+        table: 'hive_actions',
+        query: (db) => db.query(
+          'hive_actions',
+          where: 'target_hive_id = ?',
+          whereArgs: [hiveId],
+          orderBy: 'created_at ASC',
         ),
         build: HiveActionModel.fromMap,
       );
@@ -2786,6 +2829,38 @@ class DatabaseService {
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
     FeedbackService.logDbOperation('INSERT', 'hive_actions', id: action.id);
+  }
+
+  /// Einen Ableger und die Schwächungen seiner Spendervölker in **einem**
+  /// Zug schreiben.
+  ///
+  /// Zusammen, weil es zusammengehört: Ein Ableger ohne die Maßnahme am
+  /// Spendervolk behauptet, es sei nichts weggenommen worden, und eine
+  /// Maßnahme ohne Ableger zeigt auf ein Volk, das es nicht gibt. Geht etwas
+  /// schief, steht hinterher nichts Halbes da.
+  Future<void> insertNucleus(
+    HiveModel nucleus,
+    List<HiveActionModel> donorActions,
+  ) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.insert(
+        'hives',
+        nucleus.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+      for (final action in donorActions) {
+        await txn.insert(
+          'hive_actions',
+          action.toMap(),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+    });
+    FeedbackService.logDbOperation('INSERT', 'hives', id: nucleus.id);
+    for (final action in donorActions) {
+      FeedbackService.logDbOperation('INSERT', 'hive_actions', id: action.id);
+    }
   }
 
   Future<void> updateHiveAction(HiveActionModel action) async {

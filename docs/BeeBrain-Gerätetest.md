@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 82 · 18. Dezember 2026
+Stand: Build 83 · 18. Dezember 2026
 
 **Dieses Blatt geht von null durch ein ganzes Bienenjahr.** Du fängst mit
 einer leeren App an, richtest den Betrieb ein, legst Völker an — von jeder
@@ -24,7 +24,7 @@ Worten, was anders soll. Was da steht, wird zum nächsten Build.
 erfundenen Völkern und Rechnungen arbeiten und danach aufräumen, ohne an
 deine echten Daten zu kommen.
 
-**Auf Build 82 kommst du über den Knopf in der App** — egal, welche Fassung
+**Auf Build 83 kommst du über den Knopf in der App** — egal, welche Fassung
 gerade drauf ist. Jede Fassung draußen verlangt **genau ein** passendes
 Paket; von Build 71 bis 75 hingen **zwei** an jeder Veröffentlichung (das
 universale und ein kleineres 64-Bit-Paket), darum sagte der Knopf „Der
@@ -43,6 +43,60 @@ Android → Einstellungen → Anzeige → Schriftgröße auf die größte Stufe
 (findest du dort nur drei Stufen, geh über Bedienungshilfen → Anzeige →
 Schriftgröße). Dann prüfst du beim Durchgehen die große Schrift mit, ohne
 einen zweiten Durchlauf. Am Ende zurückstellen.
+
+---
+
+## Ganz neu (Build 83) — Ablegerarten und mehrere Spendervölker
+
+Bis Build 82 kannte die Ablegerbildung **eine** Zahl: Waben aus dem
+Muttervolk. Der Ableger kam immer an denselben Stand, und wie er gebildet
+wurde, stand nirgends. Jetzt wählst du beim Bilden die **Art**
+(Brutableger, Sammelbrutableger, Fegling, Flugling, Brutling,
+Schröpfableger, Zwischenableger, Begattungskästchen — erweiterbar unter
+Verzeichnisse), nimmst **mehrere Spendervölker** dazu, trägst je Volk seine
+Wabenzahl ein und setzt den Ableger auf **einen beliebigen Stand**.
+
+Die Schwächung steht weiter **je Spendervolk in dessen eigenem Verlauf** —
+dort suchst du sie beim nächsten Griff ins Volk. Am Ableger steht unter
+Abstammung, woraus er gemacht wurde: Art, Datum und jedes Spendervolk mit
+seinen Waben.
+
+| Nr. | Was tun | Was dastehen muss | ✓ |
+|---|---|---|---|
+| Z1 | Mehr → App-Information | **Build #83**, Datenbankversion **38**. | |
+| Z2 | Volk aufmachen → Abstammung → **„Ableger bilden"** | Der Dialog hat jetzt vier Teile untereinander: **Art** (Chips), **Aus diesem Volk** (das Volk mit einem Feld „Waben"), **Wohin er kommt** (Standort, Aufstellungsort, darunter „Er bekommt Nummer N …"), und das **Datum**. | |
+| Z3 | **Die acht Arten** | Unter „Art" stehen acht Chips in dieser Reihenfolge: Brutableger, Sammelbrutableger, Fegling (Kunstschwarm), Flugling, Brutling, Schröpfableger, Zwischenableger, Begattungskästchen. | |
+| Z4 | **Art abwählen geht** | Einen Chip antippen → er ist markiert. Nochmal antippen → er ist wieder frei. Es muss **keine** Art gewählt werden. | |
+| Z5 | **Ohne Art bilden** | Keinen Chip wählen, 3 Waben, **Bilden** → am Muttervolk steht die Maßnahme „Ableger gebildet" mit „3 Waben abgegeben", und **keine Art** daneben. Es wird keine erfunden. | |
+| Z6 | **Mit Art bilden** | Neu bilden, Chip **Brutableger**, 4 Waben → am Muttervolk steht in der Maßnahmenzeile **„Brutableger · 4 Waben abgegeben"**. | |
+| Z7 | **Volk dazunehmen** | Beim Bilden auf **„Volk dazu"** → Liste der anderen aktiven Völker (abgegebene und eingegangene nicht) → eines wählen → es steht als zweite Zeile da, mit eigenem Waben-Feld, und die Überschrift heißt jetzt **„Aus diesen 2 Völkern"**. | |
+| Z8 | **Dasselbe Volk nicht zweimal** | Nochmal „Volk dazu" → das eben gewählte darf **nicht** mehr in der Liste stehen. | |
+| Z9 | **Das erste Volk bleibt** | In der ersten Zeile (das Volk, an dem du den Knopf gedrückt hast) gibt es **kein** × zum Herausnehmen. In den weiteren Zeilen schon — eines herausnehmen, die Überschrift zählt zurück. | |
+| Z10 | **Je Volk seine Waben** | Zwei Spender: bei Volk A `3`, bei Volk B `2` → **Bilden** → im Verlauf von **Volk A** steht „3 Waben abgegeben", im Verlauf von **Volk B** „2 Waben abgegeben". Nicht 5 bei einem und nichts beim anderen. | |
+| Z11 | **Beide zeigen auf denselben Ableger** | Die Notiz beider Maßnahmen nennt **denselben** Ablegernamen. | |
+| Z12 | **Am Ableger steht die Herkunft** | Den Ableger aufmachen → Abstammung: oben **„Brutableger vom <Datum>"**, darunter **„aus 2 Völkern:"** und zwei Zeilen — je Spendervolk eine, mit Pfeil nach oben und **„· 3 Waben"** bzw. **„· 2 Waben"**. Beide Zeilen führen beim Antippen zu ihrem Volk. | |
+| Z13 | **Ohne Wabenzahl keine Null** | Noch einen Ableger bilden, Wabenfeld **leer** lassen → am Ableger steht nur der Volksname ohne „· 0 Waben", und am Spendervolk steht in der Maßnahme keine Wabenzahl. | |
+| Z14 | **Das Muttervolk fürs Abstammungsfeld** | Beim Ableger aus zwei Völkern: unter „Gebildet aus" steht das **erste** Volk (das, von dem aus du gebildet hast). Der Dialog sagt das vorher: „Für die Abstammung gilt das erste Volk als Muttervolk." | |
+| Z15 | **Anderer Stand** | Einen Ableger bilden und im Dialog unter **Standort** einen anderen Bienenstand wählen → der Satz darunter ändert sich auf die nächste freie Nummer **dort** → Bilden → der Ableger steht an diesem Stand, mit dieser Nummer. | |
+| Z16 | **Anderer Aufstellungsort** | Dasselbe mit **Aufstellungsort** („Reihe 2") → auch hier zählt die Nummer je Stand **und** Aufstellungsort, der Satz muss sich mitändern. | |
+| Z17 | **Stand leer lassen** | Standort und Aufstellungsort im Dialog leeren → der Satz nennt die nächste freie Nummer der Völker ohne Ort → Bilden → der Ableger steht ohne Stand da. Kein erfundener Stand. | |
+| Z18 | **Das Verzeichnis** | Mehr → **Verzeichnisse** → **„Ablegerarten"**: alle acht stehen da, lassen sich umbenennen, umsortieren und ausblenden, und du kannst eigene anlegen („Ableger mit Weiselzelle"). Blende „Zwischenableger" aus → beim Bilden ist der Chip weg. | |
+| Z19 | **Eigene Art durchprüfen** | Eine eigene Art anlegen → beim Bilden wählen → am Spendervolk steht dein Name in der Maßnahmenzeile und am Ableger in der Überschrift. | |
+| Z20 | **Umbenennen bricht nichts** | Eine Art, die schon an einer Maßnahme hängt, unter Verzeichnisse umbenennen → in der alten Maßnahme steht danach der **neue** Name. Kein nackter Schlüssel wie „brutableger". | |
+| Z21 | **Ableger löschen** | Einen Ableger aus zwei Völkern löschen → die Maßnahmen an **beiden** Spendervölkern bleiben stehen, mit ihren Wabenzahlen. Die Waben sind ja wirklich hinausgegangen. | |
+| Z22 | **Art nachtragen im Verlauf** | Eine Maßnahme „Ableger gebildet" im Verlauf antippen → Abschnitt **„Ableger"** mit denselben Art-Chips und dem Wabenfeld. Eine Art wählen → speichern → wieder aufmachen: sie steht noch da. | |
+| Z23 | **Bearbeiten verliert die Herkunft nicht** | Am Spendervolk die Maßnahme öffnen, nur die **Notiz** ändern → speichern → am Ableger unter Abstammung muss die Zeile dieses Spendervolks **noch da** sein. (Davor wäre sie verschwunden.) | |
+| Z24 | **Auf andere Art umstellen löst die Verbindung** | Dieselbe Maßnahme auf Art **„Durchsicht"** umstellen → speichern → am Ableger ist diese Spenderzeile weg, und das ist richtig: Es ist keine Ablegerbildung mehr. | |
+| Z25 | **Alte Ableger bleiben lesbar** | Ein Ableger, den du **vor** diesem Build gebildet hast: Unter Abstammung steht weiter „aus <Volk>" wie bisher. Die App trägt keine Art nach und erfindet keine Spenderliste — nachtragen hieße raten. | |
+
+**Das kann dieser Build noch nicht:** Die App rechnet aus der Art nichts —
+sie schreibt dir nicht vor, wie viele Völker ein Sammelbrutableger braucht,
+und prüft auch nicht, ob die Wabenzahlen zusammenpassen. Zu einem schon
+gebildeten Ableger lassen sich **nachträglich keine** Spendervölker
+dazunehmen; dafür trägst du von Hand eine Maßnahme „Ableger gebildet" am
+weiteren Spendervolk ein — die taucht dann aber **nicht** in der
+Herkunftsliste des Ablegers auf. Und die Ablegerbildung steht weiter nicht
+in „Jetzt im Bienenjahr".
 
 ---
 
@@ -73,7 +127,7 @@ bleibt aber die alte. Ist sie am neuen Stand schon vergeben, steht sie dort
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| Y1 | Mehr → App-Information | **Build #82**, Datenbankversion **37** (Build 82 legt die Tabelle der Bienenstände an). | |
+| Y1 | Mehr → App-Information | **Build #83**, Datenbankversion **38** (Build 83 setzt Ablegerart und Zielvolk an die Maßnahmen). | |
 | Y2 | Mehr → **Bienenstände** | Die Liste deiner Stände — **jeder Stand, der an einem Volk steht, ist schon da**. Keiner doppelt, keiner in zwei Schreibweisen. Unten die Fußnote **„Lagerorte stehen nicht hier: Keller, Wärmeschrank und Abfüllplatz sind unter „Orte"."** | |
 | Y3 | Mehr → **Orte** aufmachen und unten nachsehen | Dort steht **„Bienenstände stehen nicht hier: die haben ihre eigene Liste unter „Mehr → Bienenstände"."** — die beiden Listen verweisen aufeinander, keine Namen doppelt. | |
 | Y4 | In den Bienenständen auf **+** → Name **Waldstand**, sonst nichts → speichern | Der Stand steht in der Liste. **Ohne Adresse, ohne Koordinaten** — nur der Name ist Pflicht. | |
@@ -132,7 +186,7 @@ steht dort „BeeBrain einmal öffnen, dann stehen die Zahlen hier."
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| X1 | Mehr → App-Information | **Build #82**, Datenbankversion **37** (Build 82 legt die Tabelle der Bienenstände an). | |
+| X1 | Mehr → App-Information | **Build #83**, Datenbankversion **38** (Build 83 setzt Ablegerart und Zielvolk an die Maßnahmen). | |
 | X2 | Auf den Startbildschirm lange tippen → **Widgets** → **BeeBrain** suchen | Ein Eintrag **BeeBrain** mit der Beschreibung **„Offene Rechnungen und Schnellknöpfe für die üblichen Kunden."** In der Test-App steht er unter **BeeBrain Test** — beide Fassungen haben ihr eigenes Widget. | |
 | X3 | Das Widget auf den Startbildschirm ziehen, **ohne** die App vorher zu öffnen | Es erscheint mit **„—"** und dem Satz **„BeeBrain einmal öffnen, dann stehen die Zahlen hier."** Keine Null, keine erfundene Summe. | |
 | X4 | BeeBrain öffnen, wieder auf den Startbildschirm | Jetzt stehen die Zahlen: **„N offene Rechnungen"** (bei einer: **„1 offene Rechnung"**), darunter die **Summe** in Euro, darunter **„davon N Entwürfe"** — oder **„Alle gestellt."**, wenn keiner mehr Entwurf ist. | |
@@ -190,7 +244,7 @@ Zu finden unter **Mehr → Blühkalender → Blühkalender öffnen**.
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| W1 | Mehr → App-Information | **Build #82**, Datenbankversion **37** (Build 82 legt die Tabelle der Bienenstände an). | |
+| W1 | Mehr → App-Information | **Build #83**, Datenbankversion **38** (Build 83 setzt Ablegerart und Zielvolk an die Maßnahmen). | |
 | W2 | Mehr → Abschnitt **Blühkalender** → **Blühkalender öffnen** | Der Kalender ist **leer**: „Noch keine Pflanze. Leg eine an – dann steht sie hier mit ihrem Balken im Jahr." Darüber die Karte **„Heute, <heutiges Datum>"** mit „Nach deinen Einträgen blüht heute nichts." Keine mitgelieferte Pflanze, kein Raps, keine Linde. | |
 | W3 | Unten rechts **+ Pflanze** | Ein Blatt „Pflanze aufnehmen": Feld **Trachtpflanze** (Auswahlliste, noch leer — keine Vorschläge), Feld **Stand (darf leer bleiben)**, zwei Knöpfe **blüht ab …** / **blüht bis …**, Notizfeld mit **Diktieren**. | |
 | W4 | Trachtpflanze: **Raps** tippen · Stand: **deinen Hausstand** wählen · **blüht ab …** | Ein Datumswähler mit der Überschrift **„Erster Blühtag – das Jahr zählt nicht"**. Nimm den **28. April**. Der Knopf heißt danach **28. April**. | |
@@ -256,7 +310,7 @@ und am Bienenstand ist keins.
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| V1 | Mehr → App-Information | **Build #82**, Datenbankversion **37** (Build 82 legt die Tabelle der Bienenstände an). | |
+| V1 | Mehr → App-Information | **Build #83**, Datenbankversion **38** (Build 83 setzt Ablegerart und Zielvolk an die Maßnahmen). | |
 | V2 | Ein Volk öffnen → Maßnahme → Art **Durchsicht** → runter zum Abschnitt **Notiz** | Unter dem Feld „Beobachtungen" ein Knopf mit Mikrofon und dem Wort **Diktieren**. | |
 | V3 | **Diktieren** antippen | Androids Spracheingabe-Fenster kommt. Oben steht **„Beobachtungen zur Maßnahme"** — damit du siehst, in welches Feld du sprichst. | |
 | V4 | Sagen: „Zwei Waben Brut, Königin gesehen" | Das Fenster geht zu, und der Satz steht im Feld „Beobachtungen". | |
@@ -316,7 +370,7 @@ kaputt; prüfen kannst du alles am Frühjahrsgang.
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| U1 | Mehr → App-Information | **Build #82**, Datenbankversion **37** (Build 82 legt die Tabelle der Bienenstände an). | |
+| U1 | Mehr → App-Information | **Build #83**, Datenbankversion **38** (Build 83 setzt Ablegerart und Zielvolk an die Maßnahmen). | |
 | U2 | Saison öffnen | Oben **Vorher besorgen (1)** mit der Karte „Frühjahrsvorbereitung", rechts **ab März**. Darunter „Jetzt dran" mit der **Restentmilbung** — und zwar nur dort. | |
 | U3 | Dieselbe Seite genau ansehen: steht eine Arbeit zweimal da? | **Nein.** Was in einem Gang steckt (Auswinterung, Wabentausch, Schiede, Honigraum), steht **nicht** zusätzlich einzeln unter „Jetzt dran" oder „Als Nächstes". Vorher stand jede Arbeit doppelt. | |
 | U4 | Die Karte „Frühjahrsvorbereitung" antippen | Unter der Beschreibung eine Zeile **„Stichtag setzen"**, darunter „Kein Tag gesetzt – es gilt der Zeitraum der Arbeiten". | |
@@ -369,9 +423,9 @@ seine Voraussetzung jetzt in der App: unter App-Information die Zeile
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| T1 | **Zuerst, bevor du irgendwas von Hand lädst:** Mehr → **Nach Aktualisierung suchen**, mit der Fassung, die gerade drauf ist | **Build 82 wird angeboten** — mit Buildnummer, Größe (~72 MB) und den Neuigkeiten. **Nicht** mehr der Satz „Der neuesten Veröffentlichung hängt kein installierbares Paket an." **Das ist die Prüfung dieses Builds.** Kommt doch der alte Satz, schreib mir, welche Buildnummer unter App-Information steht. | |
+| T1 | **Zuerst, bevor du irgendwas von Hand lädst:** Mehr → **Nach Aktualisierung suchen**, mit der Fassung, die gerade drauf ist | **Build 83 wird angeboten** — mit Buildnummer, Größe (~72 MB) und den Neuigkeiten. **Nicht** mehr der Satz „Der neuesten Veröffentlichung hängt kein installierbares Paket an." **Das ist die Prüfung dieses Builds.** Kommt doch der alte Satz, schreib mir, welche Buildnummer unter App-Information steht. | |
 | T2 | **Laden und installieren** antippen | Der Download läuft (über WLAN), danach fragt Android, ob installiert werden soll. Zustimmen → die App ersetzt sich selbst, **die Daten sind alle noch da**. Nichts von Hand, nichts über den Browser. | |
-| T3 | Mehr → App-Information | **Build #82**, Datenbankversion **37** (Build 82 legt die Tabelle der Bienenstände an). | |
+| T3 | Mehr → App-Information | **Build #83**, Datenbankversion **38** (Build 83 setzt Ablegerart und Zielvolk an die Maßnahmen). | |
 | T4 | Dieselbe Seite, unter der Datenbankversion | Eine neue Zeile **Gerät**. Darin steht **`arm64 · 64-Bit`** oder **`arm · 32-Bit`** — ein Klartext, kein `android…`-Kürzel. **Schreib mir, was dasteht**: steht dort `arm64`, kann das kleine 42-MB-Paket ab dem nächsten Build wieder das einzige werden. | |
 | T5 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand."** | |
 | T6 | Auf GitHub die Veröffentlichung **build-81** öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-81.apk` (~72 MB) und `BeeBrain-Test-build-81.apk`. Kein `BeeBrain-64bit-…`. | |
@@ -419,7 +473,7 @@ nichts abzulesen.
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| S1 | Mehr → App-Information | **Build #82**, Datenbankversion **37** (Build 82 legt die Tabelle der Bienenstände an). | |
+| S1 | Mehr → App-Information | **Build #83**, Datenbankversion **38** (Build 83 setzt Ablegerart und Zielvolk an die Maßnahmen). | |
 | S2 | Reiter **Artikel** → zwei anlegen | **„Glas 500 g"**, Menge `1`, Einheit `Stk`, Preis `5,50`, Steuer `7`. Und **„Karton Honig"**, Menge `12`, Einheit `Stk`, Preis `60,00`, Steuer `7`. | |
 | S3 | Den **Plus-Knopf** unten antippen | Im Blatt steht **„Schnellrechnung"** als **erster** Eintrag, darunter klein „Kunde, die üblichen Posten antippen, fertig". | |
 | S4 | Antippen | Der Dialog **„Kunde auswählen"** kommt **sofort** — ohne dass du ihn suchen musst. Ganz oben ein **Suchfeld**, darunter die Überschrift **„ZULETZT ABGERECHNET"** mit dem Kunden aus Nr. 91, dann **„ALLE KUNDEN"**. | |
@@ -491,7 +545,7 @@ Für diesen Abschnitt brauchst du: **mindestens zwei aktive Völker** und
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| N1 | Mehr → App-Information | **Build #82**, Datenbankversion **37** (Build 82 legt die Tabelle der Bienenstände an). | |
+| N1 | Mehr → App-Information | **Build #83**, Datenbankversion **38** (Build 83 setzt Ablegerart und Zielvolk an die Maßnahmen). | |
 | N2 | Reiter **Saison** aufmachen | Oben nach der Monatszeile ein neuer Abschnitt **„Vorher besorgen (1)"** mit einer Karte **„Frühjahrsvorbereitung"**. Rechts oben an der Karte **„ab März"**, darunter **„Packliste für alle 〈n〉 Völker"**. **Kein Fortschrittsbalken** — der neue Durchgang hat nicht angefangen. | |
 | N3 | Die Karte antippen | Der Bildschirm **„Frühjahrsvorbereitung"**. Oben der Satz, worum es geht, darunter eine Karte **„Ab März"** mit: **„Das steht noch nicht an – die Liste ist zum Besorgen. Gerechnet wird mit allen 〈n〉 Völkern, weil der neue Durchgang bei null anfängt; was im letzten Jahr gemacht wurde, zählt hier nicht."** | |
 | N4 | Abschnitt **Packliste** | Darüber **„Für alle 4 Arbeiten an 〈n〉 Völkern"**. Darunter **zehn** Posten mit Kästchen: Stockmeißel, Smoker + Rauchmaterial, Futterteig, Ersatzwaben, Mittelwände, Schiede, Honigraum-Zarge, Absperrgitter, Rähmchen, Drohnenrahmen. | |
@@ -559,7 +613,7 @@ gewogenes Volk mit Zielgewicht** (Ziel steht in Mehr → Zielgewicht).
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| N1 | Mehr → App-Information | **Build #82**, Datenbankversion **37** (Build 82 legt die Tabelle der Bienenstände an). | |
+| N1 | Mehr → App-Information | **Build #83**, Datenbankversion **38** (Build 83 setzt Ablegerart und Zielvolk an die Maßnahmen). | |
 | N2 | Mehr → Lager → den Posten „Beuten" öffnen | Ein neuer Abschnitt **„Reparaturbedürftig"** unter den Orten, darin **„Alles in Ordnung."** und ein Knopf **„Schaden melden"**. | |
 | N3 | **„Schaden melden"** antippen | Ein Fenster: Menge (steht auf `1`), **„Was ist kaputt?"** mit blassem Beispiel „Boden morsch", **„Wo?"** (nur wenn der Posten Orte hat) und Notiz. | |
 | N4 | Menge `3`, „Boden morsch", Ort wählen, melden | Oben im Abschnitt rot: **„3 Stk nicht einsatzbereit — 7 Stk nutzbar"**, darunter die Zeile **„3 Stk · Boden morsch"** mit **„Heute gemeldet"** und dem Ort, dazu ein Haken- und ein Papierkorb-Symbol. | |
@@ -631,7 +685,7 @@ schalten. Dann ist sie 7 Tage überfällig.
 
 | # | Was du tust | Was dastehen muss | ✓ |
 |---|---|---|---|
-| N1 | Mehr → App-Information | **Build #82**, Datenbankversion **37** — die Zahlen des Builds, der gerade drauf ist. | |
+| N1 | Mehr → App-Information | **Build #83**, Datenbankversion **38** — die Zahlen des Builds, der gerade drauf ist. | |
 | N2 | Rechnungen, Chip **alle** | An der überfälligen Karte eine **rote Zeile** mit Uhr-Symbol: **„überfällig seit 7 Tagen · noch nichts verschickt"**, mit einem Pfeil rechts. Unten an der Karte ein neuer Knopf **„Zahlungserinnerung"**. | |
 | N3 | Start-Bildschirm aufmachen | Unter „Rechnungen gestellt" eine **rote Zeile „Rechnungen überfällig 1"**. Antippen führt in die Rechnungsliste. (Steht keine Rechnung überfällig, ist die Zeile gar nicht da — keine rote Null.) | |
 | N4 | Die rote Zeile an der Karte antippen | Ein Fenster „Rechnung …": **„Fällig war sie am 〈Datum〉 – überfällig seit 7 Tagen."**, darunter **„Noch nichts verschickt."** und unten **„Zahlungserinnerung steht ab 〈Fälligkeit + 7 Tage〉 an."** Schließen. | |
@@ -690,7 +744,7 @@ wechseln, in beide Richtungen, ohne vorher zu löschen.
 |---|---|---|---|
 | N1 | Auf GitHub die Veröffentlichung **build-71** öffnen | Drei Dateien zum Laden: `BeeBrain-build-71.apk` (72 MB), `BeeBrain-64bit-build-71.apk` (51 MB) und `BeeBrain-Test-build-71.apk`. | |
 | N2 | Das **64bit**-Paket laden und installieren | Der Download läuft durch. Die Installation ersetzt die vorhandene App ohne Rückfrage nach dem Löschen — und deine Daten sind alle noch da. | |
-| N3 | In der App: Mehr → App-Information | **Build #82**, Datenbankversion **37** — die Zahlen des Builds, der gerade drauf ist. | |
+| N3 | In der App: Mehr → App-Information | **Build #83**, Datenbankversion **38** — die Zahlen des Builds, der gerade drauf ist. | |
 | N4 | ~~Mehr → **Nach Aktualisierung suchen** (noch auf Build 70)~~ | **Hinfällig, und zwar von Anfang an.** Hier stand, es werde Build 71 mit der kleineren Größe angeboten. Das konnte nie passieren: Die Fassung auf dem Handy nimmt **genau ein** Paket, und sobald zwei echte anhängen, bietet sie **keins** an. Darum kam seit Build 71 immer „kein installierbares Paket". Behoben in **Build 76** — siehe den Block ganz oben. | |
 | N5 | ~~In der Test-App dasselbe~~ | **Hinfällig** aus demselben Grund. Richtig ist nur: Die Test-App nimmt ausschließlich das `-Test-`-Paket. | |
 
@@ -840,11 +894,11 @@ an (Teil 2 macht es gründlich).
 |---|---|---|---|
 | 13 | **Beim ersten Volk kein leeres Dropdown** | Lösch alles (Mehr → ganz oben) → Völker → Neues Volk → Abschnitt **Abstammung**: Dort darf **kein** Auswahlfeld stehen, sondern der Satz „Das erste Volk hat kein Muttervolk…". Ein Knopf, der nichts anbietet, wäre ein falsches Versprechen. | |
 | 14 | **Gebildet aus: die Auswahl** | Zweites Volk anlegen und speichern → wieder aufmachen → Abstammung → „Gebildet aus" → erster Eintrag muss **„nicht von hier"** sein, danach die anderen Völker. Das Volk selbst darf **nicht** in seiner eigenen Liste stehen. | |
-| 15 | **Ableger bilden** | Volk 1 aufmachen → Abstammung → Knopf **„Ableger bilden"** → im Dialog steht die Nummer, die der Ableger bekommt, und dass er an denselben Stand kommt → „Waben aus dem Muttervolk" `3` → Datum stehen lassen → **Bilden**. Die App springt in den neuen Ableger. | |
-| 16 | **Der Ableger kam richtig an** | Im neu geöffneten Volk: Art steht auf **„Ableger"**, Standort und Aufstellungsort sind die der Mutter, Nummer ist die aus dem Dialog, und unter Abstammung steht **„aus <Volk 1>"** mit Pfeil nach oben. Königin-Jahrgang und Herkunft müssen **leer** sein — die der Mutter zu übernehmen wäre geraten. | |
-| 17 | **Die Schwächung steht am Muttervolk** | Zurück zu Volk 1 → Verlauf: Es muss eine Maßnahme **„Ableger gebildet"** dastehen, in der Zeile **„3 Waben abgegeben"** und die Notiz mit dem Namen des Ablegers. Am **Ableger** darf diese Zeile *nicht* stehen — die Waben sind beim Muttervolk weg, nicht beim Ableger da. | |
+| 15 | **Ableger bilden** | Volk 1 aufmachen → Abstammung → Knopf **„Ableger bilden"** → im Dialog (seit Build 83: Art, Spendervölker, Stand, Datum) nichts umstellen, nur bei Volk 1 **Waben** `3` eintragen → **Bilden**. Die App springt in den neuen Ableger. | |
+| 16 | **Der Ableger kam richtig an** | Im neu geöffneten Volk: Art steht auf **„Ableger"**, Standort und Aufstellungsort sind die der Mutter, Nummer ist die aus dem Dialog, und unter Abstammung steht **<Volk 1> · 3 Waben** mit Pfeil nach oben, darüber das Bildungsdatum. Königin-Jahrgang und Herkunft müssen **leer** sein — die der Mutter zu übernehmen wäre geraten. | |
+| 17 | **Die Schwächung steht am Muttervolk** | Zurück zu Volk 1 → Verlauf: Es muss eine Maßnahme **„Ableger gebildet"** dastehen, in der Zeile **„3 Waben abgegeben"** und die Notiz mit dem Namen des Ablegers. Am **Ableger** darf diese Zeile *nicht* im Verlauf stehen — die Waben sind beim Muttervolk weg, nicht beim Ableger da; beim Ableger steht sie unter **Abstammung**. | |
 | 18 | **Daraus gebildet** | Volk 1 → Abstammung: unter „Daraus gebildet:" steht der Ableger mit Pfeil nach unten und seiner Art. Bilde einen zweiten Ableger → danach muss dort **„Daraus gebildet (2):"** stehen. | |
-| 19 | **Antippen führt hin** | In Volk 1 die Zeile „Daraus gebildet" antippen → der Ableger geht auf. Zurück → im Ableger die Zeile „aus <Volk 1>" antippen → Volk 1 geht auf. | |
+| 19 | **Antippen führt hin** | In Volk 1 die Zeile „Daraus gebildet" antippen → der Ableger geht auf. Zurück → im Ableger die Zeile mit <Volk 1> unter Abstammung antippen → Volk 1 geht auf. | |
 | 20 | **Kein Kreis** | Im **Ableger** unter „Gebildet aus" nachsehen: Volk 1 steht drin (das ist richtig), aber der Ableger selbst nicht. Dann in **Volk 1** nachsehen: der **Ableger darf dort nicht** zur Auswahl stehen — sonst wären beide gegenseitig ihre Mutter. Bilde einen Ableger **vom Ableger** und prüf in Volk 1, dass auch dieser Enkel nicht auftaucht. | |
 | 21 | **Zurück auf „nicht von hier"** | Im Ableger „Gebildet aus" auf **„nicht von hier"** stellen → speichern → wieder aufmachen: Die Abstammungszeile ist weg. (Vorher ging das Wegnehmen gar nicht.) | |
 | 22 | **Muttervolk löschen nimmt den Ableger nicht mit** | Volk 1 löschen → der Ableger muss **noch dastehen**, mit derselben Nummer und demselben Stand, nur ohne Abstammung. Ein Ableger ist ein Volk, das am Stand steht — dass seine Mutter weg ist, ist kein Grund, ihn mitzunehmen. | |
@@ -856,16 +910,17 @@ an (Teil 2 macht es gründlich).
 | 28 | **„Nachziehen" zieht nach** | Noch eine Maßnahme, diesmal **„Nachziehen"** → Meldung „✓ Königin am Volk nachgezogen" → am Volk steht **Jahrgang 2026 · Eigenzucht**. | |
 | 29 | **Keine Frage ohne Anlass** | Maßnahme „Königin" → „begattet" → speichern: Es darf **keine** Rückfrage kommen. Ebenso wenn du bei „zugesetzt" Jahrgang und Herkunft leer lässt, und ebenso, wenn genau das schon am Volk steht. | |
 | 30 | **Eine alte Maßnahme ändern fragt nicht** | Die Maßnahme aus Nr. 28 wieder aufmachen, Notiz ändern, speichern → **keine** Rückfrage. Wer eine alte Maßnahme berichtigt, will nicht die heutige Königin überschreiben. | |
-| 31 | **Waben nur beim Ableger** | Maßnahme → Art **„Ableger gebildet"** → Abschnitt **„Waben"** mit „Waben aus dem Muttervolk". Bei jeder anderen Art darf er **nicht** da sein. Umgekehrt: „Was ist passiert" gibt es nur bei Art „Königin". | |
+| 31 | **Waben nur beim Ableger** | Maßnahme → Art **„Ableger gebildet"** → Abschnitt **„Ableger"** mit den Art-Chips und „Waben aus dem Muttervolk" (bis Build 82 hieß er „Waben" und hatte nur das Feld). Bei jeder anderen Art darf er **nicht** da sein. Umgekehrt: „Was ist passiert" gibt es nur bei Art „Königin". | |
 | 32 | **Die Schritte sind deine Liste** | Mehr → Verzeichnisse → **„Schritte an der Königin"**: alle acht stehen da, lassen sich umbenennen, umsortieren, ausblenden, und du kannst eigene anlegen. Blende „Zelle gegeben" aus → am Maßnahmen-Bildschirm ist der Chip weg. **Aber:** Jahrgang und Herkunft zieht die App nur bei „zugesetzt" und „umgeweiselt" nach, nicht bei einem selbst angelegten Schritt — das hängt daran, was der Schritt bedeutet, nicht wie er heißt. | |
-| 33 | **Die Zahlen unten** | Mehr → App-Information: **Build #82**, **Datenbankversion 37**. | |
+| 33 | **Die Zahlen unten** | Mehr → App-Information: **Build #83**, **Datenbankversion 38**. | |
 
 **Das kann dieser Build noch nicht:** Ablegerbildung und Königinnenzucht
 stehen **nicht** in „Jetzt im Bienenjahr" — die Saison-Liste kennt sie noch
 nicht, du gehst über das Volk. Eine Zuchtserie („zehn Zellen aus Volk 3")
-gibt es nicht; jeder Schritt steht am Volk, an dem er passiert ist. Und
-beim Ableger bilden geht die App davon aus, dass er **an denselben Stand**
-kommt — steht er woanders, stell den Standort danach im Ableger um.
+gibt es nicht; jeder Schritt steht am Volk, an dem er passiert ist.
+(Der Stand des Ablegers und die Art, auf die er gebildet wurde, ließen sich
+in Build 67 noch nicht wählen — **seit Build 83 beides**, siehe den Block
+ganz vorn.)
 
 ---
 
@@ -966,7 +1021,8 @@ Das Herz des Jahres — und das, was Build 67 neu kann.
 | # | Was | So prüfst du es | Notiz |
 |---|---|---|---|
 | 70 | **Schwarmkontrolle** | Saison-Liste → „Schwarmkontrolle" (alle 7–9 Tage): Packliste mit Ablegerkasten. Dann an einem Volk Maßnahme → Art **„Schwarmkontrolle"** → **Schwarmzellen ✓** → speichern. Im Verlauf muss „Schwarmzellen" dastehen. | |
-| 71 | **Ableger bilden** | Am Volk mit Schwarmzellen → Abstammung → **„Ableger bilden"** → 3 Waben, Datum → Bilden. Das ist Nr. 15–19 des Build-67-Blocks; wenn du die schon abgehakt hast, nur noch: Steht der Ableger in der Völkerliste, und zählt die Karte oben am Start-Bildschirm ihn unter „Ableger"? | |
+| 71 | **Ableger bilden** | Am Volk mit Schwarmzellen → Abstammung → **„Ableger bilden"** → Art **Brutableger**, 3 Waben, Datum → Bilden. Das ist Nr. 15–19 des Build-67-Blocks und Z2–Z6 des Build-83-Blocks; wenn du die schon abgehakt hast, nur noch: Steht der Ableger in der Völkerliste, und zählt die Karte oben am Start-Bildschirm ihn unter „Ableger"? | |
+| 71a | **Sammelbrutableger aus mehreren Völkern** | An einem zweiten Volk mit Schwarmzellen → **„Ableger bilden"** → Art **Sammelbrutableger** → **„Volk dazu"** und ein drittes Volk wählen → bei beiden je 2 Waben → als Standort **den Ablegerstand** wählen → Bilden. Danach: An beiden Spendervölkern steht je eine Maßnahme mit „2 Waben abgegeben", der Ableger steht am Ablegerstand mit dessen nächster Nummer, und unter seiner Abstammung stehen beide Völker. | |
 | 72 | **Königin ziehen — der ganze Weg** | An dem Ableger die Schritte der Reihe nach als **je eine Maßnahme „Königin"** eintragen, mit Datum ein paar Tage auseinander: **Zelle gegeben** → **geschlüpft** → **begattet** → **gezeichnet** → **weiselrichtig gesehen**. Danach im Verlauf: Alle fünf stehen untereinander, jede mit ihrem Schritt im Text, die neueste oben. So liest du am Stand ab, wie weit die Königin ist. | |
 | 73 | **Königin zusetzen und umweiseln** | Am MiniPlus eine Maßnahme „Königin" → **zugesetzt** mit Jahrgang und Herkunft → nachziehen lassen. An einem Wirtschaftsvolk eine → **umgeweiselt** mit neuem Jahrgang → nachziehen lassen. Beide Male muss am Volk danach die **neue** Königin stehen. | |
 | 74 | **Weisellos** | An einem Volk Maßnahme „Königin" → **weisellos** → speichern: keine Rückfrage, und am Volk ändert sich die Königin **nicht**. Im Verlauf steht „weisellos" — das ist die Angabe, mit der du wiederkommst. | |
@@ -1045,7 +1101,7 @@ Das, was nicht an einem Monat hängt. Geh es am Ende durch.
 | 111 | **Chip beschreiben** | Am Eimer, am Volk und auf dem Ort-Blatt je einen Chip beschreiben und wieder scannen. Brich einmal mitten im Beschreiben ab → es muss eine **Meldung** kommen, nicht still schiefgehen. Und ein Chip ohne Nummer darf nicht erfunden werden. | |
 | 112 | **Schild drucken (3D)** | Mehr → Schild drucken (3D): Vorlage (Volk, Eimer, Stand, Ort, Platzhalter), Inhalt wählen, Befestigung (Nur Platte, Zwei Löcher, Magnet, Klemme), Maße in Millimeter → **STL-Datei teilen**. Die Datei muss im Slicer **ohne Reparatur** aufgehen. | |
 | 113 | **Dateien** | Mehr → Dateien: eine Mappe anlegen, ein PDF und ein Foto hinterlegen → drucken, öffnen, teilen, umbenennen, Notiz, Mappe wechseln, löschen. Eine hinterlegte Datei ist eine **Kopie** — das Original bleibt, wo es war. Prüf auch, was bei einer Datei passiert, die nicht druckbar ist. | |
-| 114 | **Verzeichnisse** | Mehr → Verzeichnisse: Zustände, Honigsorten, Lager-Kategorien, Buchungsgründe, **Maßnahmen am Volk**, **Schritte an der Königin**, Handlungen am Lager. Je Verzeichnis: umbenennen, umsortieren, Farbe, eigener Eintrag, ausblenden, **auf Werk zurücksetzen**. | |
+| 114 | **Verzeichnisse** | Mehr → Verzeichnisse: Zustände, Honigsorten, Lager-Kategorien, Buchungsgründe, **Maßnahmen am Volk**, **Schritte an der Königin**, **Ablegerarten** (neu in Build 83), Handlungen am Lager. Je Verzeichnis: umbenennen, umsortieren, Farbe, eigener Eintrag, ausblenden, **auf Werk zurücksetzen**. | |
 | 115 | **Weitere Einstellungen** | Mehr: **Wann ein Eimer leer ist** (Tara in Gramm), **Wärmeschrank** (Stunden erstes Mal, Stunden danach, ab wann „zu lange drin"), **Bestellungen** (nach wie vielen Tagen „Rechnung fehlt", Gläser je Karton), **Mahnwesen** (Tage ab Fälligkeit, Abstand zur nächsten Stufe, die drei Texte), **Futterausbeute** (kg Gewicht je kg Futter). | |
 | 116 | **Fehlerberichte** | Mehr → Fehlerberichte: abgelegte Berichte kopieren, per Mail schicken, löschen. Erscheint am Start-Bildschirm **„Beim Lesen schiefgegangen"**, muss dort stehen, welche Daten es waren. | |
 | 117 | **Daten aus dem Rechnungsgenerator** | Mehr → Daten übernehmen: Absender, Bankdaten, Farben. Das Logo geht nur über eine Datei. | |
@@ -1089,5 +1145,6 @@ Damit du am Gerät nicht danach suchst:
   der Rechnungs-Editor da.
 * **Meldungen** gibt es nur für den Wärmeschrank, über den Stecker. Ohne
   Stecker kommt keine.
-* **Ableger kommen an denselben Stand.** Steht er woanders, stell den
-  Standort danach im Ableger um.
+* **Beim Ableger bilden wandert die Nummer nicht mit.** Setzt du ihn auf
+  einen anderen Stand, bekommt er dort die nächste freie Nummer — ziehst du
+  ihn **später** um, bleibt seine alte Nummer stehen, bis du sie änderst.
