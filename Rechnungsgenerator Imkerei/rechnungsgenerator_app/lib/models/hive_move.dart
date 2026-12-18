@@ -1,4 +1,5 @@
 import 'hive_model.dart';
+import 'move_place.dart';
 import 'place_short.dart';
 
 /// Ein Volk zieht um: wohin, auf welche Nummer, und was davon im Verlauf
@@ -29,10 +30,14 @@ class HiveMove {
   static List<int> numbersFrom(int first, int count) =>
       [for (var i = 0; i < count; i++) first + i];
 
-  /// Der Satz, der im Verlauf stehen bleibt: woher, wohin, welche Nummer.
+  /// Der Satz in der **Vorschau**: woher, wohin, welche Nummer.
   ///
-  /// Gebildet aus dem Volk, **wie es vorher dastand** — nach dem Speichern
-  /// ist das die einzige Stelle, an der der alte Platz noch steht.
+  /// Steht im Blatt „Umsetzen" unter jedem Volk und sagt, was passieren wird.
+  /// Gespeichert wird er **nicht**: Woher das Volk kam, steht nach dem
+  /// Umsetzen in den eigenen Spalten der Maßnahme (`from_location` und
+  /// Geschwister), und das Wanderbuch liest von dort — ein Satz, aus dem man
+  /// einen Stand erst wieder herauslesen müsste, wäre keine Angabe, sondern
+  /// ein Text.
   ///
   /// Beispiele:
   /// * „Von „1 WS Heidkamp" nach Zuhause · Reihe 1 · Nr. 4"
@@ -44,18 +49,20 @@ class HiveMove {
     String? position,
     int? number,
   }) {
-    final ziel = <String>[];
-    final ort = (location ?? '').trim();
-    final platz = (position ?? '').trim();
-    if (ort.isNotEmpty) ziel.add(ort);
-    if (platz.isNotEmpty) ziel.add(platz);
-    if (number != null && number != vorher.number) ziel.add('Nr. $number');
+    // Die Nummer nur, wenn sie sich ändert: „nach Zuhause · Reihe 1 · Nr. 3"
+    // an einem Volk, das schon die 3 hat, liest sich wie eine Änderung, die
+    // keine ist.
+    final ziel = MovePlace(
+      location: (location ?? '').trim(),
+      position: (position ?? '').trim(),
+      number: number != null && number != vorher.number ? number : null,
+    );
 
     final alt = vorher.effectiveName;
     if (ziel.isEmpty) {
       return 'Von „$alt" weggenommen – steht jetzt ohne Stand';
     }
-    return 'Von „$alt" nach ${ziel.join(' · ')}';
+    return 'Von „$alt" nach ${ziel.label}';
   }
 
   /// Wie das Volk nach dem Umzug heißt – mit dem Kürzel des Zielplatzes.

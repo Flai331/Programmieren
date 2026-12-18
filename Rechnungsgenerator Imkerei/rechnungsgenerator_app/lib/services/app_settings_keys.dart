@@ -136,4 +136,14 @@ class AppTexts {
 
   /// Der Text der 2. Mahnung. Siehe [dunningTextReminder].
   static const String dunningTextSecond = 'mahnung_text_zweite';
+
+  /// Die Zeile, die im Kopf des Wanderbuchs steht – vom Imker selbst
+  /// getippt.
+  ///
+  /// Name und Anschrift stehen in den Betriebsdaten; was ein Wanderbuch
+  /// sonst noch oben tragen soll — eine Registriernummer, eine
+  /// Veterinärnummer, ein Kreis —, steht nirgends in der App und wird auch
+  /// nicht erfunden. Ein freies Feld ist ehrlicher als eine Pflichtangabe,
+  /// die die App sich ausdenkt.
+  static const String travelLogHeader = 'wanderbuch_kopf';
 }

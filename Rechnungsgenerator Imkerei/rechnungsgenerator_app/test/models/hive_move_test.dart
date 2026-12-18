@@ -72,6 +72,23 @@ void main() {
       );
       expect(spur, contains('Lotte'));
     });
+
+    test('nur umnummeriert, ohne Stand: die Nummer steht als Ziel da', () {
+      // Ein Volk ohne Stand bekommt eine neue Nummer. Das ist kein
+      // „weggenommen": Es steht hinterher woanders in der Zählung.
+      final spur = HiveMove.traceNote(_volk(number: 1), number: 5);
+      expect(spur, contains('nach Nr. 5'));
+      expect(spur, isNot(contains('weggenommen')));
+    });
+
+    test('nur ein Aufstellungsort, kein Stand: er steht als Ziel da', () {
+      final spur = HiveMove.traceNote(
+        _volk(number: 1, ort: 'Zuhause'),
+        position: 'Reihe 2',
+      );
+      expect(spur, contains('nach Reihe 2'));
+      expect(spur, isNot(contains('weggenommen')));
+    });
   });
 
   group('Der Name nach dem Umzug', () {

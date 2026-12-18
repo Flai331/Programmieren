@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 import '../models/hive_action_model.dart';
 import '../models/hive_model.dart';
 import '../models/hive_move.dart';
+import '../models/move_place.dart';
 import '../utils/feedback_service.dart';
 import 'database_service.dart';
 
@@ -106,12 +107,9 @@ class RelocationService {
         continue;
       }
 
-      final spur = HiveMove.traceNote(
-        volk,
-        location: location,
-        position: position,
-        number: plan.number,
-      );
+      // Woher das Volk kam, wird gelesen, **bevor** der neue Platz
+      // geschrieben wird: danach steht am Volk nur noch das Ziel.
+      final her = MovePlace.ofHive(volk);
 
       await _db.updateHive(volk.copyWith(
         location: (location ?? '').trim(),
@@ -128,7 +126,13 @@ class RelocationService {
         hiveId: volk.id,
         date: wann,
         type: HiveActionTypes.moved,
-        note: eigene.isEmpty ? spur : '$spur\n$eigene',
+        // Die Herkunft in eigene Spalten, die Notiz bleibt die Notiz: Das
+        // Wanderbuch braucht Stand und Nummer einzeln, und aus einem Satz
+        // ließen sie sich nur erraten.
+        fromLocation: her.location,
+        fromPosition: her.position,
+        fromNumber: her.number,
+        note: eigene.isEmpty ? null : eigene,
         createdAt: DateTime.now(),
       ));
       bewegt += 1;

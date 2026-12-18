@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'catalog_entry_model.dart';
+import 'move_place.dart';
 
 /// Imkerei: Maßnahme an einem Volk – der Verlauf einer Stockkarte.
 ///
@@ -72,6 +73,20 @@ class HiveActionModel {
   /// zweimal.
   final String? targetHiveId;
 
+  // ── Umzug ───────────────────────────────────────────────────
+  /// Der Stand, an dem das Volk vor diesem Umzug stand.
+  ///
+  /// Leer heißt „stand ohne Stand", `null` heißt „diese Maßnahme ist kein
+  /// Umzug" — oder sie stammt aus Build 84, wo die Herkunft noch im
+  /// Notiztext stand.
+  final String? fromLocation;
+
+  /// Der Aufstellungsort vor dem Umzug.
+  final String? fromPosition;
+
+  /// Die Nummer vor dem Umzug.
+  final int? fromNumber;
+
   /// Lokale Dateipfade der angehängten Fotos
   final List<String> photoPaths;
 
@@ -104,6 +119,9 @@ class HiveActionModel {
     this.framesTaken,
     this.nucleusKind,
     this.targetHiveId,
+    this.fromLocation,
+    this.fromPosition,
+    this.fromNumber,
     this.photoPaths = const [],
     this.seasonTask,
     required this.createdAt,
@@ -114,12 +132,34 @@ class HiveActionModel {
 
   bool get hasPhotos => photoPaths.isNotEmpty;
 
+  /// Der Platz, von dem ein Umzug weggeführt hat.
+  ///
+  /// `null`, wenn keine der drei Herkunftsspalten gefüllt ist — bei jeder
+  /// Maßnahme, die kein Umzug ist, und bei Umzügen aus Build 84: Dort stand
+  /// die Herkunft nur im Notiztext, und ein für Menschen geschriebener Satz
+  /// wird hier nicht zerlegt.
+  MovePlace? get origin {
+    if (fromLocation == null && fromPosition == null && fromNumber == null) {
+      return null;
+    }
+    return MovePlace(
+      location: (fromLocation ?? '').trim(),
+      position: (fromPosition ?? '').trim(),
+      number: fromNumber,
+    );
+  }
+
   /// Einzeilige Zusammenfassung für Timeline und Stockkarte.
   ///
   /// Beispiele: „12,5 kg", „Ameisensäure 60% · 200 ml",
   /// „6 Brutwaben · 10 Waben besetzt · Königin gesehen".
   String get summary {
     final parts = <String>[];
+
+    // Beim Umzug ist die Herkunft das Einzige, was die Zeile erzählt: Wo das
+    // Volk jetzt steht, steht am Volk; woher es kam, nur hier.
+    final her = origin;
+    if (her != null) parts.add('Von ${her.label}');
 
     if ((treatment ?? '').isNotEmpty) parts.add(treatment!);
     // Die Ablegerart zuerst: Sie sagt, was da überhaupt gemacht wurde, und
@@ -167,6 +207,9 @@ class HiveActionModel {
         'frames_taken': framesTaken,
         'nucleus_kind': nucleusKind,
         'target_hive_id': targetHiveId,
+        'from_location': fromLocation,
+        'from_position': fromPosition,
+        'from_number': fromNumber,
         'photo_paths': photoPaths.isEmpty ? null : jsonEncode(photoPaths),
         'season_task': seasonTask,
         'created_at': createdAt.toIso8601String(),
@@ -191,6 +234,9 @@ class HiveActionModel {
         framesTaken: m['frames_taken'] as int?,
         nucleusKind: m['nucleus_kind'] as String?,
         targetHiveId: m['target_hive_id'] as String?,
+        fromLocation: m['from_location'] as String?,
+        fromPosition: m['from_position'] as String?,
+        fromNumber: m['from_number'] as int?,
         photoPaths: _photosFromDb(m['photo_paths']),
         seasonTask: m['season_task'] as String?,
         createdAt: DateTime.parse(m['created_at'] as String),
@@ -234,6 +280,9 @@ class HiveActionModel {
     int? framesTaken,
     String? nucleusKind,
     String? targetHiveId,
+    String? fromLocation,
+    String? fromPosition,
+    int? fromNumber,
     List<String>? photoPaths,
     String? seasonTask,
     DateTime? createdAt,
@@ -257,6 +306,9 @@ class HiveActionModel {
         framesTaken: framesTaken ?? this.framesTaken,
         nucleusKind: nucleusKind ?? this.nucleusKind,
         targetHiveId: targetHiveId ?? this.targetHiveId,
+        fromLocation: fromLocation ?? this.fromLocation,
+        fromPosition: fromPosition ?? this.fromPosition,
+        fromNumber: fromNumber ?? this.fromNumber,
         photoPaths: photoPaths ?? this.photoPaths,
         seasonTask: seasonTask ?? this.seasonTask,
         createdAt: createdAt ?? this.createdAt,

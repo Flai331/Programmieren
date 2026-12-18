@@ -182,12 +182,15 @@ void main() {
       expect(spuren, hasLength(1));
       expect(spuren.single.type, HiveActionTypes.moved);
       // Der alte Stand ist nach dem Schreiben nirgends mehr ablesbar –
-      // außer hier.
-      expect(spuren.single.note, contains('Heidkamp'));
+      // außer hier, und zwar in eigenen Spalten: Das Wanderbuch braucht
+      // Stand und Nummer einzeln, nicht in einem Satz.
+      expect(spuren.single.fromLocation, 'Zuhause');
+      expect(spuren.single.fromNumber, 1);
+      // Wohin es ging, steht am Volk und nicht noch einmal hier.
+      expect(spuren.single.note, isNull);
     });
 
-    test('eine eigene Notiz steht unter der Spur, nicht statt ihrer',
-        () async {
+    test('die eigene Notiz steht allein in der Notiz', () async {
       await leer();
       final a = await volk('a', nummer: 1, ort: 'Zuhause');
 
@@ -198,9 +201,11 @@ void main() {
         date: jetzt,
       );
 
-      final note = (await datenbank.getHiveActions('a')).single.note!;
-      expect(note, contains('Heidkamp'));
-      expect(note, contains('mit dem Hänger gefahren'));
+      final spur = (await datenbank.getHiveActions('a')).single;
+      // Was der Imker getippt hat, steht so da, wie er es getippt hat –
+      // kein vorangestellter Satz, den er nicht geschrieben hat.
+      expect(spur.note, 'mit dem Hänger gefahren');
+      expect(spur.fromLocation, 'Zuhause');
     });
 
     test('ein Volk, an dem sich nichts ändert, wird übersprungen', () async {
@@ -231,8 +236,11 @@ void main() {
       expect(danach.position, isEmpty);
       // Die Nummer bleibt: Weggenommen ist nicht umnummeriert.
       expect(danach.number, 1);
-      expect((await datenbank.getHiveActions('a')).single.note,
-          contains('ohne Stand'));
+      // Die Herkunft bleibt vollständig stehen, auch wenn es kein Ziel gibt.
+      final spur = (await datenbank.getHiveActions('a')).single;
+      expect(spur.fromLocation, 'Zuhause');
+      expect(spur.fromPosition, 'Reihe 1');
+      expect(spur.fromNumber, 1);
     });
 
     test('ohne Nummer bleibt die bisherige stehen', () async {

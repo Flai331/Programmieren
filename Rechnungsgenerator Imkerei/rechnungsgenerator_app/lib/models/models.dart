@@ -12,6 +12,8 @@ export 'letter_model.dart';
 export 'hive_model.dart';
 export 'hive_action_model.dart';
 export 'hive_move.dart';
+export 'move_log.dart';
+export 'move_place.dart';
 export 'hive_order.dart';
 export 'hive_weight.dart';
 export 'season_task_model.dart';

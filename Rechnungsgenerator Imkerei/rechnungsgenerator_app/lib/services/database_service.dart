@@ -117,7 +117,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 38;
+  static const int _dbVersion = 39;
 
   /// Die Fassung des Schemas, die diese App anlegt und auf die sie hochzieht.
   static int get schemaVersion => _dbVersion;
@@ -260,6 +260,28 @@ class DatabaseService {
     if (oldVersion < 38) {
       await addNucleusColumns(db);
     }
+    if (oldVersion < 39) {
+      await addMoveColumns(db);
+    }
+  }
+
+  /// Woher ein Volk kam, als es umgesetzt wurde.
+  ///
+  /// Nur die **Herkunft**: Wohin es ging, steht nicht hier, weil es sich
+  /// ablesen lässt — das Ziel eines Umzugs ist die Herkunft des nächsten,
+  /// und beim letzten ist es der Stand, an dem das Volk heute steht (siehe
+  /// `MoveLog`). Eine Zielspalte wäre dieselbe Angabe ein zweites Mal und
+  /// würde beim Ändern des Stands von Hand sofort falsch.
+  ///
+  /// Umzüge aus Build 84 haben die Spalten nicht: Dort steht die Herkunft
+  /// im Notiztext. Sie daraus zurückzulesen hieße einen Satz zu zerlegen,
+  /// der für Menschen geschrieben ist — im Wanderbuch stehen diese Zeilen
+  /// darum mit dem, was dasteht, und ohne Stand.
+  @visibleForTesting
+  static Future<void> addMoveColumns(Database db) async {
+    await addColumnIfMissing(db, 'hive_actions', 'from_location', 'TEXT');
+    await addColumnIfMissing(db, 'hive_actions', 'from_position', 'TEXT');
+    await addColumnIfMissing(db, 'hive_actions', 'from_number', 'INTEGER');
   }
 
   /// Die beiden Spalten, mit denen eine Ablegerbildung vollständig wird.
@@ -1541,6 +1563,9 @@ class DatabaseService {
         frames_taken INTEGER,
         nucleus_kind TEXT,
         target_hive_id TEXT,
+        from_location TEXT,
+        from_position TEXT,
+        from_number INTEGER,
         photo_paths TEXT,
         season_task TEXT,
         created_at TEXT,
