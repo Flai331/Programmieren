@@ -17,6 +17,7 @@ import '../widgets/apiary_picker.dart';
 import '../widgets/chip_write_button.dart';
 import '../widgets/name_picker.dart';
 import '../widgets/nucleus_dialog.dart';
+import '../widgets/relocate_prompt.dart';
 import '../widgets/scan_codes_card.dart';
 import 'hive_action_edit_screen.dart';
 
@@ -116,6 +117,46 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  /// Dieses Volk umsetzen – der Umzug wird sofort geschrieben.
+  ///
+  /// Danach wird das Formular **neu geladen**: Der Umzug steht schon in der
+  /// Datenbank, und die alten Werte in den Feldern würden ihn beim nächsten
+  /// Speichern wieder überschreiben. Was bis hierhin nicht gespeichert war,
+  /// geht dabei verloren — darum sagt die Rückfrage das vorher.
+  Future<void> _umsetzen() async {
+    final volk = _current;
+    if (volk == null) return;
+
+    final weiter = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Volk umsetzen'),
+        content: const Text(
+          'Der Umzug wird sofort gespeichert. Noch nicht gespeicherte '
+          'Änderungen an diesem Volk gehen dabei verloren.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Abbrechen'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Weiter'),
+          ),
+        ],
+      ),
+    );
+    if (weiter != true || !mounted) return;
+
+    final bewegt = await askToRelocate(context, hives: [volk]);
+    if (!mounted || bewegt == null) return;
+    setState(() => _loading = true);
+    await _init();
+    if (!mounted || bewegt == 0) return;
+    _snack('Volk umgesetzt. Der Umzug steht im Verlauf.');
   }
 
   /// Die nächste freie Nummer an dem Stand vorschlagen, der gerade im
@@ -371,6 +412,12 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
       appBar: AppBar(
         title: Text(_current == null ? 'Neues Volk' : 'Volk bearbeiten'),
         actions: [
+          if (_current != null)
+            IconButton(
+              icon: const Icon(Icons.swap_horiz),
+              tooltip: 'Umsetzen',
+              onPressed: _umsetzen,
+            ),
           IconButton(
             icon: const Icon(Icons.qr_code_2),
             tooltip: 'QR + Stockkarte',

@@ -279,6 +279,42 @@ void main() {
       expect(plaetze.first.hives.single.number, 1);
       expect(plaetze.last.hives.single.number, 2);
     });
+
+    test('die Reihenfolge ist dieselbe wie in der Völkerliste', () async {
+      // Eine Regel an einer Stelle: Standseite, Völkerliste und der
+      // Durchgang am Stand fragen alle [HiveOrder]. Läuft die hier
+      // auseinander, geht man am Stand in der falschen Richtung durch.
+      final d = await dienst();
+      await d.create(name: 'Zuhause');
+      await volk(2, standort: 'Zuhause', platz: 'Reihe 1');
+      await volk(1, standort: 'Zuhause', platz: 'Reihe 1');
+      await volk(1, standort: 'Zuhause', platz: 'Reihe 2');
+      await volk(5, standort: 'Zuhause');
+
+      final durchgang = [
+        for (final platz in await d.spots('Zuhause')) ...platz.hives,
+      ];
+      final erwartet = HiveOrder.byApiary(
+        (await datenbank.getAllHives())
+            .where((h) => h.isActive && h.location == 'Zuhause'),
+      );
+
+      expect([for (final h in durchgang) h.id],
+          [for (final h in erwartet) h.id]);
+      // Und nicht nach Nummer quer über die Reihen: erst Reihe 1 (1, 2),
+      // dann Reihe 2, zuletzt der Platz ohne Namen.
+      expect([for (final h in durchgang) h.number], [1, 2, 1, 5]);
+    });
+
+    test('der Platz ohne Namen steht am Ende, nicht vorn', () async {
+      final d = await dienst();
+      await d.create(name: 'Zuhause');
+      await volk(1, standort: 'Zuhause');
+      await volk(1, standort: 'Zuhause', platz: 'Reihe 1');
+
+      final plaetze = await d.spots('Zuhause');
+      expect([for (final p in plaetze) p.name], ['Reihe 1', '']);
+    });
   });
 
   group('ApiarySpot', () {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/database_service.dart';
 import '../services/document_service.dart';
 import '../services/season_service.dart';
+import '../services/todo_service.dart';
 import '../build_info.dart';
 import '../models/models.dart';
 import '../utils/db_read_issues.dart';
@@ -15,6 +16,7 @@ import '../services/dunning_service.dart';
 import '../services/jar_availability_service.dart';
 import 'db_issues_screen.dart';
 import 'honey_bucket_screen.dart';
+import 'hive_edit_screen.dart';
 import 'honey_stock_screen.dart';
 import 'invoice_edit_screen.dart';
 import 'orders_screen.dart';
@@ -87,6 +89,11 @@ class _DashboardStats {
   /// Saison-Aufgaben, die diesen Monat anstehen und noch offene Völker haben.
   final List<SeasonTaskStatus> seasonOpen;
 
+  /// Was an einzelnen Völkern zu tun ist – abgelaufene Takte und fehlende
+  /// Einträge. Siehe [TodoService]: Nichts davon steht schon unter
+  /// [seasonOpen], sonst stünde es zweimal da.
+  final List<TodoItem> todo;
+
   /// Honig je Sorte: kg im Eimer und Gläser im Lager.
   final List<HoneyVarietyRow> honeyRows;
 
@@ -134,6 +141,7 @@ class _DashboardStats {
     required this.openOrders,
     required this.customerMap,
     required this.seasonOpen,
+    required this.todo,
     required this.honeyRows,
     required this.hiveKinds,
     required this.hivesActive,
@@ -206,10 +214,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final customers = await _dbService.getAllCustomers();
     final customerMap = {for (final c in customers) c.id: c.name};
 
+    // Völker und Maßnahmen in **einem** Zug: Der Saisonplan, „Was ist zu
+    // tun" und die Zählung je Art rechnen alle drei darauf. Dreimal geladen
+    // wären es drei Stände, die auseinanderlaufen können.
+    final jetzt = DateTime.now();
+    final alleVoelker = await _dbService.getAllHives();
+    final massnahmen = await _dbService.getAllHiveActions();
+
     // Saison: nur was jetzt ansteht und noch nicht überall erledigt ist.
-    final saison = SeasonService.due(await SeasonService().loadAll())
-        .where((s) => s.openCount > 0)
-        .toList(growable: false);
+    final saison = SeasonService.due(SeasonService.buildStatuses(
+      hives: alleVoelker,
+      actions: massnahmen,
+      reference: jetzt,
+    )).where((s) => s.openCount > 0).toList(growable: false);
+
+    // Was ist zu tun: abgelaufene Takte und fehlende Einträge. Zeigt
+    // bewusst nicht noch einmal, was oben schon als offen dasteht.
+    final zuTun = TodoService.build(
+      hives: alleVoelker,
+      actions: massnahmen,
+      reference: jetzt,
+    );
 
     // Lager: Eimer, die auf den Imker warten, und knappe Posten.
     final honigDienst = HoneyService();
@@ -220,8 +245,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final bestaende = await StockService().loadBalances();
     // Die Völker je Art. Gezählt wird, was aktiv ist: ein abgegebenes
     // Volk steht nicht mehr im Stand.
-    final voelker =
-        (await _dbService.getAllHives()).where((v) => v.isActive).toList();
+    final voelker = alleVoelker.where((v) => v.isActive).toList();
     final jeArt = <String, int>{};
     for (final volk in voelker) {
       final art = volk.kind ?? HiveKinds.unset;
@@ -264,7 +288,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     for (final z in bestellZeilen) {
       zeilenJeZettel.putIfAbsent(z.orderId, () => []).add(z);
     }
-    final jetzt = DateTime.now();
     final openOrders = [
       for (final o in OrderService.open(merkzettel, all))
         _OrderNote(
@@ -292,6 +315,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       openOrders:   openOrders,
       customerMap:  customerMap,
       seasonOpen:   saison,
+      todo:         zuTun,
       honeyRows:    HoneyOverview.rows(buckets: eimer, stock: bestaende),
       hiveKinds:    artZeilen,
       hivesActive:  voelker.length,
@@ -395,6 +419,66 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     );
     if (changed == true) _reload();
+  }
+
+  /// So viele Posten stehen am Start-Bildschirm; der Rest steht als Zahl
+  /// darunter. Bei fünfzig Völkern wäre die Liste sonst der halbe
+  /// Bildschirm, und das Wichtigste stünde unter dem Rand.
+  static const int _todoMax = 8;
+
+  /// Ein Posten aus „Was ist zu tun" – tippen führt zum Volk.
+  Widget _todoRow(TodoItem p) {
+    final farbe = switch (p.kind) {
+      TodoKind.overdue => const Color(0xFFff6b7a),
+      TodoKind.nucleusWithoutQueen => const Color(0xFFfda085),
+      TodoKind.noInspection => const Color(0xFF8a8a94),
+    };
+    final zeichen = switch (p.kind) {
+      TodoKind.overdue => Icons.schedule,
+      TodoKind.nucleusWithoutQueen => Icons.egg_outlined,
+      TodoKind.noInspection => Icons.search_outlined,
+    };
+
+    return InkWell(
+      onTap: () async {
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+              builder: (_) => HiveEditScreen(hiveId: p.hive.id)),
+        );
+        _reload();
+      },
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: const Color(0xFF18181c),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: const Color(0x14ffffff)),
+        ),
+        child: Row(
+          children: [
+            Icon(zeichen, size: 16, color: farbe),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${p.hive.effectiveName} · ${p.title}',
+                      style: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w600),
+                      overflow: TextOverflow.ellipsis),
+                  Text(p.detail,
+                      style: const TextStyle(
+                          fontSize: 10, color: Color(0xFF8a8a94))),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _seasonRow(SeasonTaskStatus s) {
@@ -1290,6 +1374,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       _sectionHeader(
                           'Jetzt im Bienenjahr', stats.seasonOpen.length),
                       ...stats.seasonOpen.map(_seasonRow),
+                    ],
+
+                    // Was ist zu tun: die einzelnen Völker, an denen etwas
+                    // ansteht. Steht unter dem Bienenjahr, weil es
+                    // feinkörniger ist – dort die Arbeit, hier das Volk.
+                    if (stats.todo.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      _sectionHeader('Was ist zu tun', stats.todo.length),
+                      ...stats.todo.take(_todoMax).map(_todoRow),
+                      if (stats.todo.length > _todoMax)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            'und ${stats.todo.length - _todoMax} weitere – '
+                            'in der Völkerliste nachsehen',
+                            style: const TextStyle(
+                                fontSize: 11, color: Color(0xFF8a8a94)),
+                          ),
+                        ),
                     ],
 
                     // Was im Wärmeschrank steht. Die Uhren meldeten sich

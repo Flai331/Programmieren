@@ -291,6 +291,15 @@ class HiveActionTypes {
   static const String combs = 'wabenerneuerung';
   static const String other = 'sonstiges';
 
+  /// Das Volk hat den Platz gewechselt: anderer Stand, andere Reihe, andere
+  /// Nummer.
+  ///
+  /// Eine eigene Art, weil der Umzug sonst spurlos wäre: Der neue Ort steht
+  /// am Volk, aber **wo es vorher stand**, steht nach dem Speichern nirgends
+  /// mehr. Das lässt sich nicht ableiten, also wird es als Maßnahme
+  /// festgehalten — der Satz dazu kommt aus [HiveMove.traceNote].
+  static const String moved = 'umgesetzt';
+
   /// Reihenfolge der Auswahl in der Werkseinstellung.
   static const List<String> defaultAll = [
     inspection,
@@ -303,6 +312,7 @@ class HiveActionTypes {
     nucleus,
     combs,
     other,
+    moved,
   ];
 
   static const Map<String, String> defaultLabels = {
@@ -316,6 +326,7 @@ class HiveActionTypes {
     nucleus: 'Ableger gebildet',
     combs: 'Wabenerneuerung',
     other: 'Sonstiges',
+    moved: 'Umgesetzt',
   };
 
   static final SimpleCatalog catalog = SimpleCatalog(

@@ -9,6 +9,7 @@ import '../services/apiary_service.dart';
 import '../services/bloom_service.dart';
 import '../utils/feedback_service.dart';
 import 'apiaries_screen.dart' show StandDialog;
+import 'apiary_walk_screen.dart';
 import 'hive_edit_screen.dart';
 
 const _muted = Color(0xFF8a8a94);
@@ -199,6 +200,8 @@ class _ApiaryScreenState extends State<ApiaryScreen> {
                         style: TextStyle(fontSize: 12, color: _muted),
                       )
                     else ...[
+                      _durchgehenKnopf(stand),
+                      const SizedBox(height: 10),
                       for (final platz in _plaetze) _platzKarte(platz),
                       const SizedBox(height: 2),
                       const Text(
@@ -293,6 +296,31 @@ class _ApiaryScreenState extends State<ApiaryScreen> {
           ),
         ],
       );
+
+  /// Den Stand Volk für Volk durchgehen – in der Reihenfolge der Plätze.
+  Widget _durchgehenKnopf(ApiaryModel stand) {
+    final voelker = [for (final platz in _plaetze) ...platz.hives];
+    return OutlinedButton.icon(
+      onPressed: voelker.isEmpty
+          ? null
+          : () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ApiaryWalkScreen(
+                    title: stand.name,
+                    hives: voelker,
+                  ),
+                ),
+              );
+              await _laden();
+            },
+      icon: const Icon(Icons.playlist_play, size: 18),
+      label: Text(voelker.length == 1
+          ? 'Am Stand durchgehen (1 Volk)'
+          : 'Am Stand durchgehen (${voelker.length} Völker)'),
+    );
+  }
 
   Widget _platzKarte(ApiarySpot platz) {
     final luecken = platz.gaps;

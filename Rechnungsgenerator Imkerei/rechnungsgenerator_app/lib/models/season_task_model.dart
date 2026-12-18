@@ -36,6 +36,17 @@ class SeasonTask {
   final String description;
   final List<PackItem> material;
 
+  /// Der Takt in Tagen, in dem die Arbeit im Fenster wiederkehrt.
+  ///
+  /// Nur gesetzt, wo der Takt **in der Beschreibung selbst** steht: „Alle
+  /// 7–9 Tage" bei der Schwarmkontrolle, „alle drei Wochen" beim
+  /// Drohnenrahmen. Bei allen übrigen `null` — eine Aufgabe einmal im
+  /// Fenster hat keinen Takt, und eine Zahl dafür wäre erfunden.
+  ///
+  /// Bei einer Spanne gilt das **obere** Ende: Erst nach neun Tagen ist die
+  /// Schwarmkontrolle sicher überfällig, nach sieben wäre sie nur früh.
+  final int? repeatDays;
+
   const SeasonTask({
     required this.id,
     required this.title,
@@ -44,7 +55,11 @@ class SeasonTask {
     required this.actionType,
     required this.description,
     this.material = const [],
+    this.repeatDays,
   });
+
+  /// Kehrt die Arbeit im Fenster wieder?
+  bool get repeats => repeatDays != null;
 
   bool get wrapsYear => startMonth > endMonth;
 
@@ -168,6 +183,7 @@ class SeasonCatalog {
       description:
           'Den verdeckelten Baurahmen alle drei Wochen ausschneiden – sonst '
           'schlüpfen die Milben wieder aus.',
+      repeatDays: 21,
       material: [
         PackItem('Stockmeißel'),
         PackItem('Eimer für Drohnenbrut'),
@@ -199,6 +215,7 @@ class SeasonCatalog {
       description:
           'Alle 7–9 Tage auf Weiselzellen kontrollieren, Schwarmtrieb '
           'rechtzeitig erkennen.',
+      repeatDays: 9,
       material: [
         PackItem('Stockmeißel'),
         PackItem('Smoker + Rauchmaterial'),

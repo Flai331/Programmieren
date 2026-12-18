@@ -2,6 +2,7 @@ import 'package:beebrain/utils/fab_padding.dart';
 import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../services/database_service.dart';
+import '../widgets/relocate_prompt.dart';
 import 'hive_edit_screen.dart';
 
 class HiveListScreen extends StatefulWidget {
@@ -14,9 +15,18 @@ class HiveListScreen extends StatefulWidget {
 class _HiveListScreenState extends State<HiveListScreen> {
   final _db = DatabaseService();
   static const _peach = Color(0xFFfda085);
+  static const _grau = Color(0xFF8a8a94);
 
   late Future<_HiveOverview> _future;
   String _filter = 'aktiv'; // aktiv | alle | abgegeben | eingegangen
+
+  /// Blöcke je Stand statt einer durchgehenden Liste.
+  bool _nachStand = false;
+
+  /// Die angekreuzten Völker. Leer heißt: nichts ausgewählt, die Liste
+  /// verhält sich wie immer. Es gibt keinen eigenen „Auswahlmodus" — das
+  /// erste lange Tippen kreuzt an, und mit dem letzten Haken ist es vorbei.
+  final Set<String> _auswahl = {};
 
   @override
   void initState() {
@@ -69,6 +79,30 @@ class _HiveListScreenState extends State<HiveListScreen> {
     }
   }
 
+  void _umschalten(HiveModel h) {
+    setState(() {
+      if (!_auswahl.remove(h.id)) _auswahl.add(h.id);
+    });
+  }
+
+  Future<void> _umsetzen(List<HiveModel> sichtbar) async {
+    final gewaehlt =
+        sichtbar.where((h) => _auswahl.contains(h.id)).toList(growable: false);
+    if (gewaehlt.isEmpty) return;
+
+    final bewegt = await askToRelocate(context, hives: gewaehlt);
+    if (!mounted || bewegt == null) return;
+    setState(_auswahl.clear);
+    _reload();
+    if (bewegt > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(bewegt == 1
+            ? 'Ein Volk umgesetzt'
+            : '$bewegt Völker umgesetzt'),
+      ));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -87,7 +121,7 @@ class _HiveListScreenState extends State<HiveListScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const Icon(Icons.hive_outlined,
-                      size: 64, color: Color(0xFF8a8a94)),
+                      size: 64, color: _grau),
                   const SizedBox(height: 16),
                   const Text('Noch keine Völker erfasst'),
                   const SizedBox(height: 24),
@@ -108,9 +142,14 @@ class _HiveListScreenState extends State<HiveListScreen> {
             );
           }
 
-          final filtered = _filter == 'alle'
+          final gefiltert = _filter == 'alle'
               ? all
               : all.where((h) => h.status == _filter).toList();
+
+          // Immer nach Stand geordnet, auch in der durchgehenden Liste:
+          // Am Stand geht man die Plätze der Reihe nach ab, nicht die
+          // Nummern quer über alle Stände.
+          final sichtbar = HiveOrder.byApiary(gefiltert);
 
           return Column(
             children: [
@@ -118,7 +157,7 @@ class _HiveListScreenState extends State<HiveListScreen> {
               // Umbruch statt Seitwärtsscrollen: Ein Filter, der rechts aus dem
               // Bild läuft, sieht aus wie einer, den es nicht gibt.
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
                 child: Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -142,165 +181,278 @@ class _HiveListScreenState extends State<HiveListScreen> {
                   ],
                 ),
               ),
+              _kopfzeile(sichtbar),
               Expanded(
                 child: RefreshIndicator(
                   onRefresh: () async => _reload(),
-                  child: filtered.isEmpty
+                  child: sichtbar.isEmpty
                       ? Center(
                           child: Text(
                             'Keine ${_statusLabel(_filter)}',
-                            style:
-                                const TextStyle(color: Color(0xFF8a8a94)),
+                            style: const TextStyle(color: _grau),
                           ),
                         )
-                      : ListView.builder(
-                          // Das Polster unten wächst mit der Schrift: Der Schwebeknopf
-                          // „Neues Volk" wird mit ihr größer und deckte sonst die letzte Zeile zu.
-                          padding: EdgeInsets.fromLTRB(
-                              16, 0, 16, fabPadding(context)),
-                          itemCount: filtered.length,
-                          itemBuilder: (_, i) {
-                            final h = filtered[i];
-                            final color = _statusColor(h.status);
-                            return Card(
-                              margin: const EdgeInsets.only(bottom: 10),
-                              child: InkWell(
-                                onTap: () async {
-                                  await Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                        builder: (_) =>
-                                            HiveEditScreen(hiveId: h.id)),
-                                  );
-                                  _reload();
-                                },
-                                child: Padding(
-                                  padding: const EdgeInsets.all(14),
-                                  child: Row(
-                                    children: [
-                                      // Nummer-Badge
-                                      Container(
-                                        width: 44,
-                                        height: 44,
-                                        decoration: BoxDecoration(
-                                          color: _peach.withAlpha(38),
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                          border:
-                                              Border.all(color: _peach),
-                                        ),
-                                        alignment: Alignment.center,
-                                        // Bei großer Schrift schrumpft die Zahl, statt abgeschnitten zu werden.
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text(
-                                            h.number?.toString() ?? '–',
-                                            style: const TextStyle(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.bold,
-                                                color: _peach),
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              h.effectiveName,
-                                              style: const TextStyle(
-                                                  fontWeight:
-                                                      FontWeight.w700,
-                                                  fontSize: 14),
-                                              overflow:
-                                                  TextOverflow.ellipsis,
-                                            ),
-                                            const SizedBox(height: 2),
-                                            if ((h.location ?? '').isNotEmpty &&
-                                                !h.usesDerivedName)
-                                              Text(h.location!,
-                                                  style: const TextStyle(
-                                                      fontSize: 12,
-                                                      color: Color(
-                                                          0xFF8a8a94))),
-                                            // Die Art steht hier, weil der
-                                            // Start-Bildschirm sie zählt –
-                                            // ohne sie sähe man nicht,
-                                            // welches Volk wo mitzählt.
-                                            if (h.kind case final art?)
-                                              Text(art,
-                                                  style: const TextStyle(
-                                                      fontSize: 11,
-                                                      color: Color(
-                                                          0xFF8a8a94))),
-                                            if (h.queenYear != null)
-                                              Text(
-                                                'Königin ${h.queenYear}'
-                                                '${(h.queenOrigin ?? "").isNotEmpty ? " · ${h.queenOrigin}" : ""}',
-                                                style: const TextStyle(
-                                                    fontSize: 11,
-                                                    color: Color(0xFF8a8a94)),
-                                              ),
-                                            if (overview.latestAction[h.id]
-                                                case final letzte?)
-                                              Text(
-                                                '${letzte.typeLabel} · ${_relativeDays(letzte.date)}',
-                                                style: const TextStyle(
-                                                    fontSize: 11,
-                                                    color: _peach),
-                                              ),
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 6, vertical: 3),
-                                        decoration: BoxDecoration(
-                                          color: color.withAlpha(38),
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                          border: Border.all(
-                                              color: color, width: 1),
-                                        ),
-                                        child: Text(
-                                          _statusLabel(h.status),
-                                          style: TextStyle(
-                                              color: color,
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w600),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
+                      : _liste(sichtbar, overview),
                 ),
               ),
             ],
           );
         },
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: _peach,
-        foregroundColor: Colors.white,
-        onPressed: () async {
-          await Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const HiveEditScreen()),
-          );
-          _reload();
-        },
-        icon: const Icon(Icons.add),
-        label: const Text('Neues Volk'),
+      floatingActionButton: _auswahl.isNotEmpty
+          ? null
+          : FloatingActionButton.extended(
+              backgroundColor: _peach,
+              foregroundColor: Colors.white,
+              onPressed: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const HiveEditScreen()),
+                );
+                _reload();
+              },
+              icon: const Icon(Icons.add),
+              label: const Text('Neues Volk'),
+            ),
+    );
+  }
+
+  /// Die Zeile über der Liste: entweder der Umschalter oder, sobald etwas
+  /// angekreuzt ist, was damit geschehen soll.
+  Widget _kopfzeile(List<HiveModel> sichtbar) {
+    if (_auswahl.isNotEmpty) {
+      final anzahl =
+          sichtbar.where((h) => _auswahl.contains(h.id)).length;
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: 'Auswahl aufheben',
+              icon: const Icon(Icons.close),
+              onPressed: () => setState(_auswahl.clear),
+            ),
+            Expanded(
+              child: Text(
+                anzahl == 1 ? '1 ausgewählt' : '$anzahl ausgewählt',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: _peach),
+              onPressed: anzahl == 0 ? null : () => _umsetzen(sichtbar),
+              icon: const Icon(Icons.swap_horiz, size: 18),
+              label: const Text('Umsetzen'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(
+                    value: false,
+                    label: Text('Liste'),
+                    icon: Icon(Icons.view_list, size: 16)),
+                ButtonSegment(
+                    value: true,
+                    label: Text('Nach Stand'),
+                    icon: Icon(Icons.location_on_outlined, size: 16)),
+              ],
+              selected: {_nachStand},
+              showSelectedIcon: false,
+              onSelectionChanged: (wahl) =>
+                  setState(() => _nachStand = wahl.first),
+            ),
+          ),
+        ],
       ),
     );
   }
+
+  Widget _liste(List<HiveModel> sichtbar, _HiveOverview overview) {
+    // Kopfzeilen und Völker in einer Liste: So bleibt der ListView.builder
+    // erhalten, und bei zweihundert Völkern wird nur gebaut, was man sieht.
+    final zeilen = <Object>[];
+    if (_nachStand) {
+      HiveOrder.groupByApiary(sichtbar).forEach((stand, voelker) {
+        zeilen.add(_Kopf(stand, voelker.length));
+        zeilen.addAll(voelker);
+      });
+    } else {
+      zeilen.addAll(sichtbar);
+    }
+
+    return ListView.builder(
+      // Das Polster unten wächst mit der Schrift: Der Schwebeknopf
+      // „Neues Volk" wird mit ihr größer und deckte sonst die letzte Zeile zu.
+      padding: EdgeInsets.fromLTRB(16, 0, 16, fabPadding(context)),
+      itemCount: zeilen.length,
+      itemBuilder: (_, i) {
+        final zeile = zeilen[i];
+        if (zeile is _Kopf) return _standKopf(zeile);
+        return _volkKarte(zeile as HiveModel, overview);
+      },
+    );
+  }
+
+  Widget _standKopf(_Kopf kopf) => Padding(
+        padding: const EdgeInsets.only(top: 6, bottom: 8),
+        child: Row(
+          children: [
+            const Icon(Icons.location_on_outlined, size: 16, color: _peach),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                kopf.stand.isEmpty ? 'ohne Stand' : kopf.stand,
+                style: const TextStyle(
+                    fontWeight: FontWeight.w700, fontSize: 13),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Text('${kopf.anzahl}',
+                style: const TextStyle(fontSize: 12, color: _grau)),
+          ],
+        ),
+      );
+
+  Widget _volkKarte(HiveModel h, _HiveOverview overview) {
+    final color = _statusColor(h.status);
+    final angekreuzt = _auswahl.contains(h.id);
+    final waehlt = _auswahl.isNotEmpty;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: InkWell(
+        // Beim Auswählen öffnet das Antippen kein Volk mehr, sondern setzt
+        // den Haken: Sonst wäre man mit einem Fehlgriff aus der Auswahl
+        // heraus und müsste von vorn anfangen.
+        onTap: () async {
+          if (waehlt) {
+            _umschalten(h);
+            return;
+          }
+          await Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => HiveEditScreen(hiveId: h.id)),
+          );
+          _reload();
+        },
+        onLongPress: () => _umschalten(h),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              if (waehlt) ...[
+                Checkbox(
+                  value: angekreuzt,
+                  activeColor: _peach,
+                  onChanged: (_) => _umschalten(h),
+                ),
+                const SizedBox(width: 4),
+              ],
+              // Nummer-Badge
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: _peach.withAlpha(38),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: _peach),
+                ),
+                alignment: Alignment.center,
+                // Bei großer Schrift schrumpft die Zahl, statt abgeschnitten zu werden.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    h.number?.toString() ?? '–',
+                    style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: _peach),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      h.effectiveName,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w700, fontSize: 14),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    // In den Blöcken steht der Stand schon in der
+                    // Überschrift – ein zweites Mal wäre er nur Lärm.
+                    if ((h.location ?? '').isNotEmpty &&
+                        !h.usesDerivedName &&
+                        !_nachStand)
+                      Text(h.location!,
+                          style: const TextStyle(
+                              fontSize: 12, color: _grau)),
+                    // Die Art steht hier, weil der
+                    // Start-Bildschirm sie zählt –
+                    // ohne sie sähe man nicht,
+                    // welches Volk wo mitzählt.
+                    if (h.kind case final art?)
+                      Text(art,
+                          style: const TextStyle(
+                              fontSize: 11, color: _grau)),
+                    if (h.queenYear != null)
+                      Text(
+                        'Königin ${h.queenYear}'
+                        '${(h.queenOrigin ?? "").isNotEmpty ? " · ${h.queenOrigin}" : ""}',
+                        style: const TextStyle(
+                            fontSize: 11, color: _grau),
+                      ),
+                    if (overview.latestAction[h.id] case final letzte?)
+                      Text(
+                        '${letzte.typeLabel} · ${_relativeDays(letzte.date)}',
+                        style: const TextStyle(
+                            fontSize: 11, color: _peach),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                decoration: BoxDecoration(
+                  color: color.withAlpha(38),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: color, width: 1),
+                ),
+                child: Text(
+                  _statusLabel(h.status),
+                  style: TextStyle(
+                      color: color,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Die Überschrift eines Stand-Blocks.
+class _Kopf {
+  final String stand;
+  final int anzahl;
+  const _Kopf(this.stand, this.anzahl);
 }
 
 /// Völker samt jeweils jüngster Maßnahme – ein gemeinsamer Ladestand.

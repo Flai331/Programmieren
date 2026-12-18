@@ -2,6 +2,7 @@ import 'package:uuid/uuid.dart';
 
 import '../models/apiary_model.dart';
 import '../models/hive_model.dart';
+import '../models/hive_order.dart';
 import '../utils/feedback_service.dart';
 import 'database_service.dart';
 import 'name_list_service.dart';
@@ -50,6 +51,10 @@ class ApiaryService {
   ///
   /// Nur die, die noch dort stehen: Ein abgegebenes Volk hat den Platz
   /// freigemacht, und wer die 3 vergeben will, soll ihn frei sehen.
+  ///
+  /// Die Reihenfolge kommt aus [HiveOrder] – derselben Stelle wie in der
+  /// Völkerliste und beim Durchgehen am Stand. Zwei eigene Sortierungen
+  /// wären zwei Wahrheiten darüber, welches Volk das nächste ist.
   Future<List<ApiarySpot>> spots(String? name) async {
     final gesucht = (name ?? '').trim().toLowerCase();
     if (gesucht.isEmpty) return const [];
@@ -58,20 +63,23 @@ class ApiaryService {
       'hives',
       where: "LOWER(TRIM(COALESCE(location, ''))) = ?",
       whereArgs: [gesucht],
-      orderBy: 'position, number IS NULL, number',
     );
 
-    final nach = <String, List<HiveModel>>{};
+    final aktive = <HiveModel>[];
     for (final reihe in reihen) {
       final volk = HiveModel.fromMap(reihe);
-      if (!volk.isActive) continue;
+      if (volk.isActive) aktive.add(volk);
+    }
+
+    final nach = <String, List<HiveModel>>{};
+    for (final volk in HiveOrder.byApiary(aktive)) {
       final platz = (volk.position ?? '').trim();
       nach.putIfAbsent(platz, () => <HiveModel>[]).add(volk);
     }
 
-    final plaetze = nach.keys.toList()..sort();
     return [
-      for (final platz in plaetze) ApiarySpot(platz, nach[platz]!),
+      for (final eintrag in nach.entries)
+        ApiarySpot(eintrag.key, eintrag.value),
     ];
   }
 
