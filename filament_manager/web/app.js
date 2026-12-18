@@ -300,6 +300,7 @@ function viewFilament() {
     html += `<div class="empty"><p>Nichts gefunden.</p></div>`;
   } else {
     html += `<div class="list">${list.map(spoolCard).join('')}</div>`;
+    html += `<p style="text-align:center;margin:18px 0 80px"><button data-act="spools-clear">🗑 Rollen löschen …</button></p>`;
   }
   html += `<button class="primary fab" data-act="new-spool">＋ Rolle</button>`;
   return html;
@@ -1949,6 +1950,44 @@ function lastBambuImport() {
   return spools.length ? { at, spools } : null;
 }
 
+// „Alle löschen“: nur in der App (und per Abgleich auf den anderen Geräten), nie in der Bambu-Bibliothek
+function spoolsClearDialog() {
+  const fromBambu = (x) => !!(x.bambuImport || x.cloudId || ('rfid' in x && x.purchaseDate === '' && x.created));
+  const used = (x) => L.spoolUsages(x.id, state.prints).length > 0;
+  const sets = {
+    bambu: state.spools.filter((x) => fromBambu(x) && !used(x)),
+    unused: state.spools.filter((x) => !used(x)),
+    all: state.spools.slice(),
+  };
+  const opt = (k, title, hint) => `<label class="check" style="align-items:flex-start;margin:8px 0"><input type="radio" name="what" value="${k}" ${k === 'bambu' && sets.bambu.length || k === 'unused' && !sets.bambu.length ? 'checked' : ''} ${sets[k].length ? '' : 'disabled'}>
+    <span><b>${title} (${sets[k].length})</b><br><span class="muted">${hint}</span></span></label>`;
+  openModal(`<form id="clear-form">
+    ${head('Rollen löschen')}
+    <div class="mbody">
+      <p class="muted">Gelöscht wird nur hier in der App (und beim nächsten Abgleich auf deinen anderen Geräten). In Bambu Studio / Bambu Handy bleibt alles, wie es ist.</p>
+      ${opt('bambu', 'Aus der Bambu-Bibliothek übernommene Rollen', 'Ohne gebuchte Drucke – gut zum Aufräumen nach einem Import.')}
+      ${opt('unused', 'Alle Rollen ohne gebuchte Drucke', 'Rollen mit Druckhistorie bleiben stehen.')}
+      ${opt('all', 'Wirklich alle Rollen', 'Auch Rollen mit Drucken – die Drucke verlieren ihre Rollen-Zuordnung.')}
+      <label style="display:block;margin-top:10px">Zur Sicherheit <b>löschen</b> eintippen<input name="ok" autocomplete="off" placeholder="löschen" style="width:100%"></label>
+      <p class="muted">Tipp: Vorher unter Mehr → Daten eine Sicherung speichern.</p>
+    </div>
+    <div class="mfoot"><button type="button" data-close>Abbrechen</button><button class="danger" type="submit">Löschen</button></div>
+  </form>`, (root) => {
+    $('#clear-form', root).addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const what = fd.get('what');
+      if (String(fd.get('ok') || '').trim().toLowerCase() !== 'löschen') { toast('Bitte „löschen“ eintippen'); return; }
+      const list = sets[what] || [];
+      if (!list.length) { toast('Nichts zu löschen'); return; }
+      const ids = new Set(list.map((x) => x.id));
+      state.spools = state.spools.filter((x) => !ids.has(x.id));
+      for (const pr of state.prints) for (const f of pr.filaments || []) if (ids.has(f.spoolId)) f.spoolId = '';
+      await save(); closeModal(); render(); toast(`${ids.size} Rollen gelöscht`);
+    });
+  });
+}
+
 async function bambuLibraryDialog() {
   openModal(`${head('Filament-Bibliothek von Bambu')}<div class="mbody"><p>Lade deine Rollen aus der Bambu-Cloud …</p></div>`);
   let r;
@@ -2287,6 +2326,7 @@ document.addEventListener('click', async (e) => {
     case 'inbox-open': openInbox(); break;
     case 'bambu-login': bambuLoginDialog(); break;
     case 'bambu-lib': bambuLibraryDialog(); break;
+    case 'spools-clear': spoolsClearDialog(); break;
     case 'bambu-undo': {
       const imp = lastBambuImport();
       if (!imp) break;
