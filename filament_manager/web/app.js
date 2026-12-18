@@ -1994,10 +1994,10 @@ function syncHelp() {
     <div class="mbody help">
       <ol>
         <li>Auf <a href="https://sheets.google.com" target="_blank" rel="noopener">sheets.google.com</a> eine <b>leere Tabelle</b> anlegen, z. B. „Filament-Manager“.</li>
-        <li>Menü <b>Erweiterungen → Apps Script</b>. Den vorhandenen Text löschen und den Inhalt von <code>filament_manager/apps-script/Code.gs</code> einfügen. Speichern (Disketten-Symbol).</li>
+        <li>Menü <b>Erweiterungen → Apps Script</b>. Den vorhandenen Text löschen und den Inhalt von <a href="https://raw.githubusercontent.com/Flai331/Programmieren/main/filament_manager/apps-script/Code.gs" target="_blank" rel="noopener">Code.gs</a> einfügen. Speichern (Disketten-Symbol).</li>
         <li>Oben die Funktion <b>setup</b> auswählen → <b>Ausführen</b>. Berechtigung erlauben (Konto wählen → „Erweitert“ → „… öffnen (unsicher)“ → Zulassen – das ist normal bei eigenen Skripten).</li>
         <li><b>Bereitstellen → Neue Bereitstellung</b> → Zahnrad → <b>Web-App</b>. „Ausführen als: <b>Ich</b>“, „Zugriff: <b>Jeder</b>“ → Bereitstellen. Die <b>Web-App-URL</b> kopieren.</li>
-        <li>In der Tabelle steht im Blatt <b>Einrichtung</b> der <b>Schlüssel</b>.</li>
+        <li>Zurück zur <b>Tabelle</b>: unten ist jetzt der Reiter <b>Einrichtung</b>, Zelle B1 = <b>Schlüssel</b>. Nach dem Neuladen zeigt auch das Menü <b>Filament-Manager → Einrichten</b> den Schlüssel. Kein Reiter? Prüfen, ob oben im Script-Editor wirklich <b>setup</b> ausgewählt war, und das Script aus der Tabelle heraus (Erweiterungen → Apps Script) angelegt wurde.</li>
         <li>Adresse und Schlüssel hier eintragen → <b>Verbinden</b>. Auf jedem Gerät (PC, Handy) einmal.</li>
       </ol>
       <p><b>Sicherheit:</b> Ohne den Schlüssel kann niemand lesen oder schreiben. Gib ihn nicht weiter.</p>

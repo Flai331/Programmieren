@@ -423,8 +423,19 @@ function doGet() {
   return ContentService.createTextOutput('Filament-Manager-Server läuft. Adresse in der App unter „Mehr → Abgleich“ eintragen.');
 }
 
-// Einmal im Editor ausführen: legt Blätter, Drive-Ordner und den geheimen Schlüssel an.
+// Menü „Filament-Manager“ in der Tabelle (erscheint nach dem Neuladen der Tabelle)
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Filament-Manager')
+    .addItem('Einrichten / Schlüssel anzeigen', 'setup')
+    .addToUi();
+}
+
+// Einmal ausführen (Editor: Funktion „setup“ → Ausführen, oder Tabellen-Menü „Filament-Manager“):
+// legt Blätter, Drive-Ordner und den geheimen Schlüssel an.
 function setup() {
+  if (!SpreadsheetApp.getActiveSpreadsheet()) {
+    throw new Error('Dieses Script gehört nicht zu einer Tabelle. Bitte in der Google-Tabelle über „Erweiterungen → Apps Script“ öffnen und Code.gs dort einfügen.');
+  }
   var p = props_();
   var key = p.getProperty('schluessel');
   if (!key) {
@@ -448,5 +459,11 @@ function setup() {
   sh.getRange(1, 1, 4, 1).setFontWeight('bold');
   sh.setColumnWidth(1, 260);
   sh.setColumnWidth(2, 420);
-  Logger.log('Schlüssel: ' + key);
+  ss.setActiveSheet(sh);
+  Logger.log('Fertig. Blatt „Einrichtung“ in der Tabelle. Schlüssel: ' + key);
+  try {
+    SpreadsheetApp.getUi().alert('Filament-Manager eingerichtet',
+      'Schlüssel (in der App eintragen):\n' + key + '\n\nSteht auch im Blatt „Einrichtung“, Zelle B1.',
+      SpreadsheetApp.getUi().ButtonSet.OK);
+  } catch (e) { /* aus dem Editor gestartet: kein Dialog möglich */ }
 }

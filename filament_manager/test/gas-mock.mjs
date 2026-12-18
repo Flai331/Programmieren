@@ -93,6 +93,7 @@ export function createServer({ bambu = createBambu() } = {}) {
         getName: () => 'Filament-Test',
         getSheetByName: (n) => sheets.get(n) || null,
         insertSheet: (n) => { const s = makeSheet(n); sheets.set(n, s); return s; },
+        setActiveSheet: () => {},
       }),
     },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (text) => ({ text, setMimeType() { return this; } }) },

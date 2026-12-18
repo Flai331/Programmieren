@@ -21,9 +21,21 @@ wieder Internet da ist. Am Computer geht die Einrichtung am einfachsten.
    **„Filament-Server (unsicher) öffnen“** → **Zulassen**. Das ist normal bei eigenen Skripten.
    Benötigt werden: Tabelle bearbeiten, Drive (Foto-Ordner), externe Dienste (Bambu-Cloud) und
    Zeitauslöser (Drucke alle 30 Minuten holen).
-3. In der Tabelle gibt es jetzt die Blätter **Einrichtung**, **Rollen**, **Drucke**,
-   **Auftraege**, **Einstellungen**, **Eingang** und in Drive den Ordner
-   **„Filament-Manager Fotos & Dateien“**.
+3. Unten erscheint das **Ausführungsprotokoll** mit „Fertig … Schlüssel: …“.
+4. Zurück zum Browser-Tab mit der **Tabelle** (nicht im Script-Editor suchen). Unten am Rand sind jetzt
+   die Reiter **Einrichtung**, **Rollen**, **Drucke**, **Auftraege**, **Einstellungen**, **Eingang**;
+   in Drive gibt es den Ordner **„Filament-Manager Fotos & Dateien“**.
+   Nach dem Neuladen der Tabelle gibt es oben zusätzlich das Menü **Filament-Manager → Einrichten /
+   Schlüssel anzeigen** – das zeigt den Schlüssel jederzeit wieder an.
+
+**Kein Reiter „Einrichtung“?**
+- Wurde `setup` wirklich ausgeführt? Im Script-Editor muss oben im Auswahlfeld neben „Debuggen“
+  **setup** stehen (nicht `doPost` oder `myFunction`), dann **Ausführen**.
+- Fehlermeldung „gehört nicht zu einer Tabelle“: Das Script wurde auf script.google.com statt aus der
+  Tabelle angelegt. Tabelle öffnen → **Erweiterungen → Apps Script** und Code.gs dort einfügen.
+- Berechtigung abgebrochen? `setup` noch einmal ausführen und alles erlauben.
+- Viele Reiter: Unten links auf **☰ (Alle Tabellenblätter)** klicken. Am Handy in der Sheets-App
+  ganz unten wischen.
 
 ## 4. Als Web-App veröffentlichen
 1. **Bereitstellen → Neue Bereitstellung**.
@@ -36,7 +48,7 @@ durch den **Schlüssel**: Ohne ihn antwortet der Server nur mit „Falscher Schl
 
 ## 5. In der App verbinden (auf jedem Gerät)
 1. Filament-Manager → **Mehr → Abgleich zwischen Geräten**.
-2. Web-App-URL und den **Schlüssel** (Blatt „Einrichtung“, Zelle B1) eintragen → **Verbinden**.
+2. Web-App-URL und den **Schlüssel** (Reiter „Einrichtung“ unten in der Tabelle, Zelle B1, oder Menü Filament-Manager → Einrichten) eintragen → **Verbinden**.
 3. Zuerst am Gerät mit den Daten verbinden (z. B. PC), dann am Handy.
 
 Oben rechts zeigt die App den Stand: ☁️✓ abgeglichen · ☁️• Änderungen offen · ⟳ läuft · ⚠️ Fehler
