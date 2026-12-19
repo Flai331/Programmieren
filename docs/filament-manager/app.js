@@ -1151,6 +1151,11 @@ function orderCard(o) {
 function orderDetail(id) {
   const o = orderById(id);
   if (!o) return;
+  if (needsAnalysis(o)) {
+    analyzePending(o).then((ch) => {
+      if (ch && modal().open && $(`#modal-body [data-act=edit-order][data-id="${id}"]`)) { orderDetail(id); toast('3D-Datei berechnet'); }
+    });
+  }
   const pr = L.orderProgress(o, state.prints);
   const costs = L.orderCosts(o, state.prints, state.spools, state.settings);
   const prints = state.prints.filter((p) => p.orderId === o.id).sort((a, b) => String(b.date).localeCompare(String(a.date)));
@@ -1183,7 +1188,7 @@ function orderDetail(id) {
 
       ${o.measurements ? `<h3>Maße & Beschreibung</h3><div class="card pre">${esc(o.measurements)}</div>` : ''}
       ${images.length ? `<h3>Fotos</h3><div class="gallery" data-gallery>${images.map((ph) => `<div class="ph"><img data-blob="${esc(ph.id)}" data-act="zoom" data-name="${esc(ph.name || 'Foto.jpg')}" alt=""></div>`).join('')}</div>` : ''}
-      ${files.length ? `<h3>Dateien</h3>${files.map((f) => `<div class="filerow"><a href="#" data-act="download" data-blobid="${esc(f.id)}" data-name="${esc(f.name)}">📎 ${esc(f.name)}</a>
+      ${files.length ? `<h3>Dateien</h3>${files.map((f) => `<div class="filerow"><a href="#" data-act="download" data-blobid="${esc(f.id)}" data-name="${esc(f.name)}">${MODEL_RE.test(f.name || '') ? '🧊' : '📎'} ${esc(f.name)}</a>
         <button type="button" class="small ghost" data-act="open-ext" data-blobid="${esc(f.id)}" data-name="${esc(f.name)}" title="Mit anderer App öffnen">↗ Öffnen</button>
         ${f.analysis ? `<small class="muted">${f.analysis.kind === 'sliced' ? 'geslict, exakt' : `${f.analysis.size.map((n) => Math.round(n)).join('×')} mm${M.fitsPrinter(f.analysis.size) ? '' : ' ⚠️ zu groß für P1S'}`}</small>` : ''}</div>`).join('')}` : ''}
       ${o.notes ? `<h3>Notizen</h3><div class="pre">${esc(o.notes)}</div>` : ''}
@@ -1416,6 +1421,42 @@ async function storeOrderFile(f, cameraImage = false) {
     try { entry.analysis = await analyzeForOrder(f); } catch (err) { entry.error = err.message; }
   }
   return entry;
+}
+
+// Dateien, die schon am Auftrag hängen, aber nie ausgewertet wurden (ältere Version, Name ohne Endung, anderes Gerät)
+const maybeModel = (p) => !p.analysis && !p.analyzeError && (MODEL_RE.test(p.name || '') || !/^image\//.test(p.type || '') && !/\.(pdf|jpe?g|png|gif|webp|heic|txt|json|gcode)$/i.test(p.name || ''));
+function needsAnalysis(o) {
+  return (o.photos || []).some(maybeModel);
+}
+async function blobFor(id) {
+  let b = await getBlob(id).catch(() => null);
+  if (!b && meta.url && navigator.onLine) {
+    try {
+      const r = await S.makeCaller(meta.url, meta.key)({ a: 'get', id });
+      if (r && r.ok) { b = b64ToBlob(r.b64, r.type); await putBlob(id, b); meta.blobs[id] = 1; }
+    } catch { /* offline */ }
+  }
+  return b;
+}
+const analyzing = new Set();
+/** Nicht ausgewertete 3D-Dateien eines Auftrags nachrechnen; true wenn sich etwas geändert hat. */
+async function analyzePending(o) {
+  if (analyzing.has(o.id)) return false;
+  analyzing.add(o.id);
+  let changed = false;
+  try {
+    for (const p of (o.photos || []).filter(maybeModel)) {
+      const b = await blobFor(p.id);
+      if (!b) continue; // Datei (noch) nicht auf diesem Gerät – später erneut
+      const f = await withSniffedName(new File([b], p.name || 'Datei', { type: b.type || p.type || '' }));
+      if (!MODEL_RE.test(f.name)) { p.analyzeError = 'kein 3D-Modell'; changed = true; continue; }
+      if (f.name !== p.name) p.name = f.name;
+      try { p.analysis = await analyzeForOrder(f); } catch (err) { p.analyzeError = err.message; }
+      changed = true;
+    }
+    if (changed) { refreshDerived(o); o.updated = new Date().toISOString(); await save(); }
+  } finally { analyzing.delete(o.id); }
+  return changed;
 }
 
 /** Datei auswerten; das Ergebnis wird im Auftrag gespeichert (Neuberechnung ohne Datei, auch auf anderen Geräten). */
@@ -1724,6 +1765,7 @@ function orderForm(id) {
     };
 
     const update = () => {
+      if (!form.isConnected) return; // Formular schon geschlossen (verzögerte Neuberechnung)
       readForm();
       const pr = refreshDerived(draft);
       $('#lines-area', root).innerHTML = linesHtml(draft, pr);
@@ -1802,6 +1844,22 @@ function orderForm(id) {
     });
     // Dateien ins Formular ziehen (statt in den Druck-Import)
     window.__orderDrop = (files) => addFiles(files);
+    // bestehender Auftrag mit noch nicht berechneten 3D-Dateien → jetzt nachrechnen
+    if (existing && needsAnalysis(existing)) {
+      msg.hidden = false; msg.textContent = 'Rechne vorhandene 3D-Dateien …';
+      analyzePending(existing).then((ch) => {
+        msg.hidden = true;
+        if (!ch || !$('#order-form')) return;
+        for (const p of draft.photos) {
+          const src = existing.photos.find((x) => x.id === p.id);
+          if (src) Object.assign(p, { name: src.name, analysis: src.analysis, analyzeError: src.analyzeError });
+        }
+        const err = draft.photos.find((x) => x.analyzeError && !x.analysis && MODEL_RE.test(x.name || ''));
+        if (err) { msg.hidden = false; msg.textContent = `⚠️ ${err.name}: ${err.analyzeError}`; }
+        refreshFiles();
+        update();
+      });
+    }
 
     // Zeilen bearbeiten
     const linesArea = $('#lines-area', root);
