@@ -4,6 +4,7 @@ import '../utils/report_store.dart';
 import 'database_service.dart';
 import 'personalization_service.dart';
 import 'place_short_service.dart';
+import 'season_alarms.dart';
 import 'warmer_alarms.dart';
 
 /// Alles löschen: die App steht danach da wie frisch installiert.
@@ -60,6 +61,11 @@ class FactoryReset {
     await _vorgaben.load();
     // Die Kürzel liegen auch im Speicher, nicht nur in der Tabelle.
     await PlaceShortService().load();
+    // Und die Stichtag-Weckzeiten abnehmen: Die Stichtage standen in
+    // `app_settings` und sind weg, die Weckzeiten auf dem Gerät nicht. Das
+    // geht hier und nicht vorn, weil die Gänge im Katalog stehen und nicht
+    // in der Datenbank – ihre Kennungen sind auch nachher noch da.
+    await SeasonAlarms().reregister();
     FeedbackService.log('🧹 Test-App zurückgesetzt');
   }
 }

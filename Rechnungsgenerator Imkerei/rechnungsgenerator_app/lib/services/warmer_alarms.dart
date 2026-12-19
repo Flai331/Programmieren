@@ -28,12 +28,13 @@ enum WarmerAlarmKind {
 /// (`MELDEKANAL_*`) entsprechen; Name und Beschreibung stehen dort, weil der
 /// Receiver auch meldet, wenn die App nicht läuft.
 ///
-/// Zwei Kanäle, damit der Imker das eine abschalten und das andere behalten
-/// kann – und damit über einer Zahlungserinnerung nicht „Wärmeschrank"
-/// steht.
+/// Einer je Sache, über die gemeldet wird, damit der Imker das eine
+/// abschalten und das andere behalten kann – und damit über einer
+/// Zahlungserinnerung nicht „Wärmeschrank" steht.
 enum AlarmChannel {
   warmer('waermeschrank'),
-  payments('zahlungen');
+  payments('zahlungen'),
+  season('saison');
 
   const AlarmChannel(this.id);
 

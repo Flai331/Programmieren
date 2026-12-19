@@ -3,8 +3,10 @@ import 'package:uuid/uuid.dart';
 
 import '../models/models.dart';
 import '../services/database_service.dart';
+import '../services/season_alarms.dart';
 import '../services/season_service.dart';
 import '../services/stock_service.dart';
+import '../services/warmer_alarms.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
 import 'season_task_detail_screen.dart';
@@ -47,6 +49,11 @@ class _SeasonBundleScreenState extends State<SeasonBundleScreen> {
 
   bool _changed = false;
 
+  /// Darf die App melden? Steht hier, damit die Stichtagszeile nichts
+  /// verspricht, was Android abgeschaltet hat. Anfangs wahr: Ein Hinweis,
+  /// der aufblitzt und wieder verschwindet, verunsichert mehr, als er hilft.
+  bool _canNotify = true;
+
   @override
   void initState() {
     super.initState();
@@ -54,6 +61,13 @@ class _SeasonBundleScreenState extends State<SeasonBundleScreen> {
     FeedbackService.logScreenLoad('Saison-Gruppe',
         additionalInfo: _status.bundle.id);
     _loadBalances();
+    _loadNotifyState();
+  }
+
+  Future<void> _loadNotifyState() async {
+    final darf = await WarmerAlarms().canNotify();
+    if (!mounted || darf == _canNotify) return;
+    setState(() => _canNotify = darf);
   }
 
   Future<void> _loadBalances() async {
@@ -287,10 +301,12 @@ class _SeasonBundleScreenState extends State<SeasonBundleScreen> {
         ),
       );
 
-  /// Der Stichtag: was dasteht und wie weit es noch ist.
+  /// Der Stichtag: was dasteht, wie weit es noch ist und wann die Meldung
+  /// kommt.
   ///
-  /// Ohne gesetzten Tag ein Angebot, keine leere Zeile – und mit Tag der
-  /// klare Hinweis, dass die App deswegen **nicht** von sich aus meldet.
+  /// Ohne gesetzten Tag ein Angebot, keine leere Zeile. Mit Tag die
+  /// Uhrzeit der Meldung – und wenn Android die Meldungen abgeschaltet hat,
+  /// steht das dort statt eines Versprechens.
   Widget _dayRow() {
     final tag = SeasonService.dayOf(_status.bundle.id);
     final unten = SeasonService.dayDistanceLabel(tag);
@@ -317,6 +333,19 @@ class _SeasonBundleScreenState extends State<SeasonBundleScreen> {
                   const SizedBox(height: 2),
                   Text(unten,
                       style: const TextStyle(fontSize: 10, color: _muted)),
+                  if (tag != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      _canNotify
+                          ? 'Meldung am Stichtag um '
+                              '${SeasonAlarms.hour} Uhr morgens'
+                          : 'Keine Meldung: Die Meldungen der App sind in '
+                              'den Android-Einstellungen aus.',
+                      style: TextStyle(
+                          fontSize: 10,
+                          color: _canNotify ? _green : _red),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -329,10 +358,59 @@ class _SeasonBundleScreenState extends State<SeasonBundleScreen> {
 
   /// Den Stichtag setzen oder wegnehmen.
   ///
-  /// Über den Datumswähler, aber nur Tag und Monat zählen: Der Gang kommt
-  /// jedes Jahr wieder. Das Jahr im Wähler ist darum nur Beiwerk.
+  /// Steht schon einer, kommt zuerst die Frage, was damit werden soll:
+  /// Sonst gäbe es keinen Weg, einen Tag wieder loszuwerden, und die Meldung
+  /// bliebe für immer stehen.
   Future<void> _editDay() async {
     final vorhanden = SeasonService.dayOf(_status.bundle.id);
+    if (vorhanden != null) {
+      final weg = await showDialog<bool>(
+        context: context,
+        builder: (dialogKontext) => AlertDialog(
+          title: Text('Stichtag ${vorhanden.label}'),
+          content: const Text('Einen anderen Tag wählen – oder den Stichtag '
+              'wegnehmen? Ohne Tag gilt wieder der Zeitraum der Arbeiten, '
+              'und es kommt keine Meldung.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogKontext, true),
+              child: const Text('Wegnehmen'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogKontext, false),
+              child: const Text('Anderen Tag'),
+            ),
+          ],
+        ),
+      );
+      if (weg == null || !mounted) return;
+      if (weg) {
+        await _removeDay();
+        return;
+      }
+    }
+    await _pickDay(vorhanden);
+  }
+
+  /// Den Tag wegnehmen – und mit ihm die Weckzeit.
+  Future<void> _removeDay() async {
+    await _service.setDay(_status.bundle.id, null);
+    await SeasonAlarms().applyDay(_status.bundle);
+    if (!mounted) return;
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Der Stichtag ist weg. Es gilt wieder der Zeitraum '
+            'der Arbeiten.'),
+      ),
+    );
+  }
+
+  /// Den Tag wählen.
+  ///
+  /// Über den Datumswähler, aber nur Tag und Monat zählen: Der Gang kommt
+  /// jedes Jahr wieder. Das Jahr im Wähler ist darum nur Beiwerk.
+  Future<void> _pickDay(YearDay? vorhanden) async {
     final jetzt = DateTime.now();
     final gewaehlt = await showDatePicker(
       context: context,
@@ -348,12 +426,22 @@ class _SeasonBundleScreenState extends State<SeasonBundleScreen> {
       _status.bundle.id,
       YearDay(month: gewaehlt.month, day: gewaehlt.day),
     );
+
+    // Erst jetzt nach der Erlaubnis fragen und nicht beim Öffnen: Hier ist
+    // der Grund sichtbar – genau wie beim Starten einer Wärmeschrank-Uhr.
+    var darf = await WarmerAlarms().canNotify();
+    if (!darf) darf = await WarmerAlarms().requestPermission();
+    await SeasonAlarms().applyDay(_status.bundle);
+
     if (!mounted) return;
-    setState(() {});
+    setState(() => _canNotify = darf);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Steht jetzt im Gang. Eine Meldung schickt die App '
-            'dazu noch nicht.'),
+      SnackBar(
+        content: Text(darf
+            ? 'Steht jetzt im Gang. Am Stichtag kommt um '
+                '${SeasonAlarms.hour} Uhr morgens eine Meldung.'
+            : 'Steht jetzt im Gang. Eine Meldung kommt nicht: Die '
+                'Meldungen der App sind in den Android-Einstellungen aus.'),
       ),
     );
   }

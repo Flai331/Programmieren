@@ -37,13 +37,14 @@ object WarmerAlarms {
      * Die Benachrichtigungskanäle, die Android ab Oreo verlangt — einer je
      * Sache, über die die App meldet.
      *
-     * Zwei und nicht einer: In den Android-Einstellungen steht der Kanalname
-     * über der Meldung, und eine Zahlungserinnerung unter „Wärmeschrank"
-     * wäre dort eine falsche Auskunft. Außerdem kann der Imker so das eine
-     * abschalten und das andere behalten.
+     * Mehrere und nicht einer: In den Android-Einstellungen steht der
+     * Kanalname über der Meldung, und eine Zahlungserinnerung unter
+     * „Wärmeschrank" wäre dort eine falsche Auskunft. Außerdem kann der
+     * Imker so das eine abschalten und das andere behalten.
      */
     const val MELDEKANAL_WARMER = "waermeschrank"
     const val MELDEKANAL_ZAHLUNGEN = "zahlungen"
+    const val MELDEKANAL_SAISON = "saison"
 
     /**
      * Name und Beschreibung je Kanal — das, was in den Android-Einstellungen
@@ -61,6 +62,10 @@ object WarmerAlarms {
         MELDEKANAL_ZAHLUNGEN to Pair(
             "Zahlungen",
             "Meldet, wenn eine Rechnung überfällig ist."
+        ),
+        MELDEKANAL_SAISON to Pair(
+            "Saisonarbeiten",
+            "Meldet am Stichtag, den du für einen Gang gesetzt hast."
         )
     )
 

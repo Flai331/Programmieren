@@ -77,6 +77,13 @@ void main() async {
   // überfälligen Rechnungen stehen auch ohne Meldung in der Liste.
   await DunningAlarms().reregister();
 
+  // ── Stichtag-Weckzeiten neu setzen ──────────────────────────
+  // Und aus einem zweiten Grund: Eine Weckzeit gilt für einen Zeitpunkt, der
+  // Stichtag kommt jedes Jahr wieder. Nach der Meldung setzt der nächste
+  // Start die des folgenden Jahres. Scheitert das, läuft die App weiter –
+  // der Stichtag steht auch ohne Meldung im Gang.
+  await SeasonAlarms().reregister();
+
   final connectivityService = ConnectivityService();
   await connectivityService.initialize();
   FeedbackService.log('✓ Connectivity-Service initialisiert');

@@ -8,6 +8,7 @@ import 'app_settings_keys.dart';
 import 'database_service.dart';
 import 'personalization_service.dart';
 import 'place_short_service.dart';
+import 'season_alarms.dart';
 import 'warmer_alarms.dart';
 
 /// Das Zurücklesen oder Sichern ging nicht — mit dem Satz für den Imker.
@@ -410,10 +411,12 @@ class BackupService {
     // Die App steht jetzt da wie frisch gestartet, also dieselben Schritte,
     // die `main` nach der Datenbank macht. Ohne das stünde die alte
     // Sortenliste noch im Speicher, die Ortskürzel wären die von vorher,
-    // und für die eingespielten Eimer im Wärmeschrank käme keine Meldung.
+    // für die eingespielten Eimer im Wärmeschrank käme keine Meldung, und
+    // am eingespielten Stichtag auch keine.
     await PersonalizationService().load();
     await PlaceShortService().load();
     await WarmerAlarms().reregister();
+    await SeasonAlarms().reregister();
 
     return RestoreResult(
       rows: zeilen,

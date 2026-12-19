@@ -13,6 +13,7 @@ export 'design_template_service.dart';
 export 'pdf_letter_service.dart';
 export 'pdf_hive_service.dart';
 export 'season_service.dart';
+export 'season_alarms.dart';
 export 'todo_service.dart';
 export 'stock_service.dart';
 export 'stock_place_service.dart';
