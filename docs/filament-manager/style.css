@@ -322,3 +322,5 @@ details.sect .sum { font-weight: 400; font-size: 13px; color: var(--muted); }
 .fline .row label.f { margin: 4px 0; }
 .small-line { font-size: 12.5px; line-height: 1.6; }
 .small-line .loc { font-size: 11px; padding: 1px 6px; }
+.calc-result { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft, rgba(16,160,110,.1)); border: 1px solid var(--accent); text-align: left; line-height: 1.45; }
+.calc-result .calc-price { font-size: 1.1em; margin-top: 2px; }

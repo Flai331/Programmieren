@@ -46,6 +46,15 @@
                 <data android:mimeType="application/zip" />
                 <data android:mimeType="text/x-gcode" />
                 <data android:mimeType="application/json" />
+                <!-- STL/OBJ: je nach Datei-App unterschiedliche Typen -->
+                <data android:mimeType="model/stl" />
+                <data android:mimeType="model/x.stl-binary" />
+                <data android:mimeType="model/x.stl-ascii" />
+                <data android:mimeType="application/sla" />
+                <data android:mimeType="application/vnd.ms-pki.stl" />
+                <data android:mimeType="application/x-navistyle" />
+                <data android:mimeType="model/obj" />
+                <data android:mimeType="application/x-tgif" />
             </intent-filter>
         </activity>
 

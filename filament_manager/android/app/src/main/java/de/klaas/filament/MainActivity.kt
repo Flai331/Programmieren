@@ -227,6 +227,17 @@ class MainActivity : ComponentActivity() {
                     if (c.moveToFirst() && !c.isNull(0)) name = c.getString(0)
                 }
                 val type = contentResolver.getType(uri) ?: i.type ?: ""
+                // Name ohne Endung (manche Apps): Endung aus dem Dateityp ergänzen, sonst erkennt die Web-App sie am Inhalt
+                if (!name.contains('.')) {
+                    val ext = when {
+                        type.contains("stl") || type == "application/sla" -> ".stl"
+                        type.contains("3mf") || type.contains("3dmanufacturing") -> ".3mf"
+                        type == "model/obj" -> ".obj"
+                        type.contains("gcode") -> ".gcode"
+                        else -> ""
+                    }
+                    name += ext
+                }
                 val bytes = contentResolver.openInputStream(uri)?.use { inp ->
                     val out = java.io.ByteArrayOutputStream()
                     val buf = ByteArray(64 * 1024)

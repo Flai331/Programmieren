@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeZip } from './helpers.mjs';
 import * as M from '../web/mesh.js';
-import { analyzeModelFile } from '../web/importer.js';
+import { analyzeModelFile, sniffName, withSniffedName } from '../web/importer.js';
 import { SLICE_INFO } from './helpers.mjs';
 
 // Würfel mit Kantenlänge s (12 Dreiecke, nach außen orientiert)
@@ -150,4 +150,22 @@ test('Stützen: kleine Überhänge (Brücken) zählen nicht', () => {
   const st = M.parseSTL(binarySTL(bridge));
   assert.equal(M.supportLevel(st), 'small');
   assert.equal(M.estimateGrams(st, { density: 1.24 }).supportGrams, 0);
+});
+
+test('Dateien ohne Endung (Android-Apps) werden am Inhalt erkannt', async () => {
+  const cube = cubeTris(20);
+  assert.equal(await sniffName(new File([binarySTL(cube)], 'document:1234')), 'document:1234.stl');
+  assert.equal(await sniffName(new File([asciiSTL(cube)], 'Halter')), 'Halter.stl');
+  assert.equal(await sniffName(new File([binarySTL(cube)], 'Halter.bin')), 'Halter.stl');
+  assert.equal(await sniffName(new File(['# obj\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n'], '12345')), '12345.obj');
+  assert.equal(await sniffName(new File([makeZip({ '3D/3dmodel.model': modelXml() })], 'Projekt')), 'Projekt.3mf');
+  assert.equal(await sniffName(new File([makeZip({ '3D/3dmodel.model': modelXml(), 'Metadata/slice_info.config': SLICE_INFO })], 'X')), 'X.gcode.3mf');
+  // bekannte Endung / Bild / Unbekanntes bleibt
+  assert.equal(await sniffName(new File([binarySTL(cube)], 'Teil.stl')), 'Teil.stl');
+  assert.equal(await sniffName(new File(['hallo'], 'notiz')), 'notiz');
+  assert.equal(await sniffName(new File([new Uint8Array(200)], 'foto', { type: 'image/jpeg' })), 'foto');
+  // ohne Endung → danach normal berechenbar
+  const f = await withSniffedName(new File([binarySTL(cube)], 'msf:99'));
+  const res = await analyzeModelFile(f);
+  near(res.stats.volume, 8000);
 });

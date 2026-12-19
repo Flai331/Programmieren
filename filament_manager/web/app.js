@@ -1,6 +1,6 @@
 import * as L from './logic.js';
 import { loadState, saveState, putBlob, getBlob, deleteBlob, exportBackup, importBackup, loadMeta, saveMeta } from './db.js';
-import { parseFile, analyzeModelFile } from './importer.js';
+import { parseFile, analyzeModelFile, withSniffedName } from './importer.js';
 import * as M from './mesh.js';
 import { buildDocPdf, docFileName } from './pdfdoc.js';
 import * as S from './sync.js';
@@ -1451,6 +1451,7 @@ async function analyzeForOrder(file) {
   };
 }
 
+const modelTitle = (n) => String(n || '').replace(/(\.gcode)?\.(stl|3mf|obj)$/i, '').replace(/[_-]+/g, ' ').trim();
 const baseName = (n) => String(n || '').replace(/\.(gcode\.3mf|3mf|stl|obj)$/i, '');
 
 /**
@@ -1627,6 +1628,7 @@ function orderForm(id) {
           <label class="btn">📎 Dateien / Bilder<input type="file" multiple id="file-add" hidden></label>
         </div>
         <p id="file-msg" class="muted" hidden></p>
+        <div id="calc-result" class="calc-result" hidden></div>
       </div>
 
       <details class="sect" id="sect-druck">
@@ -1730,9 +1732,23 @@ function orderForm(id) {
       const nColors = pr.plan.rows.length;
       const sup = draft.lines.some((l) => l.supportGrams > 0);
       $('#sum-druck', root).textContent = nColors
-        ? `${g1(pr.plan.gramsPerPiece)} g/Stück${nColors > 1 ? ` · ${nColors} Farben/Materialien` : ''}${draft.hoursPerPiece ? ` · ${L.round(draft.hoursPerPiece, 1).toLocaleString('de-DE')} h` : ''}${sup ? ' · Stützen' : ''}${pr.plan.rows.some((r) => !r.enough) ? ' · ⚠️ Rolle reicht nicht' : ''}`
+        ? `${g1(pr.plan.gramsPerPiece)} g/Stück${nColors > 1 ? ` · ${nColors} Farben/Materialien` : ''}${draft.hoursPerPiece ? ` · ${L.round(draft.hoursPerPiece, 1).toLocaleString('de-DE')} h` : ''}${sup ? ' · Stützen' : ''}${pr.plan.rows.some((r) => !r.chosen && !r.use.length) ? ' · ⚠️ keine passende Rolle' : pr.plan.rows.some((r) => !r.enough) ? ' · ⚠️ Rolle reicht nicht' : ''}`
         : 'noch keine Datei';
       $('#sum-preis', root).textContent = `${L.formatMoney(pr.total)}${pr.manual ? ' (fest)' : ''} · ${statusLabel(draft.status)}`;
+      // Ergebnis direkt unter den Dateien: was aus der STL/3MF berechnet wurde und was es kostet
+      const box = $('#calc-result', root);
+      const fromFile = draft.photos.filter((x) => x.analysis);
+      box.hidden = !fromFile.length || !nColors;
+      if (!box.hidden) {
+        const c = pr.calc;
+        const assumed = pr.plan.rows.some((r) => !r.chosen && !r.use.length);
+        const html = `<div><b>✅ Berechnet aus ${fromFile.length > 1 ? `${fromFile.length} Dateien` : esc(fromFile[0].name)}</b></div>
+          <div>${g1(pr.plan.gramsPerPiece)} g Filament${draft.hoursPerPiece ? ` · ${L.round(draft.hoursPerPiece, 1).toLocaleString('de-DE')} h Druckzeit` : ''} pro Stück</div>
+          <div class="calc-price">${pr.manual ? `Fester Preis: ${L.formatMoney(pr.total)}` : `${L.formatMoney(c.unit)} pro Stück${c.qty > 1 ? ` · ${c.qty} Stück` : ''} → <b>${L.formatMoney(pr.total)}</b>`}</div>
+          <div class="muted">Material ${L.formatMoney(c.materialPiece)} + Maschine ${L.formatMoney(c.machinePiece)} + ${pr.p.markup} % Marge${c.labor ? ` + Arbeit ${L.formatMoney(c.labor)}` : ''}${c.minFill ? ` + Mindestpreis-Aufschlag ${L.formatMoney(c.minFill)}` : ''}${assumed ? ' · Filamentpreis angenommen (keine passende Rolle im Lager)' : ''}</div>
+          <div class="row" style="margin-top:6px"><button type="button" class="small" data-open="sect-druck">🧵 Filament & Rolle</button><button type="button" class="small" data-open="sect-preis">💶 Preis anpassen</button></div>`;
+        if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; } // nicht neu zeichnen, sonst geht ein Tipp auf die Knöpfe verloren
+      }
       $('#sum-kunde', root).textContent = [draft.contact, draft.customerAddress ? 'Anschrift ✓' : ''].filter(Boolean).join(' · ');
       $$('[data-kind]', root).forEach((el) => { el.style.display = el.dataset.kind === draft.kind ? '' : 'none'; });
       $$('input[name=kind]', root).forEach((r) => r.parentElement.classList.toggle('on', r.checked));
@@ -1751,13 +1767,15 @@ function orderForm(id) {
     const msg = $('#file-msg', root);
     const refreshFiles = () => { $('#photo-list', root).innerHTML = filesHtml(); hydrate($('#photo-list', root)); };
     const addFiles = async (files, cameraImage = false) => {
-      for (const f of files) {
+      for (let f of files) {
+        if (!cameraImage) f = await withSniffedName(f);
         const isModel = MODEL_RE.test(f.name || '');
+        if (isModel && !form.title.value.trim()) form.title.value = modelTitle(f.name);
         if (isModel) { msg.hidden = false; msg.textContent = `Rechne ${f.name} …`; }
         const entry = await storeOrderFile(f, cameraImage);
         added.push(entry.id);
-        if (entry.error) msg.textContent = `${f.name}: ${entry.error}`;
-        else if (isModel) { msg.hidden = true; $('#sect-druck', root).open = true; }
+        if (entry.error) msg.textContent = `⚠️ ${f.name} konnte nicht berechnet werden: ${entry.error}`;
+        else if (isModel) msg.hidden = true;
         delete entry.error;
         draft.photos.push(entry);
       }
@@ -1774,6 +1792,13 @@ function orderForm(id) {
       modalDirty = true;
       refreshFiles();
       update();
+    });
+    $('#calc-result', root).addEventListener('click', (e) => {
+      const b = e.target.closest('[data-open]');
+      if (!b) return;
+      const d = $('#' + b.dataset.open, root);
+      d.open = true;
+      d.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     // Dateien ins Formular ziehen (statt in den Druck-Import)
     window.__orderDrop = (files) => addFiles(files);
@@ -1807,6 +1832,13 @@ function orderForm(id) {
     });
 
     form.addEventListener('change', (e) => { if (!e.target.closest('[data-lf]')) update(); });
+    // beim Tippen (Stückzahl, Marge, Stundensatz …) gleich mitrechnen
+    let typing = 0;
+    form.addEventListener('input', (e) => {
+      if (e.target.closest('[data-lf], #lines-area, #price-area') || e.target.tagName === 'TEXTAREA') return;
+      clearTimeout(typing);
+      typing = setTimeout(update, 350);
+    });
     update();
 
     form.addEventListener('submit', async (e) => {
@@ -2728,6 +2760,7 @@ const URL_RE = /https?:\/\/[^\s<>"]+/g;
 
 async function receiveShared(files, text) {
   text = String(text || '').trim();
+  files = await Promise.all((files || []).map((f) => withSniffedName(f)));
   // Auftragsformular offen → direkt dorthin
   if (window.__orderDrop && modal().open && $('#order-form') && files.length) { window.__orderDrop(files); return; }
   // nur Druckdateien (geslicte 3MF, G-Code, Cloud-JSON) → wie bisher als Druck importieren
@@ -2781,7 +2814,7 @@ function sharedDialog(files, text) {
         const form = $('#order-form');
         if (!form) return;
         const model = files.find((f) => MODEL_RE.test(f.name || ''));
-        if (model && !form.title.value) form.title.value = model.name.replace(/(\.gcode)?\.(stl|3mf|obj)$/i, '').replace(/[_-]+/g, ' ');
+        if (model && !form.title.value) form.title.value = modelTitle(model.name);
         if (urls.length) form.urls.value = urls.join('\n');
         const rest = text.replace(URL_RE, '').trim();
         if (rest && form.notes) form.notes.value = rest;
