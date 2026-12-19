@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../services/cash_service.dart';
 import '../services/database_service.dart';
+import '../services/harvest_year_service.dart';
 import '../services/hive_weight_year_service.dart';
 import '../services/honey_service.dart';
 import '../services/honey_year_service.dart';
@@ -12,6 +13,7 @@ import '../services/revenue_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
 import '../widgets/name_picker.dart';
+import 'harvest_screen.dart';
 import 'purchase_list_screen.dart';
 
 /// Was in einem Jahr hereingekommen ist – Rechnungen **und** Kasse.
@@ -85,14 +87,16 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         _voelker = voelker;
         _massnahmen = massnahmen;
         _kunden = {for (final k in kunden) k.id: k.name};
-        // Die Jahre aus Belegen, Kasse, Eimern, Einkäufen **und**
-        // Wiegungen: Ein Jahr, in dem nur geschleudert, nur eingekauft
-        // oder nur gewogen wurde, fehlte sonst in der Leiste.
+        // Die Jahre aus Belegen, Kasse, Eimern, Einkäufen, Wiegungen
+        // **und** Ernten am Volk: Ein Jahr, in dem nur geschleudert, nur
+        // eingekauft, nur gewogen oder nur am Volk geerntet wurde, fehlte
+        // sonst in der Leiste.
         _jahre = {
           ...RevenueService.years(invoices: belege, entries: einnahmen),
           ...HoneyYearService.years([for (final e in eimer) e.bucket]),
           ...PurchaseService.years(einkaeufe),
           ...HiveWeightYearService.years(massnahmen),
+          ...HarvestYearService.years(massnahmen),
         }.toList()
           ..sort((a, b) => b.compareTo(a));
         // Ein Jahr, das es nicht mehr gibt, wäre eine leere Seite ohne
@@ -726,10 +730,65 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                     ),
                 ],
               ],
+              _amVolkGeerntet(),
             ],
           ),
         ),
       );
+
+  /// Was am Volk notiert wurde – die Brücke zur Erntebilanz.
+  ///
+  /// Steht **im** Honig-Abschnitt und nicht daneben, weil es dieselbe Ernte
+  /// von der anderen Seite ist: Oben steht, was in den Eimern landete, hier,
+  /// was am Volk abgenommen wurde. Die beiden Zahlen weichen voneinander ab,
+  /// und genau das ist die Auskunft – gerechnet wird beides woanders, hier
+  /// steht nur die Summe und der Weg zur ganzen Bilanz.
+  Widget _amVolkGeerntet() {
+    final e = HarvestYearService.of(
+      hives: _voelker,
+      actions: _massnahmen,
+      year: _jahr,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 12),
+        const Divider(height: 1),
+        const SizedBox(height: 10),
+        if (e.isEmpty)
+          // „in Kilo", nicht bloß „keine": Eine Ernte in Eimern steht da,
+          // zählt hier aber nicht mit.
+          const Text('Am Volk steht in diesem Jahr keine Ernte in Kilo.',
+              style: TextStyle(fontSize: 11, color: _muted))
+        else ...[
+          _zahlZeile('am Volk geerntet',
+              '${AppUtils.formatNumber(e.kg)} kg', _peach),
+          Padding(
+            padding: const EdgeInsets.only(left: 12, top: 4),
+            child: Text(
+              'aus ${e.harvestedCount} '
+              '${e.harvestedCount == 1 ? 'Volk' : 'Völkern'}'
+              '${e.previousKg == null ? '' : ' · Vorjahr '
+                  '${AppUtils.formatNumber(e.previousKg!)} kg'}',
+              style: const TextStyle(fontSize: 11, color: _muted),
+            ),
+          ),
+        ],
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const HarvestScreen()),
+            ),
+            icon: const Icon(Icons.scale_outlined, size: 16),
+            label: const Text('Erntebilanz je Volk und Stand',
+                style: TextStyle(fontSize: 12)),
+          ),
+        ),
+      ],
+    );
+  }
 
   /// Was die Völker im Jahr auf der Waage hatten.
   ///

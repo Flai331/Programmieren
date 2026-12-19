@@ -122,6 +122,34 @@ class MoveLog {
     return alle;
   }
 
+  /// Wo ein Volk an einem bestimmten Tag stand.
+  ///
+  /// Abgelesen aus der Umzugskette, nicht gespeichert: Der Platz vor einem
+  /// Umzug ist dessen Herkunft. Gesucht wird darum der **erste Umzug ab
+  /// diesem Tag** – seine Herkunft ist der Platz. Gab es danach keinen Umzug
+  /// mehr, steht das Volk noch dort, wo es heute steht.
+  ///
+  /// Ein Umzug **am** gesuchten Tag zählt als danach: Am Stand wird erst
+  /// gearbeitet und dann gefahren, nicht umgekehrt. Die Uhrzeit des Umzugs
+  /// bleibt außen vor, weil der gesuchte Tag bei 0 Uhr anfängt: Ein Umzug
+  /// vom selben Tag liegt damit nie davor, ganz gleich, wann er eingetragen
+  /// wurde.
+  ///
+  /// `null` heißt: Es lässt sich nicht ablesen. Der nächste Umzug stammt aus
+  /// Build 84 und hat keine Herkunft. Nicht „ohne Stand" – das wäre eine
+  /// Behauptung über einen Platz, von dem nichts dasteht.
+  static MovePlace? placeAt({
+    required HiveModel hive,
+    required Iterable<HiveActionModel> actions,
+    required DateTime date,
+  }) {
+    final tag = DateTime(date.year, date.month, date.day);
+    for (final e in chain(hive: hive, actions: actions)) {
+      if (!e.date.isBefore(tag)) return e.from;
+    }
+    return MovePlace.ofHive(hive);
+  }
+
   /// Die Jahre, in denen gefahren wurde – das jüngste zuerst.
   static List<int> years(Iterable<MoveEntry> entries) {
     final jahre = {for (final e in entries) e.date.year}.toList();

@@ -315,4 +315,83 @@ void main() {
       expect(eintrag().touches('  '), isFalse);
     });
   });
+
+  group('Wo ein Volk an einem Tag stand', () {
+    // Das Volk steht heute Zuhause. Es kam im Juni vom Heidkamp dorthin,
+    // und zum Heidkamp war es im April vom Moorrand gefahren.
+    final volk = _volk(ort: 'Zuhause', platz: 'Reihe 1');
+    final umzuege = [
+      _umzug(id: 'a-juni', wann: DateTime(2026, 6, 15), vonOrt: 'Heidkamp'),
+      _umzug(id: 'a-april', wann: DateTime(2026, 4, 10), vonOrt: 'Moorrand'),
+    ];
+
+    MovePlace? wo(DateTime tag) =>
+        MoveLog.placeAt(hive: volk, actions: umzuege, date: tag);
+
+    test('vor dem ersten Umzug: dessen Herkunft', () {
+      expect(wo(DateTime(2026, 3, 1))?.location, 'Moorrand');
+    });
+
+    test('zwischen zwei Umzügen: die Herkunft des nächsten', () {
+      expect(wo(DateTime(2026, 5, 1))?.location, 'Heidkamp');
+    });
+
+    test('nach dem letzten Umzug: der Platz von heute', () {
+      final jetzt = wo(DateTime(2026, 8, 1));
+      expect(jetzt?.location, 'Zuhause');
+      expect(jetzt?.position, 'Reihe 1');
+    });
+
+    // Am Stand wird erst gearbeitet und dann gefahren: Was am Umzugstag
+    // geschah, gehört noch zum alten Platz.
+    test('am Tag des Umzugs: noch der alte Platz', () {
+      expect(wo(DateTime(2026, 6, 15))?.location, 'Heidkamp');
+    });
+
+    test('die Uhrzeit spielt keine Rolle', () {
+      expect(wo(DateTime(2026, 6, 15, 23, 59))?.location, 'Heidkamp');
+    });
+
+    test('ohne jeden Umzug: der Platz von heute', () {
+      expect(
+        MoveLog.placeAt(
+                hive: volk, actions: const [], date: DateTime(2020, 7, 1))
+            ?.location,
+        'Zuhause',
+      );
+    });
+
+    // Build 84 schrieb die Herkunft nur in die Notiz. Daraus wird nichts
+    // zurückgelesen – dann steht da nichts, und nicht „ohne Stand".
+    test('ein Umzug ohne Herkunft lässt sich nicht ablesen', () {
+      expect(
+        MoveLog.placeAt(
+          hive: volk,
+          actions: [_umzug(wann: DateTime(2026, 6, 1))],
+          date: DateTime(2026, 5, 1),
+        ),
+        isNull,
+      );
+    });
+
+    test('Maßnahmen anderer Arten ändern nichts', () {
+      final mit = [
+        ...umzuege,
+        HiveActionModel(
+          id: 'ernte',
+          hiveId: 'v1',
+          date: DateTime(2026, 5, 20),
+          type: HiveActionTypes.harvest,
+          amount: 18,
+          unit: 'kg',
+          createdAt: DateTime(2026, 5, 20),
+        ),
+      ];
+      expect(
+        MoveLog.placeAt(hive: volk, actions: mit, date: DateTime(2026, 5, 1))
+            ?.location,
+        'Heidkamp',
+      );
+    });
+  });
 }

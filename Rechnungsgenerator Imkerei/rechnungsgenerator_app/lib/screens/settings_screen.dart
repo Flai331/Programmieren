@@ -10,6 +10,7 @@ import '../utils/file_storage.dart';
 import 'catalog_screen.dart';
 import 'bloom_calendar_screen.dart';
 import 'apiaries_screen.dart';
+import 'harvest_screen.dart';
 import 'travel_log_screen.dart';
 import 'places_screen.dart';
 import 'senders_screen.dart';
@@ -1366,6 +1367,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 },
                 icon: const Icon(Icons.swap_horiz),
                 label: const Text('Wanderbuch'),
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const HarvestScreen()),
+                  );
+                },
+                icon: const Icon(Icons.scale_outlined),
+                label: const Text('Erntebilanz'),
               ),
             ),
             const SizedBox(height: 32),

@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 85 · 18. Dezember 2026
+Stand: Build 86 · 19. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -57,23 +57,25 @@ allen dreien suchst du **überall**:
 * Codes und Beträge (`SO-042`, Rechnungssummen, Lagerwert) werden
   notfalls kleiner, aber nie abgeschnitten.
 
-Am Ende stellst du die Schrift zurück (Nr. 387).
+Am Ende stellst du die Schrift zurück (Nr. 397).
 
 ## Neu in dieser Fassung
 
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 85)** — das Wanderbuch: Nr. 75–85, 382
+* **Ganz neu (Build 86)** — die Erntebilanz je Volk und Stand: Nr. 358–366,
+  392
+* **Neu in Build 85** (Wanderbuch): Nr. 75–85, 391
 * **Neu in Build 84** (umsetzen mit Spur, Liste nach Stand, „Was ist zu tun“):
   Nr. 50–56, 58–74, 215–224
-* **Neu in Build 83** (Ablegerarten, mehrere Spendervölker): Nr. 171–200, 381
+* **Neu in Build 83** (Ablegerarten, mehrere Spendervölker): Nr. 171–200, 390
 * **Neu in Build 82** (Bienenstände als eigene Liste): Nr. 9–22, 46–49,
   92–93, 336–339
 * **Neu in Build 81** (Widget): Nr. 305–319
-* **Neu in Build 79** (Blühkalender): Nr. 147–168, 377
+* **Neu in Build 79** (Blühkalender): Nr. 147–168, 386
 * **Neu in Build 78** (Diktieren): Nr. 120–124
-* **Neu in Build 77** (eigene Schritte, Stichtag): Nr. 107–112, 371–372
+* **Neu in Build 77** (eigene Schritte, Stichtag): Nr. 107–112, 380–381
 * **Neu in Build 76** (Aktualisieren geht wieder): Nr. 1–6
 
 ---
@@ -92,7 +94,7 @@ Absender und die Eimer ohne Ort da.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #85**, **Datenbankversion 39**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #86**, **Datenbankversion 39**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 
 ## Den Betrieb eintragen
 
@@ -209,7 +211,7 @@ die App das Ziel eines Umzugs richtig abliest. Gespeichert ist nämlich nur,
 | 76 | **Das Ziel steht nicht in der Datenbank, es wird abgelesen** | Suche die beiden Zeilen des Volkes aus Nr. 68 und Nr. 73: Die **ältere** heißt **„Zuhause · Reihe 1 · Nr. 1 → Erlenbruch · Reihe 1 · Nr. 4“**, die **neuere** **„Erlenbruch · Reihe 1 · Nr. 4 → Zuhause · Reihe 1 · Nr. 1“**. Das Ziel der älteren ist die Herkunft der neueren — darum stimmen sie zusammen. | |
 | 77 | **Der letzte Umzug endet dort, wo das Volk heute steht** | Dasselbe Volk aufmachen und im Formular **von Hand** den Standort auf **Moorrand** ändern, speichern → zurück ins Wanderbuch: Bei der **neuesten** Zeile dieses Volkes steht jetzt **Moorrand** als Ziel. Die App schreibt das Ziel nicht fest; sie liest es am Volk ab. Danach wieder auf **Zuhause** zurückstellen. | |
 | 78 | **Nach Stand filtern** | Über der Liste die Chip-Reihe **Stand** (erscheint ab zwei Ständen): **Alle** und je ein Chip für jeden Stand, der als Herkunft **oder** als Ziel vorkommt, alphabetisch. **Erlenbruch** antippen → nur Umzüge, die Erlenbruch berühren, egal ob hin oder weg. **Alle** → wieder alle. | |
-| 79 | **Nach Jahr filtern** | Die Chip-Reihe **Jahr** steht erst da, wenn es Umzüge aus **zwei** Jahren gibt — heute also noch nicht. Das prüfst du im zweiten Jahr (Nr. 382). | |
+| 79 | **Nach Jahr filtern** | Die Chip-Reihe **Jahr** steht erst da, wenn es Umzüge aus **zwei** Jahren gibt — heute also noch nicht. Das prüfst du im zweiten Jahr (Nr. 391). | |
 | 80 | **Eine Zeile führt zum Volk** | Eine Zeile antippen → das Volk geht auf. Zurück → das Wanderbuch steht wieder da, **frisch geladen**: Hast du am Volk etwas geändert, steht es schon drin. | |
 | 81 | **Die Zeile im Kopf gehört dir** | Oben rechts das Stift-Zeichen → Feld **„Zeile im Kopf“** mit dem Satz **„Was außer Name und Anschrift oben auf dem Blatt stehen soll – zum Beispiel eine Registriernummer. Die App denkt sich hier nichts aus.“** Trag **deine** Registriernummer ein (oder was bei dir draufgehört) → speichern. **Es steht nichts vorbelegt da** — eine Nummer, die die App sich ausdenkt, wäre auf einem Papier, das jemand liest, schlimmer als eine leere Zeile. | |
 | 82 | **Das Blatt zum Ausdrucken** | Oben rechts das PDF-Zeichen → ein Blatt **DIN A4 quer** zum Teilen oder Drucken. Oben links **WANDERBUCH**, darunter **dein Betriebsname** und die Anschrift aus den Betriebsdaten (Nr. 8), darunter die Zeile, die du gerade getippt hast. Oben rechts **„Gedruckt am 〈heute〉“**. Darunter eine Tabelle mit den Spalten **Datum · Volk · Von · Nach · Notiz**, unten rechts **„Seite 1 von N“**. | |
@@ -504,7 +506,7 @@ Sorten auseinanderhält.
 | 255 | **E-Mail beim Kunden** | Neue Rechnung → Reiter „Empfänger“: Unter Ort das Feld **„E-Mail“** mit dem Hinweis, dass die Adresse beim Verschicken im Empfängerfeld steht. Eine Adresse eintragen, speichern. Mehr → Kunden → denselben Kunden aufmachen: Die E-Mail steht da. Und falls dort früher eine **Telefonnummer** stand: Sie muss **noch da** sein. | |
 | 256 | **Verschicken geht in die Mail-App** | Die Rechnung in der Liste → **Verschicken**: Die **Mail-App** geht auf, mit der Adresse des Kunden im Empfängerfeld, Betreff und PDF als Anhang. Unten die Meldung **„Als Mail an …“**. | |
 | 257 | **Ohne Adresse das Teilen-Blatt** | Eine Rechnung an den Kunden **ohne** E-Mail verschicken: Es kommt das **Teilen-Blatt** und die Meldung **„Zum Teilen gegeben – beim Kunden steht keine E-Mail-Adresse“**. Kein Knopf, der nichts tut. | |
-| 258 | **Ohne Firmendaten kein Beleg** | Nur in der Test-App nach einem Alles-Löschen: Rechnung anlegen und speichern wollen, **ohne** Firmendaten → **„Firmendaten fehlen – erst in den Einstellungen anlegen“**. Früher stand dann „Meine Imkerei“ auf dem Beleg. **Mach das nicht jetzt, sondern zusammen mit Nr. 384** — wenn du ohnehin löschst, wirfst du den Durchgang nicht weg. | |
+| 258 | **Ohne Firmendaten kein Beleg** | Nur in der Test-App nach einem Alles-Löschen: Rechnung anlegen und speichern wollen, **ohne** Firmendaten → **„Firmendaten fehlen – erst in den Einstellungen anlegen“**. Früher stand dann „Meine Imkerei“ auf dem Beleg. **Mach das nicht jetzt, sondern zusammen mit Nr. 394** — wenn du ohnehin löschst, wirfst du den Durchgang nicht weg. | |
 | 259 | **Status weiterschalten** | Rechnungen → Chips alle / Entwurf / versandt / bezahlt. Eine Rechnung von Entwurf bis bezahlt durchschalten — auch vom Start-Bildschirm aus. | |
 
 ### Die Schnellrechnung
@@ -531,7 +533,7 @@ weicht der zuletzt wirklich verkaufte davon ab, steht er klein darunter.
 | 271 | **Ohne Posten keine Rechnung** | Nichts antippen → **„Rechnung anlegen“** ist **grau** und tut nichts. | |
 | 272 | **Kunde wechseln verliert nichts** | Den Kunden über **„Ändern“** wechseln → die gewählten Mengen **bleiben** stehen. Nur die Reihenfolge der Posten richtet sich neu. | |
 | 273 | **Das Kundenkürzel in der Nummer** | Mehr → Einstellungen → **Rechnungsnummern** → Format auf `RE-{KUNDE:3}-{JAHR}-{NR:3}` → Schnellrechnung anlegen → die Nummer trägt das Kürzel, z.B. `RE-MEY-2026-001`. Im gewohnten Editor steht dort `XXX`, weil dort die Nummer vor der Kundenwahl entsteht. Danach das Format zurückstellen. | |
-| 274 | **Ohne Vergangenheit** | **Auch das gehört zu Nr. 384**, nicht hierher. In einer frisch geleerten Test-App: Statt der Liste steht **„Noch keine üblichen Posten“** mit der Erklärung und dem Knopf **„Zur Artikelliste“**. Der Knopf „Rechnung anlegen“ fehlt, solange es nichts zum Antippen gibt. | |
+| 274 | **Ohne Vergangenheit** | **Auch das gehört zu Nr. 394**, nicht hierher. In einer frisch geleerten Test-App: Statt der Liste steht **„Noch keine üblichen Posten“** mit der Erklärung und dem Knopf **„Zur Artikelliste“**. Der Knopf „Rechnung anlegen“ fehlt, solange es nichts zum Antippen gibt. | |
 
 ### Bestellungen
 
@@ -654,19 +656,33 @@ etwas ändert. Darum: **nach dem Aufhängen BeeBrain einmal öffnen.**
 | 355 | **Die Auswertung im Ganzen** | Reiter Stats von oben nach unten: **Zusammen** (Rechnungen und Kasse, Monate), **Honig**, **Stockgewicht**, **Ausgaben**. Die Jahresliste oben muss alle Jahre zeigen, in denen etwas passiert ist. | |
 | 356 | **Honig je Sorte** | Im Abschnitt **Honig**: **Rapshonig** und **Sommerblüte** stehen **getrennt** da — je Sorte abgefüllt und im Eimer, dazu der Zukauf in Euro **und je kg**, der Durchschnitt und die Top-Kunden. | |
 | 357 | **Ausgaben** | Im Abschnitt **Ausgaben**: Einkäufe des Jahres, je Lieferant, Vorsteuer, noch offen. Dazu **zwei** Honig-Zeilen: **„darin Honigzukauf: …“** für den Honig an einer Lieferung (er steckt schon in der Summe) und **„dazu Honigzukauf: …“** für Eimer ohne Lieferung (der kommt obendrauf). Nach Nr. 139 hängt ein Teil an keiner Lieferung mehr — prüf, dass beide Zeilen stimmen. | |
-| 358 | **Wie oft eine Rechnung kommt** | Unter „Rechnungen“ die Karte **„Wie oft eine Rechnung kommt“**: Mit weniger als drei Rechnungen in zwölf Monaten steht dort der Satz, dass es **drei Rechnungen über mindestens einen Monat** braucht — keine erfundene Zahl. Mit genug Rechnungen: **„Rechnungen 3“**, **„etwa alle N Tage eine“** und **„je Rechnung 〈Betrag〉“**. Rechne einmal selbst nach: N ist der Abstand erste bis letzte geteilt durch zwei. | |
-| 359 | **Die nächsten zwölf Monate** | Darunter der zweite Teil: Ohne voriges Jahr in der App steht dort, dass **ein Vorjahr fehlt**. (Mit Vorjahr prüfst du das in Nr. 374.) | |
-| 360 | **Einkaufsliste fürs nächste Jahr** | Mehr → **Futter und Einkauf** → Reiter **Einkaufsliste**: Oben der Satz, auf dem alles beruht: **„Aus 〈Jahr〉 · 10 Völker heute · geplant 〈n〉“**, darunter zwei Felder: **„Verbrauch aus“** (Jahr) und **„Völker geplant“**. | |
-| 361 | **Die Posten** | Je Posten: der Name, darunter klein **„18 kg · 1,5 kg je Volk“** (Verbrauch des Jahres und je Volk), darunter **„Brauchen 24 kg · 6 kg da · 18 kg kaufen“**. Rechts die Kaufmenge und, wenn ein Preis hinterlegt ist, der Betrag. | |
-| 362 | **Was reicht** | Bei einem Posten, der reicht, steht grün **„reicht“** und rechts keine Menge. Zu kaufende Posten stehen **oben**, darin das Teuerste zuerst. | |
-| 363 | **Kaputtes rechnet nicht mit** | Melde am Posten „Beuten“ noch einen Schaden (2 Stk) und lass ihn offen: In der Zeile steht zusätzlich **„〈x〉 in Reparatur“**, und die Kaufmenge rechnet **ohne** das Kaputte. | |
-| 364 | **Geplante Völker** | **„Völker geplant“** auf `14` setzen und Eingabe abschließen → die ganze Liste rechnet neu. `0` oder Buchstaben werden **nicht** übernommen (eine Liste für null Völker wäre überall 0). | |
-| 365 | **Das Basisjahr** | **„Verbrauch aus“** auf ein anderes Jahr stellen → die Liste rechnet aus dem Verbrauch dieses Jahres. Angeboten werden nur Jahre, in denen **wirklich** etwas verbraucht wurde. | |
-| 366 | **Die Summe** | Über der Liste **„〈n〉 Posten nachkaufen“** und darunter **„Zusammen 〈Betrag〉“**. Hat ein zu kaufender Posten **keinen Preis**, steht dahinter **„〈n〉 davon ohne Preis — nicht darin enthalten“**. Keine Summe, die stillschweigend die Hälfte auslässt. | |
-| 367 | **Verkauftes steht nicht drauf** | Die Gläser, die du über Rechnungen verkauft hast (Grund **Verkauf**), erscheinen **nicht** auf der Einkaufsliste. Gezählt wird nur, was an die Völker geht: Verbrauch, Eigenbedarf, Schwund. | |
-| 368 | **Eine Postenzeile antippen** | Der Lagerposten öffnet sich. Zurück → die Liste ist neu gerechnet. | |
-| 369 | **Offene Posten und Nachlegen** | Start-Bildschirm: **Offene Rechnungen, Bestellungen, Angebote** — Status mit einem Tipp weiterschalten. Außerdem **Nachlegen** und **Unter Mindestbestand** (dafür einen Posten unter den Mindestbestand buchen). | |
-| 370 | **Fehlerberichte** | Mehr → Fehlerberichte: abgelegte Berichte kopieren, per Mail schicken, löschen. Erscheint am Start-Bildschirm **„Beim Lesen schiefgegangen“**, muss dort stehen, **welche Daten** es waren. | |
+
+### Die Erntebilanz
+
+| Nr. | Was tun | Was dastehen muss | ✓ |
+|---|---|---|---|
+| 358 | **Die Erntebilanz öffnen** | Mehr → **Erntebilanz** (unter „Wanderbuch“). Ganz oben in großer Schrift **30 kg** — die 18 kg aus Nr. 226 und die 12 kg aus Nr. 243 zusammen. Darunter **„aus 〈n〉 Volk/Völkern · 2-mal geschleudert“**, **„im Schnitt je Volk“** und **„von … bis“**. Nichts einzutragen: alles kommt aus den Maßnahmen „Honigernte“. | |
+| 359 | **Auch aus der Auswertung** | Reiter Stats → Abschnitt **Honig** ganz unten: eine Zeile **„am Volk geerntet 30 kg“**, darunter klein **„aus 〈n〉 Volk/Völkern“**, und darunter der Knopf **„Erntebilanz je Volk und Stand“** — er führt an dieselbe Stelle. Ohne Ernte in Kilo steht dort **„Am Volk steht in diesem Jahr keine Ernte in Kilo.“** | |
+| 360 | **Je Volk** | Abschnitt **„Je Volk“**: das ergiebigste Volk zuerst, je Zeile die Kilo und darunter **„2-mal · 〈Datum der ersten Ernte〉“**. Völker **ohne** Ernte stehen **am Ende** mit dem Vermerk **„nicht geerntet“** — nicht mit einer 0, die wie eine Messung aussieht. Eine Zeile antippen öffnet das Volk; zurück sind die Zahlen neu gerechnet. | |
+| 361 | **Je Stand** | Abschnitt **„Je Stand“**: der ergiebigste Stand zuerst, je Stand die Kilo und darunter **„〈n〉 Völker · 〈m〉-mal geschleudert“**. Der Stand steht **nicht** an der Ernte — er wird aus den Umzügen gelesen (Nr. 75–85). Prüf, dass die Summe über alle Stände wieder **30 kg** ergibt. | |
+| 362 | **Der Stand zum Erntetag** | Nimm ein Volk, das **Zuhause** steht, und trag eine Ernte mit dem Datum von **gestern** ein (`5` kg) → in „Je Stand“ stehen die 5 kg bei **Zuhause**. Jetzt setz das Volk nach **Heidkamp** um (Völker → auswählen → Umsetzen) und sieh noch einmal nach: Die 5 kg stehen **weiterhin bei Zuhause**, nicht beim Heidkamp. Die App rechnet die Ernte dem Platz zu, an dem das Volk **an diesem Tag** stand, nicht dem von heute. | |
+| 363 | **Am Umzugstag zählt der alte Stand** | Am selben Volk noch eine Ernte, diesmal mit dem Datum von **heute** — dem Tag des Umzugs (`3` kg): Auch sie zählt zu **Zuhause**, nicht zum Heidkamp. Am Stand wird erst geschleudert und dann gefahren, nicht umgekehrt. Dass eine Ernte **nach** dem Umzug beim Heidkamp landet, prüfst du in Nr. 392 — ein Umzug trägt immer das Datum von heute, ein späterer Erntetag kommt also erst im nächsten Jahr. | |
+| 364 | **Eimer statt Kilo zählt nicht mit** | Trag eine Ernte mit der Einheit **„Eimer“** statt kg ein (`2`): Die große Zahl ändert sich **nicht**, und unter den Kopfzahlen steht **„1 Ernte steht in einer anderen Einheit als Kilo und zählt nirgends mit.“** Ein Eimer sind nicht automatisch 25 kg; geraten wird nicht. Dann eine Ernte **ohne** Menge → **„1 Ernte hat keine Menge und zählt nirgends mit.“** | |
+| 365 | **Als PDF** | Oben rechts das Druck-Symbol → **Erntebilanz-〈Jahr〉.pdf** zum Teilen: dein Firmenname und deine Anschrift im Kopf, die Kopfzahlen, beide Tabellen und unten der Satz, woher der Stand kommt. Die Fußzeile zählt **„Seite 1 von N“**. | |
+| 366 | **Die Jahresleiste kommt erst mit dem zweiten Jahr** | Im ersten Jahr steht über der Bilanz **keine** Jahresleiste — es gibt nur ein Erntejahr, und eine Leiste mit einem einzigen Knopf wäre keine Wahl. Sie kommt in Nr. 392 dazu. Angeboten wird jedes Jahr, in dem eine Honigernte steht — auch eine in Eimern oder ohne Menge, damit du an den Hinweis aus Nr. 364 herankommst. Den leeren Fall — **„In 〈Jahr〉 ist an keinem Volk geerntet.“** und ein **graues** Druck-Symbol — prüfst du in Nr. 394: Ein leeres Blatt wird nicht gedruckt. | |
+| 367 | **Wie oft eine Rechnung kommt** | Unter „Rechnungen“ die Karte **„Wie oft eine Rechnung kommt“**: Mit weniger als drei Rechnungen in zwölf Monaten steht dort der Satz, dass es **drei Rechnungen über mindestens einen Monat** braucht — keine erfundene Zahl. Mit genug Rechnungen: **„Rechnungen 3“**, **„etwa alle N Tage eine“** und **„je Rechnung 〈Betrag〉“**. Rechne einmal selbst nach: N ist der Abstand erste bis letzte geteilt durch zwei. | |
+| 368 | **Die nächsten zwölf Monate** | Darunter der zweite Teil: Ohne voriges Jahr in der App steht dort, dass **ein Vorjahr fehlt**. (Mit Vorjahr prüfst du das in Nr. 383.) | |
+| 369 | **Einkaufsliste fürs nächste Jahr** | Mehr → **Futter und Einkauf** → Reiter **Einkaufsliste**: Oben der Satz, auf dem alles beruht: **„Aus 〈Jahr〉 · 10 Völker heute · geplant 〈n〉“**, darunter zwei Felder: **„Verbrauch aus“** (Jahr) und **„Völker geplant“**. | |
+| 370 | **Die Posten** | Je Posten: der Name, darunter klein **„18 kg · 1,5 kg je Volk“** (Verbrauch des Jahres und je Volk), darunter **„Brauchen 24 kg · 6 kg da · 18 kg kaufen“**. Rechts die Kaufmenge und, wenn ein Preis hinterlegt ist, der Betrag. | |
+| 371 | **Was reicht** | Bei einem Posten, der reicht, steht grün **„reicht“** und rechts keine Menge. Zu kaufende Posten stehen **oben**, darin das Teuerste zuerst. | |
+| 372 | **Kaputtes rechnet nicht mit** | Melde am Posten „Beuten“ noch einen Schaden (2 Stk) und lass ihn offen: In der Zeile steht zusätzlich **„〈x〉 in Reparatur“**, und die Kaufmenge rechnet **ohne** das Kaputte. | |
+| 373 | **Geplante Völker** | **„Völker geplant“** auf `14` setzen und Eingabe abschließen → die ganze Liste rechnet neu. `0` oder Buchstaben werden **nicht** übernommen (eine Liste für null Völker wäre überall 0). | |
+| 374 | **Das Basisjahr** | **„Verbrauch aus“** auf ein anderes Jahr stellen → die Liste rechnet aus dem Verbrauch dieses Jahres. Angeboten werden nur Jahre, in denen **wirklich** etwas verbraucht wurde. | |
+| 375 | **Die Summe** | Über der Liste **„〈n〉 Posten nachkaufen“** und darunter **„Zusammen 〈Betrag〉“**. Hat ein zu kaufender Posten **keinen Preis**, steht dahinter **„〈n〉 davon ohne Preis — nicht darin enthalten“**. Keine Summe, die stillschweigend die Hälfte auslässt. | |
+| 376 | **Verkauftes steht nicht drauf** | Die Gläser, die du über Rechnungen verkauft hast (Grund **Verkauf**), erscheinen **nicht** auf der Einkaufsliste. Gezählt wird nur, was an die Völker geht: Verbrauch, Eigenbedarf, Schwund. | |
+| 377 | **Eine Postenzeile antippen** | Der Lagerposten öffnet sich. Zurück → die Liste ist neu gerechnet. | |
+| 378 | **Offene Posten und Nachlegen** | Start-Bildschirm: **Offene Rechnungen, Bestellungen, Angebote** — Status mit einem Tipp weiterschalten. Außerdem **Nachlegen** und **Unter Mindestbestand** (dafür einen Posten unter den Mindestbestand buchen). | |
+| 379 | **Fehlerberichte** | Mehr → Fehlerberichte: abgelegte Berichte kopieren, per Mail schicken, löschen. Erscheint am Start-Bildschirm **„Beim Lesen schiefgegangen“**, muss dort stehen, **welche Daten** es waren. | |
 
 ---
 
@@ -681,18 +697,19 @@ nächsten Jahres** (Android → Einstellungen → System → Datum und Uhrzeit,
 
 | Nr. | Was tun | Was dastehen muss | ✓ |
 |---|---|---|---|
-| 371 | **Die Saison fängt von vorn an** | Saison-Liste → der Gang **„Frühjahrsvorbereitung“** steht wieder **offen** da, mit **„0 von 40 Handgriffen“** (10 Völker × 4 Arbeiten). Auch die **eigenen Schritte** aus Nr. 109 stehen wieder **offen** — ein Haken gilt für eine Saison, und „Beuten desinfizieren“ macht man jedes Jahr neu. | |
-| 372 | **Der Stichtag ist noch da** | Der Stichtag aus Nr. 107 steht weiter am Gang (15. März), jetzt mit **„heute“** oder „in N Tagen“ fürs neue Jahr. Eine Meldung kommt weiterhin **nicht** — das steht auch so dabei. | |
-| 373 | **Vorjahresvergleich beim Stockgewicht** | Reiter Stats → **Stockgewicht**: Jetzt erscheint der **Vergleich zum Vorjahr** — je Volk, was es im letzten Jahr wog und was jetzt. Völker, die es im Vorjahr noch nicht gab (die Ableger), dürfen dort **keine** Vorjahreszahl haben. | |
-| 374 | **Die nächsten zwölf Monate** | Stats → Rechnungen → **„Die nächsten zwölf Monate“**: Jetzt stehen **„zu erwarten N Rechnungen“**, **„zusammen 〈Betrag〉“**, der Hinweis **„für X von 12 Monaten“** und die nächsten drei Monate einzeln. Die Prognose rechnet **nur mit Rechnungen** — Bestellungen und Barkasse zählt sie nicht mit. | |
-| 375 | **Die Einkaufsliste aus echtem Verbrauch** | Mehr → Futter und Einkauf → Einkaufsliste → **„Verbrauch aus“** auf das **Vorjahr** stellen: Jetzt steht echter Verbrauch da (Mittelwände, Futtersirup, Ameisensäure, Oxalsäure), je Posten **„〈Menge〉 · 〈Menge〉 je Volk“**. **Kein Mittelwert über mehrere Jahre** — ein Jahr ist die Grundlage, du wählst welches. | |
-| 376 | **Die Völkerzahl, mit der gerechnet wird** | Über der Liste steht **„〈n〉 Völker heute“**. Mit wie vielen Völkern das Basisjahr lief, steht nirgends — darum steht die Zahl, mit der gerechnet wird, oben dran. | |
-| 377 | **Der Blühkalender mittelt über die Jahre** | Mehr → Blühkalender → **Winterraps** → **Gesehen** → **blüht an**, ein Datum **im neuen Jahr** (z.B. 4. Mai) → jetzt steht **„Beginn aus 3 Beobachtungen“** mit der Streuung, und der Balken rückt. So berichtigt sich der Kalender über die Jahre selbst — **Wetter und Vorjahresvergleich kennt er nicht**, er mittelt nur deine Tage, und ein milder und ein kalter Frühling mitteln sich gegenseitig weg. | |
-| 378 | **Die Rechnungsnummer im neuen Jahr** | Eine Rechnung anlegen → die Nummer trägt die **neue Jahreszahl** und zählt wieder bei `001` an (wenn dein Format `{JAHR}` und `{NR}` enthält). | |
-| 379 | **Die Jahresliste** | Stats → die Jahresliste oben zeigt jetzt **beide** Jahre. Auf das Vorjahr stellen → alle Abschnitte zeigen die Zahlen von damals, und das neue Jahr steht leer bzw. am Anfang da. | |
-| 380 | **Ein zweiter Ablegerjahrgang** | Im Mai des zweiten Jahres noch einen Ableger bilden, diesmal aus einem Volk, das selbst ein **Ableger** aus Jahr 1 ist: Unter seiner Abstammung steht sein eigener Spender nach oben und der neue Ableger nach unten — zwei Stufen, beide lesbar. | |
-| 381 | **Alte Ableger bleiben lesbar** | Ein Ableger, den du gebildet hattest, **bevor es die Ablegerarten gab** (falls du solche Daten noch hast): Unter Abstammung steht weiter „aus 〈Volk〉“ wie bisher. Die App trägt **keine Art nach** und erfindet keine Spenderliste — nachtragen hieße raten. | |
-| 382 | **Der Jahr-Filter im Wanderbuch** | Setz im neuen Jahr ein Volk um (Völker → auswählen → Umsetzen) → Mehr → Bienenstände → **Wanderbuch**: Jetzt steht über der Liste die Chip-Reihe **Jahr** mit **Alle** und beiden Jahreszahlen, **das neue zuerst**. Auf das Vorjahr stellen → nur die Umzüge von damals. Drucken → im Kopf steht **„Auszug: 〈Jahr〉“**. | |
+| 380 | **Die Saison fängt von vorn an** | Saison-Liste → der Gang **„Frühjahrsvorbereitung“** steht wieder **offen** da, mit **„0 von 40 Handgriffen“** (10 Völker × 4 Arbeiten). Auch die **eigenen Schritte** aus Nr. 109 stehen wieder **offen** — ein Haken gilt für eine Saison, und „Beuten desinfizieren“ macht man jedes Jahr neu. | |
+| 381 | **Der Stichtag ist noch da** | Der Stichtag aus Nr. 107 steht weiter am Gang (15. März), jetzt mit **„heute“** oder „in N Tagen“ fürs neue Jahr. Eine Meldung kommt weiterhin **nicht** — das steht auch so dabei. | |
+| 382 | **Vorjahresvergleich beim Stockgewicht** | Reiter Stats → **Stockgewicht**: Jetzt erscheint der **Vergleich zum Vorjahr** — je Volk, was es im letzten Jahr wog und was jetzt. Völker, die es im Vorjahr noch nicht gab (die Ableger), dürfen dort **keine** Vorjahreszahl haben. | |
+| 383 | **Die nächsten zwölf Monate** | Stats → Rechnungen → **„Die nächsten zwölf Monate“**: Jetzt stehen **„zu erwarten N Rechnungen“**, **„zusammen 〈Betrag〉“**, der Hinweis **„für X von 12 Monaten“** und die nächsten drei Monate einzeln. Die Prognose rechnet **nur mit Rechnungen** — Bestellungen und Barkasse zählt sie nicht mit. | |
+| 384 | **Die Einkaufsliste aus echtem Verbrauch** | Mehr → Futter und Einkauf → Einkaufsliste → **„Verbrauch aus“** auf das **Vorjahr** stellen: Jetzt steht echter Verbrauch da (Mittelwände, Futtersirup, Ameisensäure, Oxalsäure), je Posten **„〈Menge〉 · 〈Menge〉 je Volk“**. **Kein Mittelwert über mehrere Jahre** — ein Jahr ist die Grundlage, du wählst welches. | |
+| 385 | **Die Völkerzahl, mit der gerechnet wird** | Über der Liste steht **„〈n〉 Völker heute“**. Mit wie vielen Völkern das Basisjahr lief, steht nirgends — darum steht die Zahl, mit der gerechnet wird, oben dran. | |
+| 386 | **Der Blühkalender mittelt über die Jahre** | Mehr → Blühkalender → **Winterraps** → **Gesehen** → **blüht an**, ein Datum **im neuen Jahr** (z.B. 4. Mai) → jetzt steht **„Beginn aus 3 Beobachtungen“** mit der Streuung, und der Balken rückt. So berichtigt sich der Kalender über die Jahre selbst — **Wetter und Vorjahresvergleich kennt er nicht**, er mittelt nur deine Tage, und ein milder und ein kalter Frühling mitteln sich gegenseitig weg. | |
+| 387 | **Die Rechnungsnummer im neuen Jahr** | Eine Rechnung anlegen → die Nummer trägt die **neue Jahreszahl** und zählt wieder bei `001` an (wenn dein Format `{JAHR}` und `{NR}` enthält). | |
+| 388 | **Die Jahresliste** | Stats → die Jahresliste oben zeigt jetzt **beide** Jahre. Auf das Vorjahr stellen → alle Abschnitte zeigen die Zahlen von damals, und das neue Jahr steht leer bzw. am Anfang da. | |
+| 389 | **Ein zweiter Ablegerjahrgang** | Im Mai des zweiten Jahres noch einen Ableger bilden, diesmal aus einem Volk, das selbst ein **Ableger** aus Jahr 1 ist: Unter seiner Abstammung steht sein eigener Spender nach oben und der neue Ableger nach unten — zwei Stufen, beide lesbar. | |
+| 390 | **Alte Ableger bleiben lesbar** | Ein Ableger, den du gebildet hattest, **bevor es die Ablegerarten gab** (falls du solche Daten noch hast): Unter Abstammung steht weiter „aus 〈Volk〉“ wie bisher. Die App trägt **keine Art nach** und erfindet keine Spenderliste — nachtragen hieße raten. | |
+| 391 | **Der Jahr-Filter im Wanderbuch** | Setz im neuen Jahr ein Volk um (Völker → auswählen → Umsetzen) → Mehr → Bienenstände → **Wanderbuch**: Jetzt steht über der Liste die Chip-Reihe **Jahr** mit **Alle** und beiden Jahreszahlen, **das neue zuerst**. Auf das Vorjahr stellen → nur die Umzüge von damals. Drucken → im Kopf steht **„Auszug: 〈Jahr〉“**. | |
+| 392 | **Die Erntebilanz im zweiten Jahr** | Trag am Volk aus Nr. 362 — dem, das jetzt am **Heidkamp** steht — eine Ernte im neuen Jahr ein (`9` kg) → Mehr → **Erntebilanz**: Die 9 kg stehen beim **Heidkamp**; der Umzug liegt vor dem Erntetag, also zählt der neue Stand. Unter der großen Zahl steht der Vergleich, **„Vorjahr 〈x〉 kg“** und der Unterschied in Rot oder Grün. In „Je Stand“ bekommt auch ein Stand mit **0 kg** im neuen Jahr seine Vorjahreszahl, damit du siehst, was weggefallen ist. Völker, die es im Vorjahr **nicht gab** (die Ableger), haben dort **keine** Vorjahreszahl. | |
 
 ---
 
@@ -703,11 +720,11 @@ Sicherung wirft alles weg, was du bis hierher eingetragen hast.
 
 | Nr. | Was tun | Was dastehen muss | ✓ |
 |---|---|---|---|
-| 383 | **Noch einmal sichern** | Mehr → Sichern: eine zweite Datei schreiben, diesmal mit dem vollen Durchgang. Die brauchst du, falls beim Zurücklesen etwas fehlt — dann kannst du vergleichen. | |
-| 384 | **Alles löschen räumt deine Daten weg** | Mehr → **Alles löschen** → danach: Lager, Futterbedarf und Einkaufsliste stehen leer da, **mit dem Satz** „Noch kein Verbrauch“ bzw. „Noch keine Völker“, nicht mit einer leeren Seite. Die **eigenen Schritte** am Saisongang sind weg (sie gehören zu deinen Daten), die **Gänge selbst** stehen wieder da. Der **Mahnverlauf** ist weg: Rechnung neu anlegen, überfällig machen → „noch nichts verschickt“. Der Stichtag ist weg. **Hol jetzt Nr. 258 und Nr. 274 nach** — beide brauchen eine leere App. | |
-| 385 | **Zurücklesen** | Mehr → Zurücklesen → die Datei aus Nr. 383: Es muss **vorher fragen**, dass der Bestand ersetzt wird. Danach ist alles wieder da — Völker, Stände, Rechnungen, Eimer, und der **Blühkalender** mit Zeiträumen **und** Beobachtungen. Das ist die Probe, dass die Sicherung trägt. | |
-| 386 | **Die Sicherung aus Teil A** | Dann noch einmal zurücklesen, diesmal die Datei aus **Nr. 36**: Die App steht wieder im Stand von Teil A — leer bis auf den eingerichteten Betrieb. So fängt der nächste Durchgang an. | |
-| 387 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build wieder mit großer Schrift. | |
+| 393 | **Noch einmal sichern** | Mehr → Sichern: eine zweite Datei schreiben, diesmal mit dem vollen Durchgang. Die brauchst du, falls beim Zurücklesen etwas fehlt — dann kannst du vergleichen. | |
+| 394 | **Alles löschen räumt deine Daten weg** | Mehr → **Alles löschen** → danach: Lager, Futterbedarf und Einkaufsliste stehen leer da, **mit dem Satz** „Noch kein Verbrauch“ bzw. „Noch keine Völker“, nicht mit einer leeren Seite. Die **eigenen Schritte** am Saisongang sind weg (sie gehören zu deinen Daten), die **Gänge selbst** stehen wieder da. Der **Mahnverlauf** ist weg: Rechnung neu anlegen, überfällig machen → „noch nichts verschickt“. Der Stichtag ist weg. Die **Erntebilanz** steht leer da, mit dem Satz, dass am Volk eine Maßnahme „Honigernte“ mit der Menge in kg zu erfassen ist, und mit grauem Druck-Symbol. **Hol jetzt Nr. 258 und Nr. 274 nach** — beide brauchen eine leere App. | |
+| 395 | **Zurücklesen** | Mehr → Zurücklesen → die Datei aus Nr. 393: Es muss **vorher fragen**, dass der Bestand ersetzt wird. Danach ist alles wieder da — Völker, Stände, Rechnungen, Eimer, und der **Blühkalender** mit Zeiträumen **und** Beobachtungen. Das ist die Probe, dass die Sicherung trägt. | |
+| 396 | **Die Sicherung aus Teil A** | Dann noch einmal zurücklesen, diesmal die Datei aus **Nr. 36**: Die App steht wieder im Stand von Teil A — leer bis auf den eingerichteten Betrieb. So fängt der nächste Durchgang an. | |
+| 397 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build wieder mit großer Schrift. | |
 
 ---
 
@@ -801,6 +818,22 @@ Damit du am Gerät nicht danach suchst:
   Ausdruck ein Strich. Nachtragen hieße raten.
 * **Das Wanderbuch hängt an den Völkern.** Wer ein Volk löscht, löscht
   seine Umzüge mit — sie stehen nirgends sonst.
+* **Die Erntebilanz rechnet nur in Kilo.** Eine Ernte in Eimern, Waben oder
+  Gläsern wird **nicht** umgerechnet, eine Ernte ohne Menge nicht geschätzt
+  — beide werden gezählt und unter der Bilanz benannt, mehr nicht. Ein
+  Eimer sind nicht automatisch 25 kg.
+* **Die Erntebilanz kennt keine Sorten und kein Geld.** Sie sagt, wieviel
+  vom Volk kam, nicht welche Tracht und nicht, was es wert war; nach Sorten
+  trennt der Abschnitt **Honig** in der Auswertung (Nr. 356), und was aus
+  dem Eimer wurde, steht im Honiglager. Sie vergleicht **ein** Jahr mit dem
+  davor — keinen Schnitt über fünf Jahre und keine Kurve.
+* **Der Stand an der Ernte ist abgelesen, nicht eingetragen.** Er kommt aus
+  der Umzugskette. Hat der nächste Umzug eines Volks keine Herkunft (die
+  Umzüge aus der Zeit vor Build 85), lässt er sich nicht lesen: Diese Kilo
+  zählen in die Jahressumme, stehen aber **bei keinem Stand** — darunter
+  steht „〈x〉 kg lassen sich keinem Stand zuordnen.“ Sie landen **nicht**
+  unter „ohne Stand“; das wäre eine Behauptung über einen Platz, von dem
+  nichts dasteht.
 * **Die vorgeschlagene Nummer prüft nur den eigenen Dialog.** Dieselbe Zahl
   zweimal unter den ausgewählten Völkern ist gesperrt; steht sie am Ziel
   schon an einem **fremden** Volk, lässt die App es zu und zeigt es

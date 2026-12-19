@@ -5,6 +5,8 @@ export 'mail_service.dart';
 export 'connectivity_service.dart';
 export 'pdf_service.dart';
 export 'pdf_travel_log_service.dart';
+export 'harvest_year_service.dart';
+export 'pdf_harvest_service.dart';
 export 'pdf_fonts.dart';
 export 'image_cache_service.dart';
 export 'design_template_service.dart';
