@@ -1,3 +1,66 @@
+/// Ein Posten, der zu einem eigenen Schritt mitkommt.
+///
+/// [quantity] null heißt Werkzeug: Es kommt einmal mit, unabhängig von
+/// allem. Anders als beim Material einer Katalog-Arbeit wird hier **nicht**
+/// mit der Völkerzahl multipliziert — „zwei Kilo Soda zum Beutenreinigen"
+/// hängt an der Arbeit und nicht an der Zahl der Völker, und eine Zahl, die
+/// sich mit dem Bestand ändert, hätte er nicht so getippt.
+class ChoreItem {
+  final String id;
+  final String choreId;
+  final String name;
+  final double? quantity;
+
+  /// Einheit der Menge, z.B. „kg". Leer bei Werkzeug.
+  final String unit;
+
+  /// Reihenfolge innerhalb des Schritts, aufsteigend.
+  final int position;
+
+  const ChoreItem({
+    required this.id,
+    required this.choreId,
+    required this.name,
+    this.quantity,
+    this.unit = '',
+    this.position = 0,
+  });
+
+  ChoreItem copyWith({
+    String? name,
+    double? quantity,
+    bool clearQuantity = false,
+    String? unit,
+    int? position,
+  }) =>
+      ChoreItem(
+        id: id,
+        choreId: choreId,
+        name: name ?? this.name,
+        quantity: clearQuantity ? null : (quantity ?? this.quantity),
+        unit: unit ?? this.unit,
+        position: position ?? this.position,
+      );
+
+  Map<String, Object?> toMap() => {
+        'id': id,
+        'chore_id': choreId,
+        'name': name,
+        'quantity': quantity,
+        'unit': unit,
+        'position': position,
+      };
+
+  static ChoreItem fromMap(Map<String, Object?> map) => ChoreItem(
+        id: (map['id'] ?? '').toString(),
+        choreId: (map['chore_id'] ?? '').toString(),
+        name: (map['name'] ?? '').toString(),
+        quantity: BundleChore._double(map['quantity']),
+        unit: (map['unit'] ?? '').toString(),
+        position: BundleChore._int(map['position']),
+      );
+}
+
 /// Ein eigener Schritt an einem Gang – einer, der **nicht** an einem Volk
 /// hängt.
 ///
@@ -23,6 +86,13 @@ class BundleChore {
 
   final DateTime createdAt;
 
+  /// Was zu diesem Schritt mitkommt, in seiner Reihenfolge.
+  ///
+  /// Steht am Schritt und nicht in der Packliste: Die Packliste wird
+  /// daraus gerechnet, wie die der Katalog-Arbeiten aus deren Material.
+  /// Zwei Wahrheiten über dieselbe Zeile gibt es damit nicht.
+  final List<ChoreItem> items;
+
   const BundleChore({
     required this.id,
     required this.bundleId,
@@ -30,12 +100,14 @@ class BundleChore {
     this.hint = '',
     this.position = 0,
     required this.createdAt,
+    this.items = const [],
   });
 
   BundleChore copyWith({
     String? title,
     String? hint,
     int? position,
+    List<ChoreItem>? items,
   }) =>
       BundleChore(
         id: id,
@@ -44,6 +116,7 @@ class BundleChore {
         hint: hint ?? this.hint,
         position: position ?? this.position,
         createdAt: createdAt,
+        items: items ?? this.items,
       );
 
   Map<String, Object?> toMap() => {
@@ -68,6 +141,13 @@ class BundleChore {
     if (wert is int) return wert;
     if (wert is num) return wert.toInt();
     return int.tryParse('$wert') ?? 0;
+  }
+
+  static double? _double(Object? wert) {
+    if (wert == null) return null;
+    if (wert is double) return wert;
+    if (wert is num) return wert.toDouble();
+    return double.tryParse('$wert'.replaceAll(',', '.'));
   }
 
   static DateTime? _date(Object? wert) {

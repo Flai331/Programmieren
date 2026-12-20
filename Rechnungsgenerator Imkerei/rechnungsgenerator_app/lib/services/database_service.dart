@@ -117,7 +117,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 39;
+  static const int _dbVersion = 40;
 
   /// Die Fassung des Schemas, die diese App anlegt und auf die sie hochzieht.
   static int get schemaVersion => _dbVersion;
@@ -262,6 +262,10 @@ class DatabaseService {
     }
     if (oldVersion < 39) {
       await addMoveColumns(db);
+    }
+    if (oldVersion < 40) {
+      await addPackMarkTable(db);
+      await addChoreItemTable(db);
     }
   }
 
@@ -492,6 +496,41 @@ class DatabaseService {
         season_year INTEGER,
         done_at TEXT,
         UNIQUE (chore_id, season_year)
+      )
+    ''';
+
+  @visibleForTesting
+  Future<void> addPackMarkTable(Database db) => db.execute(packMarksTableSql);
+
+  /// DDL der Packlisten-Haken. Gang bzw. Arbeit, Posten und Saison zusammen
+  /// eindeutig: Zweimal abhaken ist kein zweiter Haken.
+  @visibleForTesting
+  static const String packMarksTableSql = '''
+      CREATE TABLE IF NOT EXISTS pack_marks (
+        id TEXT PRIMARY KEY,
+        scope_id TEXT,
+        item_key TEXT,
+        season_year INTEGER,
+        done_at TEXT,
+        UNIQUE (scope_id, item_key, season_year)
+      )
+    ''';
+
+  @visibleForTesting
+  Future<void> addChoreItemTable(Database db) =>
+      db.execute(choreItemsTableSql);
+
+  /// DDL des Materials an den eigenen Schritten. `quantity` darf null sein —
+  /// das ist Werkzeug, das einmal mitkommt.
+  @visibleForTesting
+  static const String choreItemsTableSql = '''
+      CREATE TABLE IF NOT EXISTS bundle_chore_items (
+        id TEXT PRIMARY KEY,
+        chore_id TEXT,
+        name TEXT,
+        quantity REAL,
+        unit TEXT,
+        position INTEGER
       )
     ''';
 
@@ -2038,6 +2077,8 @@ class DatabaseService {
     await db.execute(repairsTableSql);
     await db.execute(bundleChoresTableSql);
     await db.execute(bundleChoreMarksTableSql);
+    await db.execute(choreItemsTableSql);
+    await db.execute(packMarksTableSql);
     await db.execute(bloomSpansTableSql);
     await db.execute(bloomSightingsTableSql);
 
@@ -3013,21 +3054,66 @@ class DatabaseService {
 
   // ── Die eigenen Schritte an den Gängen ─────────────────────────
 
-  /// Alle eigenen Schritte in ihrer Reihenfolge – oder die eines Gangs.
+  /// Alle eigenen Schritte in ihrer Reihenfolge – oder die eines Gangs,
+  /// jeder mit seinem Material.
   ///
   /// Sortiert nach `position`, bei gleichem Wert nach Anlagezeit: So
   /// rutscht ein neuer Schritt ans Ende und nicht irgendwohin.
-  Future<List<BundleChore>> getBundleChores({String? bundleId}) => readList(
-        operation: 'getBundleChores',
-        table: 'bundle_chores',
+  ///
+  /// Das Material kommt in **einem** Zug mit und nicht je Schritt einzeln:
+  /// Bei zehn Schritten wären es sonst elf Abfragen für eine Liste.
+  Future<List<BundleChore>> getBundleChores({String? bundleId}) async {
+    final schritte = await readList(
+      operation: 'getBundleChores',
+      table: 'bundle_chores',
+      query: (db) => db.query(
+        'bundle_chores',
+        where: bundleId == null ? null : 'bundle_id = ?',
+        whereArgs: bundleId == null ? null : [bundleId],
+        orderBy: 'position, created_at, id',
+      ),
+      build: BundleChore.fromMap,
+    );
+    if (schritte.isEmpty) return schritte;
+
+    final posten = await getChoreItems();
+    final jeSchritt = <String, List<ChoreItem>>{};
+    for (final p in posten) {
+      (jeSchritt[p.choreId] ??= []).add(p);
+    }
+    return [
+      for (final s in schritte)
+        s.copyWith(items: jeSchritt[s.id] ?? const <ChoreItem>[]),
+    ];
+  }
+
+  /// Das Material aller eigenen Schritte, in ihrer Reihenfolge.
+  Future<List<ChoreItem>> getChoreItems() => readList(
+        operation: 'getChoreItems',
+        table: 'bundle_chore_items',
         query: (db) => db.query(
-          'bundle_chores',
-          where: bundleId == null ? null : 'bundle_id = ?',
-          whereArgs: bundleId == null ? null : [bundleId],
-          orderBy: 'position, created_at, id',
+          'bundle_chore_items',
+          orderBy: 'position, name, id',
         ),
-        build: BundleChore.fromMap,
+        build: ChoreItem.fromMap,
       );
+
+  /// Setzt das Material eines Schritts auf genau [posten].
+  ///
+  /// Erst löschen, dann schreiben: Eine Zeile, die der Imker weggenommen
+  /// hat, verschwindet damit auch, und es kann keine Dublette geben, wenn er
+  /// zweimal speichert.
+  Future<void> setChoreItems(String choreId, List<ChoreItem> posten) async {
+    final db = await database;
+    await db.delete('bundle_chore_items',
+        where: 'chore_id = ?', whereArgs: [choreId]);
+    for (final p in posten) {
+      await db.insert('bundle_chore_items', p.toMap(),
+          conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+    FeedbackService.logDbOperation('UPDATE', 'bundle_chore_items',
+        id: choreId);
+  }
 
   Future<void> insertBundleChore(BundleChore schritt) async {
     final db = await database;
@@ -3043,17 +3129,49 @@ class DatabaseService {
     FeedbackService.logDbOperation('UPDATE', 'bundle_chores', id: schritt.id);
   }
 
-  /// Löscht einen Schritt **mit seinen Haken**.
+  /// Löscht einen Schritt **mit seinen Haken und seinem Material**.
   ///
   /// Fremdschlüssel sind in dieser Datenbank aus, `ON DELETE CASCADE` würde
   /// nie feuern. Bliebe ein Haken stehen, zählte er bei einem später
-  /// angelegten Schritt mit derselben Kennung wieder mit.
+  /// angelegten Schritt mit derselben Kennung wieder mit; bliebe das
+  /// Material stehen, stünde es für immer auf der Packliste.
   Future<void> deleteBundleChore(String id) async {
     final db = await database;
     await db
         .delete('bundle_chore_marks', where: 'chore_id = ?', whereArgs: [id]);
+    await db
+        .delete('bundle_chore_items', where: 'chore_id = ?', whereArgs: [id]);
     await db.delete('bundle_chores', where: 'id = ?', whereArgs: [id]);
     FeedbackService.logDbOperation('DELETE', 'bundle_chores', id: id);
+  }
+
+  // ── Die Haken an der Packliste ─────────────────────────────────
+
+  /// Alle Packlisten-Haken – über alle Gänge und alle Jahre.
+  ///
+  /// Unausgewertet, wie bei den eigenen Schritten: Erst der Stand sagt,
+  /// welches Jahr gemeint ist. Im Vorlauf ist es der kommende Durchgang.
+  Future<List<PackMark>> getPackMarks() => readList(
+        operation: 'getPackMarks',
+        table: 'pack_marks',
+        query: (db) => db.query('pack_marks', orderBy: 'scope_id, item_key'),
+        build: PackMark.fromMap,
+      );
+
+  Future<void> markPack(PackMark haken) async {
+    final db = await database;
+    await db.insert('pack_marks', haken.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace);
+    FeedbackService.logDbOperation('INSERT', 'pack_marks', id: haken.id);
+  }
+
+  Future<void> unmarkPack(
+      String scopeId, String itemKey, int seasonYear) async {
+    final db = await database;
+    await db.delete('pack_marks',
+        where: 'scope_id = ? AND item_key = ? AND season_year = ?',
+        whereArgs: [scopeId, itemKey, seasonYear]);
+    FeedbackService.logDbOperation('DELETE', 'pack_marks', id: itemKey);
   }
 
   // ── Der Blühkalender ───────────────────────────────────────────
@@ -4159,7 +4277,10 @@ class DatabaseService {
     // „alle Daten löschen" darf es nicht mehr dastehen. Die Haken zuerst —
     // Fremdschlüssel sind aus.
     await db.delete('bundle_chore_marks');
+    await db.delete('bundle_chore_items');
     await db.delete('bundle_chores');
+    // Was im Auto lag, lag für Völker und Arbeiten, die es nicht mehr gibt.
+    await db.delete('pack_marks');
     await db.delete('bloom_spans');
     await db.delete('bloom_sightings');
     // Die gelernten Codes zeigen auf Eimer und Völker, die oben gerade

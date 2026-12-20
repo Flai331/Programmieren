@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../services/database_service.dart';
+import '../services/pdf_pack_list_service.dart';
+import '../services/print_service.dart';
 import '../services/season_service.dart';
 import '../services/stock_service.dart';
 import '../utils/app_utils.dart';
@@ -28,13 +30,16 @@ class _SeasonTaskDetailScreenState extends State<SeasonTaskDetailScreen> {
   static const _red = Color(0xFFff6b7a);
 
   final _db = DatabaseService();
+  final _service = SeasonService();
 
   late SeasonTaskStatus _status;
 
-  /// Abgehakte Packlisten-Posten. Nur für den laufenden Arbeitsgang gedacht
-  /// und deshalb bewusst nicht gespeichert – beim nächsten Öffnen richtet
-  /// sich die Liste ohnehin neu nach den dann offenen Völkern.
-  final Set<String> _packed = {};
+  /// Die Posten, die für diesen Durchgang schon im Auto liegen – als
+  /// Schlüssel aus [PackListEntry.key].
+  ///
+  /// Gespeichert, eigene Liste je Arbeit: Wer nur den Wabentausch angeht,
+  /// packt nicht den ganzen Frühjahrsgang.
+  Set<String> _packed = {};
 
   /// Hat sich etwas geändert? Steuert das Neuladen der Saison-Übersicht.
   bool _changed = false;
@@ -44,7 +49,15 @@ class _SeasonTaskDetailScreenState extends State<SeasonTaskDetailScreen> {
   /// besser ist als ein Platzhalter, der nach Fehlmenge aussieht.
   List<StockBalance> _balances = [];
 
+  /// Läuft gerade ein Druck?
+  bool _printing = false;
+
   SeasonTask get _task => _status.task;
+
+  /// Das Jahr dieses Durchgangs – aus dem Zeitraum der Arbeit, nicht aus
+  /// dem Kalender: Bei einer Arbeit über den Jahreswechsel ist es das Jahr,
+  /// in dem der Zeitraum begonnen hat.
+  int get _seasonYear => _status.window.start.year;
 
   @override
   void initState() {
@@ -53,12 +66,67 @@ class _SeasonTaskDetailScreenState extends State<SeasonTaskDetailScreen> {
     FeedbackService.logScreenLoad('Saison-Aufgabe',
         additionalInfo: _task.id);
     _loadBalances();
+    _loadPacked();
   }
 
   Future<void> _loadBalances() async {
     final bestaende = await StockService().loadBalances();
     if (!mounted) return;
     setState(() => _balances = bestaende);
+  }
+
+  Future<void> _loadPacked() async {
+    final haken = await _service.packedKeys(
+      scopeId: _task.id,
+      seasonYear: _seasonYear,
+    );
+    if (!mounted) return;
+    setState(() => _packed = haken);
+  }
+
+  /// Hakt einen Posten ab – für **diese** Arbeit in **diesem** Durchgang.
+  Future<void> _togglePack(PackListEntry e, bool abgehakt) async {
+    final jetztAbgehakt = await _service.togglePack(
+      scopeId: _task.id,
+      itemKey: e.key,
+      seasonYear: _seasonYear,
+      isPacked: abgehakt,
+    );
+    if (!mounted) return;
+    setState(() {
+      if (jetztAbgehakt) {
+        _packed.add(e.key);
+      } else {
+        _packed.remove(e.key);
+      }
+    });
+  }
+
+  /// Die Packliste dieser Arbeit auf Papier.
+  Future<void> _print() async {
+    if (_printing) return;
+    setState(() => _printing = true);
+    try {
+      final firmen = await _db.getAllCompanies();
+      final doc = await PdfPackListService().build(
+        title: _task.title,
+        subtitle: 'Durchgang $_seasonYear · für ${_status.openCount} offene '
+            '${_status.openCount == 1 ? "Volk" : "Völker"} von '
+            '${_status.total}',
+        coverage: StockService.coverage(_status.packList, _balances),
+        packed: _packed,
+        company: firmen.isEmpty ? null : firmen.first,
+      );
+      await PrintService().printDocument(doc,
+          name: 'Packliste_${_task.id}_$_seasonYear');
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('PDF-Fehler: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _printing = false);
+    }
   }
 
   /// Stand dieser Aufgabe neu berechnen, nachdem eine Maßnahme erfasst wurde.
@@ -80,6 +148,7 @@ class _SeasonTaskDetailScreenState extends State<SeasonTaskDetailScreen> {
     // Beim Erfassen kann Material gebucht worden sein – die Packliste muss
     // den neuen Bestand zeigen.
     await _loadBalances();
+    await _loadPacked();
   }
 
   Future<void> _recordFor(HiveModel hive) async {
@@ -133,7 +202,22 @@ class _SeasonTaskDetailScreenState extends State<SeasonTaskDetailScreen> {
         Navigator.of(context).pop(_changed);
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(_task.title)),
+        appBar: AppBar(
+          title: Text(_task.title),
+          actions: [
+            IconButton(
+              icon: _printing
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.print_outlined),
+              tooltip: 'Packliste drucken',
+              onPressed: _printing ? null : _print,
+            ),
+          ],
+        ),
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -262,7 +346,7 @@ class _SeasonTaskDetailScreenState extends State<SeasonTaskDetailScreen> {
 
   Widget _packRow(StockCoverage c) {
     final e = c.entry;
-    final abgehakt = _packed.contains(e.item.name);
+    final abgehakt = _packed.contains(e.key);
 
     // Die Unterzeile sagt, wie der Posten zum Lager steht. Ein Posten, den
     // das Lager nicht führt, bekommt gar keine – „unbekannt" ist keine
@@ -279,13 +363,7 @@ class _SeasonTaskDetailScreenState extends State<SeasonTaskDetailScreen> {
 
     return CheckboxListTile(
       value: abgehakt,
-      onChanged: (v) => setState(() {
-        if (v == true) {
-          _packed.add(e.item.name);
-        } else {
-          _packed.remove(e.item.name);
-        }
-      }),
+      onChanged: (_) => _togglePack(e, abgehakt),
       controlAffinity: ListTileControlAffinity.leading,
       dense: true,
       activeColor: _peach,

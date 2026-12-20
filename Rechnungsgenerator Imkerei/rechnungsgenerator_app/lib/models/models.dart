@@ -40,6 +40,7 @@ export 'payment_reminder_model.dart';
 export 'dunning.dart';
 export 'season_bundle.dart';
 export 'bundle_chore.dart';
+export 'pack_mark.dart';
 export 'quick_item.dart';
 export 'home_widget_state.dart';
 export 'repair_model.dart';

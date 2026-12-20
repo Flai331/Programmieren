@@ -69,6 +69,13 @@ class PackListEntry {
 
   String get label => item.name;
 
+  /// Der Schlüssel dieses Postens – derselbe, unter dem der Haken liegt.
+  ///
+  /// Über [PackMark.keyFor] und nicht hier gerechnet: Sonst stünde die
+  /// Regel, was derselbe Posten ist, an zwei Stellen, und ein Haken läge
+  /// unter einem Schlüssel, den die Liste nicht wiederfindet.
+  String get key => PackMark.keyFor(label, item.unit);
+
   /// z.B. „3 kg", „600 ml" oder '' bei Werkzeug.
   String get quantityLabel {
     final q = quantity;
@@ -255,28 +262,45 @@ class SeasonBundleStatus {
   /// Eine Aufgabe, die bei allen Völkern erledigt ist, **fällt ganz heraus**
   /// – mit ihrem Werkzeug. Das ist der Sinn der Gruppe: Was getan ist, muss
   /// nicht mehr mit.
+  ///
+  /// Das Material der eigenen Schritte kommt hinterher und nach derselben
+  /// Regel: Ein abgehakter Schritt fällt heraus wie eine erledigte Arbeit.
+  /// Es wird **nicht** mit der Völkerzahl multipliziert – „zwei Kilo Soda
+  /// zum Beutenreinigen" hängt an der Arbeit und nicht am Bestand.
   List<PackListEntry> get packList {
     final reihenfolge = <String>[];
     final gesammelt = <String, PackListEntry>{};
 
+    void dazu(PackListEntry eintrag) {
+      final schluessel = eintrag.key;
+      final vorhanden = gesammelt[schluessel];
+      if (vorhanden == null) {
+        reihenfolge.add(schluessel);
+        gesammelt[schluessel] = eintrag;
+        return;
+      }
+      final a = vorhanden.quantity;
+      final b = eintrag.quantity;
+      if (a == null && b == null) return;
+      gesammelt[schluessel] = PackListEntry(
+        item: b == null ? vorhanden.item : eintrag.item,
+        quantity: (a ?? 0) + (b ?? 0),
+      );
+    }
+
     for (final t in tasks) {
       if (t.openCount == 0) continue;
       for (final eintrag in t.packList) {
-        final schluessel = '${StockItemModel.normalizeName(eintrag.label)}'
-            '|${eintrag.item.unit ?? ''}';
-        final vorhanden = gesammelt[schluessel];
-        if (vorhanden == null) {
-          reihenfolge.add(schluessel);
-          gesammelt[schluessel] = eintrag;
-          continue;
-        }
-        final a = vorhanden.quantity;
-        final b = eintrag.quantity;
-        if (a == null && b == null) continue;
-        gesammelt[schluessel] = PackListEntry(
-          item: b == null ? vorhanden.item : eintrag.item,
-          quantity: (a ?? 0) + (b ?? 0),
-        );
+        dazu(eintrag);
+      }
+    }
+
+    for (final c in openChores()) {
+      for (final p in c.chore.items) {
+        dazu(PackListEntry(
+          item: PackItem(p.name, unit: p.unit.isEmpty ? null : p.unit),
+          quantity: p.quantity,
+        ));
       }
     }
 
@@ -469,6 +493,54 @@ class SeasonService {
     ));
     return true;
   }
+
+  /// Die Posten, die für diesen Durchgang schon im Auto liegen.
+  ///
+  /// [scopeId] ist der Gang (`fruehjahr`) oder die einzelne Arbeit
+  /// (`wabentausch`) – zwei Listen, zwei Haken, denn wer eine Arbeit allein
+  /// angeht, packt nicht den ganzen Gang.
+  Future<Set<String>> packedKeys({
+    required String scopeId,
+    required int seasonYear,
+  }) async {
+    final haken = await _db.getPackMarks();
+    return {
+      for (final h in haken)
+        if (h.scopeId == scopeId && h.seasonYear == seasonYear) h.itemKey,
+    };
+  }
+
+  /// Hakt einen Posten der Packliste ab oder nimmt den Haken zurück. Gibt
+  /// zurück, ob er danach gesetzt ist.
+  Future<bool> togglePack({
+    required String scopeId,
+    required String itemKey,
+    required int seasonYear,
+    required bool isPacked,
+    DateTime? now,
+  }) async {
+    if (isPacked) {
+      await _db.unmarkPack(scopeId, itemKey, seasonYear);
+      return false;
+    }
+    await _db.markPack(PackMark(
+      id: const Uuid().v4(),
+      scopeId: scopeId,
+      itemKey: itemKey,
+      seasonYear: seasonYear,
+      doneAt: now ?? DateTime.now(),
+    ));
+    return true;
+  }
+
+  /// Setzt das Material eines eigenen Schritts auf genau [posten].
+  ///
+  /// Hier und nicht im Bildschirm: Die Reihenfolge und die Kennungen gehören
+  /// zur Sache und nicht zur Oberfläche.
+  Future<void> setChoreItems(String choreId, List<ChoreItem> posten) =>
+      _db.setChoreItems(choreId, [
+        for (var i = 0; i < posten.length; i++) posten[i].copyWith(position: i),
+      ]);
 
   /// Reine Berechnung ohne Datenbank – so ist die Logik testbar.
   static List<SeasonTaskStatus> buildStatuses({

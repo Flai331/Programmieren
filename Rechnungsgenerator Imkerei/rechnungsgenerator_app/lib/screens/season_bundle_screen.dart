@@ -3,6 +3,8 @@ import 'package:uuid/uuid.dart';
 
 import '../models/models.dart';
 import '../services/database_service.dart';
+import '../services/pdf_pack_list_service.dart';
+import '../services/print_service.dart';
 import '../services/season_alarms.dart';
 import '../services/season_service.dart';
 import '../services/stock_service.dart';
@@ -37,10 +39,13 @@ class _SeasonBundleScreenState extends State<SeasonBundleScreen> {
 
   late SeasonBundleStatus _status;
 
-  /// Abgehakte Posten – nur für den laufenden Gang, deshalb nicht
-  /// gespeichert. Beim nächsten Öffnen richtet sich die Liste ohnehin neu
-  /// nach dem, was dann noch offen ist.
-  final Set<String> _packed = {};
+  /// Die Posten, die für diesen Durchgang schon im Auto liegen – als
+  /// Schlüssel aus [PackListEntry.key].
+  ///
+  /// Gespeichert und nicht nur im Kopf gehalten: Was eingepackt ist, lässt
+  /// sich aus nichts ableiten, und ein Haken, der beim Verlassen des
+  /// Bildschirms weg ist, nützt beim Packen am nächsten Abend nichts.
+  Set<String> _packed = {};
 
   /// Lagerbestände, um die Liste dagegen zu halten. Leer, solange nicht
   /// geladen – dann steht die Liste ohne Bestandsangabe da, was besser ist
@@ -54,6 +59,9 @@ class _SeasonBundleScreenState extends State<SeasonBundleScreen> {
   /// der aufblitzt und wieder verschwindet, verunsichert mehr, als er hilft.
   bool _canNotify = true;
 
+  /// Läuft gerade ein Druck? Zwei Dialoge übereinander helfen niemandem.
+  bool _printing = false;
+
   @override
   void initState() {
     super.initState();
@@ -62,6 +70,16 @@ class _SeasonBundleScreenState extends State<SeasonBundleScreen> {
         additionalInfo: _status.bundle.id);
     _loadBalances();
     _loadNotifyState();
+    _loadPacked();
+  }
+
+  Future<void> _loadPacked() async {
+    final haken = await _service.packedKeys(
+      scopeId: _status.bundle.id,
+      seasonYear: _status.seasonYear(),
+    );
+    if (!mounted) return;
+    setState(() => _packed = haken);
   }
 
   Future<void> _loadNotifyState() async {
@@ -95,6 +113,7 @@ class _SeasonBundleScreenState extends State<SeasonBundleScreen> {
       }
     });
     await _loadBalances();
+    await _loadPacked();
   }
 
   Future<void> _openTask(SeasonTaskStatus s) async {
@@ -123,7 +142,22 @@ class _SeasonBundleScreenState extends State<SeasonBundleScreen> {
         Navigator.of(context).pop(_changed);
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(_status.bundle.title)),
+        appBar: AppBar(
+          title: Text(_status.bundle.title),
+          actions: [
+            IconButton(
+              icon: _printing
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.print_outlined),
+              tooltip: 'Packliste drucken',
+              onPressed: _printing ? null : _print,
+            ),
+          ],
+        ),
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -466,15 +500,40 @@ class _SeasonBundleScreenState extends State<SeasonBundleScreen> {
           color: fertig ? _muted : null,
         ),
       ),
-      subtitle: c.chore.hint.isEmpty
-          ? null
-          : Text(c.chore.hint,
-              style: const TextStyle(fontSize: 10, color: _muted)),
+      subtitle: _choreSubtitle(c.chore),
       secondary: IconButton(
         icon: const Icon(Icons.edit_outlined, size: 18, color: _muted),
         tooltip: 'Ändern',
         onPressed: () => _editChore(c.chore),
       ),
+    );
+  }
+
+  /// Hinweis und Material unter dem Schritt – null, wenn beides fehlt.
+  ///
+  /// Das Material steht hier und nicht nur in der Packliste: Sonst sähe man
+  /// einem Schritt nicht an, dass an ihm etwas hängt, und nähme beim Ändern
+  /// aus Versehen eine Zeile weg.
+  Widget? _choreSubtitle(BundleChore c) {
+    final hinweis = c.hint.trim();
+    final material = [
+      for (final p in c.items)
+        p.quantity == null
+            ? p.name
+            : '${p.name} ${AppUtils.formatQuantity(p.quantity!, p.unit)}',
+    ].join(' · ');
+
+    if (hinweis.isEmpty && material.isEmpty) return null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (hinweis.isNotEmpty)
+          Text(hinweis, style: const TextStyle(fontSize: 10, color: _muted)),
+        if (material.isNotEmpty)
+          Text('Mit: $material',
+              style: const TextStyle(fontSize: 10, color: _peach)),
+      ],
     );
   }
 
@@ -493,51 +552,143 @@ class _SeasonBundleScreenState extends State<SeasonBundleScreen> {
     final titel = TextEditingController(text: vorhanden?.title ?? '');
     final hinweis = TextEditingController(text: vorhanden?.hint ?? '');
 
+    // Je Materialzeile drei Felder. Als eigene Liste und nicht als
+    // ChoreItem-Liste: Solange getippt wird, steht in „Menge" eventuell
+    // noch kein Wert, aus dem eine Zahl wird.
+    final posten = <_ItemFields>[
+      for (final p in vorhanden?.items ?? const <ChoreItem>[])
+        _ItemFields.from(p),
+    ];
+
     final tat = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(vorhanden == null ? 'Schritt hinzufügen' : 'Schritt ändern'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: titel,
-              autofocus: true,
-              decoration: const InputDecoration(
-                labelText: 'Was ist zu tun',
-                hintText: 'z.B. Beuten reinigen',
-              ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title:
+              Text(vorhanden == null ? 'Schritt hinzufügen' : 'Schritt ändern'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: titel,
+                  autofocus: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Was ist zu tun',
+                    hintText: 'z.B. Beuten reinigen',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: hinweis,
+                  decoration: const InputDecoration(
+                    labelText: 'Hinweis (darf leer bleiben)',
+                    hintText: 'z.B. mit Soda, nicht mit Essig',
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text('Material',
+                    style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: _peach)),
+                const SizedBox(height: 2),
+                const Text(
+                  'Kommt mit auf die Packliste, solange der Schritt offen '
+                  'ist. Ohne Menge gilt es als Werkzeug und kommt einmal '
+                  'mit. Mit der Völkerzahl wird hier nicht gerechnet.',
+                  style: TextStyle(fontSize: 10, color: _muted, height: 1.3),
+                ),
+                const SizedBox(height: 8),
+                for (var i = 0; i < posten.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          flex: 4,
+                          child: TextField(
+                            controller: posten[i].name,
+                            decoration: const InputDecoration(
+                                isDense: true, labelText: 'Posten'),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          flex: 2,
+                          child: TextField(
+                            controller: posten[i].quantity,
+                            keyboardType: const TextInputType.numberWithOptions(
+                                decimal: true),
+                            decoration: const InputDecoration(
+                                isDense: true, labelText: 'Menge'),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          flex: 2,
+                          child: TextField(
+                            controller: posten[i].unit,
+                            decoration: const InputDecoration(
+                                isDense: true, labelText: 'Einheit'),
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close, size: 18),
+                          color: _muted,
+                          tooltip: 'Zeile weg',
+                          onPressed: () => setDialogState(() {
+                            posten.removeAt(i).dispose();
+                          }),
+                        ),
+                      ],
+                    ),
+                  ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () =>
+                        setDialogState(() => posten.add(_ItemFields.leer())),
+                    icon: const Icon(Icons.add, size: 16),
+                    label: const Text('Material hinzufügen'),
+                    style: TextButton.styleFrom(foregroundColor: _peach),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: hinweis,
-              decoration: const InputDecoration(
-                labelText: 'Hinweis (darf leer bleiben)',
-                hintText: 'z.B. mit Soda, nicht mit Essig',
+          ),
+          actions: [
+            if (vorhanden != null)
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, 'loeschen'),
+                child: const Text('Löschen',
+                    style: TextStyle(color: Color(0xFFff6b7a))),
               ),
-            ),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Abbruch')),
+            ElevatedButton(
+                onPressed: () => Navigator.pop(ctx, 'speichern'),
+                child: const Text('Speichern')),
           ],
         ),
-        actions: [
-          if (vorhanden != null)
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, 'loeschen'),
-              child: const Text('Löschen',
-                  style: TextStyle(color: Color(0xFFff6b7a))),
-            ),
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Abbruch')),
-          ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, 'speichern'),
-              child: const Text('Speichern')),
-        ],
       ),
     );
 
     final name = titel.text.trim();
     final hinweisText = hinweis.text.trim();
+    // Zeilen ohne Namen fallen weg: Eine leere Zeile ist kein Posten.
+    final material = [
+      for (final f in posten)
+        if (f.name.text.trim().isNotEmpty) f,
+    ].map((f) => f.werte()).toList(growable: false);
     titel.dispose();
     hinweis.dispose();
+    for (final f in posten) {
+      f.dispose();
+    }
 
     if (tat == null) return;
 
@@ -558,13 +709,15 @@ class _SeasonBundleScreenState extends State<SeasonBundleScreen> {
       return;
     }
 
+    final String kennung;
     if (vorhanden == null) {
       // Ans Ende: die Reihenfolge ist die, in der er sie eingetragen hat.
       final vorhandene = _status.chores();
       final letzte =
           vorhandene.isEmpty ? -1 : vorhandene.last.chore.position;
+      kennung = const Uuid().v4();
       await _db.insertBundleChore(BundleChore(
-        id: const Uuid().v4(),
+        id: kennung,
         bundleId: _status.bundle.id,
         title: name,
         hint: hinweisText,
@@ -572,11 +725,25 @@ class _SeasonBundleScreenState extends State<SeasonBundleScreen> {
         createdAt: DateTime.now(),
       ));
     } else {
+      kennung = vorhanden.id;
       await _db.updateBundleChore(vorhanden.copyWith(
         title: name,
         hint: hinweisText,
       ));
     }
+
+    // Immer schreiben, auch wenn die Liste leer ist: Sonst bliebe Material
+    // stehen, das er gerade weggenommen hat.
+    await _service.setChoreItems(kennung, [
+      for (final w in material)
+        ChoreItem(
+          id: const Uuid().v4(),
+          choreId: kennung,
+          name: w.$1,
+          quantity: w.$2,
+          unit: w.$3,
+        ),
+    ]);
 
     _changed = true;
     await _refresh();
@@ -594,9 +761,71 @@ class _SeasonBundleScreenState extends State<SeasonBundleScreen> {
         child: Text(text, style: const TextStyle(fontSize: 12, color: _muted)),
       );
 
+  /// Hakt einen Posten der Packliste ab – für **diesen** Durchgang.
+  ///
+  /// Kein `_changed`: Was im Auto liegt, ändert am Stand der Arbeiten nichts,
+  /// und der Bildschirm darunter müsste deswegen nicht neu rechnen.
+  Future<void> _togglePack(PackListEntry e, bool abgehakt) async {
+    final jetztAbgehakt = await _service.togglePack(
+      scopeId: _status.bundle.id,
+      itemKey: e.key,
+      seasonYear: _status.seasonYear(),
+      isPacked: abgehakt,
+    );
+    if (!mounted) return;
+    setState(() {
+      if (jetztAbgehakt) {
+        _packed.add(e.key);
+      } else {
+        _packed.remove(e.key);
+      }
+    });
+  }
+
+  /// Die Packliste auf Papier – mit den eigenen Schritten und den
+  /// Fehlmengen.
+  Future<void> _print() async {
+    if (_printing) return;
+    setState(() => _printing = true);
+    try {
+      final firmen = await _db.getAllCompanies();
+      final doc = await PdfPackListService().build(
+        title: _status.bundle.title,
+        subtitle: _printSubtitle(),
+        coverage: StockService.coverage(_status.packList, _balances),
+        chores: _status.chores(),
+        packed: _packed,
+        company: firmen.isEmpty ? null : firmen.first,
+      );
+      await PrintService().printDocument(doc,
+          name: 'Packliste_${_status.bundle.id}_${_status.seasonYear()}');
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('PDF-Fehler: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _printing = false);
+    }
+  }
+
+  /// Wofür gerechnet wurde – derselbe Satz wie über der Liste im
+  /// Bildschirm, damit Papier und Anzeige nicht auseinanderlaufen.
+  String _printSubtitle() {
+    if (_status.isPreview) {
+      return 'Vorlauf ab ${AppUtils.monthName(_status.previewMonth!)} · '
+          'für alle ${_status.tasks.length} Arbeiten an '
+          '${_status.hiveCount} '
+          '${_status.hiveCount == 1 ? "Volk" : "Völkern"}';
+    }
+    return 'Durchgang ${_status.seasonYear()} · für ${_status.openCount} '
+        'offene ${_status.openCount == 1 ? "Arbeit" : "Arbeiten"} · '
+        'Erledigtes ist nicht dabei';
+  }
+
   Widget _packRow(StockCoverage c) {
     final e = c.entry;
-    final abgehakt = _packed.contains(e.item.name);
+    final abgehakt = _packed.contains(e.key);
 
     // Ein Posten, den das Lager nicht führt, bekommt keine Unterzeile:
     // „unbekannt" ist keine Fehlmenge.
@@ -612,13 +841,7 @@ class _SeasonBundleScreenState extends State<SeasonBundleScreen> {
 
     return CheckboxListTile(
       value: abgehakt,
-      onChanged: (v) => setState(() {
-        if (v == true) {
-          _packed.add(e.item.name);
-        } else {
-          _packed.remove(e.item.name);
-        }
-      }),
+      onChanged: (_) => _togglePack(e, abgehakt),
       controlAffinity: ListTileControlAffinity.leading,
       dense: true,
       activeColor: _peach,
@@ -767,4 +990,46 @@ class _SeasonBundleScreenState extends State<SeasonBundleScreen> {
           ],
         ),
       );
+}
+
+/// Die drei Felder einer Materialzeile im Schritt-Dialog.
+///
+/// Eigene Klasse und kein [ChoreItem]: Beim Tippen steht in „Menge" auch
+/// einmal nichts oder ein halbes Komma, und daraus wird erst beim Speichern
+/// eine Zahl.
+class _ItemFields {
+  final TextEditingController name;
+  final TextEditingController quantity;
+  final TextEditingController unit;
+
+  _ItemFields(this.name, this.quantity, this.unit);
+
+  factory _ItemFields.leer() => _ItemFields(
+        TextEditingController(),
+        TextEditingController(),
+        TextEditingController(),
+      );
+
+  factory _ItemFields.from(ChoreItem p) => _ItemFields(
+        TextEditingController(text: p.name),
+        TextEditingController(
+            text: p.quantity == null ? '' : AppUtils.formatNumber(p.quantity!)),
+        TextEditingController(text: p.unit),
+      );
+
+  /// Name, Menge und Einheit, wie sie gespeichert werden.
+  ///
+  /// Eine Menge, aus der keine Zahl wird, gilt als keine Menge: Lieber
+  /// Werkzeug als eine erfundene Zahl auf der Packliste.
+  (String, double?, String) werte() => (
+        name.text.trim(),
+        AppUtils.parseQuantity(quantity.text.trim()),
+        unit.text.trim(),
+      );
+
+  void dispose() {
+    name.dispose();
+    quantity.dispose();
+    unit.dispose();
+  }
 }
