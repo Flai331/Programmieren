@@ -8,6 +8,7 @@ import 'app_settings_keys.dart';
 import 'database_service.dart';
 import 'personalization_service.dart';
 import 'place_short_service.dart';
+import 'repair_alarms.dart';
 import 'season_alarms.dart';
 import 'warmer_alarms.dart';
 
@@ -353,6 +354,9 @@ class BackupService {
     // und eine Meldung über einen Eimer, den die App nicht mehr kennt,
     // wäre schlimmer als keine.
     await WarmerAlarms().cancelAll();
+    // Dasselbe für die Reparaturtermine: Die Schäden werden gleich durch
+    // die der Sicherung ersetzt, ihre Weckzeiten auf dem Gerät nicht.
+    await RepairAlarms().cancelAll();
 
     final db = await DatabaseService().database;
     final vorhanden = await tableNames(db);
@@ -417,6 +421,7 @@ class BackupService {
     await PlaceShortService().load();
     await WarmerAlarms().reregister();
     await SeasonAlarms().reregister();
+    await RepairAlarms().reregister();
 
     return RestoreResult(
       rows: zeilen,

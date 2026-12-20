@@ -41,6 +41,13 @@ class _StockScreenState extends State<StockScreen> {
   /// zusammen**, nicht eine nach der anderen.
   List<JarPool> _toepfe = const [];
 
+  /// Die Schäden mit Termin – für den Satz über die verstrichenen.
+  ///
+  /// Hier und nicht am Posten gerechnet: Wer ins Lager geht, soll auf einen
+  /// Blick sehen, dass ein Termin verstrichen ist, ohne jeden Posten
+  /// aufzumachen.
+  List<RepairModel> _repairs = const [];
+
   bool _loading = true;
 
   /// Warengruppen-Filter, null = alle.
@@ -80,6 +87,7 @@ class _StockScreenState extends State<StockScreen> {
     final bestellungen = await _db.getAllOrders();
     final zeilen = await _db.getAllOrderItems();
     final rechnungen = await _db.getAllInvoices();
+    final schaeden = await _db.getRepairs();
     if (!mounted) return;
     setState(() {
       _all = list;
@@ -89,6 +97,7 @@ class _StockScreenState extends State<StockScreen> {
         invoices: rechnungen,
         stock: list,
       );
+      _repairs = schaeden;
       _loading = false;
     });
   }
@@ -138,6 +147,7 @@ class _StockScreenState extends State<StockScreen> {
     final nachlegen = StockService.placesBelowMinimum(_all);
     final reparatur = _all.where((b) => b.hasRepairs).toList();
     final wert = StockService.totalValue(_all);
+    final kaputtWert = StockService.repairValue(_all);
 
     return Scaffold(
       appBar: AppBar(
@@ -201,7 +211,7 @@ class _StockScreenState extends State<StockScreen> {
                 // Zeile zu.
                 padding: EdgeInsets.fromLTRB(16, 12, 16, fabPadding(context)),
                 children: [
-                  if (_all.isNotEmpty) _summary(knapp.length, wert),
+                  if (_all.isNotEmpty) _summary(knapp.length, wert, kaputtWert),
                   if (_all.isNotEmpty) const SizedBox(height: 12),
                   if (_all.isNotEmpty) ...[
                     TextField(
@@ -245,27 +255,82 @@ class _StockScreenState extends State<StockScreen> {
   }
 
   // ── Kopfzeile mit Kennzahlen ───────────────────────────────────
-  Widget _summary(int knappeAnzahl, double wert) {
+
+  /// „2 Reparaturtermine verstrichen – der älteste seit 4 Tagen" – null,
+  /// wenn keiner verstrichen ist.
+  ///
+  /// Der älteste steht dabei: „2 verstrichen" allein sagt nicht, ob es
+  /// gestern war oder im Februar.
+  String? _overdueLine() {
+    final verstrichen = RepairTally.overdue(_repairs, DateTime.now());
+    if (verstrichen.isEmpty) return null;
+    final tage = verstrichen.first.overdueDays(DateTime.now())!;
+    final seit = tage == 0
+        ? 'seit heute'
+        : 'seit $tage ${tage == 1 ? 'Tag' : 'Tagen'}';
+    if (verstrichen.length == 1) {
+      return '1 Reparaturtermin verstrichen – $seit';
+    }
+    return '${verstrichen.length} Reparaturtermine verstrichen – der älteste '
+        '$seit';
+  }
+
+  /// [wert] ist der Wert des **Einsatzbereiten**; [kaputtWert] das, was
+  /// daneben kaputt liegt. Die zweite Zahl steht dabei, damit die erste
+  /// nachvollziehbar bleibt: Sonst sähe er nur, dass der Lagerwert kleiner
+  /// wurde, und wüsste nicht, wo die Differenz steckt.
+  Widget _summary(int knappeAnzahl, double wert, double kaputtWert) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: _metric('Posten', '${_all.length}', _muted),
+            Row(
+              children: [
+                Expanded(
+                  child: _metric('Posten', '${_all.length}', _muted),
+                ),
+                Expanded(
+                  child: _metric(
+                    'unter Mindestbestand',
+                    '$knappeAnzahl',
+                    knappeAnzahl > 0 ? _red : _green,
+                  ),
+                ),
+                if (wert > 0)
+                  Expanded(
+                    child: _metric(
+                        'Lagerwert', AppUtils.formatCurrency(wert), _peach),
+                  ),
+              ],
             ),
-            Expanded(
-              child: _metric(
-                'unter Mindestbestand',
-                '$knappeAnzahl',
-                knappeAnzahl > 0 ? _red : _green,
+            if (kaputtWert > 0) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Der Lagerwert zählt nur, was einsatzbereit ist. Dazu liegen '
+                '${AppUtils.formatCurrency(kaputtWert)} kaputt – zum vollen '
+                'Preis, denn was das Flicken wieder wert macht, weiß niemand.',
+                style: const TextStyle(
+                    fontSize: 10, color: _muted, height: 1.3),
               ),
-            ),
-            if (wert > 0)
-              Expanded(
-                child: _metric(
-                    'Lagerwert', AppUtils.formatCurrency(wert), _peach),
+            ],
+            if (_overdueLine() case final satz?) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  const Icon(Icons.event_busy_outlined, size: 14, color: _red),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(satz,
+                        style: const TextStyle(
+                            fontSize: 12,
+                            color: _red,
+                            fontWeight: FontWeight.w600)),
+                  ),
+                ],
               ),
+            ],
           ],
         ),
       ),

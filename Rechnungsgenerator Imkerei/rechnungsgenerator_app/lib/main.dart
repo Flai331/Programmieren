@@ -83,6 +83,7 @@ void main() async {
   // Start die des folgenden Jahres. Scheitert das, läuft die App weiter –
   // der Stichtag steht auch ohne Meldung im Gang.
   await SeasonAlarms().reregister();
+  await RepairAlarms().reregister();
 
   final connectivityService = ConnectivityService();
   await connectivityService.initialize();

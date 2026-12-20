@@ -147,12 +147,23 @@ class StockBalance {
 
   /// Wert des Bestands, null ohne hinterlegten Preis.
   ///
-  /// Über den **ganzen** Bestand, auch über das, was in Reparatur liegt:
-  /// Eine Beute mit Loch ist nach dem Flicken wieder eine Beute. Um wieviel
-  /// sie heute weniger wert ist, weiß niemand, und eine geschätzte
-  /// Abschreibung wäre eine erfundene Zahl.
+  /// Über das, was **einsatzbereit** ist, wie der Mindestbestand und die
+  /// Packliste: Eine Beute mit Loch kann man nicht aufstellen und nicht
+  /// verkaufen, und ein Lagerwert, der sie zum vollen Preis mitzählt, sagt,
+  /// dass mehr dasteht, als dasteht. Was sie nach dem Flicken wieder wert
+  /// ist, steht in [repairValue] daneben — geschätzt wird nichts, die Zahl
+  /// ist nur umgeräumt.
   double? get value =>
-      item.pricePerUnit == null ? null : item.pricePerUnit! * quantity;
+      item.pricePerUnit == null ? null : item.pricePerUnit! * usable;
+
+  /// Was das Kaputte zum vollen Preis wert wäre – null ohne Preis, 0 ohne
+  /// offenen Schaden.
+  ///
+  /// Nicht abgeschrieben, sondern nur beiseitegestellt: Was es nach dem
+  /// Flicken wert ist, weiß niemand, und eine geschätzte Abschreibung wäre
+  /// eine erfundene Zahl. Darum steht es ungekürzt da.
+  double? get repairValue =>
+      item.pricePerUnit == null ? null : item.pricePerUnit! * inRepair;
 
   /// z.B. „12,5 kg"
   String get quantityLabel => AppUtils.formatQuantity(quantity, unit);
@@ -471,11 +482,24 @@ class StockService {
     return knapp;
   }
 
-  /// Gesamtwert aller Posten mit hinterlegtem Preis.
+  /// Gesamtwert aller Posten mit hinterlegtem Preis – das Einsatzbereite.
   static double totalValue(List<StockBalance> alle) {
     var summe = 0.0;
     for (final b in alle) {
       summe += b.value ?? 0;
+    }
+    return summe;
+  }
+
+  /// Was an allen Posten zusammen kaputt daliegt, zum vollen Preis.
+  ///
+  /// Eine eigene Zahl neben [totalValue] und keine zweite Rechnung: Sonst
+  /// sähe der Imker nur, dass der Lagerwert kleiner wurde, und wüsste
+  /// nicht, wo die Differenz steckt.
+  static double repairValue(List<StockBalance> alle) {
+    var summe = 0.0;
+    for (final b in alle) {
+      summe += b.repairValue ?? 0;
     }
     return summe;
   }

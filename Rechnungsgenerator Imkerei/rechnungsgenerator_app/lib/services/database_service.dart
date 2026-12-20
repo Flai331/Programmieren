@@ -117,7 +117,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 40;
+  static const int _dbVersion = 41;
 
   /// Die Fassung des Schemas, die diese App anlegt und auf die sie hochzieht.
   static int get schemaVersion => _dbVersion;
@@ -267,7 +267,19 @@ class DatabaseService {
       await addPackMarkTable(db);
       await addChoreItemTable(db);
     }
+    if (oldVersion < 41) {
+      await addRepairDueColumn(db);
+    }
   }
+
+  /// Der Termin an einer Schadensmeldung.
+  ///
+  /// Eine Spalte und keine eigene Tabelle: Ein Schaden hat einen Termin
+  /// oder keinen — mehrere Termine für dieselbe kaputte Beute wären kein
+  /// Satz, der sich am Stand prüfen ließe.
+  @visibleForTesting
+  static Future<void> addRepairDueColumn(Database db) =>
+      addColumnIfMissing(db, 'repairs', 'due_at', 'TEXT');
 
   /// Woher ein Volk kam, als es umgesetzt wurde.
   ///
@@ -556,6 +568,7 @@ class DatabaseService {
         place TEXT,
         problem TEXT,
         reported_at TEXT,
+        due_at TEXT,
         fixed_at TEXT,
         note TEXT,
         created_at TEXT

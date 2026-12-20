@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import '../models/models.dart';
 import '../services/database_service.dart';
 import '../services/place_service.dart';
+import '../services/repair_alarms.dart';
 import '../services/stock_place_service.dart';
 import '../services/stock_service.dart';
 import '../utils/app_utils.dart';
@@ -1728,8 +1729,45 @@ class _StockItemScreenState extends State<StockItemScreen> {
                           style: const TextStyle(
                               fontSize: 12, color: _muted)),
                     ),
+                  if (schaden.dueLine(heute) case final satz?)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Row(
+                        children: [
+                          Icon(Icons.event_outlined,
+                              size: 13,
+                              color: schaden.isOverdue(heute) ? _red : _peach),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(satz,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: schaden.isOverdue(heute)
+                                      ? _red
+                                      : _peach,
+                                  fontWeight: FontWeight.w600,
+                                )),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.close, size: 14),
+                            color: _muted,
+                            visualDensity: VisualDensity.compact,
+                            constraints: const BoxConstraints(),
+                            padding: const EdgeInsets.only(left: 6),
+                            tooltip: 'Termin weg',
+                            onPressed: () => _terminWeg(schaden),
+                          ),
+                        ],
+                      ),
+                    ),
                 ],
               ),
+            ),
+            IconButton(
+              icon: Icon(Icons.event_outlined,
+                  size: 20, color: schaden.hasDue ? _peach : _muted),
+              tooltip: schaden.hasDue ? 'Termin ändern' : 'Termin setzen',
+              onPressed: () => _terminSetzen(schaden),
             ),
             IconButton(
               icon: const Icon(Icons.check, size: 20, color: _green),
@@ -1747,6 +1785,24 @@ class _StockItemScreenState extends State<StockItemScreen> {
     );
   }
 
+  /// Einen Tag für die Reparatur wählen – null, wenn abgebrochen wurde.
+  ///
+  /// **Nicht in die Vergangenheit.** Eine Meldung für gestern kommt nie
+  /// ([WarmerAlarms.scheduleAt] setzt keine Weckzeit, die vorbei ist), und
+  /// ein Termin, der nie meldet, ist ein falsches Versprechen. Wer einen
+  /// alten Schaden aufräumen will, hakt ihn ab.
+  Future<DateTime?> _terminWaehlen(BuildContext ctx, DateTime? bisher) {
+    final heute = AppUtils.dayStart(DateTime.now());
+    final start = bisher != null && !bisher.isBefore(heute) ? bisher : heute;
+    return showDatePicker(
+      context: ctx,
+      initialDate: start,
+      firstDate: heute,
+      lastDate: DateTime(heute.year + 5),
+      helpText: 'Bis wann soll es repariert sein?',
+    );
+  }
+
   /// Einen Schaden melden: Menge, was kaputt ist, wo es liegt.
   ///
   /// Mehr als der Bestand kann nicht kaputt sein – sonst stünde am Posten
@@ -1760,6 +1816,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
     String? ort = _stand?.places.isNotEmpty == true
         ? _stand!.places.first.place
         : null;
+    DateTime? termin;
     String? fehler;
 
     final ok = await showDialog<bool>(
@@ -1813,6 +1870,40 @@ class _StockItemScreenState extends State<StockItemScreen> {
                   ),
                 ],
                 const SizedBox(height: 10),
+                // Der Termin darf leer bleiben: Nicht jeder Schaden muss
+                // bis zu einem Tag geflickt sein, und ein Datum, das die
+                // App selbst setzt, wäre eine erfundene Frist.
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  leading: const Icon(Icons.event_outlined,
+                      size: 20, color: _muted),
+                  title: Text(
+                    termin == null
+                        ? 'Bis wann? (darf leer bleiben)'
+                        : 'Bis ${AppUtils.formatDate(termin!)}',
+                    style: const TextStyle(fontSize: 14),
+                  ),
+                  subtitle: termin == null
+                      ? null
+                      : const Text('Morgens um 8 Uhr kommt eine Meldung',
+                          style: TextStyle(fontSize: 11, color: _muted)),
+                  trailing: termin == null
+                      ? null
+                      : IconButton(
+                          icon: const Icon(Icons.close, size: 18),
+                          color: _muted,
+                          tooltip: 'Termin weg',
+                          onPressed: () => neuZeichnen(() => termin = null),
+                        ),
+                  onTap: () async {
+                    final gewaehlt = await _terminWaehlen(ctx, termin);
+                    if (gewaehlt != null) {
+                      neuZeichnen(() => termin = gewaehlt);
+                    }
+                  },
+                ),
+                const SizedBox(height: 10),
                 TextField(
                   controller: notizCtrl,
                   textCapitalization: TextCapitalization.sentences,
@@ -1856,18 +1947,56 @@ class _StockItemScreenState extends State<StockItemScreen> {
     if (ok != true || !mounted) return;
 
     final jetzt = DateTime.now();
-    await _db.insertRepair(RepairModel(
+    final schaden = RepairModel(
       id: const Uuid().v4(),
       itemId: item.id,
       quantity: AppUtils.parseNumber(mengeCtrl.text)!,
       place: ort,
       problem: problemCtrl.text.trim(),
       reportedAt: jetzt,
+      dueAt: termin == null ? null : AppUtils.dayStart(termin!),
       note: _nullable(notizCtrl.text),
       createdAt: jetzt,
-    ));
+    );
+    await _db.insertRepair(schaden);
+    final meldung = await RepairAlarms().applyDue(schaden, item, now: jetzt);
     if (!mounted) return;
-    _snack('✓ Schaden gemeldet');
+    _snack(meldung
+        ? '✓ Schaden gemeldet · Meldung am ${AppUtils.formatDate(schaden.dueAt!)}'
+        : '✓ Schaden gemeldet');
+    await _loadMovements();
+  }
+
+  /// Den Termin eines offenen Schadens setzen, ändern oder wegnehmen.
+  ///
+  /// Die Weckzeit wird in derselben Bewegung nachgezogen – über
+  /// [RepairAlarms.applyDue], die eine Stelle dafür. Sonst stünde nach dem
+  /// Wegnehmen die Meldung von vorhin noch auf dem Gerät.
+  Future<void> _terminSetzen(RepairModel schaden) async {
+    final item = _current;
+    if (item == null) return;
+    final gewaehlt = await _terminWaehlen(context, schaden.dueAt);
+    if (gewaehlt == null || !mounted) return;
+
+    final neu = schaden.withDue(gewaehlt);
+    await _db.updateRepair(neu);
+    final meldung = await RepairAlarms().applyDue(neu, item);
+    if (!mounted) return;
+    _snack(meldung
+        ? '✓ Termin ${AppUtils.formatDate(neu.dueAt!)} · Meldung morgens um 8'
+        : '✓ Termin ${AppUtils.formatDate(neu.dueAt!)}');
+    await _loadMovements();
+  }
+
+  /// Den Termin eines Schadens wegnehmen – mit seiner Meldung.
+  Future<void> _terminWeg(RepairModel schaden) async {
+    final item = _current;
+    if (item == null) return;
+    final neu = schaden.withDue(null);
+    await _db.updateRepair(neu);
+    await RepairAlarms().applyDue(neu, item);
+    if (!mounted) return;
+    _snack('✓ Termin weg');
     await _loadMovements();
   }
 
@@ -1906,6 +2035,9 @@ class _StockItemScreenState extends State<StockItemScreen> {
     if (weg == null || !mounted) return;
 
     await _db.updateRepair(schaden.fixedOn(DateTime.now()));
+    // Die Meldung abnehmen: Was geflickt ist, ist nicht mehr fällig, auch
+    // wenn der Termin erst nächste Woche gewesen wäre.
+    await RepairAlarms().cancelFor(schaden.id);
     if (weg == 'ausgemustert') {
       await _stock.book(
         itemId: item.id,
@@ -1947,6 +2079,10 @@ class _StockItemScreenState extends State<StockItemScreen> {
     );
     if (ok != true || !mounted) return;
     await _db.deleteRepair(schaden.id);
+    // Die Weckzeit hängt an der Kennung und wäre nachher nicht mehr zu
+    // holen – eine Meldung über eine Zeile, die es nicht mehr gibt, ist
+    // schlimmer als keine.
+    await RepairAlarms().cancelFor(schaden.id);
     if (!mounted) return;
     _snack('Meldung gelöscht');
     await _loadMovements();

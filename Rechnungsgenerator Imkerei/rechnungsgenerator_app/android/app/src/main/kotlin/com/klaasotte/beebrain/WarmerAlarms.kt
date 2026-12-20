@@ -45,6 +45,7 @@ object WarmerAlarms {
     const val MELDEKANAL_WARMER = "waermeschrank"
     const val MELDEKANAL_ZAHLUNGEN = "zahlungen"
     const val MELDEKANAL_SAISON = "saison"
+    const val MELDEKANAL_REPARATUR = "reparatur"
 
     /**
      * Name und Beschreibung je Kanal — das, was in den Android-Einstellungen
@@ -66,6 +67,10 @@ object WarmerAlarms {
         MELDEKANAL_SAISON to Pair(
             "Saisonarbeiten",
             "Meldet am Stichtag, den du für einen Gang gesetzt hast."
+        ),
+        MELDEKANAL_REPARATUR to Pair(
+            "Reparaturen",
+            "Meldet am Termin, den du für eine Reparatur gesetzt hast."
         )
     )
 

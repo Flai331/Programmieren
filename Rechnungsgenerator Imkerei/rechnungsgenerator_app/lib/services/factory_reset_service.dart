@@ -4,6 +4,7 @@ import '../utils/report_store.dart';
 import 'database_service.dart';
 import 'personalization_service.dart';
 import 'place_short_service.dart';
+import 'repair_alarms.dart';
 import 'season_alarms.dart';
 import 'warmer_alarms.dart';
 
@@ -48,6 +49,9 @@ class FactoryReset {
     // mehr zu holen. Ohne das meldete sich der Wärmeschrank nach dem
     // Zurücksetzen noch für Eimer, die es nicht mehr gibt.
     await WarmerAlarms().cancelAll();
+    // Und dieselbe Überlegung für die Reparaturtermine: Die Schäden sind
+    // gleich weg, ihre Weckzeiten auf dem Gerät nicht.
+    await RepairAlarms().cancelAll();
 
     await _db.clearAllData();
 

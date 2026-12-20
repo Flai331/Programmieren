@@ -35,6 +35,15 @@ class RepairModel {
   /// Wann der Schaden aufgefallen ist.
   final DateTime reportedAt;
 
+  /// Der Tag, an dem der Schaden behoben sein soll – `null`, wenn keiner
+  /// gesetzt ist.
+  ///
+  /// **Ein Tag und keine Uhrzeit.** Repariert wird, wenn Zeit ist, nicht um
+  /// halb drei. Die Meldung kommt darum morgens, wie beim Stichtag der
+  /// Saisongänge; die Uhrzeit steht an einer Stelle und nicht an jeder
+  /// Zeile.
+  final DateTime? dueAt;
+
   /// Wann er behoben war – `null`, solange er offen ist. Das ist die ganze
   /// Unterscheidung zwischen offen und erledigt; ein eigenes Statusfeld
   /// wäre eine zweite Wahrheit darüber.
@@ -50,6 +59,7 @@ class RepairModel {
     this.place,
     required this.problem,
     required this.reportedAt,
+    this.dueAt,
     this.fixedAt,
     this.note,
     required this.createdAt,
@@ -57,6 +67,43 @@ class RepairModel {
 
   /// Noch offen?
   bool get isOpen => fixedAt == null;
+
+  /// Steht ein Termin an einem noch offenen Schaden?
+  ///
+  /// Ein Termin an einem erledigten Schaden zählt nicht mehr: Was geflickt
+  /// ist, ist nicht mehr fällig, auch wenn der Tag erst nächste Woche
+  /// gewesen wäre.
+  bool get hasDue => isOpen && dueAt != null;
+
+  /// Ist der Termin verstrichen? Gerechnet auf ganze Tage, wie überall:
+  /// Am Termin selbst ist noch nichts überfällig.
+  bool isOverdue(DateTime heute) {
+    if (!hasDue) return false;
+    return AppUtils.dayStart(heute).isAfter(AppUtils.dayStart(dueAt!));
+  }
+
+  /// Wie viele Tage der Termin schon verstrichen ist – `null`, wenn er
+  /// nicht verstrichen ist oder keiner steht.
+  int? overdueDays(DateTime heute) {
+    if (!isOverdue(heute)) return null;
+    return AppUtils.dayStart(heute)
+        .difference(AppUtils.dayStart(dueAt!))
+        .inDays;
+  }
+
+  /// „Termin 03.04.2026", „Termin heute" oder „Termin seit 4 Tagen
+  /// verstrichen" – `null`, wenn keiner steht oder der Schaden erledigt ist.
+  String? dueLine(DateTime heute) {
+    if (!hasDue) return null;
+    final tage = overdueDays(heute);
+    if (tage != null) {
+      return 'Termin seit $tage ${tage == 1 ? 'Tag' : 'Tagen'} verstrichen';
+    }
+    if (AppUtils.dayStart(dueAt!) == AppUtils.dayStart(heute)) {
+      return 'Termin heute';
+    }
+    return 'Termin ${AppUtils.formatDate(dueAt!)}';
+  }
 
   /// Wie lange der Schaden schon offen ist, in Tagen – `null`, wenn er
   /// erledigt ist. Gerechnet gegen [heute], damit der Satz ohne Uhr
@@ -91,7 +138,26 @@ class RepairModel {
         place: place,
         problem: problem,
         reportedAt: reportedAt,
+        dueAt: dueAt,
         fixedAt: wann,
+        note: note,
+        createdAt: createdAt,
+      );
+
+  /// Derselbe Schaden mit einem anderen Termin – [wann] null nimmt ihn weg.
+  ///
+  /// Auch das eine eigene Stelle und kein allgemeines `copyWith`: Der
+  /// Termin ist das Zweite, was sich an einer Meldung ändern darf. Was
+  /// kaputt war und wieviel, bleibt stehen, wie es gemeldet wurde.
+  RepairModel withDue(DateTime? wann) => RepairModel(
+        id: id,
+        itemId: itemId,
+        quantity: quantity,
+        place: place,
+        problem: problem,
+        reportedAt: reportedAt,
+        dueAt: wann == null ? null : AppUtils.dayStart(wann),
+        fixedAt: fixedAt,
         note: note,
         createdAt: createdAt,
       );
@@ -103,6 +169,7 @@ class RepairModel {
         'place': place,
         'problem': problem,
         'reported_at': reportedAt.toIso8601String(),
+        'due_at': dueAt?.toIso8601String(),
         'fixed_at': fixedAt?.toIso8601String(),
         'note': note,
         'created_at': createdAt.toIso8601String(),
@@ -118,6 +185,9 @@ class RepairModel {
         problem: map['problem'] as String? ?? '',
         reportedAt:
             DateTime.parse(map['reported_at'] as String),
+        dueAt: map['due_at'] == null
+            ? null
+            : DateTime.tryParse(map['due_at'] as String),
         fixedAt: map['fixed_at'] == null
             ? null
             : DateTime.parse(map['fixed_at'] as String),
@@ -167,6 +237,24 @@ class RepairTally {
     }
     return summe;
   }
+
+  /// Die offenen Schäden mit Termin, der nächste zuerst.
+  ///
+  /// Daraus setzt der Dienst die Weckzeiten, und daraus steht der Satz am
+  /// Lager. Gerechnet und nicht gespeichert: Welcher Termin der nächste
+  /// ist, ergibt sich aus den Zeilen.
+  static List<RepairModel> due(List<RepairModel> alle) {
+    final mitTermin = alle.where((r) => r.hasDue).toList()
+      ..sort((a, b) {
+        final datum = a.dueAt!.compareTo(b.dueAt!);
+        return datum != 0 ? datum : a.id.compareTo(b.id);
+      });
+    return mitTermin;
+  }
+
+  /// Die offenen Schäden, deren Termin verstrichen ist – der älteste zuerst.
+  static List<RepairModel> overdue(List<RepairModel> alle, DateTime heute) =>
+      [for (final r in due(alle)) if (r.isOverdue(heute)) r];
 
   /// Die offenen Schäden, der längste zuerst – so steht die Liste.
   ///

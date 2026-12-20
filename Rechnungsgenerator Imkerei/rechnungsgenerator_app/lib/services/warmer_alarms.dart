@@ -34,7 +34,8 @@ enum WarmerAlarmKind {
 enum AlarmChannel {
   warmer('waermeschrank'),
   payments('zahlungen'),
-  season('saison');
+  season('saison'),
+  repairs('reparatur');
 
   const AlarmChannel(this.id);
 
