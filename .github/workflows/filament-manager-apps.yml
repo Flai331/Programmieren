@@ -176,12 +176,15 @@ jobs:
       - name: Installer-Test (stille Installation)
         shell: pwsh
         run: |
-          # Der NSIS-Installer stürzt auf den GitHub-Runnern gelegentlich ab (0xC0000005) – dann ein zweiter Versuch
-          for ($i = 1; $i -le 2; $i++) {
+          # Der NSIS-Installer stürzt auf den GitHub-Runnern gelegentlich ab (0xC0000005), meist solange der
+          # Virenscanner die frisch gebaute Datei noch prüft → kurz warten, dann bis zu 4 Versuche mit wachsender Pause
+          Unblock-File "dist\Filament-Manager-Setup.exe"
+          Start-Sleep -Seconds 20
+          for ($i = 1; $i -le 4; $i++) {
             $p = Start-Process -FilePath "dist\Filament-Manager-Setup.exe" -ArgumentList "/S" -Wait -PassThru
             Write-Host "Installer Versuch ${i}: Code $($p.ExitCode)"
             if ($p.ExitCode -eq 0) { break }
-            Start-Sleep -Seconds 5
+            Start-Sleep -Seconds (15 * $i)
           }
           if ($p.ExitCode -ne 0) { throw "Installer fehlgeschlagen (Code $($p.ExitCode))" }
           $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter "Filament-Manager.exe" | Select-Object -First 1
