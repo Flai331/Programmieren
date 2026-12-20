@@ -806,7 +806,16 @@ export function docLines(order, calc, p) {
   // Materialien/Farben aller Zeilen (mehrfarbig), sonst Material/Farbwunsch des Auftrags
   const mats = [...new Set(orderLines(order).map((l) => [l.material, l.colorWish || (l.colorHex ? baseColorName(l.colorHex).toLowerCase() : '')].filter(Boolean).join(' ')).filter(Boolean))];
   const detail = mats.length ? mats.join(' / ') : [order.material, order.colorWish].filter(Boolean).join(', ');
-  if (calc.unit > 0) lines.push({ text: order.title || '3D-Druck', detail: detail ? `3D-Druck, ${detail}` : '3D-Druck', qty: calc.qty, unit: calc.unit });
+  // mehrere Teile: einzeln aufführen (z. B. „4× Fuß (TPU schwarz), Platte (PETG weiß)“)
+  const parts = orderLines(order).filter((l) => l.name);
+  const partText = parts.length > 1
+    ? parts.map((l) => {
+      const n = Math.max(1, parseInt(l.count, 10) || 1);
+      const mat = [l.material, l.colorWish || (l.colorHex ? baseColorName(l.colorHex).toLowerCase() : '')].filter(Boolean).join(' ');
+      return `${n > 1 ? `${n}× ` : ''}${l.name}${mat ? ` (${mat})` : ''}`;
+    }).join(', ')
+    : '';
+  if (calc.unit > 0) lines.push({ text: order.title || '3D-Druck', detail: partText ? `3D-Druck, bestehend aus: ${partText}` : detail ? `3D-Druck, ${detail}` : '3D-Druck', qty: calc.qty, unit: calc.unit });
   if (calc.labor > 0) {
     lines.push({
       text: order.kind === 'eigen' ? 'Konstruktion / Modellierung' : 'Arbeitszeit (Vorbereitung, Nacharbeit)',

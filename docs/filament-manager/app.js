@@ -1499,6 +1499,10 @@ const baseName = (n) => String(n || '').replace(/\.(gcode\.3mf|3mf|stl|obj)$/i, 
  * Filament-Zeilen aus den ausgewerteten Dateien + selbst hinzugefügten Zeilen.
  * Bei Datei-Zeilen bleiben Material/Farbe/Rolle erhalten, die man selbst geändert hat.
  */
+// Teile je Auftrags-Stück (z. B. 4 Füße für 1 Tisch) und eigene Druckeinstellungen je Teil
+const partCount = (l) => Math.max(1, Math.min(999, parseInt(l && l.count, 10) || 1));
+const ownNum = (v, min, max) => (v === '' || v === undefined || v === null || !Number.isFinite(Number(v)) ? '' : Math.max(min, Math.min(max, Number(v))));
+
 function buildLines(draft) {
   const slice = { ...sliceDefaults(), ...(draft.slice || {}) };
   const old = new Map((draft.lines || []).map((l) => [l.id, l]));
@@ -1518,24 +1522,30 @@ function buildLines(draft) {
           colorHex: prev.own ? prev.colorHex : fil.colorHex || draft.colorHex || '',
           colorWish: prev.own ? prev.colorWish : '',
           own: !!prev.own, spoolId: prev.spoolId || '',
-          grams: L.round(fil.grams / a.pieces, 1), supportGrams: 0,
+          count: partCount(prev), grams: L.round(fil.grams / a.pieces * partCount(prev), 1), supportGrams: 0,
         });
       });
-      hours += a.hours / a.pieces;
+      hours += a.hours / a.pieces * partCount(old.get(`f:${f.id}:0`) || {});
     } else {
       const id = `f:${f.id}`;
       const prev = old.get(id) || {};
       const material = prev.own ? prev.material : draft.material || 'PLA';
-      const e = M.estimateGrams(a, { ...slice, density: L.densityFor(material) });
+      const n = partCount(prev);
+      const own = { infill: ownNum(prev.infill, 0, 100), walls: ownNum(prev.walls, 1, 10) };
+      const e = M.estimateGrams(a, {
+        ...slice, density: L.densityFor(material),
+        ...(own.infill !== '' ? { infill: own.infill } : {}), ...(own.walls !== '' ? { walls: own.walls } : {}),
+      });
       lines.push({
         id, src: f.id, auto: true, exact: false, name: baseName(f.name),
         material, colorHex: prev.own ? prev.colorHex : draft.colorHex || '',
         colorWish: prev.own ? prev.colorWish : draft.colorWish || '',
         own: !!prev.own, spoolId: prev.spoolId || '',
-        grams: L.round(e.grams / a.pieces, 1), supportGrams: L.round(e.supportGrams / a.pieces, 1),
+        count: n, infill: own.infill, walls: own.walls,
+        grams: L.round(e.grams / a.pieces * n, 1), supportGrams: L.round(e.supportGrams / a.pieces * n, 1),
         supportLevel: e.supportLevel,
       });
-      hours += e.hours / a.pieces;
+      hours += e.hours / a.pieces * n;
     }
   }
   const fromFiles = lines.length > 0;
@@ -1593,6 +1603,11 @@ function linesHtml(o, pr) {
         <label class="f">Gramm/Stück<input data-lf="grams" inputmode="decimal" value="${esc(String(l.grams).replace('.', ','))}" ${l.auto ? 'readonly title="aus der Datei berechnet"' : ''}></label>
         ${l.supportGrams ? `<label class="f" style="flex:0 0 90px">Stützen g<input value="${esc(String(l.supportGrams).replace('.', ','))}" readonly></label>` : ''}
       </div>
+      ${l.auto ? `<div class="row">
+        <label class="f">Anzahl je Stück<input data-lf="count" type="number" min="1" max="999" value="${esc(partCount(l))}" title="Wie oft dieses Teil in einem fertigen Stück steckt (z. B. 4 Füße)"></label>
+        ${!l.exact ? `<label class="f">Infill %<input data-lf="infill" type="number" min="0" max="100" value="${esc(l.infill ?? '')}" placeholder="${esc((o.slice || {}).infill ?? sliceDefaults().infill)} (wie oben)"></label>
+        <label class="f">Wände<input data-lf="walls" type="number" min="1" max="10" value="${esc(l.walls ?? '')}" placeholder="${esc((o.slice || {}).walls ?? sliceDefaults().walls)}"></label>` : ''}
+      </div>` : ''}
       <label class="f">Rolle<select data-lf="spoolId">${lineOptions(r)}</select></label>
       <div class="muted small-line">${lineSpoolHtml(r)} · ${L.formatMoney(r.pricePerKg)}/kg${r.priceSource === 'avg' ? ' (Ø, Rolle ohne Preis)' : r.priceSource === 'default' ? ' (angenommen)' : ''} · ${L.formatMoney(r.costPiece)} pro Stück</div>
     </div>`;
@@ -1785,6 +1800,7 @@ function orderForm(id) {
         const c = pr.calc;
         const assumed = pr.plan.rows.some((r) => !r.chosen && !r.use.length);
         const html = `<div><b>✅ Berechnet aus ${fromFile.length > 1 ? `${fromFile.length} Dateien` : esc(fromFile[0].name)}</b></div>
+          ${nColors > 1 ? `<div class="muted">${pr.plan.rows.map((r) => `${partCount(r.line) > 1 ? `${partCount(r.line)}× ` : ''}${esc(r.line.name || 'Teil')} · ${esc(r.line.material || '?')} · ${g1(r.perPiece)} g · ${L.formatMoney(r.costPiece)}`).join('<br>')}</div>` : ''}
           <div>${g1(pr.plan.gramsPerPiece)} g Filament${draft.hoursPerPiece ? ` · ${L.round(draft.hoursPerPiece, 1).toLocaleString('de-DE')} h Druckzeit` : ''} pro Stück</div>
           <div class="calc-price">${pr.manual ? `Fester Preis: ${L.formatMoney(pr.total)}` : `${L.formatMoney(c.unit)} pro Stück${c.qty > 1 ? ` · ${c.qty} Stück` : ''} → <b>${L.formatMoney(pr.total)}</b>`}</div>
           <div class="muted">Material ${L.formatMoney(c.materialPiece)} + Maschine ${L.formatMoney(c.machinePiece)} + ${pr.p.markup} % Marge${c.labor ? ` + Arbeit ${L.formatMoney(c.labor)}` : ''}${c.minFill ? ` + Mindestpreis-Aufschlag ${L.formatMoney(c.minFill)}` : ''}${assumed ? ' · Filamentpreis angenommen (keine passende Rolle im Lager)' : ''}</div>
@@ -1873,6 +1889,10 @@ function orderForm(id) {
       else if (k === 'colorHex') { line.colorHex = L.normHex(el.value); line.own = true; }
       else if (k === 'material') { line.material = el.value.trim(); line.own = true; }
       else if (k === 'spoolId') line.spoolId = el.value;
+      else if (k === 'count') line.count = partCount({ count: el.value });
+      else if (k === 'infill') line.infill = ownNum(el.value, 0, 100);
+      else if (k === 'walls') line.walls = ownNum(el.value, 1, 10);
+      modalDirty = true;
       update();
     });
     linesArea.addEventListener('click', (e) => {

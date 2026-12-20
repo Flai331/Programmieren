@@ -366,3 +366,15 @@ test('Spulenart: Leergewicht nach Marke schätzen', async () => {
   assert.equal(new Set(ids).size, ids.length, 'IDs eindeutig');
   for (const t of L.SPOOL_TYPES) assert.ok(t.weight > 50 && t.weight < 400 && t.net > 0, t.id);
 });
+
+test('Mehrteiliger Auftrag: Teile mit Anzahl und Material auf Angebot/Rechnung', async () => {
+  const L = await import('../web/logic.js');
+  const order = { title: 'Tisch', lines: [
+    { id: 'a', name: 'Fuß', material: 'TPU', colorHex: '#000000', count: 4, grams: 48, supportGrams: 0 },
+    { id: 'b', name: 'Platte', material: 'PETG', colorHex: '#FFFFFF', grams: 120, supportGrams: 0 },
+  ] };
+  const d = L.docLines(order, { qty: 2, unit: 9.5, labor: 0, extras: 0, minFill: 0 }, L.DEFAULT_PRICING);
+  assert.match(d[0].detail, /4× Fuß \(TPU schwarz\)/);
+  assert.match(d[0].detail, /Platte \(PETG weiß\)/);
+  assert.equal(L.orderGramsPerPiece(order), 168);
+});
