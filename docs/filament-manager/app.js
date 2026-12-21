@@ -2927,10 +2927,25 @@ function openModelBrowser(url) {
   toast('Modell dort herunterladen und dann hier über „📎 Dateien“ hinzufügen oder hineinziehen');
 }
 
-function takeShared(f) {
+async function takeShared(f) {
   if (!f) return;
   const list = Array.isArray(f.files) ? f.files : f.data ? [f] : [];
-  const files = list.filter((x) => x && x.data).map((x) => new File([b64ToBlob(x.data, x.type)], x.name || 'Datei', { type: x.type || '', lastModified: Date.now() }));
+  const files = [];
+  for (const x of list) {
+    if (!x) continue;
+    const opts = { type: x.type || '', lastModified: Date.now() };
+    try {
+      if (x.data) files.push(new File([b64ToBlob(x.data, x.type)], x.name || 'Datei', opts));
+      // große Downloads aus dem Modell-Browser liegen als Datei in der App (nicht als Text im Speicher)
+      else if (x.url && /^https:\/\/appassets\.androidplatform\.net\/shared\//.test(x.url)) {
+        const r = await fetch(x.url);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        files.push(new File([await r.blob()], x.name || 'Datei', opts));
+      }
+    } catch (err) {
+      toast(`„${x.name || 'Datei'}“ konnte nicht übernommen werden: ${err.message}`);
+    }
+  }
   if (!files.length && !(f.text || '').trim()) return;
   receiveShared(files, f.text || '');
 }

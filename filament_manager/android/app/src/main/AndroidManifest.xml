@@ -61,6 +61,7 @@
         <!-- Browser für Modellseiten (MakerWorld, Printables …): fängt Downloads ab und gibt sie an die App -->
         <activity
             android:name=".ModelBrowserActivity"
+            android:process=":modelle"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />

@@ -34,11 +34,6 @@ import java.io.File
 // Sie ergänzt, was der Browser sonst selbst kann: Dateiauswahl, Kamera, Speichern, Teilen, Selbst-Update.
 class MainActivity : ComponentActivity() {
 
-    companion object {
-        // Download aus dem Modell-Browser (ModelBrowserActivity), wird beim Zurückkehren übergeben
-        @Volatile var fromBrowser: String? = null
-    }
-
     private lateinit var webView: WebView
     private val host = "appassets.androidplatform.net"
     private val startUrl = "https://$host/assets/index.html"
@@ -111,9 +106,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        BrowserHandoff.cleanup(this)
         val assetLoader = WebViewAssetLoader.Builder()
             .setDomain(host)
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            // Downloads aus dem Modell-Browser (BrowserHandoff)
+            .addPathHandler(BrowserHandoff.PATH, WebViewAssetLoader.InternalStoragePathHandler(this, BrowserHandoff.dir(this)))
             .build()
 
         webView = WebView(this)
@@ -130,6 +128,16 @@ class MainActivity : ComponentActivity() {
         webView.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
                 assetLoader.shouldInterceptRequest(request.url)
+
+            // WebView-Prozess beendet (z. B. Speicher knapp): App neu aufbauen statt abzustürzen
+            @android.annotation.TargetApi(26)
+            override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+                Log.e("Filament", "WebView-Prozess beendet (crash=${detail.didCrash()})")
+                (view.parent as? android.view.ViewGroup)?.removeView(view)
+                view.destroy()
+                recreate()
+                return true
+            }
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (request.url.host == host) return false
@@ -199,8 +207,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        val f = fromBrowser ?: return
-        fromBrowser = null
+        // Download aus dem Modell-Browser (eigener Prozess) abholen
+        val f = BrowserHandoff.take(this) ?: return
         sharedFile = f
         if (::webView.isInitialized) webView.evaluateJavascript("window.onSharedFile&&window.onSharedFile()", null)
     }
