@@ -14,7 +14,7 @@ import '../widgets/name_picker.dart';
 
 class LetterEditScreen extends StatefulWidget {
   final String? letterId;
-  const LetterEditScreen({Key? key, this.letterId}) : super(key: key);
+  const LetterEditScreen({super.key, this.letterId});
 
   @override
   State<LetterEditScreen> createState() => _LetterEditScreenState();
@@ -318,7 +318,7 @@ class _LetterEditScreenState extends State<LetterEditScreen> {
           Row(children: [
             Expanded(
               child: DropdownButtonFormField<String>(
-                value: _form,
+                initialValue: _form,
                 decoration: _deco('Briefform'),
                 items: const [
                   DropdownMenuItem(value: 'B', child: Text('Form B (Standard)')),
@@ -330,7 +330,7 @@ class _LetterEditScreenState extends State<LetterEditScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: DropdownButtonFormField<String>(
-                value: _envelope,
+                initialValue: _envelope,
                 decoration: _deco('Umschlag'),
                 items: const [
                   DropdownMenuItem(value: 'DL', child: Text('DIN Lang')),
@@ -445,7 +445,7 @@ class _LetterEditScreenState extends State<LetterEditScreen> {
           // Inhalt
           _section('Briefinhalt'),
           DropdownButtonFormField<String>(
-            value: _salutations.contains(_salutation.text)
+            initialValue: _salutations.contains(_salutation.text)
                 ? _salutation.text
                 : null,
             decoration: _deco('Anrede (Vorlage)'),
@@ -471,7 +471,7 @@ class _LetterEditScreenState extends State<LetterEditScreen> {
           // Abschluss
           _section('Abschluss'),
           DropdownButtonFormField<String>(
-            value: _closings.contains(_closing.text) ? _closing.text : null,
+            initialValue: _closings.contains(_closing.text) ? _closing.text : null,
             decoration: _deco('Grußformel (Vorlage)'),
             items: _closings
                 .map((s) => DropdownMenuItem(value: s, child: Text(s)))

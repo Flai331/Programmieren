@@ -8,7 +8,7 @@ import '../utils/feedback_service.dart';
 import 'design_customizer_screen.dart';
 
 class TemplatesScreen extends StatefulWidget {
-  const TemplatesScreen({Key? key}) : super(key: key);
+  const TemplatesScreen({super.key});
 
   @override
   State<TemplatesScreen> createState() => _TemplatesScreenState();

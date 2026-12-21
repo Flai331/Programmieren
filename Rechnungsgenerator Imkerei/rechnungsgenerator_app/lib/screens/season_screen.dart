@@ -9,7 +9,7 @@ import 'season_task_detail_screen.dart';
 /// Saisonale Arbeitslisten: Was steht im Imkerjahr gerade an, und bei wie
 /// vielen Völkern ist es schon erledigt?
 class SeasonScreen extends StatefulWidget {
-  const SeasonScreen({Key? key}) : super(key: key);
+  const SeasonScreen({super.key});
 
   @override
   State<SeasonScreen> createState() => _SeasonScreenState();

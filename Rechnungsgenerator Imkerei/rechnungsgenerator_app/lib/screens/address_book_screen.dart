@@ -5,7 +5,7 @@ import '../models/models.dart';
 import '../utils/feedback_service.dart';
 
 class AddressBookScreen extends StatefulWidget {
-  const AddressBookScreen({Key? key}) : super(key: key);
+  const AddressBookScreen({super.key});
 
   @override
   State<AddressBookScreen> createState() => _AddressBookScreenState();
@@ -69,7 +69,7 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
                 margin: const EdgeInsets.only(bottom: 12),
                 child: ListTile(
                   leading: CircleAvatar(
-                    backgroundColor: _peach.withOpacity(0.15),
+                    backgroundColor: _peach.withValues(alpha: 0.15),
                     child: Text(
                       c.name.isNotEmpty ? c.name[0].toUpperCase() : '?',
                       style: const TextStyle(color: _peach, fontWeight: FontWeight.bold),
@@ -221,6 +221,11 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
                 );
                 return;
               }
+              // Beides vor dem Warten greifen: hinterher kann der Dialog zu
+              // und der Bildschirm fort sein, und `of(context)` fände nichts
+              // mehr.
+              final melder = ScaffoldMessenger.of(context);
+              final zurueck = Navigator.of(ctx);
               final updated = CustomerModel(
                 id: customer?.id ?? const Uuid().v4(),
                 customerNumber: int.tryParse(numberCtrl.text),
@@ -238,16 +243,14 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
               } else {
                 await _dbService.insertCustomer(updated);
               }
-              Navigator.pop(ctx);
+              zurueck.pop();
               await _load();
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(isEdit ? '✓ Gespeichert' : '✓ Kunde angelegt'),
-                    backgroundColor: Colors.green,
-                  ),
-                );
-              }
+              melder.showSnackBar(
+                SnackBar(
+                  content: Text(isEdit ? '✓ Gespeichert' : '✓ Kunde angelegt'),
+                  backgroundColor: Colors.green,
+                ),
+              );
             },
             child: Text(isEdit ? 'Speichern' : 'Anlegen',
                 style: const TextStyle(color: Color(0xFF1a0e08))),
@@ -270,14 +273,14 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
           ),
           TextButton(
             onPressed: () async {
+              final melder = ScaffoldMessenger.of(context);
+              final zurueck = Navigator.of(ctx);
               await _dbService.deleteCustomer(customer.id);
-              Navigator.pop(ctx);
+              zurueck.pop();
               await _load();
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Kunde gelöscht')),
-                );
-              }
+              melder.showSnackBar(
+                const SnackBar(content: Text('Kunde gelöscht')),
+              );
             },
             child: const Text('Löschen', style: TextStyle(color: Colors.red)),
           ),

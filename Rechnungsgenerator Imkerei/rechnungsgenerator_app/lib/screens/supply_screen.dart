@@ -10,7 +10,7 @@ import 'stock_item_screen.dart';
 /// Futterbedarf und Einkaufsliste – zwei Fragen, die dieselbe Grundlage
 /// haben: was die Völker brauchen und was dafür da ist.
 class SupplyScreen extends StatefulWidget {
-  const SupplyScreen({Key? key}) : super(key: key);
+  const SupplyScreen({super.key});
 
   @override
   State<SupplyScreen> createState() => _SupplyScreenState();

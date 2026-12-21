@@ -218,6 +218,26 @@ class AppUtils {
     return '$name\n$street\n$zipcode $city';
   }
 
+  // ============ LISTEN ============
+
+  /// Eine neue Liste, in der das Element von [von] an der Stelle [nach] steht.
+  ///
+  /// Dieselbe Bewegung brauchen die Bienenstände und die Orte, wenn der Imker
+  /// eine Zeile an den Griff nimmt und verschiebt. Sie stand dort zweimal fast
+  /// gleich – samt einer Indexkorrektur, die `ReorderableListView` inzwischen
+  /// selbst erledigt. Hier liegt sie einmal und ist ohne Oberfläche prüfbar.
+  ///
+  /// [nach] ist die Stelle, an der das Element **danach** stehen soll, so wie
+  /// `onReorderItem` sie meldet: aus [a, b, c] wird mit von 0 nach 2 die Liste
+  /// [b, c, a]. Die ursprüngliche Liste bleibt, wie sie war.
+  static List<T> moveItem<T>(List<T> liste, int von, int nach) {
+    if (von < 0 || von >= liste.length) return List<T>.from(liste);
+    final neu = List<T>.from(liste);
+    final element = neu.removeAt(von);
+    neu.insert(nach.clamp(0, neu.length), element);
+    return neu;
+  }
+
   // ============ FILE UTILITIES ============
 
   static String getFileExtension(String filename) {

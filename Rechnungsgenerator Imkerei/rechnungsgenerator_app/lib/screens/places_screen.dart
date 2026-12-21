@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../models/place_model.dart';
 import '../services/name_list_service.dart';
+import '../utils/app_utils.dart';
 import '../services/place_service.dart';
 import '../widgets/dictate_button.dart';
 import '../widgets/place_target_picker.dart' show iconForFlow;
@@ -85,9 +86,7 @@ class _PlacesScreenState extends State<PlacesScreen> {
   }
 
   Future<void> _reorder(int von, int nach) async {
-    final liste = [...?_orte];
-    if (nach > von) nach -= 1;
-    liste.insert(nach, liste.removeAt(von));
+    final liste = AppUtils.moveItem([...?_orte], von, nach);
     setState(() => _orte = liste);
     await _dienst.reorder(liste);
   }
@@ -145,7 +144,7 @@ class _PlacesScreenState extends State<PlacesScreen> {
                     physics: const NeverScrollableScrollPhysics(),
                     buildDefaultDragHandles: false,
                     itemCount: orte.length,
-                    onReorder: _reorder,
+                    onReorderItem: _reorder,
                     itemBuilder: (ctx, i) => _zeile(i, orte[i]),
                   ),
                 const SizedBox(height: 16),

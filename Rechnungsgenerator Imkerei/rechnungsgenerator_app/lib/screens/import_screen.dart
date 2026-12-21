@@ -17,7 +17,7 @@ import '../utils/feedback_service.dart';
 /// einen Dialog – und file_picker ließ sich mit der hier verwendeten
 /// Android-Gradle-Fassung nicht übersetzen.
 class ImportScreen extends StatefulWidget {
-  const ImportScreen({Key? key}) : super(key: key);
+  const ImportScreen({super.key});
 
   @override
   State<ImportScreen> createState() => _ImportScreenState();

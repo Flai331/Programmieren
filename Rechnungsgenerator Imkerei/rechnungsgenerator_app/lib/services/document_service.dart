@@ -6,6 +6,27 @@ import '../utils/invoice_number_generator.dart';
 import 'database_service.dart';
 import 'personalization_service.dart';
 
+/// Netto und Umsatzsteuer für **einen** Steuersatz eines Belegs.
+///
+/// Mehr als ein Satz steht regelmäßig auf derselben Rechnung: Honig trägt
+/// 7 %, ein Glas Pflegeprodukt 19 %. Auf dem Ausdruck muss jeder Satz seine
+/// eigene Zeile bekommen.
+class VatSlice {
+  /// Der Steuersatz in Prozent – 7 für 7 %.
+  final double rate;
+
+  /// Die Summe der Posten dieses Satzes, ohne Steuer.
+  final double net;
+
+  /// Die Umsatzsteuer auf [net].
+  final double vat;
+
+  const VatSlice({required this.rate, required this.net, required this.vat});
+
+  /// Netto zuzüglich Steuer.
+  double get gross => net + vat;
+}
+
 /// Die Dokumente: Rechnung, Angebot, Bestellung – und der Weg von den beiden
 /// hinteren zur Rechnung.
 ///
@@ -60,13 +81,39 @@ class DocumentService {
       {required bool isGrossPrice}) {
     double netto = 0;
     double steuer = 0;
+    for (final satz in totalsByRate(posten, isGrossPrice: isGrossPrice)) {
+      netto += satz.net;
+      steuer += satz.vat;
+    }
+    return {'subtotal': netto, 'vat': steuer, 'total': netto + steuer};
+  }
+
+  /// Dieselbe Rechnung wie [totals], nur nach Steuersatz getrennt statt
+  /// zusammengezählt – aufsteigend nach Satz (7 % vor 19 %).
+  ///
+  /// Das Rechnungs-PDF muss die Umsatzsteuer je Satz getrennt ausweisen und
+  /// hat sie dafür bisher ein zweites Mal selbst gerechnet. Jetzt rechnet nur
+  /// diese Stelle, und [totals] zählt ihr Ergebnis zusammen: eine Regel, eine
+  /// Fassung.
+  ///
+  /// Posten ohne Steuersatz (0 %) bekommen eine eigene Zeile mit 0 € Steuer.
+  /// Sie wegzulassen wäre falsch: ihr Netto gehört trotzdem in die Summe.
+  static List<VatSlice> totalsByRate(List<InvoiceItemModel> posten,
+      {required bool isGrossPrice}) {
+    final netto = <double, double>{};
+    final steuer = <double, double>{};
     for (final p in posten) {
       final einzelNetto =
           isGrossPrice ? p.total / (1 + p.taxRate / 100) : p.total;
-      netto += einzelNetto;
-      steuer += einzelNetto * (p.taxRate / 100);
+      netto[p.taxRate] = (netto[p.taxRate] ?? 0) + einzelNetto;
+      steuer[p.taxRate] =
+          (steuer[p.taxRate] ?? 0) + einzelNetto * (p.taxRate / 100);
     }
-    return {'subtotal': netto, 'vat': steuer, 'total': netto + steuer};
+    final saetze = netto.keys.toList()..sort();
+    return [
+      for (final satz in saetze)
+        VatSlice(rate: satz, net: netto[satz]!, vat: steuer[satz]!)
+    ];
   }
 
   /// Der Stand eines Dokuments, nachdem es verschickt wurde.

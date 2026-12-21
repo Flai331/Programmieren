@@ -164,7 +164,7 @@ class DashboardScreen extends StatefulWidget {
   /// Belegliste schaltet man selbst um, und die Bestellungen sind seit dem
   /// Merkzettel ein eigener Bildschirm.
   final void Function(int tabIndex, {String? invoiceStatusFilter})? onNavigate;
-  const DashboardScreen({Key? key, this.onNavigate}) : super(key: key);
+  const DashboardScreen({super.key, this.onNavigate});
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
 }

@@ -29,13 +29,13 @@ class HiveActionEditScreen extends StatefulWidget {
   final String? seasonTask;
 
   const HiveActionEditScreen({
-    Key? key,
+    super.key,
     required this.hiveId,
     required this.hiveLabel,
     this.actionId,
     this.initialType,
     this.seasonTask,
-  }) : super(key: key);
+  });
 
   @override
   State<HiveActionEditScreen> createState() => _HiveActionEditScreenState();
@@ -247,7 +247,7 @@ class _HiveActionEditScreenState extends State<HiveActionEditScreen> {
 
     final teile = <String>[
       if (jahr != null) 'Jahrgang $jahr',
-      if (herkunft != null) herkunft,
+      ?herkunft,
     ];
 
     final ja = await showDialog<bool>(
@@ -980,7 +980,7 @@ class _HiveActionEditScreenState extends State<HiveActionEditScreen> {
                           width: 88,
                           height: 88,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(
+                          errorBuilder: (_, _, _) => Container(
                             width: 88,
                             height: 88,
                             color: const Color(0xFF18181c),

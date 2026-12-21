@@ -1,5 +1,4 @@
 import 'package:beebrain/models/hive_weight.dart';
-import 'package:beebrain/services/app_settings_keys.dart';
 import 'package:beebrain/services/database_service.dart';
 import 'package:beebrain/services/personalization_service.dart';
 import 'package:flutter_test/flutter_test.dart';

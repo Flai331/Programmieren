@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 import '../services/services.dart';
-import '../services/pdf_service.dart';
 import '../models/models.dart';
 import '../utils/utils.dart';
 import '../utils/feedback_service.dart';
@@ -26,10 +25,10 @@ class InvoiceListScreen extends StatefulWidget {
   final String initialDocType;
 
   const InvoiceListScreen({
-    Key? key,
+    super.key,
     this.initialFilter = 'all',
     this.initialDocType = 'invoice',
-  }) : super(key: key);
+  });
 
   @override
   State<InvoiceListScreen> createState() => _InvoiceListScreenState();
@@ -483,7 +482,7 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
                       onSelected: (_) => setState(() => _filter = f),
                       selectedColor: f == 'all'
                           ? const Color(0xFFfda085)
-                          : StatusStyle.color(f).withOpacity(0.8),
+                          : StatusStyle.color(f).withValues(alpha: 0.8),
                       labelStyle: TextStyle(
                         color: _filter == f ? Colors.white : null,
                         fontWeight: _filter == f ? FontWeight.w600 : null,
@@ -675,7 +674,7 @@ class InvoiceListCard extends StatelessWidget {
   final String? invoicedAs;
 
   const InvoiceListCard({
-    Key? key,
+    super.key,
     required this.invoice,
     required this.statusColor,
     required this.statusLabel,
@@ -688,7 +687,7 @@ class InvoiceListCard extends StatelessWidget {
     this.dunning,
     this.onDun,
     this.onDunHistory,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -800,7 +799,7 @@ class InvoiceListCard extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: statusColor.withOpacity(0.15),
+                            color: statusColor.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(color: statusColor, width: 1),
                           ),

@@ -33,12 +33,12 @@ class StockItemScreen extends StatefulWidget {
   final int? initialJarSizeG;
 
   const StockItemScreen({
-    Key? key,
+    super.key,
     this.itemId,
     this.initialCategory,
     this.initialVariety,
     this.initialJarSizeG,
-  }) : super(key: key);
+  });
 
   @override
   State<StockItemScreen> createState() => _StockItemScreenState();

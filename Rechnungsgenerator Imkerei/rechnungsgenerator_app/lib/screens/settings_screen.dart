@@ -28,7 +28,7 @@ import 'stock_screen.dart';
 import 'supply_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({Key? key}) : super(key: key);
+  const SettingsScreen({super.key});
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -2190,7 +2190,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         height: 16,
                         child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: const Color(0xFF1a0e08)),
+                            color: Color(0xFF1a0e08)),
                       )
                     : const Icon(Icons.save),
                 label:

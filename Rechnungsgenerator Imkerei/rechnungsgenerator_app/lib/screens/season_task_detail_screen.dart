@@ -15,8 +15,7 @@ import 'stock_item_screen.dart';
 class SeasonTaskDetailScreen extends StatefulWidget {
   final SeasonTaskStatus status;
 
-  const SeasonTaskDetailScreen({Key? key, required this.status})
-      : super(key: key);
+  const SeasonTaskDetailScreen({super.key, required this.status});
 
   @override
   State<SeasonTaskDetailScreen> createState() =>

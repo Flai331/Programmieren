@@ -1,8 +1,8 @@
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:vector_math/vector_math_64.dart' show Matrix4;
-import 'package:intl/intl.dart';
 import '../models/models.dart';
+import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
 import '../widgets/invoice_layout_canvas.dart';
 import 'document_service.dart';
@@ -355,17 +355,17 @@ class PdfService {
     // schlimmer als keines.
     final termin = invoice.deliveryDate;
     final (String, String?) frist = switch (invoice.documentType) {
-      'quote' => ('Gültig bis:', _formatDate(invoice.dueDate)),
-      'order' => ('Liefertermin:', termin == null ? null : _formatDate(termin)),
+      'quote' => ('Gültig bis:', AppUtils.formatDate(invoice.dueDate)),
+      'order' => ('Liefertermin:', termin == null ? null : AppUtils.formatDate(termin)),
       _ => DocumentService.showsDueDate(barBezahlt: invoice.cashPaid)
-          ? ('Zahlbar bis:', _formatDate(invoice.dueDate))
+          ? ('Zahlbar bis:', AppUtils.formatDate(invoice.dueDate))
           : ('Bezahlt:', 'bar'),
     };
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
         _infoRow('${invoice.numberLabel}:', invoice.invoiceNumber),
-        _infoRow('${invoice.dateLabel}:', _formatDate(invoice.date)),
+        _infoRow('${invoice.dateLabel}:', AppUtils.formatDate(invoice.date)),
         if (frist.$2 != null) _infoRow(frist.$1, frist.$2!),
       ],
     );
@@ -389,10 +389,10 @@ class PdfService {
           [
             '${i + 1}',
             items[i].description,
-            _formatNumber(items[i].quantity),
+            AppUtils.formatNumber(items[i].quantity),
             items[i].unit,
-            '${items[i].price.toStringAsFixed(2)} €',
-            '${items[i].total.toStringAsFixed(2)} €',
+            AppUtils.formatCurrency(items[i].price),
+            AppUtils.formatCurrency(items[i].total),
           ]
       ],
       border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
@@ -417,28 +417,23 @@ class PdfService {
 
   // ── Zusammenfassung ──────────────────────────────────────────
   pw.Widget _buildSummary(InvoiceModel invoice, List<InvoiceItemModel> items) {
-    // Netto + MwSt pro Steuersatz berechnen
-    final byRate = <double, Map<String, double>>{};
-    for (final item in items) {
-      final itemNet = invoice.isGrossPrice
-          ? item.total / (1 + item.taxRate / 100)
-          : item.total;
-      final itemVat = itemNet * (item.taxRate / 100);
-      byRate[item.taxRate] ??= {'netto': 0, 'vat': 0};
-      byRate[item.taxRate]!['netto'] = byRate[item.taxRate]!['netto']! + itemNet;
-      byRate[item.taxRate]!['vat'] = byRate[item.taxRate]!['vat']! + itemVat;
-    }
-    final sortedRates = byRate.keys.toList()..sort();
+    // Netto und Umsatzsteuer je Satz – gerechnet wird das im DocumentService,
+    // damit hier keine zweite Fassung derselben Steuerrechnung steht.
+    final jeSatz = DocumentService.totalsByRate(
+      items,
+      isGrossPrice: invoice.isGrossPrice,
+    );
 
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.end,
       children: [
-        _summaryRow(
-            invoice.isGrossPrice ? 'Netto (berechnet):' : 'Netto:',
-            '${invoice.subtotal.toStringAsFixed(2)} €'),
-        ...sortedRates.map((rate) => _summaryRow(
-              'MwSt. (${_formatTaxRate(rate)}%):',
-              '${byRate[rate]!['vat']!.toStringAsFixed(2)} €',
+        _summaryRow(invoice.isGrossPrice ? 'Netto (berechnet):' : 'Netto:',
+            AppUtils.formatCurrency(invoice.subtotal)),
+        ...jeSatz.map((satz) => _summaryRow(
+              // Leerzeichen vor dem Prozentzeichen – deutsche Schreibweise,
+              // und genau so steht es auch in der Vorschau im Editor.
+              'MwSt. (${AppUtils.formatNumber(satz.rate)} %):',
+              AppUtils.formatCurrency(satz.vat),
             )),
         pw.SizedBox(height: 4),
         pw.Container(
@@ -456,7 +451,7 @@ class PdfService {
                   style: pw.TextStyle(
                       fontSize: 11, fontWeight: pw.FontWeight.bold)),
               pw.Text(
-                '${invoice.total.toStringAsFixed(2)} €',
+                AppUtils.formatCurrency(invoice.total),
                 style: pw.TextStyle(
                     fontSize: 11, fontWeight: pw.FontWeight.bold),
               ),
@@ -562,16 +557,6 @@ class PdfService {
         ],
       ),
     );
-  }
-
-  String _formatDate(DateTime date) => DateFormat('dd.MM.yyyy').format(date);
-
-  String _formatNumber(double n) =>
-      n == n.truncateToDouble() ? n.toInt().toString() : n.toString();
-
-  String _formatTaxRate(double rate) {
-    if (rate == rate.truncateToDouble()) return rate.toInt().toString();
-    return rate.toString().replaceAll('.', ',');
   }
 
   PdfColor _parseColor(String hexColor) {

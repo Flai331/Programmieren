@@ -6,7 +6,7 @@ import '../utils/utils.dart';
 import '../widgets/feedback_actions.dart';
 
 class CompanyScreen extends StatefulWidget {
-  const CompanyScreen({Key? key}) : super(key: key);
+  const CompanyScreen({super.key});
 
   @override
   State<CompanyScreen> createState() => _CompanyScreenState();
@@ -57,6 +57,11 @@ class _CompanyScreenState extends State<CompanyScreen> {
   }
 
   Future<void> _loadCompany() async {
+    // Hier wird der Melder **nicht** vorweg gegriffen: `_loadCompany` läuft aus
+    // `initState`, und dort steht der `ScaffoldMessenger` noch nicht bereit.
+    // Nach dem Warten wird stattdessen geprüft, ob es den Bildschirm noch gibt
+    // — wer ihn sofort wieder verlässt, hätte sonst ein `setState` auf einem
+    // abgeräumten Zustand.
     try {
       final companies = await _dbService.getAllCompanies();
       if (companies.isNotEmpty) {
@@ -64,11 +69,13 @@ class _CompanyScreenState extends State<CompanyScreen> {
         _populateForm();
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Fehler beim Laden: $e')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Fehler beim Laden: $e')),
+        );
+      }
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -95,6 +102,10 @@ class _CompanyScreenState extends State<CompanyScreen> {
 
     setState(() => _isSaving = true);
 
+    // Hier darf der Melder vorweg gegriffen werden: Speichern hängt an einem
+    // Knopf, der Bildschirm steht also schon. (Anders als in `_loadCompany`,
+    // das aus `initState` läuft.)
+    final melder = ScaffoldMessenger.of(context);
     try {
       final company = CompanyModel(
         id: _company?.id ?? const Uuid().v4(),
@@ -140,18 +151,18 @@ class _CompanyScreenState extends State<CompanyScreen> {
         await _dbService.insertDesignSettings(defaultDesign);
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      melder.showSnackBar(
         const SnackBar(content: Text('Firmendaten gespeichert')),
       );
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      melder.showSnackBar(
         SnackBar(
           content: Text('Fehler: $e'),
           backgroundColor: Colors.red,
         ),
       );
     } finally {
-      setState(() => _isSaving = false);
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 

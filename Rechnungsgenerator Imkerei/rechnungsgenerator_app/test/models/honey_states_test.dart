@@ -169,7 +169,7 @@ void main() {
       };
       alteRaenge.forEach((alt, hoechstens) {
         expect(HoneyStates.ticksOf(alt), lessThanOrEqualTo(hoechstens),
-            reason: '$alt');
+            reason: alt);
       });
     });
   });

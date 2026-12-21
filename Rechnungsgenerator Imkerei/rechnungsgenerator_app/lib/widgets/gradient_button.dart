@@ -7,39 +7,38 @@ class GradientButton extends StatelessWidget {
   final String label;
   final IconData? icon;
   final VoidCallback? onPressed;
-  final _ButtonVariant variant;
+  /// Welche der drei Spielarten – privat, weil der Typ privat ist und
+  /// niemand von außen danach fragt.
+  final _ButtonVariant _variant;
   final bool fullWidth;
   final double fontSize;
 
   const GradientButton({
-    Key? key,
+    super.key,
     required this.label,
     this.icon,
     this.onPressed,
     this.fullWidth = true,
     this.fontSize = 15,
-  })  : variant = _ButtonVariant.primary,
-        super(key: key);
+  })  : _variant = _ButtonVariant.primary;
 
   const GradientButton.success({
-    Key? key,
+    super.key,
     required this.label,
     this.icon,
     this.onPressed,
     this.fullWidth = true,
     this.fontSize = 15,
-  })  : variant = _ButtonVariant.success,
-        super(key: key);
+  })  : _variant = _ButtonVariant.success;
 
   const GradientButton.danger({
-    Key? key,
+    super.key,
     required this.label,
     this.icon,
     this.onPressed,
     this.fullWidth = true,
     this.fontSize = 15,
-  })  : variant = _ButtonVariant.danger,
-        super(key: key);
+  })  : _variant = _ButtonVariant.danger;
 
   @override
   Widget build(BuildContext context) {
@@ -94,7 +93,7 @@ class GradientButton extends StatelessWidget {
   }
 
   LinearGradient get _gradient {
-    switch (variant) {
+    switch (_variant) {
       case _ButtonVariant.success:
         return const LinearGradient(
           colors: [Color(0xFF28a745), Color(0xFF218838)],
@@ -113,7 +112,7 @@ class GradientButton extends StatelessWidget {
   }
 
   Color get _shadowColor {
-    switch (variant) {
+    switch (_variant) {
       case _ButtonVariant.success:
         return const Color(0xFF28a745);
       case _ButtonVariant.danger:
@@ -132,10 +131,10 @@ class NextTabButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   const NextTabButton({
-    Key? key,
+    super.key,
     this.label = 'Weiter',
     required this.onPressed,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

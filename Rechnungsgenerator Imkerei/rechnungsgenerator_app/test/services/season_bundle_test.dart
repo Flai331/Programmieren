@@ -459,7 +459,7 @@ void main() {
 
   group('Vorlauf: besorgen, bevor es ansteht', () {
     /// Dezember: das Frühjahr steht nicht an, kommt aber in drei Monaten.
-    List<SeasonBundleStatus> _vorlauf({
+    List<SeasonBundleStatus> vorlauf({
       List<HiveActionModel> actions = const [],
       DateTime? reference,
     }) {
@@ -474,7 +474,7 @@ void main() {
     }
 
     test('im Dezember steht das Frühjahr im Vorlauf', () {
-      final v = _vorlauf();
+      final v = vorlauf();
       expect(v.map((g) => g.bundle.id), ['fruehjahr']);
       expect(v.single.isPreview, isTrue);
       expect(v.single.previewMonth, 3); // Dezember + 3
@@ -494,7 +494,7 @@ void main() {
               seasonTask: id,
             ),
       ];
-      final g = _vorlauf(actions: actions).single;
+      final g = vorlauf(actions: actions).single;
       expect(g.doneCount, 0);
       expect(g.openCount, 12);
       expect(g.packList, isNotEmpty);
@@ -509,19 +509,19 @@ void main() {
 
     test('was ansteht, steht nicht im Vorlauf', () {
       // Im April läuft das Frühjahr – dann ist es kein Vorlauf mehr.
-      final v = _vorlauf(reference: DateTime(2026, 4, 15));
+      final v = vorlauf(reference: DateTime(2026, 4, 15));
       expect(nurFruehjahr(v), isEmpty);
     });
 
     test('im Sommer ist das Frühjahr noch zu weit weg', () {
       // Juni: März ist neun Monate hin, nicht drei.
-      expect(nurFruehjahr(_vorlauf(reference: DateTime(2026, 6, 15))),
+      expect(nurFruehjahr(vorlauf(reference: DateTime(2026, 6, 15))),
           isEmpty);
     });
 
     test('der Vorlauf rechnet über den Jahreswechsel', () {
       // Januar + 2 = März.
-      final v = nurFruehjahr(_vorlauf(reference: DateTime(2027, 1, 10)));
+      final v = nurFruehjahr(vorlauf(reference: DateTime(2027, 1, 10)));
       expect(v.single.previewMonth, 3);
     });
 

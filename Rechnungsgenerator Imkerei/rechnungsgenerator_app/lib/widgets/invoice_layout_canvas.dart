@@ -77,11 +77,11 @@ class InvoiceLayoutCanvas extends StatefulWidget {
   final void Function(Map<String, ElementPos>) onLayoutChanged;
 
   const InvoiceLayoutCanvas({
-    Key? key,
+    super.key,
     required this.elements,
     required this.initialLayout,
     required this.onLayoutChanged,
-  }) : super(key: key);
+  });
 
   /// Default-Layout für alle Elemente (Standard-Rechnung)
   /// Koordinaten in PIXEL bezogen auf A4-Canvas-Breite (wird relativ skaliert).

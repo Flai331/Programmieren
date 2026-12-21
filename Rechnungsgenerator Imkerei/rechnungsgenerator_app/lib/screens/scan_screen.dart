@@ -346,6 +346,9 @@ class _ScanScreenState extends State<ScanScreen> {
       ),
     );
     if (art == null) return null;
+    // Nach dem Dialog kann der Bildschirm fort sein. Dann gibt es nichts mehr
+    // zu fragen – und `context` zeigte ins Leere.
+    if (!mounted) return null;
 
     switch (art) {
       case ScanKinds.hive:

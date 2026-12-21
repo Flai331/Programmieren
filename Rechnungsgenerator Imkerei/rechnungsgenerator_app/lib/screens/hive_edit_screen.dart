@@ -23,7 +23,7 @@ import 'hive_action_edit_screen.dart';
 
 class HiveEditScreen extends StatefulWidget {
   final String? hiveId;
-  const HiveEditScreen({Key? key, this.hiveId}) : super(key: key);
+  const HiveEditScreen({super.key, this.hiveId});
 
   @override
   State<HiveEditScreen> createState() => _HiveEditScreenState();

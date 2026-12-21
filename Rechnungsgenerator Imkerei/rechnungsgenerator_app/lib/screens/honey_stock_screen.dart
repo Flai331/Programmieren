@@ -22,7 +22,7 @@ import 'honey_bucket_screen.dart';
 /// Die wichtigste Frage beantwortet die Liste oben: Was wartet auf mich?
 /// „Zeig mir alles, was gerührt werden muss" ist ein Tipp auf einen Chip.
 class HoneyStockScreen extends StatefulWidget {
-  const HoneyStockScreen({Key? key}) : super(key: key);
+  const HoneyStockScreen({super.key});
 
   /// Der Satz zum Fehlschlag der Lesung. Rein, und darum prüfbar.
   ///

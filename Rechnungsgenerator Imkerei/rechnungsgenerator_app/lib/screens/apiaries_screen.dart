@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../models/apiary_model.dart';
 import '../services/apiary_service.dart';
 import '../services/name_list_service.dart';
+import '../utils/app_utils.dart';
 import '../widgets/dictate_button.dart';
 import 'apiary_screen.dart';
 
@@ -75,9 +76,7 @@ class _ApiariesScreenState extends State<ApiariesScreen> {
   }
 
   Future<void> _reorder(int von, int nach) async {
-    final liste = [...?_staende];
-    if (nach > von) nach -= 1;
-    liste.insert(nach, liste.removeAt(von));
+    final liste = AppUtils.moveItem([...?_staende], von, nach);
     setState(() => _staende = liste);
     await _dienst.reorder(liste);
   }
@@ -131,7 +130,7 @@ class _ApiariesScreenState extends State<ApiariesScreen> {
                     physics: const NeverScrollableScrollPhysics(),
                     buildDefaultDragHandles: false,
                     itemCount: staende.length,
-                    onReorder: _reorder,
+                    onReorderItem: _reorder,
                     itemBuilder: (ctx, i) => _zeile(i, staende[i]),
                   ),
                 const SizedBox(height: 16),

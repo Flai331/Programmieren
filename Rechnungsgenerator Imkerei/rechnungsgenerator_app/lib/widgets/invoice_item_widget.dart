@@ -9,12 +9,12 @@ class InvoiceItemWidget extends StatefulWidget {
   final Function(int) onRemove;
 
   const InvoiceItemWidget({
-    Key? key,
+    super.key,
     required this.item,
     required this.index,
     required this.onUpdate,
     required this.onRemove,
-  }) : super(key: key);
+  });
 
   @override
   State<InvoiceItemWidget> createState() => _InvoiceItemWidgetState();

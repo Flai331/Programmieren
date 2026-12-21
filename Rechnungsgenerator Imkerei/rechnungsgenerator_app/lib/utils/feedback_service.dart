@@ -739,7 +739,7 @@ class _FeedbackDialogState extends State<_FeedbackDialog> {
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: _photoPaths.length,
-                    separatorBuilder: (_, __) =>
+                    separatorBuilder: (_, _) =>
                         const SizedBox(width: 6),
                     itemBuilder: (_, i) => Stack(
                       children: [

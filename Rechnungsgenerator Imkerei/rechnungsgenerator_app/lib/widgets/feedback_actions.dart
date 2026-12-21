@@ -5,7 +5,7 @@ import '../utils/feedback_service.dart';
 ///   🐛  Fehlerbericht öffnen
 ///   ⚡  Manueller Testfehler (löst Auto-Error-Dialog aus)
 class FeedbackActions extends StatelessWidget {
-  const FeedbackActions({Key? key}) : super(key: key);
+  const FeedbackActions({super.key});
 
   @override
   Widget build(BuildContext context) {

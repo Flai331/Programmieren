@@ -7,7 +7,7 @@ import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
 
 class ArticlesScreen extends StatefulWidget {
-  const ArticlesScreen({Key? key}) : super(key: key);
+  const ArticlesScreen({super.key});
 
   @override
   State<ArticlesScreen> createState() => _ArticlesScreenState();

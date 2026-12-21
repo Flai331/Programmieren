@@ -34,10 +34,10 @@ class InvoiceEditScreen extends StatefulWidget {
   final String documentType;
 
   const InvoiceEditScreen({
-    Key? key,
+    super.key,
     this.invoiceId,
     this.documentType = 'invoice',
-  }) : super(key: key);
+  });
 
   @override
   State<InvoiceEditScreen> createState() => _InvoiceEditScreenState();
@@ -638,25 +638,6 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
   Map<String, double> _calculateTotals({List<InvoiceItemModel>? items}) =>
       DocumentService.totals(items ?? _items, isGrossPrice: _isGrossPrice);
 
-  /// Gibt Map<taxRate, {netto, vat}> zurück — für gruppierte Zusammenfassung.
-  Map<double, Map<String, double>> _calculateTotalsByRate({
-    List<InvoiceItemModel>? items,
-  }) {
-    final list = items ?? _items;
-    final result = <double, Map<String, double>>{};
-    for (var item in list) {
-      final itemNet = _isGrossPrice
-          ? item.total / (1 + item.taxRate / 100)
-          : item.total;
-      final itemVat = itemNet * (item.taxRate / 100);
-      result[item.taxRate] ??= {'netto': 0, 'vat': 0};
-      result[item.taxRate]!['netto'] =
-          result[item.taxRate]!['netto']! + itemNet;
-      result[item.taxRate]!['vat'] = result[item.taxRate]!['vat']! + itemVat;
-    }
-    return result;
-  }
-
   bool _validateForm() {
     if (_company == null) {
       // Kein Platzhalter: Eine Rechnung ohne Absender ist keine Rechnung,
@@ -1039,7 +1020,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
                   Expanded(
                     flex: 2,
                     child: Text(
-                      '${items[i].price.toStringAsFixed(2)} €',
+                      AppUtils.formatCurrency(items[i].price),
                       style: const TextStyle(
                         fontSize: 8,
                         color: Colors.black87,
@@ -1049,7 +1030,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
                   Expanded(
                     flex: 2,
                     child: Text(
-                      '${items[i].total.toStringAsFixed(2)} €',
+                      AppUtils.formatCurrency(items[i].total),
                       style: const TextStyle(
                         fontSize: 8,
                         color: Colors.black87,
@@ -1179,7 +1160,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     final totals = _calculateTotals();
     final summaryText =
         'Netto:        ${AppUtils.formatCurrency(totals['subtotal'] ?? 0)}\n'
-        'MwSt. (${_taxRateCtrl.text}%):  ${AppUtils.formatCurrency(totals['vat'] ?? 0)}\n'
+        'MwSt. (${_taxRateCtrl.text} %):  ${AppUtils.formatCurrency(totals['vat'] ?? 0)}\n'
         '_______________________\n'
         'Gesamt:       ${AppUtils.formatCurrency(totals['total'] ?? 0)}';
 
@@ -1870,7 +1851,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
                   children: [
                     const Text(
                       'Preiseingabe',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         color: Color(0xFF8a8a94),
                       ),
@@ -2004,10 +1985,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
   // ── Zusammenfassung ──────────────────────────────────────────
   Widget _buildSummary() {
     final totals = _calculateTotals();
-    final byRate = _calculateTotalsByRate();
+    final jeSatz =
+        DocumentService.totalsByRate(_items, isGrossPrice: _isGrossPrice);
     final subtotal = totals['subtotal']!;
     final total = totals['total']!;
-    final sortedRates = byRate.keys.toList()..sort();
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -2024,10 +2005,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
           ),
           const SizedBox(height: 6),
           // Eine MwSt-Zeile pro Steuersatz
-          for (final rate in sortedRates) ...[
+          for (final satz in jeSatz) ...[
             _summaryRow(
-              'MwSt. (${rate == rate.truncateToDouble() ? rate.toInt() : rate.toString().replaceAll('.', ',')} %):',
-              AppUtils.formatCurrency(byRate[rate]!['vat']!),
+              'MwSt. (${AppUtils.formatNumber(satz.rate)} %):',
+              AppUtils.formatCurrency(satz.vat),
             ),
             const SizedBox(height: 4),
           ],
@@ -2329,7 +2310,7 @@ class _ArticlePickerSheetState extends State<_ArticlePickerSheet> {
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
-                    '${a.price.toStringAsFixed(2).replaceAll('.', ',')} € · ${a.unit}',
+                    '${AppUtils.formatCurrency(a.price)} · ${a.unit}',
                     style: const TextStyle(
                       fontSize: 12,
                       color: Color(0xFF8a8a94),
@@ -2341,7 +2322,7 @@ class _ArticlePickerSheetState extends State<_ArticlePickerSheet> {
                       width: 36,
                       height: 36,
                       decoration: BoxDecoration(
-                        color: count > 0 ? _peach : _peach.withOpacity(0.15),
+                        color: count > 0 ? _peach : _peach.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: _peach),
                       ),

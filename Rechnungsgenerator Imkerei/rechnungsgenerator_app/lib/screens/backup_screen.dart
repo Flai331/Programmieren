@@ -20,7 +20,7 @@ import '../utils/feedback_service.dart';
 /// Bildschirm — ein Knopf, der mehr verspricht als er hält, ist schlimmer
 /// als ein fehlender.
 class BackupScreen extends StatefulWidget {
-  const BackupScreen({Key? key}) : super(key: key);
+  const BackupScreen({super.key});
 
   @override
   State<BackupScreen> createState() => _BackupScreenState();

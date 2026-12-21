@@ -4,7 +4,6 @@ import 'package:crypto/crypto.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../build_info.dart';
-import 'app_settings_keys.dart';
 import 'database_service.dart';
 import 'personalization_service.dart';
 import 'place_short_service.dart';

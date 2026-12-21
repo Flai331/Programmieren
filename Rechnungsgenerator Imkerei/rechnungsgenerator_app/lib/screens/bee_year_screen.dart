@@ -9,7 +9,7 @@ import 'season_screen.dart';
 /// Beides gehört fachlich zusammen und teilt sich deshalb einen Tab – die
 /// Navigationsleiste ist mit neun Einträgen schon gut gefüllt.
 class BeeYearScreen extends StatefulWidget {
-  const BeeYearScreen({Key? key}) : super(key: key);
+  const BeeYearScreen({super.key});
 
   @override
   State<BeeYearScreen> createState() => _BeeYearScreenState();

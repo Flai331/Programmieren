@@ -40,10 +40,10 @@ class HoneyBucketScreen extends StatefulWidget {
   final bool startBottling;
 
   const HoneyBucketScreen({
-    Key? key,
+    super.key,
     required this.bucketId,
     this.startBottling = false,
-  }) : super(key: key);
+  });
 
   @override
   State<HoneyBucketScreen> createState() => _HoneyBucketScreenState();

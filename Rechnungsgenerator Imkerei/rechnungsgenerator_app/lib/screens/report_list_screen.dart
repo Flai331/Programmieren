@@ -8,7 +8,7 @@ import '../utils/feedback_service.dart';
 /// Jeder Bericht bleibt hier, bis er von Hand gelöscht wird – auch wenn das
 /// Teilen abgebrochen wurde oder keine passende App installiert ist.
 class ReportListScreen extends StatefulWidget {
-  const ReportListScreen({Key? key}) : super(key: key);
+  const ReportListScreen({super.key});
 
   @override
   State<ReportListScreen> createState() => _ReportListScreenState();

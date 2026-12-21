@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 
 import '../models/models.dart';
 import '../services/bloom_service.dart';
-import '../services/name_list_service.dart';
 import '../widgets/apiary_picker.dart';
 import '../widgets/dictate_button.dart';
 import '../widgets/name_picker.dart';

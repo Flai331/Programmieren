@@ -32,9 +32,9 @@ String _export({
             'headerTextColor': '#fda085',
             'headerTextSize': '24',
           },
-      if (lastInvoiceNumber != null) 'lastInvoiceNumber': lastInvoiceNumber,
-      if (topHeader != null) 'topHeader': topHeader,
-      if (customers != null) 'customers': customers,
+      'lastInvoiceNumber': ?lastInvoiceNumber,
+      'topHeader': ?topHeader,
+      'customers': ?customers,
     });
 
 void main() {

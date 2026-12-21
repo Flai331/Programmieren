@@ -7,7 +7,7 @@ import '../utils/feedback_service.dart';
 import 'letter_edit_screen.dart';
 
 class LetterListScreen extends StatefulWidget {
-  const LetterListScreen({Key? key}) : super(key: key);
+  const LetterListScreen({super.key});
 
   @override
   State<LetterListScreen> createState() => _LetterListScreenState();

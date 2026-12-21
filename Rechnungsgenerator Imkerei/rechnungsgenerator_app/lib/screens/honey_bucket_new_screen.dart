@@ -23,11 +23,11 @@ class HoneyBucketNewScreen extends StatefulWidget {
   final DateTime? initialDate;
 
   const HoneyBucketNewScreen({
-    Key? key,
+    super.key,
     this.initialVariety,
     this.initialKg,
     this.initialDate,
-  }) : super(key: key);
+  });
 
   @override
   State<HoneyBucketNewScreen> createState() => _HoneyBucketNewScreenState();

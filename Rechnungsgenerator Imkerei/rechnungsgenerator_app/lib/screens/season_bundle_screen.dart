@@ -22,7 +22,7 @@ import 'stock_item_screen.dart';
 class SeasonBundleScreen extends StatefulWidget {
   final SeasonBundleStatus status;
 
-  const SeasonBundleScreen({Key? key, required this.status}) : super(key: key);
+  const SeasonBundleScreen({super.key, required this.status});
 
   @override
   State<SeasonBundleScreen> createState() => _SeasonBundleScreenState();

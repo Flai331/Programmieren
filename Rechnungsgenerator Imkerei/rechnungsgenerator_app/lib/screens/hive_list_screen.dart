@@ -6,7 +6,7 @@ import '../widgets/relocate_prompt.dart';
 import 'hive_edit_screen.dart';
 
 class HiveListScreen extends StatefulWidget {
-  const HiveListScreen({Key? key}) : super(key: key);
+  const HiveListScreen({super.key});
 
   @override
   State<HiveListScreen> createState() => _HiveListScreenState();

@@ -1,6 +1,5 @@
 import 'package:beebrain/models/models.dart';
 import 'package:beebrain/screens/settings_screen.dart';
-import 'package:beebrain/services/app_settings_keys.dart';
 import 'package:beebrain/services/connectivity_service.dart';
 import 'package:beebrain/services/database_service.dart';
 import 'package:beebrain/services/personalization_service.dart';

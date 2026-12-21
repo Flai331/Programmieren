@@ -14,9 +14,9 @@ class DesignCustomizerScreen extends StatefulWidget {
   final String companyId;
 
   const DesignCustomizerScreen({
-    Key? key,
+    super.key,
     required this.companyId,
-  }) : super(key: key);
+  });
 
   @override
   State<DesignCustomizerScreen> createState() => _DesignCustomizerScreenState();
@@ -50,6 +50,9 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
   }
 
   Future<void> _loadDesignSettings() async {
+    // Hier wird der Melder **nicht** vorweg gegriffen: das hier läuft aus
+    // `initState`, und dort steht der `ScaffoldMessenger` noch nicht bereit.
+    // Geprüft wird darum nach dem Warten.
     try {
       // Load company data for real preview
       final companies = await _dbService.getAllCompanies();
@@ -71,11 +74,13 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
         await _dbService.insertDesignSettings(_designSettings!);
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Fehler: $e')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Fehler: $e')),
+        );
+      }
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -130,6 +135,7 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
   }
 
   Future<String?> _uploadImage(String prefix) async {
+    final melder = ScaffoldMessenger.of(context);
     try {
       final XFile? image = await _imagePicker.pickImage(
         source: ImageSource.gallery,
@@ -138,7 +144,7 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
       );
       if (image == null) return null;
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      melder.showSnackBar(
         const SnackBar(content: Text('Speichere Bild …')),
       );
 
@@ -160,11 +166,9 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
       return file.path;
     } catch (e) {
       FeedbackService.logError('Bild speichern: $e', context: 'storage');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Fehler beim Speichern: $e')),
-        );
-      }
+      melder.showSnackBar(
+        SnackBar(content: Text('Fehler beim Speichern: $e')),
+      );
       return null;
     }
   }
@@ -265,6 +269,7 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
   Future<void> _saveDesignSettings() async {
     setState(() => _isSaving = true);
 
+    final melder = ScaffoldMessenger.of(context);
     try {
       final updatedSettings = _designSettings!.copyWith(
         headerTextColor: _headerTextColorController.text,
@@ -276,15 +281,15 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
       await _dbService.updateDesignSettings(updatedSettings);
 
       _designSettings = updatedSettings;
-      ScaffoldMessenger.of(context).showSnackBar(
+      melder.showSnackBar(
         const SnackBar(content: Text('Design-Einstellungen gespeichert')),
       );
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      melder.showSnackBar(
         SnackBar(content: Text('Fehler: $e'), backgroundColor: Colors.red),
       );
     } finally {
-      setState(() => _isSaving = false);
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 

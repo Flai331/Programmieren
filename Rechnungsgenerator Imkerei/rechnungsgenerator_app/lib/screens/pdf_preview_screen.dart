@@ -7,7 +7,6 @@ import 'package:share_plus/share_plus.dart'
 import 'package:path_provider/path_provider.dart';
 import 'dart:io';
 import '../services/services.dart';
-import '../services/database_service.dart';
 import '../models/models.dart';
 import '../utils/utils.dart';
 
@@ -19,13 +18,13 @@ class PdfPreviewScreen extends StatefulWidget {
   final DesignSettingsModel designSettings;
 
   const PdfPreviewScreen({
-    Key? key,
+    super.key,
     required this.invoice,
     required this.company,
     required this.customer,
     required this.items,
     required this.designSettings,
-  }) : super(key: key);
+  });
 
   @override
   State<PdfPreviewScreen> createState() => _PdfPreviewScreenState();
@@ -127,13 +126,14 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
   }
 
   Future<void> _printPdf() async {
+    final melder = ScaffoldMessenger.of(context);
     try {
       final pdf = await _pdfFuture;
       await Printing.layoutPdf(
         onLayout: (_) => pdf.save(),
       );
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      melder.showSnackBar(
         SnackBar(
           content: Text('Fehler: $e'),
           backgroundColor: Colors.red,

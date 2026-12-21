@@ -2,7 +2,7 @@ name: beebrain
 description: "BeeBrain – Second Brain für Imker. Völker-Verwaltung, Maßnahmen-Doku, Saisonkalender, Rechnungen/Angebote/Briefe."
 publish_to: 'none'
 
-version: 1.0.0+89
+version: 1.0.0+90
 
 environment:
   sdk: ^3.11.4
@@ -28,6 +28,11 @@ dependencies:
   # PDF Generation
   pdf: ^3.10.0
   printing: ^5.11.0
+
+  # Die Spiegel-Matrix für gedrehte Bilder im PDF. Lag schon als
+  # Unterabhängigkeit bereit und steht jetzt direkt hier, weil wir sie selbst
+  # benutzen – sonst bricht der Bau, sobald Flutter sie nicht mehr mitbringt.
+  vector_math: ^2.2.0
 
   # Image Handling
   image_picker: ^1.0.0
