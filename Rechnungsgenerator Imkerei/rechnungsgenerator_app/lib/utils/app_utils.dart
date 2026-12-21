@@ -15,10 +15,6 @@ class AppUtils {
     return DateFormat('HH:mm').format(dateTime);
   }
 
-  static String formatDateISO(DateTime date) {
-    return date.toIso8601String();
-  }
-
   static const List<String> _wochentage = [
     'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So',
   ];
@@ -126,96 +122,18 @@ class AppUtils {
     return oben / unten;
   }
 
-  // ============ INVOICE OPERATIONS ============
+  // ============ PRÜFUNGEN ============
 
-  static String generateInvoiceNumber(String prefix, int lastNumber) {
-    final number = lastNumber + 1;
-    final year = DateTime.now().year;
-    return '$prefix-$year-${number.toString().padLeft(4, '0')}';
-  }
-
-  static String? parseInvoiceNumber(String invoiceNumber) {
-    // Returns just the numeric part if valid format
-    final parts = invoiceNumber.split('-');
-    if (parts.length == 3) {
-      return parts[2]; // Return the numeric part
-    }
-    return null;
-  }
-
-  // ============ CALCULATION UTILITIES ============
-
-  static double calculateTax(double subtotal, double taxRate) {
-    return subtotal * (taxRate / 100);
-  }
-
-  static double calculateTotal(double subtotal, double tax) {
-    return subtotal + tax;
-  }
-
-  static double calculateItemTotal(double quantity, double price) {
-    return quantity * price;
-  }
-
-  // ============ STRING UTILITIES ============
-
-  static String capitalizeFirst(String text) {
-    if (text.isEmpty) return text;
-    return text[0].toUpperCase() + text.substring(1).toLowerCase();
-  }
-
-  static String truncate(String text, int length) {
-    if (text.length <= length) return text;
-    return '${text.substring(0, length)}...';
-  }
-
+  /// Sieht die Adresse wie eine E-Mail aus?
+  ///
+  /// Grobe Prüfung – etwas vor dem @, etwas dahinter, ein Punkt und zwei
+  /// Buchstaben am Ende. Ob dort wirklich jemand liest, weiß erst der
+  /// Mailserver; hier geht es um den Vertipper beim Eingeben.
   static bool isValidEmail(String email) {
     final emailRegex = RegExp(
       r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
     );
     return emailRegex.hasMatch(email);
-  }
-
-  static bool isValidPhoneNumber(String phone) {
-    final phoneRegex = RegExp(r'^\+?[\d\s\-()]{7,}$');
-    return phoneRegex.hasMatch(phone);
-  }
-
-  static bool isValidIBAN(String iban) {
-    return iban.replaceAll(RegExp(r'\s'), '').length >= 15;
-  }
-
-  // ============ LIST UTILITIES ============
-
-  static List<T> removeDuplicates<T>(List<T> list) {
-    return list.toSet().toList();
-  }
-
-  static List<T> sortByDate<T extends Comparable>(
-    List<T> list, {
-    bool ascending = true,
-  }) {
-    list.sort((a, b) => ascending ? a.compareTo(b) : b.compareTo(a));
-    return list;
-  }
-
-  // ============ DISPLAY UTILITIES ============
-
-  static String getAddressDisplay(
-    String street,
-    String zipcode,
-    String city,
-  ) {
-    return '$street\n$zipcode $city';
-  }
-
-  static String getFullAddress(
-    String name,
-    String street,
-    String zipcode,
-    String city,
-  ) {
-    return '$name\n$street\n$zipcode $city';
   }
 
   // ============ LISTEN ============
@@ -258,12 +176,4 @@ class AppUtils {
     return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
   }
 
-  // ============ EXCEPTION HANDLING ============
-
-  static String getErrorMessage(dynamic error) {
-    if (error is Exception) {
-      return error.toString().replaceAll('Exception: ', '');
-    }
-    return error.toString();
-  }
 }

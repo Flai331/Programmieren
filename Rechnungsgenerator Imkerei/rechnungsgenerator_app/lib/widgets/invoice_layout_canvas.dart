@@ -111,11 +111,6 @@ class InvoiceLayoutCanvas extends StatefulWidget {
     };
   }
 
-  static String encodeLayout(Map<String, ElementPos> layout) {
-    return jsonEncode(
-        layout.map((k, v) => MapEntry(k, v.toJson())));
-  }
-
   /// Encode layout + optional text overrides into one JSON string.
   static String encodeLayoutWithTexts(
     Map<String, ElementPos> layout,

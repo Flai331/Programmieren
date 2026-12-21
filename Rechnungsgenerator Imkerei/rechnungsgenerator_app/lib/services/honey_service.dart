@@ -757,14 +757,6 @@ class HoneyService {
     return offen;
   }
 
-  /// Einen Schritt weiter in der Kette. Gibt den Eimer unverändert zurück,
-  /// wenn es keinen nächsten Schritt gibt.
-  Future<HoneyBucketModel> advanceState(HoneyBucketModel bucket) async {
-    final naechster = HoneyStates.next(bucket.state);
-    if (naechster == null) return bucket;
-    return setState(bucket, naechster);
-  }
-
   /// Die Markierung setzen oder entfernen – grob kristallin, kandiert.
   ///
   /// Ändert die Haken nicht: das ist kein Arbeitsschritt, sondern etwas, das

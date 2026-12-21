@@ -305,8 +305,4 @@ class SeasonCatalog {
     }
     return null;
   }
-
-  /// Aufgaben, die im Monat [month] (1–12) anstehen.
-  static List<SeasonTask> forMonth(int month) =>
-      tasks.where((t) => t.coversMonth(month)).toList(growable: false);
 }

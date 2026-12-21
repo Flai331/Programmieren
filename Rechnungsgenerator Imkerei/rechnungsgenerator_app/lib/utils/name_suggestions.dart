@@ -45,20 +45,4 @@ class NameSuggestions {
         if (name.toLowerCase().contains(suche)) name,
     ];
   }
-
-  /// Wie [ranked], aber [zuerst] steht oben – falls gesetzt und nicht schon
-  /// in der Liste.
-  ///
-  /// Für den eigenen Namen: beim selbst geschleuderten Honig ist der Imker
-  /// die eigene Imkerei, und die soll man nicht tippen müssen.
-  static List<String> rankedWith(Iterable<String?> rohe, String? zuerst) {
-    final liste = ranked(rohe);
-    final eigen = (zuerst ?? '').trim();
-    if (eigen.isEmpty) return liste;
-    final rest = [
-      for (final name in liste)
-        if (name.toLowerCase() != eigen.toLowerCase()) name,
-    ];
-    return [eigen, ...rest];
-  }
 }

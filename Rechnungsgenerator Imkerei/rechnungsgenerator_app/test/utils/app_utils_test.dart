@@ -45,66 +45,6 @@ void main() {
       });
     });
 
-    group('calculateTax', () {
-      test('calculateTax with 19% tax rate', () {
-        const subtotal = 100.0;
-        const taxRate = 19.0;
-        final tax = AppUtils.calculateTax(subtotal, taxRate);
-
-        expect(tax, closeTo(19.0, 0.01));
-      });
-
-      test('calculateTax with 7% tax rate', () {
-        const subtotal = 100.0;
-        const taxRate = 7.0;
-        final tax = AppUtils.calculateTax(subtotal, taxRate);
-
-        expect(tax, closeTo(7.0, 0.01));
-      });
-
-      test('calculateTax with zero tax rate', () {
-        const subtotal = 100.0;
-        const taxRate = 0.0;
-        final tax = AppUtils.calculateTax(subtotal, taxRate);
-
-        expect(tax, 0.0);
-      });
-
-      test('calculateTax with decimal subtotal', () {
-        const subtotal = 123.45;
-        const taxRate = 19.0;
-        final tax = AppUtils.calculateTax(subtotal, taxRate);
-
-        expect(tax, closeTo(23.46, 0.01));
-      });
-    });
-
-    group('calculateTotal', () {
-      test('calculateTotal with subtotal and tax', () {
-        const subtotal = 100.0;
-        const tax = 19.0;
-        final total = AppUtils.calculateTotal(subtotal, tax);
-
-        expect(total, 119.0);
-      });
-
-      test('calculateTotal with zero tax', () {
-        const subtotal = 100.0;
-        const tax = 0.0;
-        final total = AppUtils.calculateTotal(subtotal, tax);
-
-        expect(total, 100.0);
-      });
-
-      test('calculateTotal with decimal values', () {
-        const subtotal = 123.45;
-        const tax = 23.46;
-        final total = AppUtils.calculateTotal(subtotal, tax);
-
-        expect(total, closeTo(146.91, 0.01));
-      });
-    });
-
     group('formatCurrency', () {
       test('formatCurrency formats double with comma separator', () {
         const value = 123.45;
@@ -129,31 +69,6 @@ void main() {
         expect(formatted, contains('1'));
         expect(formatted, contains(','));
         expect(formatted, contains('€'));
-      });
-    });
-
-    group('generateInvoiceNumber', () {
-      test('generateInvoiceNumber generates valid format', () {
-        final number = AppUtils.generateInvoiceNumber('RG', 0);
-        final year = DateTime.now().year;
-
-        expect(number, 'RG-$year-0001');
-      });
-
-      test('generateInvoiceNumber increments number', () {
-        final num1 = AppUtils.generateInvoiceNumber('RG', 0);
-        final num2 = AppUtils.generateInvoiceNumber('RG', 1);
-        final year = DateTime.now().year;
-
-        expect(num1, 'RG-$year-0001');
-        expect(num2, 'RG-$year-0002');
-      });
-
-      test('generateInvoiceNumber with different prefix', () {
-        final number = AppUtils.generateInvoiceNumber('INV', 99);
-        final year = DateTime.now().year;
-
-        expect(number, 'INV-$year-0100');
       });
     });
 

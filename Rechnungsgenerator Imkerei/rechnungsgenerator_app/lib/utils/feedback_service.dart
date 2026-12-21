@@ -162,26 +162,11 @@ class FeedbackService {
     log('👆 ACTION: $action$ctx');
   }
 
-  static void logApiCall(String endpoint, String method,
-      {int? statusCode, String? error}) {
-    if (error != null) {
-      log('❌ API $method $endpoint → ERROR: $error');
-    } else {
-      log('🔗 API $method $endpoint → ${statusCode ?? '...'}');
-    }
-  }
-
   static void logSelection(String fieldName, String selectedValue,
       {List<String>? availableOptions}) {
     final opts =
         availableOptions != null ? ' [${availableOptions.join(', ')}]' : '';
     log('✓ AUSWAHL: $fieldName = "$selectedValue"$opts');
-  }
-
-  static void logInput(String fieldName, String value) {
-    final display =
-        value.length > 50 ? '${value.substring(0, 47)}...' : value;
-    log('✏️ INPUT: $fieldName = "$display"');
   }
 
   static void logError(String error,
@@ -288,28 +273,10 @@ class FeedbackService {
     }
   }
 
-  static void logWidgetState(String widgetName,
-      {Map<String, String>? state}) {
-    if (state != null && state.isNotEmpty) {
-      log('🎨 WIDGET: $widgetName | '
-          '${state.entries.map((e) => '${e.key}=${e.value}').join(', ')}');
-    } else {
-      log('🎨 WIDGET: $widgetName');
-    }
-  }
-
   static void logDbOperation(String operation, String table,
       {String? id, bool success = true}) {
     final status = success ? '✓' : '✗';
     log('🗄️ DB $status $operation [$table]${id != null ? ' id=$id' : ''}');
-  }
-
-  static void logPdfGeneration(String invoiceNumber, {bool success = true}) {
-    if (success) {
-      log('📄 PDF generiert: $invoiceNumber');
-    } else {
-      log('❌ PDF fehlgeschlagen: $invoiceNumber');
-    }
   }
 
   // ── Öffentliche API ─────────────────────────────────────────
@@ -324,8 +291,7 @@ class FeedbackService {
     _begonnen.clear();
   }
 
-  static String buildReportText(String? userNote) =>
-      _buildPlain(userNote);
+  static String buildReportText(String? userNote) => _buildReport(userNote);
 
   // ── Screenshot erfassen ─────────────────────────────────────
   static Future<String?> _captureScreenshot() async {
@@ -527,35 +493,37 @@ class FeedbackService {
 
   static Future<void> deleteAllReports() => ReportStore.deleteAll();
 
-  // ── Report-Text ─────────────────────────────────────────────
-  static String buildPlainPublic(String? userNote) =>
-      _buildPlain(userNote);
-
-  static String _buildHtml(String? userNote) {
+  /// Der Bericht zum Kopieren: Beschreibung, Seite, Protokoll, System.
+  ///
+  /// Nur Klartext. Früher stand hier zusätzlich eine HTML-Fassung, aus der
+  /// der Klartext zurückgerechnet wurde – dabei wurde aus einem wörtlichen
+  /// „&lt;" im Protokoll ein spitzes Zeichen, das nie dort stand. Die
+  /// HTML-Fassung hat nie jemand abgerufen.
+  static String _buildReport(String? userNote) {
     final b = StringBuffer();
     if (userNote != null && userNote.isNotEmpty) {
-      b.writeln('<b>🐛 FEHLERBESCHREIBUNG</b>');
-      b.writeln(_esc(userNote));
+      b.writeln('🐛 FEHLERBESCHREIBUNG');
+      b.writeln(userNote);
       b.writeln();
     }
     if (_currentScreen.isNotEmpty) {
-      b.writeln('<b>📱 AKTUELLE SEITE</b>');
+      b.writeln('📱 AKTUELLE SEITE');
       b.writeln('Seite: $_currentScreen');
       if (_screenContent.isNotEmpty) {
         b.writeln('Inhalt: $_screenContent');
       }
       b.writeln();
     }
-    b.writeln('<b>📋 PROTOKOLL</b>');
+    b.writeln('📋 PROTOKOLL');
     if (_log.isEmpty) {
       b.writeln('(keine Einträge)');
     } else {
       for (final e in _log) {
-        b.writeln(_esc(e));
+        b.writeln(e);
       }
     }
     b.writeln();
-    b.writeln('<b>📱 SYSTEM</b>');
+    b.writeln('📱 SYSTEM');
     b.writeln('App: $_appName');
     b.writeln('Build: #$kBuildNumber');
     b.writeln('Zeit: ${DateTime.now()}');
@@ -567,18 +535,6 @@ class FeedbackService {
     }
     return b.toString();
   }
-
-  static String _buildPlain(String? userNote) => _buildHtml(userNote)
-      .replaceAll('<b>', '')
-      .replaceAll('</b>', '')
-      .replaceAll('&amp;', '&')
-      .replaceAll('&lt;', '<')
-      .replaceAll('&gt;', '>');
-
-  static String _esc(String s) => s
-      .replaceAll('&', '&amp;')
-      .replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;');
 }
 
 // ═══════════════════════════════════════════════════════════════

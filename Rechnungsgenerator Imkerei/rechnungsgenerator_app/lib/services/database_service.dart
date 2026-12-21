@@ -2154,12 +2154,6 @@ class DatabaseService {
     }
   }
 
-  Future<CompanyModel?> getCompany(String id) async {
-    final db = await database;
-    final result = await db.query('companies', where: 'id = ?', whereArgs: [id]);
-    return result.isNotEmpty ? CompanyModel.fromMap(result.first) : null;
-  }
-
   Future<List<CompanyModel>> getAllCompanies() => readList(
         operation: 'getAllCompanies',
         table: 'companies',
@@ -2181,12 +2175,6 @@ class DatabaseService {
       FeedbackService.logError('updateCompany: $e', context: 'companies');
       rethrow;
     }
-  }
-
-  Future<void> deleteCompany(String id) async {
-    final db = await database;
-    await db.delete('companies', where: 'id = ?', whereArgs: [id]);
-    FeedbackService.logDbOperation('DELETE', 'companies', id: id);
   }
 
   // ============ CUSTOMER OPERATIONS ============
@@ -2297,16 +2285,6 @@ class DatabaseService {
     return result.isNotEmpty ? InvoiceModel.fromMap(result.first) : null;
   }
 
-  Future<InvoiceModel?> getInvoiceByNumber(String invoiceNumber) async {
-    final db = await database;
-    final result = await db.query(
-      'invoices',
-      where: 'invoice_number = ?',
-      whereArgs: [invoiceNumber],
-    );
-    return result.isNotEmpty ? InvoiceModel.fromMap(result.first) : null;
-  }
-
   Future<List<InvoiceModel>> getInvoicesByCompany(String companyId) async {
     final db = await database;
     final result = await db.query(
@@ -2379,17 +2357,6 @@ class DatabaseService {
     }
   }
 
-  Future<String?> getLastInvoiceNumber() async {
-    final db = await database;
-    final result = await db.query(
-      'invoices',
-      columns: ['invoice_number'],
-      orderBy: 'created_at DESC',
-      limit: 1,
-    );
-    return result.isNotEmpty ? result.first['invoice_number'] as String? : null;
-  }
-
   Future<List<String>> getAllInvoiceNumbers() async {
     final db = await database;
     final result = await db.query('invoices', columns: ['invoice_number']);
@@ -2432,21 +2399,6 @@ class DatabaseService {
         query: (db) => db.query('invoice_items', orderBy: 'created_at ASC'),
         build: InvoiceItemModel.fromMap,
       );
-
-  Future<void> updateInvoiceItem(InvoiceItemModel item) async {
-    final db = await database;
-    await db.update(
-      'invoice_items',
-      item.toMap(),
-      where: 'id = ?',
-      whereArgs: [item.id],
-    );
-  }
-
-  Future<void> deleteInvoiceItem(String id) async {
-    final db = await database;
-    await db.delete('invoice_items', where: 'id = ?', whereArgs: [id]);
-  }
 
   // ============ ARTICLE TEMPLATE OPERATIONS ============
 
@@ -2544,44 +2496,6 @@ class DatabaseService {
     );
     FeedbackService.logDbOperation('UPDATE', 'design_settings',
         id: settings.companyId);
-  }
-
-  // ============ ADDRESS TEMPLATE OPERATIONS ============
-
-  Future<void> insertAddressTemplate(AddressTemplateModel template) async {
-    final db = await database;
-    await db.insert(
-      'address_templates',
-      template.toMap(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
-  }
-
-  Future<List<AddressTemplateModel>> getAddressTemplates(
-      String companyId) async {
-    final db = await database;
-    final result = await db.query(
-      'address_templates',
-      where: 'company_id = ?',
-      whereArgs: [companyId],
-      orderBy: 'created_at DESC',
-    );
-    return result.map((map) => AddressTemplateModel.fromMap(map)).toList();
-  }
-
-  Future<void> updateAddressTemplate(AddressTemplateModel template) async {
-    final db = await database;
-    await db.update(
-      'address_templates',
-      template.toMap(),
-      where: 'id = ?',
-      whereArgs: [template.id],
-    );
-  }
-
-  Future<void> deleteAddressTemplate(String id) async {
-    final db = await database;
-    await db.delete('address_templates', where: 'id = ?', whereArgs: [id]);
   }
 
   // ============ SENDER OPERATIONS ============
@@ -4308,13 +4222,5 @@ class DatabaseService {
     // Daten löschen" strenger als eine Neuinstallation.
     await _seedTargetRule(db);
     FeedbackService.log('🗄️ Alle Daten gelöscht');
-  }
-
-  Future<void> closeDatabase() async {
-    final db = _database;
-    if (db != null) {
-      await db.close();
-      _database = null;
-    }
   }
 }

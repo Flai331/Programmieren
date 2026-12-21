@@ -524,12 +524,18 @@ class StockService {
   /// Posten über den Namen finden. Exakter Treffer zuerst, danach ein
   /// Teiltreffer – „Ameisensäure 60%" auf der Packliste und
   /// „Ameisensäure" im Lager sollen zusammenfinden.
+  ///
+  /// Ein leerer Name nimmt am Teiltreffer **nicht** teil: er steckt in jedem
+  /// anderen Namen. Ohne diese Sperre fiele eine Rechnungszeile ohne
+  /// Beschreibung dem ersten Lagerposten zu und zöge dort eine Menge ab.
   static StockBalance? _findMatch(
       Map<String, StockBalance> nachName, String gesuchterName) {
     final key = StockItemModel.normalizeName(gesuchterName);
+    if (key.isEmpty) return null;
     final exakt = nachName[key];
     if (exakt != null) return exakt;
     for (final eintrag in nachName.entries) {
+      if (eintrag.key.isEmpty) continue;
       if (key.contains(eintrag.key) || eintrag.key.contains(key)) {
         return eintrag.value;
       }
