@@ -34,6 +34,11 @@ import java.io.File
 // Sie ergänzt, was der Browser sonst selbst kann: Dateiauswahl, Kamera, Speichern, Teilen, Selbst-Update.
 class MainActivity : ComponentActivity() {
 
+    companion object {
+        // Download aus dem Modell-Browser (ModelBrowserActivity), wird beim Zurückkehren übergeben
+        @Volatile var fromBrowser: String? = null
+    }
+
     private lateinit var webView: WebView
     private val host = "appassets.androidplatform.net"
     private val startUrl = "https://$host/assets/index.html"
@@ -192,6 +197,14 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState != null) webView.restoreState(savedInstanceState) else webView.loadUrl(startUrl)
     }
 
+    override fun onResume() {
+        super.onResume()
+        val f = fromBrowser ?: return
+        fromBrowser = null
+        sharedFile = f
+        if (::webView.isInitialized) webView.evaluateJavascript("window.onSharedFile&&window.onSharedFile()", null)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (receiveFile(intent)) webView.evaluateJavascript("window.onSharedFile&&window.onSharedFile()", null)
@@ -281,6 +294,15 @@ class MainActivity : ComponentActivity() {
             val f = sharedFile ?: return ""
             sharedFile = null
             return f
+        }
+
+        // Modellseite (MakerWorld, Printables …) im App-Browser öffnen; Downloads kommen als geteilte Datei zurück
+        @JavascriptInterface
+        fun openModelBrowser(url: String) {
+            if (!url.startsWith("https://") && !url.startsWith("http://")) return
+            runOnUiThread {
+                startActivity(Intent(this@MainActivity, ModelBrowserActivity::class.java).putExtra(ModelBrowserActivity.EXTRA_URL, url))
+            }
         }
 
         // Datei speichern (Sicherung, Anhang): Android fragt nach dem Speicherort

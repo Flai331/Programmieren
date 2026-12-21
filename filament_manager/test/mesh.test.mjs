@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeZip } from './helpers.mjs';
 import * as M from '../web/mesh.js';
-import { analyzeModelFile, sniffName, withSniffedName } from '../web/importer.js';
+import { analyzeModelFile, sniffName, withSniffedName, expandZip } from '../web/importer.js';
 import { SLICE_INFO } from './helpers.mjs';
 
 // Würfel mit Kantenlänge s (12 Dreiecke, nach außen orientiert)
@@ -168,4 +168,54 @@ test('Dateien ohne Endung (Android-Apps) werden am Inhalt erkannt', async () => 
   const f = await withSniffedName(new File([binarySTL(cube)], 'msf:99'));
   const res = await analyzeModelFile(f);
   near(res.stats.volume, 8000);
+});
+
+const SETTINGS = `<?xml version="1.0"?><config>
+<object id="1"><metadata key="name" value="Fuß"/><part id="1" subtype="normal_part"><metadata key="name" value="Fuß.stl"/></part></object>
+<object id="2"><metadata key="name" value="Platte"/></object>
+<plate><metadata key="plater_id" value="1"/><model_instance><metadata key="object_id" value="1"/></model_instance></plate>
+<plate><metadata key="plater_id" value="2"/><model_instance><metadata key="object_id" value="2"/></model_instance></plate>
+</config>`;
+
+test('Bambu-Projekt: Teilenamen, Platten, gleiche Teile zusammengefasst', async () => {
+  const ms = M.parseModelSettings(SETTINGS);
+  assert.equal(ms.names.get('1'), 'Fuß');
+  assert.equal(ms.names.get('2'), 'Platte');
+  assert.equal(ms.plates.get('2'), 2);
+
+  // Objekt 1 (10-mm-Würfel) viermal, Objekt 2 (doppelt so groß) einmal
+  const cube = (id, s) => {
+    const v = [[0,0,0],[s,0,0],[s,s,0],[0,s,0],[0,0,s],[s,0,s],[s,s,s],[0,s,s]].map((p) => `<vertex x="${p[0]}" y="${p[1]}" z="${p[2]}"/>`).join('');
+    const t = [[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,1,5],[0,5,4],[1,2,6],[1,6,5],[2,3,7],[2,7,6],[3,0,4],[3,4,7]].map((x) => `<triangle v1="${x[0]}" v2="${x[1]}" v3="${x[2]}"/>`).join('');
+    return `<object id="${id}" type="model"><mesh><vertices>${v}</vertices><triangles>${t}</triangles></mesh></object>`;
+  };
+  const tr = (x) => `transform="1 0 0 0 1 0 0 0 1 ${x} 0 0"`;
+  const xml = `<?xml version="1.0"?><model unit="millimeter"><resources>${cube(1, 10)}${cube(2, 20)}</resources><build>
+<item objectid="1" ${tr(0)}/><item objectid="1" ${tr(20)}/><item objectid="1" ${tr(40)}/><item objectid="1" ${tr(60)}/><item objectid="2" ${tr(100)}/></build></model>`;
+  const a = await analyzeModelFile(new File([makeZip({ '3D/3dmodel.model': xml, 'Metadata/model_settings.config': SETTINGS })], 'Tisch.3mf'));
+  assert.equal(a.kind, 'mesh');
+  assert.equal(a.stats.parts.length, 5);
+  const g = M.groupParts(a.stats.parts);
+  assert.equal(g.length, 2);
+  assert.equal(g[0].name, 'Fuß');
+  assert.equal(g[0].copies, 4);
+  near(g[0].volume, 1000);
+  assert.equal(g[1].name, 'Platte');
+  assert.equal(g[1].plate, 2);
+  near(g[1].volume, 8000);
+});
+
+test('ZIP-Download wird in 3D-Dateien ausgepackt', async () => {
+  const stl = binarySTL(cubeTris());
+  const zip = new File([makeZip({ 'files/Teil A.stl': stl, 'files/Teil B.STL': stl, '__MACOSX/files/._Teil A.stl': 'x', 'images/bild.png': 'x', 'LICENSE.txt': 'cc' })], 'modell.zip');
+  const out = await expandZip(zip);
+  assert.deepEqual(out.map((f) => f.name), ['Teil A.stl', 'Teil B.STL']);
+  near((await analyzeModelFile(out[1])).stats.volume, 8000);
+  // keine ZIP / 3MF bleiben unverändert
+  const plain = new File([stl], 'x.stl');
+  assert.deepEqual(await expandZip(plain), [plain]);
+  const tmf = new File([makeZip({ '3D/3dmodel.model': modelXml() })], 'p.3mf');
+  assert.deepEqual(await expandZip(tmf), [tmf]);
+  const noModel = new File([makeZip({ 'readme.txt': 'hi' })], 'leer.zip');
+  assert.deepEqual(await expandZip(noModel), [noModel]);
 });

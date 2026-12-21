@@ -1,7 +1,7 @@
 // Liest Dateien (File/Blob) und liefert Druck-Entwürfe für den Import-Dialog.
 import { listZip, bytesToText } from './zip.js';
 import { parseSliceInfo, printsFrom3mf, parseGcode, parseCloudTasks } from './logic.js';
-import { parseSTL, parseOBJ, stats3mf } from './mesh.js';
+import { parseSTL, parseOBJ, stats3mf, parseModelSettings } from './mesh.js';
 
 const GCODE_CHUNK = 512 * 1024;
 
@@ -77,6 +77,16 @@ export async function analyzeModelFile(file) {
     if (models.size) {
       try { stats = stats3mf(models); } catch { stats = null; }
     }
+    // Bambu-Projekt: echte Teilenamen und Druckplatten
+    if (stats && stats.parts && zip.has('Metadata/model_settings.config')) {
+      try {
+        const ms = parseModelSettings(bytesToText(await zip.read('Metadata/model_settings.config')));
+        for (const p of stats.parts) {
+          if (ms.names.has(p.objectid)) p.name = ms.names.get(p.objectid);
+          if (ms.plates.has(p.objectid)) p.plate = ms.plates.get(p.objectid);
+        }
+      } catch { /* ohne Namen weiter */ }
+    }
     if (zip.has('Metadata/slice_info.config')) {
       const plates = parseSliceInfo(bytesToText(await zip.read('Metadata/slice_info.config'))).filter((p) => p.filaments.length);
       if (plates.length) return { kind: 'sliced', plates, stats };
@@ -123,4 +133,27 @@ export async function sniffName(file) {
 export async function withSniffedName(file) {
   const n = await sniffName(file).catch(() => file.name);
   return n === file.name ? file : new File([file], n, { type: file.type, lastModified: file.lastModified });
+}
+
+/**
+ * ZIP-Downloads (Printables, Thingiverse, „alle Dateien“) auspacken: liefert die 3D-Dateien darin als einzelne Dateien.
+ * Keine ZIP / kein 3D-Inhalt → [file] unverändert. 3MF-Dateien sind selbst ZIPs und werden nicht ausgepackt.
+ */
+export async function expandZip(file, max = 60) {
+  const name = String(file.name || '');
+  if (/\.3mf$/i.test(name) || /^image\//.test(file.type || '')) return [file];
+  const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+  if (!(head[0] === 0x50 && head[1] === 0x4b && head[2] === 0x03 && head[3] === 0x04)) return [file];
+  let zip;
+  try { zip = await listZip(file); } catch { return [file]; }
+  // selbst ein 3MF ohne Endung?
+  if (zip.entries.some((e) => /^3D\/.*\.model$/i.test(e.name))) return [file];
+  const models = zip.entries.filter((e) => /\.(stl|obj|3mf)$/i.test(e.name) && !/(^|\/)(__MACOSX|\.)/.test(e.name));
+  if (!models.length) return [file];
+  const out = [];
+  for (const e of models.slice(0, max)) {
+    const bytes = await zip.read(e.name);
+    out.push(new File([bytes], e.name.split('/').pop(), { type: 'application/octet-stream', lastModified: file.lastModified || Date.now() }));
+  }
+  return out;
 }

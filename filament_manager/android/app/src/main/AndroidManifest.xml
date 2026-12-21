@@ -58,6 +58,13 @@
             </intent-filter>
         </activity>
 
+        <!-- Browser für Modellseiten (MakerWorld, Printables …): fängt Downloads ab und gibt sie an die App -->
+        <activity
+            android:name=".ModelBrowserActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

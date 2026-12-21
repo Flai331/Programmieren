@@ -74,6 +74,69 @@ ipcMain.on('fm-open-file', async (_e, { name, b64 } = {}) => {
     console.error('fm-open-file', e);
   }
 });
+// Browser für Modellseiten (MakerWorld, Printables, Thingiverse …): eigenes Fenster mit dauerhafter Anmeldung.
+// Downloads werden abgefangen und wie eine geteilte Datei an die Web-App gegeben (ist ein Auftrag offen → direkt hinein).
+const MODEL_MAX = 80 * 1024 * 1024;
+let modelWin = null;
+ipcMain.on('fm-open-browser', (_e, url) => {
+  if (!/^https?:\/\//i.test(String(url || ''))) return;
+  if (modelWin && !modelWin.isDestroyed()) { modelWin.loadURL(url); modelWin.focus(); return; }
+  modelWin = new BrowserWindow({
+    width: 1100, height: 850, parent: win || undefined, title: 'Modell herunterladen',
+    icon: path.join(__dirname, 'build', 'icon.png'), autoHideMenuBar: true,
+    webPreferences: { partition: 'persist:modelle', contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  const wc = modelWin.webContents;
+  // neue Fenster/Tabs der Seite im selben Fenster öffnen; Slicer-Links (bambustudio://) gehen hier nicht
+  wc.setWindowOpenHandler(({ url: u }) => {
+    if (/^https?:/i.test(u)) wc.loadURL(u);
+    return { action: 'deny' };
+  });
+  wc.on('will-navigate', (e, u) => {
+    if (!/^https?:/i.test(u)) {
+      e.preventDefault();
+      dialog.showMessageBox(modelWin, { type: 'info', message: 'Bitte „Herunterladen“ (3MF/STL) wählen – „In Bambu Studio öffnen“ geht hier nicht.' });
+    }
+  });
+  const ses = wc.session;
+  if (!ses.__fmDownload) {
+    ses.__fmDownload = true;
+    ses.on('will-download', (_ev, item) => {
+      const name = String(item.getFilename() || 'Modell').replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').slice(0, 120) || 'Modell';
+      const dir = path.join(app.getPath('temp'), 'filament-manager', 'downloads');
+      fs.mkdirSync(dir, { recursive: true });
+      const file = path.join(dir, `${Date.now()}-${name}`);
+      item.setSavePath(file);
+      if (modelWin && !modelWin.isDestroyed()) modelWin.setTitle(`Lade ${name} …`);
+      item.on('updated', () => {
+        if (item.getReceivedBytes() > MODEL_MAX) item.cancel();
+        else if (modelWin && !modelWin.isDestroyed()) modelWin.setTitle(`Lade ${name} … ${Math.round(item.getReceivedBytes() / 1048576)} MB`);
+      });
+      item.once('done', (_e2, state) => {
+        try {
+          if (state !== 'completed') {
+            if (modelWin && !modelWin.isDestroyed()) dialog.showMessageBox(modelWin, { type: 'warning', message: state === 'cancelled' && item.getReceivedBytes() > MODEL_MAX ? 'Datei über 80 MB – bitte kleinere Datei wählen.' : 'Download fehlgeschlagen.' });
+            return;
+          }
+          const data = fs.readFileSync(file).toString('base64');
+          if (win && !win.isDestroyed()) {
+            win.webContents.send('fm-shared', { files: [{ name, type: item.getMimeType() || '', data }], text: modelWin && !modelWin.isDestroyed() ? modelWin.__startUrl || '' : '' });
+            win.focus();
+          }
+          if (modelWin && !modelWin.isDestroyed()) modelWin.close();
+        } catch (err) {
+          console.error('fm-download', err);
+        } finally {
+          fs.rm(file, { force: true }, () => {});
+        }
+      });
+    });
+  }
+  modelWin.__startUrl = url;
+  modelWin.on('closed', () => { modelWin = null; });
+  modelWin.loadURL(url);
+});
+
 ipcMain.on('fm-update-install', () => {
   setImmediate(() => getUpdater().quitAndInstall(true, true));
 });

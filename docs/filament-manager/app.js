@@ -1,6 +1,6 @@
 import * as L from './logic.js';
 import { loadState, saveState, putBlob, getBlob, deleteBlob, exportBackup, importBackup, loadMeta, saveMeta } from './db.js';
-import { parseFile, analyzeModelFile, withSniffedName } from './importer.js';
+import { parseFile, analyzeModelFile, withSniffedName, expandZip } from './importer.js';
 import * as M from './mesh.js';
 import { buildDocPdf, docFileName } from './pdfdoc.js';
 import * as S from './sync.js';
@@ -1482,13 +1482,18 @@ async function analyzeForOrder(file) {
   }
   const st = res.stats;
   let pieces = 1;
+  let parts = null;
   if (st.parts && st.parts.length > 1) {
-    const v = st.parts.map((x) => x.volume);
-    if (Math.max(...v) - Math.min(...v) <= Math.max(...v) * 0.01) pieces = v.length; // gleiche Teile = Kopien
+    const groups = M.groupParts(st.parts);
+    // nur gleiche Teile (z. B. 10× derselbe Anhänger) = Kopien → zählen als Stückzahl
+    if (groups.length === 1) pieces = groups[0].copies;
+    // verschiedene Teile → einzeln auswählbar, jedes mit eigener Zeile (Material, Anzahl …)
+    else parts = groups.map((g) => ({ ...g, on: true }));
   }
   return {
     kind: 'mesh', pieces, volume: st.volume, area: st.area, size: st.size,
     overhangArea: st.overhangArea || 0, supportVolume: st.supportVolume || 0,
+    ...(parts ? { parts } : {}),
   };
 }
 
@@ -1526,6 +1531,30 @@ function buildLines(draft) {
         });
       });
       hours += a.hours / a.pieces * partCount(old.get(`f:${f.id}:0`) || {});
+    } else if (a.parts && a.parts.length) {
+      // mehrteiliges Modell: nur die ausgewählten Teile, jedes als eigene Zeile
+      a.parts.forEach((p, i) => {
+        if (p.on === false) return;
+        const id = `f:${f.id}:p${i}`;
+        const prev = old.get(id) || {};
+        const material = prev.own ? prev.material : draft.material || 'PLA';
+        const n = prev.count !== undefined ? partCount(prev) : Math.max(1, p.copies || 1);
+        const own = { infill: ownNum(prev.infill, 0, 100), walls: ownNum(prev.walls, 1, 10) };
+        const e = M.estimateGrams(p, {
+          ...slice, density: L.densityFor(material),
+          ...(own.infill !== '' ? { infill: own.infill } : {}), ...(own.walls !== '' ? { walls: own.walls } : {}),
+        });
+        lines.push({
+          id, src: f.id, auto: true, exact: false, name: p.name || `Teil ${i + 1}`,
+          material, colorHex: prev.own ? prev.colorHex : draft.colorHex || '',
+          colorWish: prev.own ? prev.colorWish : draft.colorWish || '',
+          own: !!prev.own, spoolId: prev.spoolId || '',
+          count: n, infill: own.infill, walls: own.walls,
+          grams: L.round(e.grams * n, 1), supportGrams: L.round(e.supportGrams * n, 1),
+          supportLevel: e.supportLevel,
+        });
+        hours += e.hours * n;
+      });
     } else {
       const id = `f:${f.id}`;
       const prev = old.get(id) || {};
@@ -1645,10 +1674,25 @@ function orderForm(id) {
     const a = ph.analysis;
     const info = a ? (a.kind === 'sliced'
       ? `geslict · ${a.filaments.length} Farbe${a.filaments.length > 1 ? 'n' : ''}`
-      : `${a.size.map((n) => Math.round(n)).join('×')} mm${M.fitsPrinter(a.size) ? '' : ' ⚠️ zu groß für P1S'}`) : '';
+      : a.parts ? `${a.parts.filter((p) => p.on !== false).length} von ${a.parts.length} Teilen gewählt`
+        : `${a.size.map((n) => Math.round(n)).join('×')} mm${M.fitsPrinter(a.size) ? '' : ' ⚠️ zu groß für P1S'}`) : '';
     return /^image\//.test(ph.type || 'image/') && !MODEL_RE.test(ph.name || '')
       ? `<div class="ph"><img data-blob="${esc(ph.id)}" data-act="zoom" data-name="${esc(ph.name || 'Foto.jpg')}" alt=""><button type="button" class="x" data-rm="${i}">✕</button></div>`
       : `<div class="ph card filecard">${MODEL_RE.test(ph.name) ? '🧊' : '📎'} ${esc(ph.name)}${info ? `<br><small class="muted">${esc(info)}</small>` : ''}<button type="button" class="x" data-rm="${i}">✕</button></div>`;
+  }).join('');
+
+  // Teile-Auswahl für mehrteilige Modelle (z. B. MakerWorld-Projekt mit mehreren Platten)
+  const partsHtml = () => draft.photos.filter((ph) => ph.analysis && ph.analysis.parts).map((ph) => {
+    const parts = ph.analysis.parts;
+    const plates = new Set(parts.map((p) => p.plate || 0));
+    return `<div class="parts-pick" data-pf="${esc(ph.id)}">
+      <div class="parts-head"><b>🧩 ${esc(baseName(ph.name))}</b> <span class="muted">– welche Teile willst du?</span>
+        <span class="parts-all"><button type="button" class="small ghost" data-pall="1">alle</button><button type="button" class="small ghost" data-pall="0">keine</button></span></div>
+      ${parts.map((p, i) => `<label class="check part-row">
+        <input type="checkbox" data-pi="${i}" ${p.on !== false ? 'checked' : ''}>
+        <span><b>${p.copies > 1 ? `${p.copies}× ` : ''}${esc(p.name || `Teil ${i + 1}`)}</b><br><small class="muted">${p.size.map((n) => Math.round(n)).join('×')} mm${plates.size > 1 && p.plate ? ` · Platte ${p.plate}` : ''}${M.fitsPrinter(p.size) ? '' : ' · ⚠️ zu groß für P1S'}</small></span>
+      </label>`).join('')}
+    </div>`;
   }).join('');
 
   openModal(`
@@ -1667,6 +1711,7 @@ function orderForm(id) {
         <label class="chip ${draft.kind === 'eigen' ? 'on' : ''}"><input type="radio" name="kind" value="eigen" ${draft.kind === 'eigen' ? 'checked' : ''} hidden> ✏️ Selbst konstruieren</label>
       </div>
       <label class="f" data-kind="modell">Link(s) zum Modell<textarea name="urls" rows="2" placeholder="https://makerworld.com/…">${esc((draft.urls || []).join('\n'))}</textarea></label>
+      <div class="row" data-kind="modell"><button type="button" class="btn" id="model-browser">🌐 Modell herunterladen & berechnen</button></div>
       <label class="f" data-kind="eigen">Maße & Beschreibung<textarea name="measurements" rows="3" placeholder="z. B. Innen-Ø 12 mm, Länge 40 mm, Loch für M3">${esc(draft.measurements)}</textarea></label>
       <div class="row">
         <label class="f">Material<input name="material" list="materials2" value="${esc(draft.material)}" placeholder="PLA"></label>
@@ -1684,6 +1729,7 @@ function orderForm(id) {
           <label class="btn">📎 Dateien / Bilder<input type="file" multiple id="file-add" hidden></label>
         </div>
         <p id="file-msg" class="muted" hidden></p>
+        <div id="parts-area">${partsHtml()}</div>
         <div id="calc-result" class="calc-result" hidden></div>
       </div>
 
@@ -1823,8 +1869,18 @@ function orderForm(id) {
 
     // Dateien: Bilder verkleinern, 3D-Dateien auswerten
     const msg = $('#file-msg', root);
-    const refreshFiles = () => { $('#photo-list', root).innerHTML = filesHtml(); hydrate($('#photo-list', root)); };
+    const refreshFiles = () => { $('#photo-list', root).innerHTML = filesHtml(); hydrate($('#photo-list', root)); $('#parts-area', root).innerHTML = partsHtml(); };
     const addFiles = async (files, cameraImage = false) => {
+      // ZIP-Downloads (Printables, Thingiverse …) auspacken
+      if (!cameraImage) {
+        const out = [];
+        for (const f of files) {
+          const x = await expandZip(f).catch(() => [f]);
+          if (x.length > 1 || x[0] !== f) { msg.hidden = false; msg.textContent = `${f.name}: ${x.length} 3D-Datei${x.length > 1 ? 'en' : ''} ausgepackt`; }
+          out.push(...x);
+        }
+        files = out;
+      }
       for (let f of files) {
         if (!cameraImage) f = await withSniffedName(f);
         const isModel = MODEL_RE.test(f.name || '');
@@ -1836,11 +1892,39 @@ function orderForm(id) {
         else if (isModel) msg.hidden = true;
         delete entry.error;
         draft.photos.push(entry);
+        if (entry.analysis && entry.analysis.parts) { msg.hidden = false; msg.textContent = `🧩 ${f.name} hat ${entry.analysis.parts.length} verschiedene Teile – unten auswählen, welche du willst.`; }
       }
       modalDirty = true;
       refreshFiles();
       update();
     };
+    // Teile an-/abwählen
+    $('#parts-area', root).addEventListener('change', (e) => {
+      const cb = e.target.closest('[data-pi]');
+      if (!cb) return;
+      const ph = draft.photos.find((x) => x.id === cb.closest('[data-pf]').dataset.pf);
+      if (!ph) return;
+      ph.analysis.parts[Number(cb.dataset.pi)].on = cb.checked;
+      modalDirty = true;
+      $('#photo-list', root).innerHTML = filesHtml(); hydrate($('#photo-list', root));
+      update();
+    });
+    $('#parts-area', root).addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pall]');
+      if (!b) return;
+      const ph = draft.photos.find((x) => x.id === b.closest('[data-pf]').dataset.pf);
+      if (!ph) return;
+      for (const p of ph.analysis.parts) p.on = b.dataset.pall === '1';
+      modalDirty = true;
+      refreshFiles();
+      update();
+    });
+    // Modellseite im App-Browser öffnen; heruntergeladene Dateien landen über receiveShared hier im Formular
+    $('#model-browser', root).addEventListener('click', () => {
+      const url = (val('urls').match(URL_RE) || [])[0];
+      if (!url) { toast('Erst den Link zum Modell eintragen (z. B. von MakerWorld)'); form.urls.focus(); return; }
+      openModelBrowser(url);
+    });
     $('#photo-cam', root).addEventListener('change', (e) => { addFiles([...e.target.files], true); e.target.value = ''; });
     $('#file-add', root).addEventListener('change', (e) => { addFiles([...e.target.files]); e.target.value = ''; });
     $('#photo-list', root).addEventListener('click', (e) => {
@@ -2824,12 +2908,32 @@ window.onSharedFile = async () => {
   if (!window.AndroidBridge || !window.AndroidBridge.takeSharedFile) return;
   let f;
   try { f = JSON.parse(window.AndroidBridge.takeSharedFile() || 'null'); } catch { f = null; }
+  takeShared(f);
+};
+// Windows-App: Downloads aus dem Modell-Browser kommen per Nachricht
+window.addEventListener('message', (e) => {
+  if (e.source === window && e.data && e.data.type === 'fm-shared') takeShared(e.data.payload);
+});
+
+/**
+ * Modellseite (MakerWorld, Printables, Thingiverse …) in einem Browser innerhalb der App öffnen.
+ * Was dort heruntergeladen wird, kommt als „geteilte Datei“ zurück – ist ein Auftrag offen, direkt hinein.
+ */
+function openModelBrowser(url) {
+  if (window.AndroidBridge && window.AndroidBridge.openModelBrowser) { window.AndroidBridge.openModelBrowser(url); return; }
+  if (window.DesktopBridge && window.DesktopBridge.openModelBrowser) { window.DesktopBridge.openModelBrowser(url); return; }
+  // reiner Browser: Seite in neuem Tab, Datei danach hier hineinziehen oder über „Dateien“ wählen
+  window.open(url, '_blank', 'noopener');
+  toast('Modell dort herunterladen und dann hier über „📎 Dateien“ hinzufügen oder hineinziehen');
+}
+
+function takeShared(f) {
   if (!f) return;
   const list = Array.isArray(f.files) ? f.files : f.data ? [f] : [];
   const files = list.filter((x) => x && x.data).map((x) => new File([b64ToBlob(x.data, x.type)], x.name || 'Datei', { type: x.type || '', lastModified: Date.now() }));
   if (!files.length && !(f.text || '').trim()) return;
   receiveShared(files, f.text || '');
-};
+}
 
 // ---------- Geteilt / hineingezogen: Druck buchen, neuer Auftrag oder zu einem Auftrag ----------
 

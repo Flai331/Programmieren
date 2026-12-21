@@ -253,10 +253,57 @@ export function stats3mf(models) {
     const st = objectStats(it.path || '/3D/3dmodel.model', it.objectid, it.transform);
     if (!st.triangles) continue;
     const name = (main.objects.get(String(it.objectid)) || {}).name || `Teil ${parts.length + 1}`;
-    parts.push({ name, ...finish({ ...st, min: [...st.min], max: [...st.max], overhang: st.overhang.map((o) => [...o]) }) });
+    parts.push({ name, objectid: String(it.objectid), ...finish({ ...st, min: [...st.min], max: [...st.max], overhang: st.overhang.map((o) => [...o]) }) });
     mergeStats(total, st);
   }
   return finish(total, { format: '3MF', parts });
+}
+
+/**
+ * Bambu-Studio-Projekt (MakerWorld-3MF): Metadata/model_settings.config enthält die echten Teilenamen
+ * und welche Teile auf welcher Druckplatte liegen. Rückgabe: { names: Map(objectid → Name), plates: Map(objectid → Platte) }
+ */
+export function parseModelSettings(xml) {
+  const names = new Map();
+  const plates = new Map();
+  const objRe = /<object\b([^>]*)>([\s\S]*?)<\/object>/g;
+  let m;
+  while ((m = objRe.exec(xml))) {
+    const id = attrs(m[1]).id;
+    // nur die Metadaten des Objekts selbst, nicht die seiner Unterteile (<part>)
+    const own = m[2].replace(/<part\b[\s\S]*?<\/part>/g, '');
+    const nm = own.match(/<metadata\b[^>]*key="name"[^>]*value="([^"]*)"/);
+    if (id && nm && nm[1]) names.set(String(id), nm[1]);
+  }
+  const plateRe = /<plate>([\s\S]*?)<\/plate>/g;
+  while ((m = plateRe.exec(xml))) {
+    const pid = (m[1].match(/key="plater_id"\s+value="(\d+)"/) || [])[1];
+    const instRe = /<model_instance>([\s\S]*?)<\/model_instance>/g;
+    let im;
+    while ((im = instRe.exec(m[1]))) {
+      const oid = (im[1].match(/key="object_id"\s+value="([^"]+)"/) || [])[1];
+      if (oid && pid && !plates.has(oid)) plates.set(oid, Number(pid));
+    }
+  }
+  return { names, plates };
+}
+
+/**
+ * Teile gruppieren: gleiche Teile (Name + Volumen ±1 %) werden zu einem Eintrag mit Anzahl zusammengefasst.
+ * Rückgabe: [{ name, copies, plate, volume, area, size, overhangArea, supportVolume }]
+ */
+export function groupParts(parts) {
+  const groups = [];
+  for (const p of parts) {
+    const base = String(p.name || 'Teil').replace(/\.(stl|obj|3mf|step|stp)$/i, '');
+    const g = groups.find((x) => x.name === base && (x.plate || 0) === (p.plate || 0) && Math.abs(x.volume - p.volume) <= Math.max(x.volume, p.volume) * 0.01);
+    if (g) { g.copies++; continue; }
+    groups.push({
+      name: base, copies: 1, plate: p.plate || 0,
+      volume: p.volume, area: p.area, size: p.size, overhangArea: p.overhangArea || 0, supportVolume: p.supportVolume || 0,
+    });
+  }
+  return groups;
 }
 
 function normPath(p) {

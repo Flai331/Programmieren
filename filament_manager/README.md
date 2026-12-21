@@ -9,6 +9,11 @@ Beim Anlegen/Wiegen einer Rolle gibt es das Feld **Spulenart**: Die App kennt di
 - **„Leergewicht nach Marke setzen“** (unten in der Rollenliste) trägt die Spulenart für alle bisherigen Rollen nach; frühere Waagen-Messungen werden mit dem neuen Leergewicht nachgerechnet.
 - Am genauesten: eine **neue, volle Rolle wiegen** → im Wiegen-Dialog „Rolle ist neu und voll“ tippen, dann wird Leergewicht = Waage − Netto.
 
+### Modell aus dem Netz (MakerWorld, Printables, Thingiverse …)
+Im Auftrag den Link einfügen → **„🌐 Modell herunterladen & berechnen“**. In der Android- und Windows-App öffnet sich ein eigener Browser (Anmeldung bleibt gespeichert). Dort auf **Herunterladen** (3MF/STL/ZIP) tippen – die Datei landet direkt im Auftrag und der Preis wird berechnet. „In Bambu Studio öffnen“ geht dort nicht. Im normalen Browser öffnet sich die Seite in einem neuen Tab; die Datei dann über „Dateien / Bilder“ hinzufügen.
+- **ZIP-Downloads** werden automatisch ausgepackt (nur STL/OBJ/3MF).
+- **Mehrere Teile**: Bei 3MF-Projekten erscheint die Liste **„welche Teile willst du?“** mit den echten Teilenamen aus Bambu Studio; gleiche Teile werden zusammengefasst („4× Fuß“). Häkchen weg → Teil fällt aus dem Preis. Jedes gewählte Teil bekommt eine eigene Zeile mit Material, Anzahl, Infill und Wänden.
+
 ## Funktionen
 
 **Filament & Lagerplatz**

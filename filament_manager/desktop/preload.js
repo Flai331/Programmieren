@@ -4,6 +4,10 @@ const { contextBridge, ipcRenderer } = require('electron');
 ipcRenderer.on('fm-update', (_e, state) => {
   window.postMessage({ type: 'fm-update', state }, '*');
 });
+// Download aus dem Modell-Browser → Web-App (wie „Teilen“)
+ipcRenderer.on('fm-shared', (_e, payload) => {
+  window.postMessage({ type: 'fm-shared', payload }, '*');
+});
 
 contextBridge.exposeInMainWorld('DesktopBridge', {
   appVersion: () => ipcRenderer.sendSync('fm-version'),
@@ -13,4 +17,6 @@ contextBridge.exposeInMainWorld('DesktopBridge', {
   updateInstall: () => { ipcRenderer.send('fm-update-install'); return 'installer'; },
   // Datei im Standard-Programm öffnen (Fotos-App zum Zoomen, PDF, Slicer …)
   openFile: (name, mime, b64) => ipcRenderer.send('fm-open-file', { name, mime, b64 }),
+  // Modellseite (MakerWorld, Printables …) im eigenen Fenster öffnen; Downloads kommen in den offenen Auftrag
+  openModelBrowser: (url) => ipcRenderer.send('fm-open-browser', String(url || '')),
 });
