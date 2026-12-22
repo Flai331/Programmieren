@@ -309,7 +309,7 @@ function viewFilament() {
     html += `<div class="list">${list.map(spoolCard).join('')}</div>`;
     const untyped = tareCandidates().length;
     html += `<p style="text-align:center;margin:18px 0 80px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">${untyped ? `<button data-act="tare-guess">⚖️ Leergewicht nach Marke setzen (${untyped})</button>` : ''}<button data-act="spools-clear">🗑 Rollen löschen …</button></p>`;
-    html = html.replace('<div class="list">', `<p style="margin:0 0 10px"><button data-act="inventory">📋 Inventur${state.settings.inventory ? ' fortsetzen' : ''}</button></p><div class="list">`);
+    html = html.replace('<div class="list">', `<p style="margin:0 0 10px"><button data-act="inventory">📋 Inventur${state.settings.inventory ? ' fortsetzen' : ''}</button> <button data-act="box-sort">🗂 Boxen sortieren</button></p><div class="list">`);
   }
   html += `<button class="primary fab" data-act="new-spool">＋ Rolle</button>`;
   return html;
@@ -691,22 +691,24 @@ const inventorySpools = () => {
     || L.locationLabel(a.location).localeCompare(L.locationLabel(b.location), 'de', { numeric: true }) || L.spoolTitle(a).localeCompare(L.spoolTitle(b), 'de'));
 };
 
-async function inventoryDialog(keepScroll = 0) {
+async function inventoryDialog(keepScroll = 0, typed = {}, focusAfter = null) {
   if (!state.settings.inventory) { state.settings.inventory = { startedAt: new Date().toISOString() }; await save(); }
   const start = state.settings.inventory.startedAt;
   const list = inventorySpools();
   const done = (s) => s.inventoryAt && s.inventoryAt >= start;
   const n = list.filter(done).length;
+  const present = list.filter((s) => done(s) && !s.inventoryMissing);
+  const weighed = present.filter((s) => s.inventoryWeighed).length;
   const missing = list.filter((s) => done(s) && s.inventoryMissing);
   const diffs = list.filter((s) => done(s) && !s.inventoryMissing && s.inventoryDiff);
   openModal(`${head('Inventur')}
     <div class="mbody">
-      <p><b>${n} von ${list.length}</b> Rollen geprüft · begonnen ${fmtDateTime(start)}${missing.length ? ` · <span class="badge danger">${missing.length} fehlen</span>` : ''}${diffs.length ? ` · Abweichung ${L.round(diffs.reduce((t, s) => t + s.inventoryDiff, 0), 0)} g` : ''}</p>
+      <p><b>${n} von ${list.length}</b> Rollen geprüft · ${weighed} gewogen · begonnen ${fmtDateTime(start)}${missing.length ? ` · <span class="badge danger">${missing.length} fehlen</span>` : ''}${diffs.length ? ` · Abweichung ${L.round(diffs.reduce((t, s) => t + s.inventoryDiff, 0), 0)} g` : ''}</p>
       <div class="bar"><i style="width:${list.length ? Math.round((n / list.length) * 100) : 0}%"></i></div>
       <div class="list">${list.map((s) => `<div class="card inv" data-inv="${esc(s.id)}">
         <div>${sw(s.colorHex, 's')} <b>${esc(L.spoolTitle(s))}</b> ${locBadge(s.location)}
           ${done(s) ? (s.inventoryMissing ? '<span class="badge danger">fehlt</span>' : `<span class="badge info">✓ geprüft${s.inventoryDiff ? ` (${s.inventoryDiff > 0 ? '+' : ''}${L.round(s.inventoryDiff, 0)} g)` : ''}</span>`) : ''}</div>
-        <div class="meta muted">laut App ${L.formatGrams(rem(s).remaining)} · auf der Waage ca. ${L.formatGrams(rem(s).remaining + (Number(s.emptyWeight) || 0))}</div>
+        <div class="meta muted">laut App ${L.formatGrams(rem(s).remaining)} · auf der Waage ca. ${L.formatGrams(rem(s).remaining + (Number(s.emptyWeight) || 0))}${Number(s.emptyWeight) ? '' : ' · ⚠️ Leergewicht fehlt'}</div>
         <div class="row" style="align-items:center;margin-top:6px">
           <input inputmode="decimal" placeholder="Waage (g), optional" aria-label="Waagengewicht">
           <button type="button" class="small shrink" data-ok>✓ da</button>
@@ -717,14 +719,16 @@ async function inventoryDialog(keepScroll = 0) {
     <div class="mfoot"><button type="button" class="ghost left" data-reset>Neu beginnen</button><button type="button" data-close>Später weiter</button><button type="button" class="primary" data-finish>Abschließen</button></div>`, (root) => {
     const body = $('.mbody', root);
     body.scrollTop = keepScroll;
-    const redraw = () => inventoryDialog(body.scrollTop);
-    body.addEventListener('click', async (e) => {
-      const card = e.target.closest('[data-inv]');
-      if (!card || !e.target.closest('[data-ok],[data-gone]')) return;
-      const s = spoolById(card.dataset.inv);
-      if (!s) return;
-      const gone = !!e.target.closest('[data-gone]');
-      const g = num($('input', card).value, NaN);
+    const cards = $$('[data-inv]', root);
+    for (const c of cards) if (typed[c.dataset.inv]) $('input', c).value = typed[c.dataset.inv];
+    if (focusAfter) {
+      const i = cards.findIndex((c) => c.dataset.inv === focusAfter);
+      const next = cards.slice(i + 1).find((c) => !done(spoolById(c.dataset.inv)));
+      if (next) $('input', next).focus();
+    }
+    const redraw = (after) => inventoryDialog(body.scrollTop, Object.fromEntries(cards.filter((c) => c.dataset.inv !== after.id).map((c) => [c.dataset.inv, $('input', c).value])), after.enter ? after.id : null);
+    const mark = (s, gone, g) => {
+      s.inventoryWeighed = !gone && (Number.isFinite(g) || (done(s) && !!s.inventoryWeighed));
       s.inventoryAt = new Date().toISOString();
       s.inventoryMissing = gone;
       s.inventoryDiff = 0;
@@ -734,8 +738,35 @@ async function inventoryDialog(keepScroll = 0) {
         s.weighings = s.weighings || [];
         s.weighings.push({ date: s.inventoryAt, remaining: now });
       }
+    };
+    // eingetippte, noch nicht bestätigte Gewichte nicht verlieren
+    const commit = async () => {
+      let n = 0;
+      for (const c of cards) {
+        const s = spoolById(c.dataset.inv);
+        const input = $('input', c);
+        const g = num(input.value, NaN);
+        if (s && Number.isFinite(g)) { mark(s, false, g); input.value = ''; n++; }
+      }
+      if (n) await save();
+    };
+    for (const btn of $$('[data-close]', root)) btn.addEventListener('click', commit);
+    let enter = false;
+    body.addEventListener('keydown', (e) => {
+      const card = e.target.closest('[data-inv]');
+      if (e.key !== 'Enter' || !card || e.target.tagName !== 'INPUT') return;
+      e.preventDefault();
+      enter = true;
+      $('[data-ok]', card).click();
+    });
+    body.addEventListener('click', async (e) => {
+      const card = e.target.closest('[data-inv]');
+      if (!card || !e.target.closest('[data-ok],[data-gone]')) return;
+      const s = spoolById(card.dataset.inv);
+      if (!s) return;
+      mark(s, !!e.target.closest('[data-gone]'), num($('input', card).value, NaN));
       await save();
-      redraw();
+      redraw({ id: s.id, enter });
     });
     $('[data-reset]', root).addEventListener('click', async () => {
       if (!confirm('Inventur neu beginnen? Die Häkchen werden zurückgesetzt, gewogene Werte bleiben.')) return;
@@ -744,16 +775,30 @@ async function inventoryDialog(keepScroll = 0) {
       inventoryDialog();
     });
     $('[data-finish]', root).addEventListener('click', async () => {
-      const open = list.length - n;
-      if (open && !confirm(`${open} Rollen sind noch nicht geprüft. Trotzdem abschließen? Sie bleiben unverändert.`)) return;
-      if (missing.length && confirm(`${missing.length} fehlende Rolle${missing.length > 1 ? 'n' : ''} als „aufgebraucht“ ausmustern?\n${missing.map((s) => L.spoolTitle(s)).join('\n')}`)) {
-        for (const s of missing) { s.archived = true; s.location = { kind: 'empty' }; }
+      await commit();
+      // frisch aus dem Bestand lesen: ein Sync kann die Rollen inzwischen ersetzt haben
+      const cur = inventorySpools();
+      const checked = cur.filter(done);
+      const lost = checked.filter((s) => s.inventoryMissing);
+      const open = cur.length - checked.length;
+      if (open && !confirm(`${open} Rollen sind noch nicht geprüft. Trotzdem abschließen? Sie bleiben unverändert.`)) return inventoryDialog(body.scrollTop);
+      const unweighed = checked.filter((s) => !s.inventoryMissing && !s.inventoryWeighed).length;
+      if (unweighed && !confirm(`${unweighed} geprüfte Rolle${unweighed > 1 ? 'n sind' : ' ist'} nicht gewogen. Ohne Gewicht abschließen? (Abbrechen = weiter wiegen)`)) return inventoryDialog(body.scrollTop);
+      if (lost.length) {
+        const archive = confirm(`${lost.length} fehlende Rolle${lost.length > 1 ? 'n' : ''} als „aufgebraucht“ ausmustern? (Abbrechen = behalten, nur der Platz wird frei)\n${lost.map((s) => L.spoolTitle(s)).join('\n')}`);
+        for (const s of lost) {
+          s.homeLocation = null;
+          s.location = { kind: archive ? 'empty' : 'none' };
+          if (archive) s.archived = true;
+        }
       }
       state.settings.inventory = null;
       await save();
       closeModal();
       render();
-      toast(`Inventur abgeschlossen: ${n} geprüft, ${missing.length} fehlen`);
+      toast(`Inventur abgeschlossen: ${checked.length} geprüft, ${lost.length} fehlen`);
+      const plan = L.planBoxSort(state.spools, state.settings, (s) => rem(s).remaining);
+      if (plan.moves.length) boxSortDialog();
     });
   });
 }
@@ -893,6 +938,7 @@ function specialDialog(id) {
 async function moveSpool(s, loc) {
   if (s.location && s.location.kind === 'box') s.homeLocation = s.location;
   s.location = loc;
+  s.inventoryMissing = false; // wer eine Rolle wegräumt, hat sie wiedergefunden
   await save();
   render();
   spoolDetail(s.id);
@@ -927,11 +973,53 @@ async function pickAms(id, unit, slot) {
   await moveSpool(s, loc);
 }
 
+// ---------- Boxen sortieren ----------
+
+function boxSortDialog() {
+  const st = state.settings;
+  const plan = L.planBoxSort(state.spools, st, (s) => rem(s).remaining);
+  const where = (l) => (!l || !l.kind || l.kind === 'none' ? 'ohne Platz' : L.locationLabel(l));
+  const line = (s) => `${sw(s.colorHex, 's')} <b>${esc(L.spoolTitle(s))}</b> <span class="muted">${L.formatGrams(rem(s).remaining)}</span>`;
+  const label = (b) => {
+    const list = b.slots.filter(Boolean).map((x) => x.spool);
+    const uniq = (a) => [...new Set(a.filter(Boolean))];
+    const colors = uniq(list.map(L.sortColorName));
+    return `${uniq(list.map((s) => L.materialBase(s.material))).join(' + ')}${colors.length ? ` · ${colors.length > 1 ? `${colors[0]} bis ${colors[colors.length - 1]}` : colors[0]}` : ''}`;
+  };
+  openModal(`${head('Boxen sortieren')}
+    <div class="mbody">
+      <p class="muted">Sortiert nach Material, dann Farbe. Bei gleicher Farbe kommt die leerste Rolle zuerst.</p>
+      <p><b>${plan.moves.length ? `${plan.moves.length} Rolle${plan.moves.length > 1 ? 'n' : ''} umräumen` : 'Alles ist schon sortiert'}</b></p>
+      ${plan.overflow.length ? `<p><span class="badge danger">${plan.overflow.length} passen nicht in die Boxen</span><br>${plan.overflow.map(line).join('<br>')}</p>` : ''}
+      ${plan.missing.length ? `<p class="muted">Als fehlend markiert, nicht eingeplant: ${plan.missing.map((s) => esc(L.spoolTitle(s))).join(', ')}</p>` : ''}
+      ${plan.moves.length ? `<h3>Umräumen</h3><p class="muted">Am besten zuerst alle diese Rollen herausnehmen, dann einsortieren.</p>
+        <div class="list">${plan.moves.map((m) => `<div class="card move">${line(m.spool)}<div>${esc(where(m.from))} → <b>${esc(where(m.to))}</b></div></div>`).join('')}</div>` : ''}
+      <h3>So sieht es danach aus</h3>
+      <div class="list">${plan.boxes.map((b) => `<div class="card plan">
+        <div><b>📦 Box ${b.box}${state.boxes[b.box] && state.boxes[b.box].name ? ' · ' + esc(state.boxes[b.box].name) : ''}</b> <span class="muted">${esc(label(b))}</span></div>
+        ${b.slots.map((x, i) => `<div>${i + 1}. ${x ? `${line(x.spool)}${x.reserved ? ' <span class="badge info">bleibt im AMS/Drucker, Platz reserviert</span>' : ''}` : '<span class="muted">frei</span>'}</div>`).join('')}
+      </div>`).join('')}</div>
+    </div>
+    <div class="mfoot"><button type="button" data-close>Abbrechen</button><button type="button" class="primary" data-apply>Übernehmen</button></div>`, (root) => {
+    $('[data-apply]', root).addEventListener('click', async () => {
+      // neu rechnen: während der Dialog offen war, kann ein Sync den Bestand geändert haben
+      const fresh = L.planBoxSort(state.spools, state.settings, (s) => rem(s).remaining);
+      const sig = (p) => JSON.stringify(p.moves.map((m) => [m.spool.id, m.from, m.to]));
+      if (sig(fresh) !== sig(plan)) { boxSortDialog(); toast('Der Bestand hat sich geändert – bitte den neuen Plan prüfen'); return; }
+      L.applyBoxSort(fresh);
+      await save();
+      closeModal();
+      render();
+      toast('Boxen sortiert');
+    });
+  });
+}
+
 // ---------- Ansicht: Boxen ----------
 
 function viewBoxes() {
   const st = state.settings;
-  let html = '<div class="boxes">';
+  let html = '<p style="margin:0 0 10px"><button data-act="box-sort">🗂 Nach Material &amp; Farbe sortieren</button></p><div class="boxes">';
   for (let b = 1; b <= st.boxCount; b++) {
     const info = state.boxes[b] || {};
     const occ = L.boxOccupancy(b, state.spools, st.slotsPerBox);
@@ -2883,6 +2971,7 @@ document.addEventListener('click', async (e) => {
     case 'spools-clear': spoolsClearDialog(); break;
     case 'tare-guess': tareGuessDialog(); break;
     case 'inventory': inventoryDialog(); break;
+    case 'box-sort': boxSortDialog(); break;
     case 'special': specialDialog(id); break;
     case 'bambu-undo': {
       const imp = lastBambuImport();

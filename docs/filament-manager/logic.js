@@ -1060,3 +1060,82 @@ export function matchBambuSpools(cloud, spools, prints) {
   }
   return rows;
 }
+
+// ---------- Boxen sortieren ----------
+
+const SORT_MATERIALS = ['PLA', 'PETG', 'TPU', 'ABS', 'ASA'];
+const SORT_COLORS = ['Weiß', 'Natur', 'Beige', 'Transparent', 'Gelb', 'Gold', 'Orange', 'Rot', 'Dunkelrot', 'Pink', 'Lila', 'Blau', 'Hellblau', 'Türkis', 'Grün', 'Hellgrün', 'Dunkelgrün', 'Braun', 'Silber', 'Grau', 'Schwarz'];
+const rankIn = (list, v) => (list.includes(v) ? list.indexOf(v) : list.length);
+export const sortColorName = (s) => (hexToRgb(s.colorHex) ? baseColorName(s.colorHex) : String(s.colorName || ''));
+
+/**
+ * Plan: Rollen nach Material, dann Farbe, dann Restmenge (leerste zuerst) auf die Boxplätze verteilen.
+ * AMS-/Drucker-Rollen bleiben liegen und bekommen einen Platz für die Rückkehr reserviert; „Sonstiger Ort“ und
+ * bei der Inventur als fehlend markierte Rollen werden nicht eingeplant. Ändert nichts, siehe applyBoxSort.
+ */
+export function planBoxSort(spools, settings, remainingOf) {
+  const { boxCount, slotsPerBox } = settings;
+  const capacity = boxCount * slotsPerBox;
+  const live = spools.filter((s) => !s.archived);
+  const kind = (s) => (s.location && s.location.kind) || 'none';
+  // „fehlt“ gilt nur, solange die Rolle keinen Platz hat: wer sie wieder einräumt, hat sie gefunden
+  const missing = live.filter((s) => s.inventoryMissing && kind(s) === 'none');
+  let items = live.filter((s) => kind(s) !== 'other' && !missing.includes(s));
+  const away = (s) => kind(s) === 'ams' || kind(s) === 'printer';
+  const left = (s) => Number(remainingOf(s)) || 0;
+  const overflow = [];
+  if (items.length > capacity) {
+    // zuerst die Reservierungen streichen, dann leere, dann die vollsten (angebrochene gehören in die Trockenbox)
+    const drop = new Set(items.slice().sort((a, b) => away(b) - away(a) || (left(b) <= 0) - (left(a) <= 0) || left(b) - left(a) || String(a.id).localeCompare(String(b.id))).slice(0, items.length - capacity));
+    overflow.push(...[...drop].filter((s) => !away(s)));
+    items = items.filter((s) => !drop.has(s));
+  }
+  const material = (s) => materialBase(s.material);
+  const matRank = (s) => (material(s) ? rankIn(SORT_MATERIALS, material(s)) : 99);
+  items.sort((a, b) => matRank(a) - matRank(b) || material(a).localeCompare(material(b))
+    || rankIn(SORT_COLORS, sortColorName(a)) - rankIn(SORT_COLORS, sortColorName(b))
+    || sortColorName(a).localeCompare(sortColorName(b), 'de') || left(a) - left(b) || String(a.id).localeCompare(String(b.id)));
+
+  const chunk = (list) => Array.from({ length: Math.ceil(list.length / slotsPerBox) }, (_, i) => list.slice(i * slotsPerBox, (i + 1) * slotsPerBox));
+  const groups = [...new Set(items.map(material))].map((m) => items.filter((s) => material(s) === m));
+  const ownBoxes = groups.reduce((n, g) => n + Math.ceil(g.length / slotsPerBox), 0) <= boxCount;
+  const chunks = ownBoxes ? groups.flatMap(chunk) : chunk(items);
+
+  // jeder Inhalt kommt in die Box, in der schon die meisten seiner Rollen liegen (wenig umräumen)
+  const inBox = (s, b) => kind(s) === 'box' && Number(s.location.box) === b;
+  const free = Array.from({ length: boxCount }, (_, i) => i + 1);
+  const pairs = chunks.flatMap((c, i) => free.map((b) => ({ i, b, n: c.filter((s) => inBox(s, b)).length })))
+    .filter((x) => x.n).sort((x, y) => y.n - x.n || x.i - y.i || x.b - y.b);
+  const boxOf = [];
+  for (const { i, b } of pairs) if (boxOf[i] == null && free.includes(b)) { boxOf[i] = b; free.splice(free.indexOf(b), 1); }
+  chunks.forEach((c, i) => { if (boxOf[i] == null) boxOf[i] = free.shift(); });
+
+  const boxes = [];
+  const target = new Map();
+  chunks.forEach((c, i) => {
+    const b = boxOf[i];
+    // auch innerhalb der Box in Sortierfolge, ab Platz 1
+    const slots = Array.from({ length: slotsPerBox }, (_, k) => c[k] || null);
+    slots.forEach((s, k) => s && target.set(s.id, { kind: 'box', box: b, slot: k + 1 }));
+    boxes.push({ box: b, slots: slots.map((s) => s && { spool: s, reserved: away(s) }) });
+  });
+  boxes.sort((a, b) => a.box - b.box);
+
+  const changes = live.map((s) => {
+    const to = target.get(s.id) || null;
+    if (away(s)) return { spool: s, location: s.location, homeLocation: to };
+    if (kind(s) === 'other') return { spool: s, location: s.location, homeLocation: null };
+    return { spool: s, location: to || { kind: 'none' }, homeLocation: null };
+  });
+  const moves = changes.filter((c) => !away(c.spool) && kind(c.spool) !== 'other' && !sameLocation(c.spool.location, c.location) && !(kind(c.spool) === 'none' && c.location.kind === 'none'))
+    .map((c) => ({ spool: c.spool, from: c.spool.location, to: c.location }));
+  return { boxes, moves, overflow, missing, changes };
+}
+
+export function applyBoxSort(plan) {
+  for (const c of plan.changes) {
+    c.spool.location = c.location;
+    c.spool.homeLocation = c.homeLocation;
+    if (c.location && c.location.kind === 'box') c.spool.inventoryMissing = false;
+  }
+}
