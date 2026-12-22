@@ -288,22 +288,37 @@ export function parseModelSettings(xml) {
   return { names, plates };
 }
 
+// Vorgabename aus stats3mf („Teil 3“) zählt wie kein Name
+const UNNAMED_RE = /^(Teil( \d+)?)?$/;
+
+// Abmessungen gleich (±1 %, mind. 0,1 mm); x/y dürfen vertauscht sein (auf der Platte um 90° gedreht)
+function sameSize(a, b) {
+  if (!a || !b) return true;
+  const sorted = ([x, y, z]) => [Math.min(x, y), Math.max(x, y), z];
+  const sb = sorted(b);
+  return sorted(a).every((v, i) => Math.abs(v - sb[i]) <= Math.max(0.1, Math.max(v, sb[i]) * 0.01));
+}
+
 /**
- * Teile gruppieren: gleiche Teile (Name + Volumen ±1 %) werden zu einem Eintrag mit Anzahl zusammengefasst.
+ * Teile gruppieren: gleiche Teile (Name + Volumen ±1 %) werden zu einem Eintrag mit Anzahl zusammengefasst,
+ * auch über mehrere Druckplatten hinweg (es zählt die Platte des ersten). Namenlose Teile: Volumen + Abmessungen.
  * Rückgabe: [{ name, copies, plate, volume, area, size, overhangArea, supportVolume }]
  */
 export function groupParts(parts) {
   const groups = [];
   for (const p of parts) {
-    const base = String(p.name || 'Teil').replace(/\.(stl|obj|3mf|step|stp)$/i, '');
-    const g = groups.find((x) => x.name === base && (x.plate || 0) === (p.plate || 0) && Math.abs(x.volume - p.volume) <= Math.max(x.volume, p.volume) * 0.01);
+    const base = String(p.name || '').replace(/\.(stl|obj|3mf|step|stp)$/i, '');
+    const unnamed = UNNAMED_RE.test(base);
+    const g = groups.find((x) => (unnamed ? x.unnamed && sameSize(x.size, p.size) : !x.unnamed && x.name === base)
+      && Math.abs(x.volume - p.volume) <= Math.max(x.volume, p.volume) * 0.01);
     if (g) { g.copies++; continue; }
     groups.push({
-      name: base, copies: 1, plate: p.plate || 0,
+      name: base, unnamed, copies: 1, plate: p.plate || 0,
       volume: p.volume, area: p.area, size: p.size, overhangArea: p.overhangArea || 0, supportVolume: p.supportVolume || 0,
     });
   }
-  return groups;
+  // namenlose Gruppen fortlaufend nummerieren
+  return groups.map(({ unnamed, ...g }, i) => (unnamed ? { ...g, name: `Teil ${i + 1}` } : g));
 }
 
 function normPath(p) {

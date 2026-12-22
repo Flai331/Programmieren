@@ -4,6 +4,7 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
 import java.util.UUID
 
 // Übergabe vom Modell-Browser (eigener Prozess) an die App: Die Datei liegt im Cache-Ordner „shared“,
@@ -29,10 +30,15 @@ object BrowserHandoff {
             .put("text", text)
         val tmp = File(dir(context), "$PENDING.tmp")
         tmp.writeText(json.toString())
-        tmp.renameTo(File(dir(context), PENDING))
+        if (!tmp.renameTo(File(dir(context), PENDING))) {
+            tmp.delete()
+            throw IOException("Übergabe an die App fehlgeschlagen")
+        }
     }
 
-    // Von der App beim Zurückkehren aufgerufen: einmalig abholen
+    fun hasPending(context: Context): Boolean = File(dir(context), PENDING).exists()
+
+    // Erst aufrufen, wenn die Seite die Datei wirklich abholt: einmalig
     fun take(context: Context): String? {
         val f = File(dir(context), PENDING)
         if (!f.exists()) return null

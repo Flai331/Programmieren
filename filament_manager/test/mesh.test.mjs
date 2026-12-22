@@ -219,3 +219,39 @@ test('ZIP-Download wird in 3D-Dateien ausgepackt', async () => {
   const noModel = new File([makeZip({ 'readme.txt': 'hi' })], 'leer.zip');
   assert.deepEqual(await expandZip(noModel), [noModel]);
 });
+
+test('3MF ohne Objektnamen: gleiche Kopien („Teil 1/2/3“) werden gruppiert', () => {
+  const part = (name, size, volume = 1000) => ({ name, size, volume, area: 600 });
+  const g = M.groupParts([
+    part('Teil 1', [20, 10, 5]), part('Teil 2', [10, 20, 5]), // um 90° gedreht
+    part('Teil 3', [40, 5, 5]), // gleiches Volumen, andere Form
+    part('', [20, 10, 5]), part('Teil 5', [20, 10, 5], 1100),
+  ]);
+  assert.deepEqual(g.map((x) => [x.name, x.copies]), [['Teil 1', 3], ['Teil 2', 1], ['Teil 3', 1]]);
+  // echte Namen bleiben getrennt
+  assert.equal(M.groupParts([part('Links', [10, 10, 10]), part('Rechts', [10, 10, 10])]).length, 2);
+
+  // aus einer echten 3MF ohne Namen
+  const v = [[0, 0, 0], [10, 0, 0], [0, 10, 0], [0, 0, 10]].map(([x, y, z]) => `<vertex x="${x}" y="${y}" z="${z}"/>`).join('');
+  const t = [[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]].map(([a, b, c]) => `<triangle v1="${a}" v2="${b}" v3="${c}"/>`).join('');
+  const xml = `<model><resources><object id="1"><mesh><vertices>${v}</vertices><triangles>${t}</triangles></mesh></object></resources><build><item objectid="1"/><item objectid="1"/><item objectid="1"/></build></model>`;
+  const st = M.stats3mf(new Map([['3D/3dmodel.model', xml]]));
+  assert.deepEqual(M.groupParts(st.parts).map((x) => x.copies), [3]);
+});
+
+test('Gleiche Teile auf verschiedenen Platten sind eine Gruppe (Platte der ersten)', () => {
+  const part = (plate) => ({ name: 'Fuß', plate, size: [10, 10, 10], volume: 1000, area: 600 });
+  const g = M.groupParts([part(2), part(1), part(3)]);
+  assert.equal(g.length, 1);
+  assert.equal(g[0].copies, 3);
+  assert.equal(g[0].plate, 2);
+});
+
+test('ZIP mit zu vielen Modellen meldet, wie viele fehlen', async () => {
+  const stl = binarySTL(cubeTris());
+  const zip = new File([makeZip({ 'a.stl': stl, 'b.stl': stl, 'c.stl': stl })], 'viele.zip');
+  const out = await expandZip(zip, 2);
+  assert.equal(out.length, 2);
+  assert.equal(out.skipped, 1);
+  assert.equal((await expandZip(zip)).skipped, undefined);
+});

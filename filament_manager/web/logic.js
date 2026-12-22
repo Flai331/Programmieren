@@ -842,6 +842,12 @@ export function docNumber(prefix, n, date = new Date()) {
 
 // ---------- Auftrag v2: Filament-Zeilen, Rollenempfehlung, Endpreis, Kunden ----------
 
+/** Alle ausgewerteten Dateien sind mehrteilig und kein Teil ist gewählt – aus den Dateien wird nichts gedruckt. */
+export function noPartsSelected(o) {
+  const list = ((o && o.photos) || []).map((p) => p.analysis).filter(Boolean);
+  return list.length > 0 && list.every((a) => a.parts && a.parts.length && a.parts.every((p) => p.on === false));
+}
+
 /**
  * Filament-Zeilen eines Auftrags – ein Teil bzw. eine Farbe je Zeile:
  * { id, name, material, colorHex, colorWish, grams (pro Stück, Modell), supportGrams (pro Stück), spoolId ('' = automatisch), src }
@@ -849,6 +855,7 @@ export function docNumber(prefix, n, date = new Date()) {
  */
 export function orderLines(o) {
   if (o && Array.isArray(o.lines) && o.lines.length) return o.lines;
+  if (noPartsSelected(o)) return [];
   if (o && (o.gramsPerPiece || o.material || o.colorHex)) {
     return [{ id: 'l0', name: '', material: o.material || '', colorHex: o.colorHex || '', colorWish: o.colorWish || '', grams: Number(o.gramsPerPiece) || 0, supportGrams: 0, spoolId: '', src: '' }];
   }

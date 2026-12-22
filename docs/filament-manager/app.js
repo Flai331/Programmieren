@@ -143,12 +143,12 @@ async function connectSync(url, key) {
 }
 
 let toastTimer;
-function toast(msg) {
+function toast(msg, ms = 2800) {
   const t = $('#toast');
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+  toastTimer = setTimeout(() => t.classList.remove('show'), ms);
 }
 
 const spoolById = (id) => state.spools.find((s) => s.id === id);
@@ -1497,6 +1497,7 @@ async function analyzeForOrder(file) {
   };
 }
 
+const skippedText = (name, n) => `⚠️ ${name}: ${n} ${n === 1 ? '3D-Datei' : '3D-Dateien'} nicht übernommen (zu viele in einer ZIP)`;
 const modelTitle = (n) => String(n || '').replace(/(\.gcode)?\.(stl|3mf|obj)$/i, '').replace(/[_-]+/g, ' ').trim();
 const baseName = (n) => String(n || '').replace(/\.(gcode\.3mf|3mf|stl|obj)$/i, '');
 
@@ -1534,9 +1535,11 @@ function buildLines(draft) {
     } else if (a.parts && a.parts.length) {
       // mehrteiliges Modell: nur die ausgewählten Teile, jedes als eigene Zeile
       a.parts.forEach((p, i) => {
-        if (p.on === false) return;
         const id = `f:${f.id}:p${i}`;
-        const prev = old.get(id) || {};
+        // abgewählt: Anzahl, Material, Rolle … am Teil merken, damit sie beim Wiederwählen zurückkommen
+        if (p.on === false) { if (old.has(id)) p.saved = old.get(id); return; }
+        const prev = old.get(id) || p.saved || {};
+        delete p.saved;
         const material = prev.own ? prev.material : draft.material || 'PLA';
         const n = prev.count !== undefined ? partCount(prev) : Math.max(1, p.copies || 1);
         const own = { infill: ownNum(prev.infill, 0, 100), walls: ownNum(prev.walls, 1, 10) };
@@ -1578,13 +1581,14 @@ function buildLines(draft) {
     }
   }
   const fromFiles = lines.length > 0;
+  const noParts = L.noPartsSelected(draft);
   for (const l of draft.lines || []) {
     if (l.auto) continue;
-    if (l.id === 'm:alt' && fromFiles) continue; // alte „Gramm pro Stück“ durch die Datei ersetzt
+    if (l.id === 'm:alt' && (fromFiles || noParts)) continue; // alte „Gramm pro Stück“ durch die Datei ersetzt
     lines.push(l); // selbst hinzugefügte Zeilen
   }
   // ältere Aufträge: Zeile aus material/gramsPerPiece übernehmen, solange keine Datei da ist
-  if (!lines.length && !(draft.lines || []).length && (draft.gramsPerPiece || draft.material)) {
+  if (!lines.length && !noParts && !(draft.lines || []).length && (draft.gramsPerPiece || draft.material)) {
     lines.push({ id: 'm:alt', auto: false, name: '', material: draft.material || '', colorHex: draft.colorHex || '', colorWish: draft.colorWish || '', grams: Number(draft.gramsPerPiece) || 0, supportGrams: 0, spoolId: '' });
   }
   return { lines, hours: L.round(hours, 2) };
@@ -1595,9 +1599,11 @@ function refreshDerived(o) {
   const { lines, hours } = buildLines(o);
   o.lines = lines;
   o.gramsPerPiece = L.orderGramsPerPiece(o);
-  if (!o.hoursManual) o.hoursPerPiece = hours || o.hoursPerPiece || '';
+  // kein Teil gewählt: keine alten Stunden/Preise stehen lassen
+  const noParts = L.noPartsSelected(o);
+  if (!o.hoursManual) o.hoursPerPiece = hours || (noParts ? '' : o.hoursPerPiece) || '';
   const pr = L.orderPrice(o, state.spools, state.prints, state.settings);
-  if (!o.priceManual) o.price = pr.calc.total || '';
+  if (!o.priceManual) o.price = noParts && !lines.length ? '' : pr.calc.total || '';
   return pr;
 }
 
@@ -1871,11 +1877,13 @@ function orderForm(id) {
     const msg = $('#file-msg', root);
     const refreshFiles = () => { $('#photo-list', root).innerHTML = filesHtml(); hydrate($('#photo-list', root)); $('#parts-area', root).innerHTML = partsHtml(); };
     const addFiles = async (files, cameraImage = false) => {
+      const skipped = [];
       // ZIP-Downloads (Printables, Thingiverse …) auspacken
       if (!cameraImage) {
         const out = [];
         for (const f of files) {
           const x = await expandZip(f).catch(() => [f]);
+          if (x.skipped) skipped.push(skippedText(f.name, x.skipped));
           if (x.length > 1 || x[0] !== f) { msg.hidden = false; msg.textContent = `${f.name}: ${x.length} 3D-Datei${x.length > 1 ? 'en' : ''} ausgepackt`; }
           out.push(...x);
         }
@@ -1894,6 +1902,7 @@ function orderForm(id) {
         draft.photos.push(entry);
         if (entry.analysis && entry.analysis.parts) { msg.hidden = false; msg.textContent = `🧩 ${f.name} hat ${entry.analysis.parts.length} verschiedene Teile – unten auswählen, welche du willst.`; }
       }
+      if (skipped.length) { msg.textContent = [msg.hidden ? '' : msg.textContent, ...skipped].filter(Boolean).join(' · '); msg.hidden = false; }
       modalDirty = true;
       refreshFiles();
       update();
@@ -3032,7 +3041,14 @@ async function attachToOrder(id, files, text) {
   toast('Füge hinzu …');
   o.photos = o.photos || [];
   const errs = [];
+  const unpacked = [];
   for (const f of files) {
+    const x = await expandZip(f).catch(() => [f]);
+    if (x.skipped) errs.push(skippedText(f.name, x.skipped));
+    unpacked.push(...x);
+  }
+  for (let f of unpacked) {
+    f = await withSniffedName(f);
     const entry = await storeOrderFile(f);
     if (entry.error) errs.push(`${f.name}: ${entry.error}`);
     delete entry.error;
@@ -3047,7 +3063,8 @@ async function attachToOrder(id, files, text) {
   await save();
   render();
   orderDetail(id);
-  toast(errs.length ? errs.join(' · ') : `Zu „${o.title || 'Auftrag'}“ hinzugefügt`);
+  if (errs.length) toast(errs.join(' · '), 8000);
+  else toast(`Zu „${o.title || 'Auftrag'}“ hinzugefügt`);
 }
 
 // ---------- Fotos ansehen: zoomen (Finger, Mausrad, Doppeltippen), wischen, extern öffnen ----------

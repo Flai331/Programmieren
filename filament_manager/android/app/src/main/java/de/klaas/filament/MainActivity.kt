@@ -40,8 +40,14 @@ class MainActivity : ComponentActivity() {
 
     private var fileCallback: ValueCallback<Array<Uri>>? = null
 
-    // Per „Teilen“ / „Öffnen mit“ empfangene Druckdatei; die Web-App holt sie mit AndroidBridge.takeSharedFile() ab.
-    @Volatile private var sharedFile: String? = null
+    companion object {
+        // Per „Teilen“ / „Öffnen mit“ empfangene Druckdatei; die Web-App holt sie mit AndroidBridge.takeSharedFile() ab.
+        // Liegt außerhalb der Activity, damit sie ein recreate() (z. B. nach einem Seitenabsturz) übersteht.
+        @Volatile private var sharedFile: String? = null
+    }
+
+    // WebView-Prozess ist weg: das alte WebView nicht mehr anfassen
+    private var crashed = false
 
     private fun deliver(uris: Array<Uri>?) {
         fileCallback?.onReceiveValue(uris)
@@ -133,6 +139,7 @@ class MainActivity : ComponentActivity() {
             @android.annotation.TargetApi(26)
             override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
                 Log.e("Filament", "WebView-Prozess beendet (crash=${detail.didCrash()})")
+                crashed = true
                 (view.parent as? android.view.ViewGroup)?.removeView(view)
                 view.destroy()
                 recreate()
@@ -188,6 +195,7 @@ class MainActivity : ComponentActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (crashed) return
                 // Offenes Fenster schließen statt die App zu beenden (bei Eingaben fragt die Web-App nach)
                 webView.evaluateJavascript(
                     "(function(){return !!(window.fmBack&&window.fmBack())})()"
@@ -202,20 +210,24 @@ class MainActivity : ComponentActivity() {
         })
 
         receiveFile(intent)
-        if (savedInstanceState != null) webView.restoreState(savedInstanceState) else webView.loadUrl(startUrl)
+        // nach einem Absturz ist nichts gespeichert → restoreState liefert null → neu laden
+        if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) webView.loadUrl(startUrl)
     }
 
     override fun onResume() {
         super.onResume()
-        // Download aus dem Modell-Browser (eigener Prozess) abholen
-        val f = BrowserHandoff.take(this) ?: return
-        sharedFile = f
-        if (::webView.isInitialized) webView.evaluateJavascript("window.onSharedFile&&window.onSharedFile()", null)
+        // Download aus dem Modell-Browser (eigener Prozess) wartet: Die Seite holt ihn mit takeSharedFile() ab.
+        // Lädt sie noch, fragt sie beim Start selbst – bis dahin bleibt er liegen.
+        if (sharedFile != null || BrowserHandoff.hasPending(this)) notifyShared()
+    }
+
+    private fun notifyShared() {
+        if (!crashed && ::webView.isInitialized) webView.evaluateJavascript("window.onSharedFile&&window.onSharedFile()", null)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (receiveFile(intent)) webView.evaluateJavascript("window.onSharedFile&&window.onSharedFile()", null)
+        if (receiveFile(intent)) notifyShared()
     }
 
     // Dateien/Text aus ACTION_SEND / ACTION_SEND_MULTIPLE (Teilen, z. B. aus WhatsApp) bzw. ACTION_VIEW (Öffnen mit).
@@ -284,7 +296,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        webView.saveState(outState)
+        if (!crashed) webView.saveState(outState)
     }
 
     private fun toast(text: String) = runOnUiThread {
@@ -292,16 +304,19 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun sendUpdate(state: JSONObject) = runOnUiThread {
-        webView.evaluateJavascript("window.fmUpdate&&window.fmUpdate(" + state.toString() + ")", null)
+        if (!crashed) webView.evaluateJavascript("window.fmUpdate&&window.fmUpdate(" + state.toString() + ")", null)
     }
 
     inner class Bridge {
         // Empfangene Datei als JSON {name, data(Base64)} – einmalig, danach leer
         @JavascriptInterface
         fun takeSharedFile(): String {
-            val f = sharedFile ?: return ""
-            sharedFile = null
-            return f
+            val f = sharedFile
+            if (f != null) {
+                sharedFile = null
+                return f
+            }
+            return BrowserHandoff.take(this@MainActivity) ?: ""
         }
 
         // Modellseite (MakerWorld, Printables …) im App-Browser öffnen; Downloads kommen als geteilte Datei zurück

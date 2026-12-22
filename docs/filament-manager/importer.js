@@ -137,6 +137,7 @@ export async function withSniffedName(file) {
 
 /**
  * ZIP-Downloads (Printables, Thingiverse, „alle Dateien“) auspacken: liefert die 3D-Dateien darin als einzelne Dateien.
+ * Mehr als max Modelle: das Ergebnis trägt in .skipped, wie viele fehlen.
  * Keine ZIP / kein 3D-Inhalt → [file] unverändert. 3MF-Dateien sind selbst ZIPs und werden nicht ausgepackt.
  */
 export async function expandZip(file, max = 60) {
@@ -155,5 +156,6 @@ export async function expandZip(file, max = 60) {
     const bytes = await zip.read(e.name);
     out.push(new File([bytes], e.name.split('/').pop(), { type: 'application/octet-stream', lastModified: file.lastModified || Date.now() }));
   }
+  if (models.length > max) out.skipped = models.length - max;
   return out;
 }

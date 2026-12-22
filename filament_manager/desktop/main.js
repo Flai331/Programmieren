@@ -80,7 +80,7 @@ const MODEL_MAX = 80 * 1024 * 1024;
 let modelWin = null;
 ipcMain.on('fm-open-browser', (_e, url) => {
   if (!/^https?:\/\//i.test(String(url || ''))) return;
-  if (modelWin && !modelWin.isDestroyed()) { modelWin.loadURL(url); modelWin.focus(); return; }
+  if (modelWin && !modelWin.isDestroyed()) { modelWin.__startUrl = url; modelWin.loadURL(url); modelWin.focus(); return; }
   modelWin = new BrowserWindow({
     width: 1100, height: 850, parent: win || undefined, title: 'Modell herunterladen',
     icon: path.join(__dirname, 'build', 'icon.png'), autoHideMenuBar: true,
