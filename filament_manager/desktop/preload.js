@@ -18,5 +18,8 @@ contextBridge.exposeInMainWorld('DesktopBridge', {
   // Datei im Standard-Programm öffnen (Fotos-App zum Zoomen, PDF, Slicer …)
   openFile: (name, mime, b64) => ipcRenderer.send('fm-open-file', { name, mime, b64 }),
   // Modellseite (MakerWorld, Printables …) im eigenen Fenster öffnen; Downloads kommen in den offenen Auftrag
+  // Rückfragen über Electron statt window.confirm/alert (sonst verlieren Eingabefelder den Fokus)
+  confirm: (msg) => ipcRenderer.sendSync('fm-dialog', { kind: 'confirm', msg: String(msg ?? '') }),
+  alert: (msg) => { ipcRenderer.sendSync('fm-dialog', { kind: 'alert', msg: String(msg ?? '') }); },
   openModelBrowser: (url) => ipcRenderer.send('fm-open-browser', String(url || '')),
 });

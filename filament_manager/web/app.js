@@ -5,6 +5,12 @@ import * as M from './mesh.js';
 import { buildDocPdf, docFileName } from './pdfdoc.js';
 import * as S from './sync.js';
 
+// Windows-App: native confirm()/alert() lassen die Eingabefelder ohne Tastatur zurück → Dialoge der App nutzen
+if (window.DesktopBridge && window.DesktopBridge.confirm) {
+  window.confirm = (m) => window.DesktopBridge.confirm(m);
+  window.alert = (m) => window.DesktopBridge.alert(m);
+}
+
 let state = L.emptyState();
 let meta = S.emptyMeta();
 const syncUi = { busy: false, timer: null, pending: false };

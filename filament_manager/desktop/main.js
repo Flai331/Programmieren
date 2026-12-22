@@ -47,6 +47,31 @@ function getUpdater() {
   return updater;
 }
 
+// Windows/Electron: nach confirm()/alert() bekommen Eingabefelder sonst keine Tastatur mehr,
+// bis man das Fenster minimiert. Deshalb eigener Dialog und danach den Fokus neu setzen.
+function refocus() {
+  if (!win || win.isDestroyed()) return;
+  win.blur();
+  win.focus();
+  win.webContents.focus();
+}
+ipcMain.on('fm-dialog', (e, { kind, msg } = {}) => {
+  let result = false;
+  try {
+    const ask = kind === 'confirm';
+    const i = dialog.showMessageBoxSync(win, {
+      type: ask ? 'question' : 'info', message: String(msg || ''),
+      buttons: ask ? ['OK', 'Abbrechen'] : ['OK'], defaultId: 0, cancelId: ask ? 1 : 0, noLink: true,
+    });
+    result = ask && i === 0;
+    refocus();
+  } catch (err) {
+    console.error('fm-dialog', err);
+  } finally {
+    e.returnValue = result;
+  }
+});
+
 ipcMain.on('fm-version', (e) => { e.returnValue = JSON.stringify(versionInfo()); });
 ipcMain.on('fm-update-check', () => {
   if (!versionInfo().enabled) return send({ state: 'none' });
@@ -133,7 +158,7 @@ ipcMain.on('fm-open-browser', (_e, url) => {
     });
   }
   modelWin.__startUrl = url;
-  modelWin.on('closed', () => { modelWin = null; });
+  modelWin.on('closed', () => { modelWin = null; refocus(); });
   modelWin.loadURL(url);
 });
 
