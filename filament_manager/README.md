@@ -14,6 +14,12 @@ Im Auftrag den Link einfügen → **„🌐 Modell herunterladen & berechnen“*
 - **ZIP-Downloads** werden automatisch ausgepackt (nur STL/OBJ/3MF).
 - **Mehrere Teile**: Bei 3MF-Projekten erscheint die Liste **„welche Teile willst du?“** mit den echten Teilenamen aus Bambu Studio; gleiche Teile werden zusammengefasst („4× Fuß“). Häkchen weg → Teil fällt aus dem Preis. Jedes gewählte Teil bekommt eine eigene Zeile mit Material, Anzahl, Infill und Wänden.
 
+### Inventur
+Auf der Filament-Seite **„📋 Inventur“**: alle Rollen nach Lagerplatz abhaken („✓ da“ / „✗ fehlt“), auf Wunsch mit Waagengewicht. Unterbrechen geht jederzeit; beim Abschließen werden fehlende Rollen nach Rückfrage ausgemustert, ungeprüfte bleiben unverändert.
+
+### Spezialfilament (Härte ↔ Temperatur)
+In der Rolle **„🌡 Spezialfilament einrichten“**: Vorlage wählen (Siraya Flex TPU Air) oder Hersteller-Adresse eintragen und **„Werte von der Seite holen“** (Android/Windows-App; im Browser den Seitentext einfügen). Die Auswertung läuft ohne KI: Tabellen Temperatur/Härte/Fluss und Angaben wie Bett, Tempo, Trocknen. Werte nur in Bildern oder per Skript nachgeladene Werte werden nicht erkannt. **Wunschhärte** eingeben → passende Temperatur und Flussrate (zwischen den Tabellenwerten gerechnet).
+
 ## Funktionen
 
 **Filament & Lagerplatz**

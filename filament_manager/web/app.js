@@ -4,6 +4,7 @@ import { parseFile, analyzeModelFile, withSniffedName, expandZip } from './impor
 import * as M from './mesh.js';
 import { buildDocPdf, docFileName } from './pdfdoc.js';
 import * as S from './sync.js';
+import * as SP from './special.js';
 
 // Windows-App: native confirm()/alert() lassen die Eingabefelder ohne Tastatur zurück → Dialoge der App nutzen
 if (window.DesktopBridge && window.DesktopBridge.confirm) {
@@ -308,6 +309,7 @@ function viewFilament() {
     html += `<div class="list">${list.map(spoolCard).join('')}</div>`;
     const untyped = tareCandidates().length;
     html += `<p style="text-align:center;margin:18px 0 80px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">${untyped ? `<button data-act="tare-guess">⚖️ Leergewicht nach Marke setzen (${untyped})</button>` : ''}<button data-act="spools-clear">🗑 Rollen löschen …</button></p>`;
+    html = html.replace('<div class="list">', `<p style="margin:0 0 10px"><button data-act="inventory">📋 Inventur${state.settings.inventory ? ' fortsetzen' : ''}</button></p><div class="list">`);
   }
   html += `<button class="primary fab" data-act="new-spool">＋ Rolle</button>`;
   return html;
@@ -321,6 +323,7 @@ function spoolCard(s) {
     <div>
       <div class="t">${esc(L.spoolTitle(s))} ${s.archived ? '<span class="badge info">leer</span>' : low ? '<span class="badge warn">wenig</span>' : ''}</div>
       <div class="meta">${L.formatGrams(r.remaining)} übrig (${r.percent} %) · ca. ${Math.round(r.meters)} m${r.weighedAt ? ' · gewogen' : ''}</div>
+      ${s.special ? `<div class="meta">🌡 ${esc(specialLine(s.special))}</div>` : ''}
       ${remBar(r)}
     </div>
     ${locBadge(s.location)}
@@ -367,6 +370,9 @@ function spoolDetail(id) {
         ${s.weighings && s.weighings.length ? `<dt>Gewogen</dt><dd>${fmtDateTime(r.weighedAt)}</dd>` : ''}
         ${s.note ? `<dt>Notiz</dt><dd class="pre">${esc(s.note)}</dd>` : ''}
       </dl>
+      <h3>Härte & Temperatur</h3>
+      ${s.special ? `<p>${esc(specialLine(s.special))}<br><small class="muted">${esc([s.special.temp && `Düse ${s.special.temp} °C`, s.special.bed && `Bett ${s.special.bed} °C`, s.special.speed && `${s.special.speed} mm/s`, s.special.fan && `Lüfter ${s.special.fan}`, s.special.dry && `Trocknen ${s.special.dry}`, s.special.hint].filter(Boolean).join(' · '))}</small></p>` : ''}
+      <p><button class="small" data-act="special" data-id="${s.id}">🌡 ${s.special ? 'Ändern / Wunschhärte' : 'Spezialfilament einrichten'}</button></p>
       <h3>Verbrauch</h3>
       ${usages.length ? `<div class="list">${usages.slice(0, 30).map((u) => `
         <div class="card" style="padding:8px 10px;display:flex;justify-content:space-between;gap:8px">
@@ -616,7 +622,7 @@ function spoolForm(id, copyFrom) {
             const occ = L.occupant(nextLoc, state.spools);
             if (occ && !confirm(`Platz ist schon belegt von „${L.spoolTitle(occ)}“. Trotzdem dort einlagern?`)) return;
           }
-          const sp = { id: L.uid('s'), ...data, location: nextLoc, weighings: [], archived: false, created: new Date().toISOString() };
+          const sp = { id: L.uid('s'), ...data, ...(copyFrom && copyFrom.special ? { special: structuredClone(copyFrom.special) } : {}), location: nextLoc, weighings: [], archived: false, created: new Date().toISOString() };
           if (Number.isFinite(gross) && i === 0) sp.weighings.push({ date: new Date().toISOString(), remaining: L.remainingFromScale(gross, data.emptyWeight) });
           state.spools.push(sp);
           created.push(sp);
@@ -672,6 +678,214 @@ function weighDialog(id) {
       render();
       spoolDetail(s.id);
       toast('Restmenge aktualisiert');
+    });
+  });
+}
+
+// ---------- Inventur ----------
+
+// Stand wird an jeder Rolle gespeichert (inventoryAt/…Missing), eine unterbrochene Inventur geht weiter.
+const inventorySpools = () => {
+  const rank = (l) => (!l ? 9 : l.kind === 'box' ? 0 : l.kind === 'ams' ? 1 : l.kind === 'other' ? 2 : 3);
+  return state.spools.filter((s) => !s.archived).sort((a, b) => rank(a.location) - rank(b.location)
+    || L.locationLabel(a.location).localeCompare(L.locationLabel(b.location), 'de', { numeric: true }) || L.spoolTitle(a).localeCompare(L.spoolTitle(b), 'de'));
+};
+
+async function inventoryDialog(keepScroll = 0) {
+  if (!state.settings.inventory) { state.settings.inventory = { startedAt: new Date().toISOString() }; await save(); }
+  const start = state.settings.inventory.startedAt;
+  const list = inventorySpools();
+  const done = (s) => s.inventoryAt && s.inventoryAt >= start;
+  const n = list.filter(done).length;
+  const missing = list.filter((s) => done(s) && s.inventoryMissing);
+  const diffs = list.filter((s) => done(s) && !s.inventoryMissing && s.inventoryDiff);
+  openModal(`${head('Inventur')}
+    <div class="mbody">
+      <p><b>${n} von ${list.length}</b> Rollen geprüft · begonnen ${fmtDateTime(start)}${missing.length ? ` · <span class="badge danger">${missing.length} fehlen</span>` : ''}${diffs.length ? ` · Abweichung ${L.round(diffs.reduce((t, s) => t + s.inventoryDiff, 0), 0)} g` : ''}</p>
+      <div class="bar"><i style="width:${list.length ? Math.round((n / list.length) * 100) : 0}%"></i></div>
+      <div class="list">${list.map((s) => `<div class="card inv" data-inv="${esc(s.id)}">
+        <div>${sw(s.colorHex, 's')} <b>${esc(L.spoolTitle(s))}</b> ${locBadge(s.location)}
+          ${done(s) ? (s.inventoryMissing ? '<span class="badge danger">fehlt</span>' : `<span class="badge info">✓ geprüft${s.inventoryDiff ? ` (${s.inventoryDiff > 0 ? '+' : ''}${L.round(s.inventoryDiff, 0)} g)` : ''}</span>`) : ''}</div>
+        <div class="meta muted">laut App ${L.formatGrams(rem(s).remaining)} · auf der Waage ca. ${L.formatGrams(rem(s).remaining + (Number(s.emptyWeight) || 0))}</div>
+        <div class="row" style="align-items:center;margin-top:6px">
+          <input inputmode="decimal" placeholder="Waage (g), optional" aria-label="Waagengewicht">
+          <button type="button" class="small shrink" data-ok>✓ da</button>
+          <button type="button" class="small ghost shrink" data-gone>✗ fehlt</button>
+        </div>
+      </div>`).join('')}</div>
+    </div>
+    <div class="mfoot"><button type="button" class="ghost left" data-reset>Neu beginnen</button><button type="button" data-close>Später weiter</button><button type="button" class="primary" data-finish>Abschließen</button></div>`, (root) => {
+    const body = $('.mbody', root);
+    body.scrollTop = keepScroll;
+    const redraw = () => inventoryDialog(body.scrollTop);
+    body.addEventListener('click', async (e) => {
+      const card = e.target.closest('[data-inv]');
+      if (!card || !e.target.closest('[data-ok],[data-gone]')) return;
+      const s = spoolById(card.dataset.inv);
+      if (!s) return;
+      const gone = !!e.target.closest('[data-gone]');
+      const g = num($('input', card).value, NaN);
+      s.inventoryAt = new Date().toISOString();
+      s.inventoryMissing = gone;
+      s.inventoryDiff = 0;
+      if (!gone && Number.isFinite(g)) {
+        const now = L.remainingFromScale(g, s.emptyWeight);
+        s.inventoryDiff = L.round(now - rem(s).remaining, 1);
+        s.weighings = s.weighings || [];
+        s.weighings.push({ date: s.inventoryAt, remaining: now });
+      }
+      await save();
+      redraw();
+    });
+    $('[data-reset]', root).addEventListener('click', async () => {
+      if (!confirm('Inventur neu beginnen? Die Häkchen werden zurückgesetzt, gewogene Werte bleiben.')) return;
+      state.settings.inventory = { startedAt: new Date().toISOString() };
+      await save();
+      inventoryDialog();
+    });
+    $('[data-finish]', root).addEventListener('click', async () => {
+      const open = list.length - n;
+      if (open && !confirm(`${open} Rollen sind noch nicht geprüft. Trotzdem abschließen? Sie bleiben unverändert.`)) return;
+      if (missing.length && confirm(`${missing.length} fehlende Rolle${missing.length > 1 ? 'n' : ''} als „aufgebraucht“ ausmustern?\n${missing.map((s) => L.spoolTitle(s)).join('\n')}`)) {
+        for (const s of missing) { s.archived = true; s.location = { kind: 'empty' }; }
+      }
+      state.settings.inventory = null;
+      await save();
+      closeModal();
+      render();
+      toast(`Inventur abgeschlossen: ${n} geprüft, ${missing.length} fehlen`);
+    });
+  });
+}
+
+// ---------- Spezialfilament (Härte ↔ Temperatur) ----------
+
+const pageRequests = new Map();
+function onPage(r) {
+  const done = r && pageRequests.get(r.id);
+  if (done) { pageRequests.delete(r.id); done(r); }
+}
+window.onPageFetched = onPage;
+window.addEventListener('message', (e) => { if (e.source === window && e.data && e.data.type === 'fm-page') onPage(e.data.payload); });
+
+/** Seite laden: in den Apps über die Brücke, im Browser nur, wenn die Seite es erlaubt. */
+async function fetchPage(url) {
+  const bridge = [window.AndroidBridge, window.DesktopBridge].find((b) => b && b.fetchPage);
+  if (bridge) {
+    return new Promise((resolve) => {
+      const id = L.uid('p');
+      pageRequests.set(id, resolve);
+      bridge.fetchPage(id, url);
+      setTimeout(() => onPage({ id, ok: false, error: 'Zeitüberschreitung' }), 35000);
+    });
+  }
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return { ok: true, url: res.url, html: await res.text() };
+  } catch {
+    return { ok: false, error: 'Der Browser darf fremde Seiten nicht lesen. In der Android-/Windows-App geht es – oder den Seitentext unten einfügen.' };
+  }
+}
+
+function wishText(table, shore) {
+  const w = SP.tempForShore(table, shore);
+  if (!w) return '';
+  const base = `${w.temp} °C${w.flow ? ` · Fluss ca. ${w.flow} %` : ''}`;
+  return w.clamped ? `${shore}A geht nicht – ${w.clamped} als die Tabelle. Am nächsten: ${w.shore}A bei ${base}` : `${w.shore}A → ${base}`;
+}
+const specialLine = (sp) => (sp.wish ? wishText(sp.table, sp.wish) : '') || `Spezialfilament${sp.temp ? ` · ${sp.temp} °C` : ''}`;
+
+function specialDialog(id) {
+  const s = spoolById(id);
+  if (!s) return;
+  const guess = SP.guessPreset(s.brand, s.material);
+  const cur = s.special || (guess ? { ...guess, preset: guess.id } : {});
+  const field = (name, label, ph) => `<label class="f">${label}<input name="${name}" value="${esc(cur[name] || '')}" placeholder="${ph}"></label>`;
+  openModal(`<form id="special-form">
+    ${head('Härte & Temperatur')}
+    <div class="mbody">
+      <p class="muted">${esc(L.spoolTitle(s))}</p>
+      <label class="f">Vorlage<select name="preset"><option value="">– eigene Werte –</option>${SP.PRESETS.map((p) => `<option value="${p.id}" ${p.id === cur.preset ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select></label>
+      <label class="f">Gewünschte Härte (Shore A)<input name="wish" type="number" min="30" max="100" value="${esc(cur.wish || '')}" placeholder="z. B. 72"></label>
+      <p id="wish-result" class="calc-result" hidden></p>
+      <label class="f">Internetseite des Herstellers<input name="url" type="url" value="${esc(cur.url || '')}" placeholder="https://…"></label>
+      <p><button type="button" data-fetch>🔎 Werte von der Seite holen</button></p>
+      <p id="fetch-msg" class="muted" hidden></p>
+      <div id="fetch-links"></div>
+      <details><summary>Seite lässt sich nicht lesen? Text kopieren und einfügen</summary>
+        <label class="f"><textarea name="paste" rows="4" placeholder="Seitentext hier einfügen"></textarea></label>
+        <button type="button" data-parse>Text auswerten</button></details>
+      <label class="f">Tabelle – je Zeile „Temperatur; Härte; Fluss %“ (bitte prüfen)<textarea name="table" rows="5">${esc(SP.tableToText(cur.table))}</textarea></label>
+      <div class="row">${field('temp', 'Düse °C', '235–270')}${field('bed', 'Bett °C', '35–50')}${field('speed', 'mm/s', '30–100')}</div>
+      <div class="row">${field('fan', 'Lüfter', 'an')}${field('dry', 'Trocknen', '6 h bei 70 °C')}</div>
+      ${field('hint', 'Hinweis', 'z. B. Retraction aus')}
+      <p class="muted" id="special-source">${cur.source ? `Quelle: ${esc(cur.source)}` : ''}</p>
+    </div>
+    <div class="mfoot">${s.special ? '<button type="button" class="danger left" data-remove>Entfernen</button>' : ''}<button type="button" data-close>Abbrechen</button><button class="primary" type="submit">Speichern</button></div>
+  </form>`, (root) => {
+    const f = $('#special-form', root);
+    let source = cur.source || '';
+    const msg = (t) => { const m = $('#fetch-msg', root); m.hidden = !t; m.textContent = t; };
+    const upd = () => {
+      const out = $('#wish-result', root);
+      const t = f.wish.value ? wishText(SP.textToTable(f.table.value), Number(f.wish.value)) : '';
+      out.hidden = !t;
+      out.textContent = t;
+    };
+    const setSource = (t) => { source = t; $('#special-source', root).textContent = t ? `Quelle: ${t}` : ''; };
+    // Gefundenes nur in die Felder schreiben – gespeichert wird erst nach dem Prüfen
+    const apply = (r, from) => {
+      if (r.table.length) f.table.value = SP.tableToText(r.table);
+      for (const k of ['temp', 'bed', 'speed', 'fan', 'dry']) if (r[k]) f[k].value = r[k];
+      const found = [r.table.length && `${r.table.length} Härte-Werte`, r.temp && 'Düse', r.bed && 'Bett', r.speed && 'Tempo', r.fan && 'Lüfter', r.dry && 'Trocknen'].filter(Boolean);
+      if (found.length) setSource(from);
+      msg(found.length ? `Gefunden: ${found.join(', ')}. Bitte prüfen und speichern.${r.table.length ? '' : ' Keine Härte-Tabelle auf dieser Seite.'}`
+        : 'Auf dieser Seite stehen keine lesbaren Werte (vielleicht nur als Bild). Unten eine Handbuch-Seite wählen oder Werte selbst eintragen.');
+      f.preset.value = '';
+      upd();
+    };
+    const load = async (url) => {
+      if (!/^https?:\/\//i.test(url)) { msg('Bitte eine Adresse mit https:// eintragen.'); return; }
+      msg('Lade Seite …');
+      $('#fetch-links', root).innerHTML = '';
+      const res = await fetchPage(url);
+      if (!f.isConnected) return;
+      if (!res.ok) { msg(`Seite nicht geladen: ${res.error}`); return; }
+      const r = SP.parsePage(res.html, res.url || url, s.material);
+      apply(r, res.url || url);
+      if (!r.table.length && r.links.length) {
+        $('#fetch-links', root).innerHTML = `<p class="muted">Passende Unterseiten:</p>${r.links.map((l) => `<button type="button" class="chip" data-link="${esc(l.url)}">${esc(l.label)}</button>`).join(' ')}`;
+      }
+    };
+    $('[data-fetch]', root).addEventListener('click', () => load(f.url.value.trim()));
+    $('#fetch-links', root).addEventListener('click', (e) => {
+      const b = e.target.closest('[data-link]');
+      if (b) { f.url.value = b.dataset.link; load(b.dataset.link); }
+    });
+    $('[data-parse]', root).addEventListener('click', () => apply(SP.parsePage(f.paste.value), 'eingefügter Seitentext'));
+    f.preset.addEventListener('change', () => {
+      const p = SP.presetById(f.preset.value);
+      if (!p) return;
+      f.url.value = p.url;
+      f.table.value = SP.tableToText(p.table);
+      for (const k of ['temp', 'bed', 'speed', 'fan', 'dry', 'hint']) f[k].value = p[k];
+      setSource(p.source);
+      upd();
+    });
+    f.addEventListener('input', upd);
+    upd();
+    const remove = $('[data-remove]', root);
+    if (remove) remove.addEventListener('click', async () => { delete s.special; await save(); render(); spoolDetail(s.id); });
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const special = { preset: f.preset.value, wish: num(f.wish.value, 0) || '', url: f.url.value.trim(), table: SP.textToTable(f.table.value), source };
+      for (const k of ['temp', 'bed', 'speed', 'fan', 'dry', 'hint']) special[k] = f[k].value.trim();
+      s.special = special;
+      await save();
+      render();
+      spoolDetail(s.id);
+      toast('Gespeichert');
     });
   });
 }
@@ -2668,6 +2882,8 @@ document.addEventListener('click', async (e) => {
     case 'bambu-lib': bambuLibraryDialog(); break;
     case 'spools-clear': spoolsClearDialog(); break;
     case 'tare-guess': tareGuessDialog(); break;
+    case 'inventory': inventoryDialog(); break;
+    case 'special': specialDialog(id); break;
     case 'bambu-undo': {
       const imp = lastBambuImport();
       if (!imp) break;

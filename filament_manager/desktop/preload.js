@@ -9,6 +9,11 @@ ipcRenderer.on('fm-shared', (_e, payload) => {
   window.postMessage({ type: 'fm-shared', payload }, '*');
 });
 
+// Geladene Webseite → Web-App (Antwort auf fetchPage)
+ipcRenderer.on('fm-page', (_e, payload) => {
+  window.postMessage({ type: 'fm-page', payload }, '*');
+});
+
 contextBridge.exposeInMainWorld('DesktopBridge', {
   appVersion: () => ipcRenderer.sendSync('fm-version'),
   updateCheck: () => ipcRenderer.send('fm-update-check'),
@@ -22,4 +27,6 @@ contextBridge.exposeInMainWorld('DesktopBridge', {
   confirm: (msg) => ipcRenderer.sendSync('fm-dialog', { kind: 'confirm', msg: String(msg ?? '') }),
   alert: (msg) => { ipcRenderer.sendSync('fm-dialog', { kind: 'alert', msg: String(msg ?? '') }); },
   openModelBrowser: (url) => ipcRenderer.send('fm-open-browser', String(url || '')),
+  // Webseite als Text laden (ohne CORS-Grenzen); Antwort kommt als Nachricht fm-page mit derselben id
+  fetchPage: (id, url) => ipcRenderer.send('fm-fetch-page', { id, url: String(url || '') }),
 });

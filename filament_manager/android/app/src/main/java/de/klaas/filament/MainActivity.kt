@@ -29,6 +29,9 @@ import androidx.webkit.WebViewAssetLoader
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.nio.charset.Charset
 
 // Die App ist eine Hülle um die Web-App (assets = filament_manager/web).
 // Sie ergänzt, was der Browser sonst selbst kann: Dateiauswahl, Kamera, Speichern, Teilen, Selbst-Update.
@@ -307,6 +310,72 @@ class MainActivity : ComponentActivity() {
         if (!crashed) webView.evaluateJavascript("window.fmUpdate&&window.fmUpdate(" + state.toString() + ")", null)
     }
 
+    // Meldung ist für die Anzeige in der Web-App gedacht
+    private class PageError(message: String) : Exception(message)
+
+    // Lädt eine Webseite; Rückgabe: End-Adresse und Text. Blockiert, daher nur im Hintergrund-Thread aufrufen.
+    // Weiterleitungen selbst verfolgen: HttpURLConnection folgt keinem Wechsel zwischen http und https.
+    private fun loadPage(start: String): Pair<String, String> {
+        val maxBytes = 3 * 1024 * 1024
+        val deadline = System.nanoTime() + 30_000_000_000L // gegen tröpfelnde Server
+        var url = URL(start.trim())
+        for (hop in 0..10) {
+            if (url.protocol != "http" && url.protocol != "https") throw PageError("Nur http- und https-Adressen werden unterstützt")
+            // Android sperrt unverschlüsseltes http (targetSdk ≥ 28) → immer über https laden
+            if (url.protocol == "http") url = URL("https", url.host, if (url.port == 80) -1 else url.port, url.file)
+            val conn = url.openConnection() as HttpURLConnection
+            try {
+                conn.instanceFollowRedirects = false
+                conn.connectTimeout = 15_000
+                conn.readTimeout = 15_000
+                // Accept-Encoding nicht setzen: sonst entpackt Android gzip nicht mehr selbst
+                conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36")
+                conn.setRequestProperty("Accept", "text/html,application/xhtml+xml,text/*;q=0.9,*/*;q=0.5")
+                conn.setRequestProperty("Accept-Language", "de-DE,de;q=0.9,en;q=0.8")
+                val code = conn.responseCode
+                if (code in intArrayOf(301, 302, 303, 307, 308)) {
+                    val location = conn.getHeaderField("Location") ?: throw PageError("Weiterleitung ohne Ziel")
+                    url = URL(url, location)
+                    continue
+                }
+                if (code !in 200..299) throw PageError("Die Webseite antwortet mit Fehler $code")
+                val contentType = conn.contentType ?: ""
+                val mime = contentType.substringBefore(';').trim().lowercase(java.util.Locale.ROOT)
+                if (!mime.startsWith("text/") && mime != "application/xhtml+xml") throw PageError("Die Adresse liefert keine Textseite")
+                val bytes = conn.inputStream.use { inp ->
+                    val out = java.io.ByteArrayOutputStream()
+                    val buf = ByteArray(16 * 1024)
+                    while (true) {
+                        val n = inp.read(buf)
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                        if (out.size() > maxBytes) throw PageError("Die Webseite ist größer als 3 MB")
+                        if (System.nanoTime() > deadline) throw PageError("Zeitüberschreitung beim Laden")
+                    }
+                    out.toByteArray()
+                }
+                val name = Regex("charset\\s*=\\s*\"?([^\";\\s]+)", RegexOption.IGNORE_CASE).find(contentType)?.groupValues?.get(1)
+                val charset = try {
+                    if (name != null) Charset.forName(name) else Charsets.UTF_8
+                } catch (e: IllegalArgumentException) {
+                    Charsets.UTF_8
+                }
+                return Pair(url.toString(), String(bytes, charset))
+            } finally {
+                conn.disconnect()
+            }
+        }
+        throw PageError("Zu viele Weiterleitungen")
+    }
+
+    private fun sendPage(result: JSONObject) {
+        // U+2028/2029 lässt JSONObject stehen; ältere WebViews lehnen sie in JS-Zeichenketten ab
+        val json = result.toString().replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+        runOnUiThread {
+            if (!crashed && !isDestroyed) webView.evaluateJavascript("window.onPageFetched&&window.onPageFetched($json)", null)
+        }
+    }
+
     inner class Bridge {
         // Empfangene Datei als JSON {name, data(Base64)} – einmalig, danach leer
         @JavascriptInterface
@@ -326,6 +395,30 @@ class MainActivity : ComponentActivity() {
             runOnUiThread {
                 startActivity(Intent(this@MainActivity, ModelBrowserActivity::class.java).putExtra(ModelBrowserActivity.EXTRA_URL, url))
             }
+        }
+
+        // Webseite laden (z. B. Herstellerseite zum Filament); Antwort über window.onPageFetched({id, ok, url, html | error})
+        @JavascriptInterface
+        fun fetchPage(id: String, url: String) {
+            Thread {
+                val result = JSONObject().put("id", id)
+                try {
+                    val (endUrl, html) = loadPage(url)
+                    result.put("ok", true).put("url", endUrl).put("html", html)
+                } catch (e: Exception) {
+                    Log.w("Filament", "Seite nicht geladen", e)
+                    val msg = when (e) {
+                        is PageError -> e.message
+                        is java.net.MalformedURLException -> "Ungültige Adresse"
+                        is java.net.UnknownHostException -> "Server nicht gefunden – besteht eine Internetverbindung?"
+                        is java.net.SocketTimeoutException -> "Zeitüberschreitung beim Laden"
+                        is javax.net.ssl.SSLException -> "Keine sichere Verbindung (https) zur Webseite möglich"
+                        else -> "Die Webseite konnte nicht geladen werden"
+                    }
+                    result.put("ok", false).put("url", url).put("error", msg)
+                }
+                sendPage(result)
+            }.start()
         }
 
         // Datei speichern (Sicherung, Anhang): Android fragt nach dem Speicherort

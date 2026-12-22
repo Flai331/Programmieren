@@ -162,6 +162,70 @@ ipcMain.on('fm-open-browser', (_e, url) => {
   modelWin.loadURL(url);
 });
 
+// Webseite für die Web-App laden (z. B. Herstellerseite hinter einem QR-Code): nur Text/HTML, mit Zeit- und Größengrenze.
+// net.request statt net.fetch: bei net.fetch ist response.url laut Electron-Doku falsch, die End-URL nach Weiterleitungen fehlte.
+const PAGE_MAX = 3 * 1024 * 1024;
+const PAGE_TIMEOUT = 15000;
+function loadPage(start) {
+  return new Promise((resolve) => {
+    let current = String(start || '');
+    let req = null;
+    let timer = null;
+    let done = false;
+    const finish = (result) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      resolve({ url: current, ...result });
+    };
+    const fail = (error) => {
+      finish({ ok: false, error });
+      if (req) req.abort();
+    };
+    const isWeb = (u) => { try { return /^https?:$/.test(new URL(u).protocol); } catch { return false; } };
+    if (!isWeb(current)) return fail('Ungültige Adresse – nur http und https sind möglich.');
+    try {
+      req = net.request({ url: current, redirect: 'manual' });
+      timer = setTimeout(() => fail('Zeitüberschreitung – die Seite hat nicht innerhalb von 15 Sekunden geantwortet.'), PAGE_TIMEOUT);
+      req.on('redirect', (_status, _method, next) => {
+        if (!isWeb(next)) return fail('Die Seite leitet auf eine nicht erlaubte Adresse weiter.');
+        current = next;
+        req.followRedirect();
+      });
+      req.on('error', () => fail('Die Seite ist nicht erreichbar.'));
+      req.on('response', (res) => {
+        res.on('error', () => fail('Die Übertragung der Seite ist fehlgeschlagen.'));
+        res.on('aborted', () => fail('Die Übertragung der Seite wurde abgebrochen.'));
+        if (res.statusCode < 200 || res.statusCode > 299) return fail(`Die Seite meldet einen Fehler (HTTP ${res.statusCode}).`);
+        const type = String([].concat(res.headers['content-type'] || '')[0] || '');
+        if (!/^\s*(text\/|application\/xhtml\+xml)/i.test(type)) return fail('Die Adresse liefert keine Text- oder HTML-Seite.');
+        const chunks = [];
+        let size = 0;
+        res.on('data', (chunk) => {
+          if (done) return;
+          size += chunk.length;
+          if (size > PAGE_MAX) return fail('Die Seite ist größer als 3 MB.');
+          chunks.push(chunk);
+        });
+        res.on('end', () => {
+          const charset = (/charset\s*=\s*["']?([^"';\s]+)/i.exec(type) || [])[1];
+          let decoder;
+          try { decoder = new TextDecoder(charset || 'utf-8'); } catch { decoder = new TextDecoder('utf-8'); }
+          finish({ ok: true, html: decoder.decode(Buffer.concat(chunks)) });
+        });
+      });
+      req.end();
+    } catch (err) {
+      console.error('fm-fetch-page', err);
+      fail('Die Seite ist nicht erreichbar.');
+    }
+  });
+}
+ipcMain.on('fm-fetch-page', async (_e, { id, url } = {}) => {
+  const result = await loadPage(url);
+  if (win && !win.isDestroyed()) win.webContents.send('fm-page', { id, ...result });
+});
+
 ipcMain.on('fm-update-install', () => {
   setImmediate(() => getUpdater().quitAndInstall(true, true));
 });
