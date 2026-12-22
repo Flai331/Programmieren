@@ -1474,10 +1474,22 @@ async function analyzeForOrder(file) {
         bySlot.set(f.slot, cur);
       }
     }
+    const filaments = [...bySlot.values()].map((f) => ({ ...f, grams: L.round(f.grams, 2) }));
+    // nur gleiche Teile sind Kopien (Stückzahl); verschiedene Teile gehören alle zu einem Stück
+    const names = res.plates.flatMap((p) => p.objects || []);
+    const geo = res.stats && res.stats.parts && res.stats.parts.length > 1 ? res.stats.parts : null;
+    const groups = geo ? M.groupParts(geo) : null;
+    const differ = groups ? groups.length > 1 : new Set(names).size > 1;
+    let parts = null;
+    if (differ) {
+      pieces = 1;
+      // Auswahl einzelner Teile nur, wenn die Slicer-Werte genau diese Teile abdecken und es eine Farbe ist
+      if (groups && filaments.length === 1 && names.length === geo.length) parts = groups.map((g) => ({ ...g, on: true }));
+    }
     return {
       kind: 'sliced', plates: res.plates.length, pieces: Math.max(1, pieces), hours: L.round(secs / 3600, 2),
-      filaments: [...bySlot.values()].map((f) => ({ ...f, grams: L.round(f.grams, 2) })),
-      size: res.stats ? res.stats.size : null,
+      filaments, size: res.stats ? res.stats.size : null,
+      ...(parts ? { parts } : {}), ...(differ && !parts ? { noPick: true } : {}),
     };
   }
   const st = res.stats;
@@ -1517,7 +1529,7 @@ function buildLines(draft) {
   for (const f of draft.photos || []) {
     const a = f.analysis;
     if (!a) continue;
-    if (a.kind === 'sliced') {
+    if (a.kind === 'sliced' && !a.parts) {
       a.filaments.forEach((fil, i) => {
         const id = `f:${f.id}:${i}`;
         const prev = old.get(id) || {};
@@ -1534,13 +1546,27 @@ function buildLines(draft) {
       hours += a.hours / a.pieces * partCount(old.get(`f:${f.id}:0`) || {});
     } else if (a.parts && a.parts.length) {
       // mehrteiliges Modell: nur die ausgewählten Teile, jedes als eigene Zeile
+      // Geslict: Schätzung je Teil so skalieren, dass alle Teile zusammen genau die Slicer-Werte ergeben
+      const fil = a.kind === 'sliced' ? a.filaments[0] : null;
+      const filMaterial = fil ? L.materialBase(fil.type) : '';
+      const scale = { grams: 1, hours: 1 };
+      if (fil) {
+        let g = 0, h = 0;
+        for (const p of a.parts) {
+          const e = M.estimateGrams(p, { ...slice, density: L.densityFor(filMaterial || draft.material || 'PLA') });
+          g += (e.grams + e.supportGrams) * (p.copies || 1);
+          h += e.hours * (p.copies || 1);
+        }
+        if (g > 0) scale.grams = fil.grams / g;
+        if (h > 0 && a.hours > 0) scale.hours = a.hours / h;
+      }
       a.parts.forEach((p, i) => {
         const id = `f:${f.id}:p${i}`;
         // abgewählt: Anzahl, Material, Rolle … am Teil merken, damit sie beim Wiederwählen zurückkommen
         if (p.on === false) { if (old.has(id)) p.saved = old.get(id); return; }
         const prev = old.get(id) || p.saved || {};
         delete p.saved;
-        const material = prev.own ? prev.material : draft.material || 'PLA';
+        const material = prev.own ? prev.material : filMaterial || draft.material || 'PLA';
         const n = prev.count !== undefined ? partCount(prev) : Math.max(1, p.copies || 1);
         const own = { infill: ownNum(prev.infill, 0, 100), walls: ownNum(prev.walls, 1, 10) };
         const e = M.estimateGrams(p, {
@@ -1549,14 +1575,15 @@ function buildLines(draft) {
         });
         lines.push({
           id, src: f.id, auto: true, exact: false, name: p.name || `Teil ${i + 1}`,
-          material, colorHex: prev.own ? prev.colorHex : draft.colorHex || '',
+          material, colorHex: prev.own ? prev.colorHex : (fil && fil.colorHex) || draft.colorHex || '',
           colorWish: prev.own ? prev.colorWish : draft.colorWish || '',
           own: !!prev.own, spoolId: prev.spoolId || '',
           count: n, infill: own.infill, walls: own.walls,
-          grams: L.round(e.grams * n, 1), supportGrams: L.round(e.supportGrams * n, 1),
-          supportLevel: e.supportLevel,
+          grams: L.round((fil ? e.grams + e.supportGrams : e.grams) * scale.grams * n, 1),
+          supportGrams: fil ? 0 : L.round(e.supportGrams * n, 1),
+          supportLevel: fil ? 'none' : e.supportLevel,
         });
-        hours += e.hours * n;
+        hours += e.hours * scale.hours * n;
       });
     } else {
       const id = `f:${f.id}`;
@@ -1678,9 +1705,8 @@ function orderForm(id) {
 
   const filesHtml = () => draft.photos.map((ph, i) => {
     const a = ph.analysis;
-    const info = a ? (a.kind === 'sliced'
-      ? `geslict · ${a.filaments.length} Farbe${a.filaments.length > 1 ? 'n' : ''}`
-      : a.parts ? `${a.parts.filter((p) => p.on !== false).length} von ${a.parts.length} Teilen gewählt`
+    const info = a ? (a.parts ? `${a.parts.filter((p) => p.on !== false).length} von ${a.parts.length} Teilen gewählt`
+      : a.kind === 'sliced' ? `geslict · ${a.filaments.length} Farbe${a.filaments.length > 1 ? 'n' : ''}`
         : `${a.size.map((n) => Math.round(n)).join('×')} mm${M.fitsPrinter(a.size) ? '' : ' ⚠️ zu groß für P1S'}`) : '';
     return /^image\//.test(ph.type || 'image/') && !MODEL_RE.test(ph.name || '')
       ? `<div class="ph"><img data-blob="${esc(ph.id)}" data-act="zoom" data-name="${esc(ph.name || 'Foto.jpg')}" alt=""><button type="button" class="x" data-rm="${i}">✕</button></div>`
@@ -1901,6 +1927,7 @@ function orderForm(id) {
         delete entry.error;
         draft.photos.push(entry);
         if (entry.analysis && entry.analysis.parts) { msg.hidden = false; msg.textContent = `🧩 ${f.name} hat ${entry.analysis.parts.length} verschiedene Teile – unten auswählen, welche du willst.`; }
+        else if (entry.analysis && entry.analysis.noPick) { msg.hidden = false; msg.textContent = `ℹ️ ${f.name}: geslicte Datei mit verschiedenen Teilen – berechnet wird alles zusammen. Zum Auswählen einzelner Teile die ungeslicte 3MF oder STL nehmen.`; }
       }
       if (skipped.length) { msg.textContent = [msg.hidden ? '' : msg.textContent, ...skipped].filter(Boolean).join(' · '); msg.hidden = false; }
       modalDirty = true;
