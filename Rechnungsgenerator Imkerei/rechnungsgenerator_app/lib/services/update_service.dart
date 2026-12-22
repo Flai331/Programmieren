@@ -187,12 +187,17 @@ class UpdateService {
   /// Nachsehen, ob etwas Neueres veröffentlicht ist.
   ///
   /// [installedBuild] ist herausziehbar, damit sich das Vergleichen prüfen
-  /// lässt, ohne die Konstante im Quelltext zu ändern.
-  Future<UpdateCheck> check({int installedBuild = kBuildNumber}) async {
+  /// lässt, ohne die Konstante im Quelltext zu ändern. [url] genauso: Die
+  /// Prüfungen setzen einen eigenen Server auf 127.0.0.1 davor, statt GitHub
+  /// wirklich zu fragen.
+  Future<UpdateCheck> check({
+    int installedBuild = kBuildNumber,
+    String url = releaseUrl,
+  }) async {
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 10);
     try {
-      final anfrage = await client.getUrl(Uri.parse(releaseUrl));
+      final anfrage = await client.getUrl(Uri.parse(url));
       anfrage.headers
           .set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
       anfrage.headers.set(HttpHeaders.userAgentHeader, _userAgent);

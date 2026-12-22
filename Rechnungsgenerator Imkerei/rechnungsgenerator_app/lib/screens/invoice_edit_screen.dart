@@ -316,37 +316,15 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
       await _dbService.insertCustomer(customer);
 
       final totals = _calculateTotals();
-      final invoice = InvoiceModel(
+      // Derselbe Beleg wie beim Verschicken und in der Vorschau. Bis Build 92
+      // stand er hier ein zweites Mal von Hand, Feld für Feld – und zwei
+      // Felder fehlten darin: der Absender und der Barhaken. „Bar bezahlt"
+      // ankreuzen und auf **Speichern** tippen verlor den Haken samt dem
+      // Stand „Bezahlt"; auf dem Beleg stand dann wieder die Bankverbindung.
+      final invoice = _buildInvoiceFromFields(
         id: _currentInvoice?.id ?? const Uuid().v4(),
-        invoiceNumber: _invoiceNumberCtrl.text,
-        companyId: _company?.id ?? 'default',
         customerId: customerId,
-        date: AppUtils.parseDate(_invoiceDateCtrl.text) ?? DateTime.now(),
-        paymentTerms: int.tryParse(_paymentTermsCtrl.text) ?? 14,
-        additionalInfo: _additionalInfoCtrl.text.isEmpty
-            ? null
-            : _additionalInfoCtrl.text,
-        taxRate: _parseTaxRate(),
-        subtotal: totals['subtotal']!,
-        vat: totals['vat']!,
-        total: totals['total']!,
-        createdAt: _currentInvoice?.createdAt ?? DateTime.now(),
-        updatedAt: DateTime.now(),
-        headerText: null,
-        headerTextSize: 24,
-        isGrossPrice: _isGrossPrice,
-        // Bestehenden Status beibehalten: Ohne das wurde eine bezahlte
-        // Rechnung beim Bearbeiten stillschweigend wieder zum Entwurf.
-        status:
-            _currentInvoice?.status ?? InvoiceModel.initialStatusFor(_docType),
-        documentType: _docType,
-        deliveryDate: AppUtils.parseDate(_deliveryDateCtrl.text),
-        // Die Herkunft nicht verlieren: gespeichert wird hier ein neu
-        // gebautes Modell, und ohne diese Zeile wüsste eine aus einer
-        // Bestellung entstandene Rechnung nach dem ersten Bearbeiten nicht
-        // mehr, woher sie kommt – die Bestellung stünde wieder als
-        // „nicht abgerechnet" da.
-        sourceId: _currentInvoice?.sourceId,
+        totals: totals,
       );
 
       await _dbService.insertInvoice(invoice);
@@ -396,9 +374,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
       SendRoute? weg;
 
       final totals = _calculateTotals();
-      // Derselbe Beleg wie beim bloßen Speichern – bis Build 69 stand er
-      // hier ein zweites Mal von Hand, Feld für Feld, und ein neues Feld
-      // fehlte dann in der einen Fassung.
+      // Derselbe Beleg wie beim bloßen Speichern und in der Vorschau.
       final basis = _buildInvoiceFromFields(
         id: _currentInvoice?.id ?? const Uuid().v4(),
         customerId: customerId,
@@ -565,6 +541,14 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     );
   }
 
+  /// Der Beleg aus den Feldern – für alle drei Wege.
+  ///
+  /// **Eine Stelle, drei Aufrufer:** Speichern, Speichern & Senden und die
+  /// PDF-Vorschau. Stünden die Felder mehrfach da, fehlte eines in einer
+  /// Fassung – genau so verlor „Speichern" bis Build 92 den Absender und den
+  /// Barhaken.
+  ///
+  /// Alle drei prüfen vorher mit [_validateForm]; die Nummer ist also da.
   InvoiceModel _buildInvoiceFromFields({
     required String id,
     required String customerId,
@@ -576,9 +560,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     return DocumentService.withCashPaid(
       InvoiceModel(
         id: id,
-        invoiceNumber: _invoiceNumberCtrl.text.isEmpty
-            ? 'RE-2024-001'
-            : _invoiceNumberCtrl.text,
+        invoiceNumber: _invoiceNumberCtrl.text,
         companyId: _company?.id ?? 'default',
         customerId: customerId,
         date: AppUtils.parseDate(_invoiceDateCtrl.text) ?? DateTime.now(),
@@ -595,10 +577,16 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
         headerText: null,
         headerTextSize: 24,
         isGrossPrice: _isGrossPrice,
+        // Bestehenden Stand beibehalten: Ohne das wurde eine bezahlte
+        // Rechnung beim Bearbeiten stillschweigend wieder zum Entwurf.
         status:
             _currentInvoice?.status ?? InvoiceModel.initialStatusFor(_docType),
         documentType: _docType,
         deliveryDate: AppUtils.parseDate(_deliveryDateCtrl.text),
+        // Die Herkunft nicht verlieren: hier entsteht ein neu gebautes
+        // Modell, und ohne diese Zeile wüsste eine aus einer Bestellung
+        // entstandene Rechnung nach dem ersten Bearbeiten nicht mehr, woher
+        // sie kommt – die Bestellung stünde wieder als „nicht abgerechnet" da.
         sourceId: _currentInvoice?.sourceId,
         senderId: _senderId,
       ),
@@ -649,6 +637,15 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     if (_customerNameCtrl.text.isEmpty) {
       _showError('Empfänger-Name erforderlich');
       _tabController.animateTo(2);
+      return false;
+    }
+    // Ohne Nummer stand bis Build 92 „RE-2024-001" auf dem gespeicherten
+    // Beleg – eine erfundene Nummer, die mit dem Muster des Betriebs nichts
+    // zu tun hat und zweimal vergeben sein kann. Erzeugen lässt sie sich
+    // oben mit einem Tippen; geraten wird sie nicht.
+    if (_invoiceNumberCtrl.text.trim().isEmpty) {
+      _showError('${InvoiceModel.numberLabelFor(_docType)} erforderlich');
+      _tabController.animateTo(3);
       return false;
     }
     if (_items.isEmpty) {

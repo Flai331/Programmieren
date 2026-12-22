@@ -18,6 +18,12 @@ Map<String, Object?> dokumentZeile({
   /// an den alten Bestell-Belegen, an einem Angebot, und an der Rechnung,
   /// die aus einem von beiden entstand.
   String? liefertermin,
+
+  /// Die abweichende Absenderanschrift, oder null für die Betriebsanschrift.
+  String? absender,
+
+  /// Der Barhaken: 1 heißt bar bezahlt.
+  int barBezahlt = 0,
 }) =>
     {
       'id': id,
@@ -36,4 +42,6 @@ Map<String, Object?> dokumentZeile({
       'created_at': '2026-11-20T09:00:00.000',
       'delivery_date': liefertermin,
       'source_id': quelle,
+      'sender_id': absender,
+      'cash_paid': barBezahlt,
     };

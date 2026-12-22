@@ -11,10 +11,16 @@ import '../support/invoice_rows.dart';
 /// Was beim Speichern erhalten bleiben muss.
 ///
 /// Der Editor baut beim Speichern ein **neues** Modell aus den Feldern; was
-/// dort nicht abgeschrieben wird, ist weg. Das traf in dieser Reihe zwei
-/// Dinge: den Liefertermin und die Herkunft. Verliert eine aus einer
-/// Bestellung erzeugte Rechnung ihre Herkunft, stünde die Bestellung nach dem
-/// ersten Bearbeiten wieder als „nicht abgerechnet" da.
+/// dort nicht abgeschrieben wird, ist weg. Das traf in dieser Reihe vier
+/// Dinge: den Liefertermin, die Herkunft, den Barhaken und den abweichenden
+/// Absender. Verliert eine aus einer Bestellung erzeugte Rechnung ihre
+/// Herkunft, stünde die Bestellung nach dem ersten Bearbeiten wieder als
+/// „nicht abgerechnet" da.
+///
+/// Barhaken und Absender fielen heraus, weil **Speichern** den Beleg ein
+/// zweites Mal von Hand zusammensetzte, während **Speichern & Senden** und
+/// die Vorschau ihn aus `_buildInvoiceFromFields` nahmen. Seit Build 92 ist
+/// es eine Stelle für alle drei.
 void main() {
   setUpAll(() {
     sqfliteFfiInit();
@@ -246,5 +252,111 @@ void main() {
     expect(gespeichert['source_id'], 'best-1',
         reason: 'ohne die Herkunft stünde die Bestellung wieder als '
             'nicht abgerechnet da');
+  });
+
+  /// Eine Rechnung, die schon bar bezahlt ist und von einer abweichenden
+  /// Anschrift kommt. Beides steht in Feldern des Editors; beides muss das
+  /// Speichern überstehen, ohne dass jemand es noch einmal antippt.
+  Future<void> saeheBarRechnung() async {
+    await datenbank.insertSender(SenderModel(
+      id: 'abs-1',
+      name: 'Honighof am Moor',
+      street: 'Moorweg 3',
+      zipcode: '27777',
+      city: 'Ganderkesee',
+      createdAt: DateTime(2026, 2, 1),
+    ));
+    await db.insert(
+        'invoices',
+        dokumentZeile(
+          id: 're-bar',
+          nummer: 'RE-2026-002',
+          typ: 'invoice',
+          stand: 'paid',
+          summe: 27.5,
+          absender: 'abs-1',
+          barBezahlt: 1,
+        ));
+    await datenbank.insertInvoiceItem(InvoiceItemModel(
+      id: 'p-3',
+      invoiceId: 're-bar',
+      description: 'Sommerblüte 500 g',
+      quantity: 5,
+      unit: 'Stk',
+      price: 5.5,
+      taxRate: 7,
+      createdAt: DateTime(2026, 11, 20),
+    ));
+  }
+
+  /// Speichern, danach die Lager-Rückfrage wegtippen (bei der Rechnung kommt
+  /// sie immer) und die Zeile zurücklesen.
+  Future<Map<String, Object?>> speichereUndLies(
+      WidgetTester tester, String id) async {
+    await tippeSpeichern(tester);
+    await wartenAuf(tester, find.text('Nicht buchen'),
+        warum: 'die Rückfrage, ob abgebucht werden soll');
+    await tester.tap(find.text('Nicht buchen'));
+    await tester.pumpAndSettle();
+    return zeile(tester, id);
+  }
+
+  testWidgets('eine bar bezahlte Rechnung bleibt bar bezahlt', (tester) async {
+    // Bis Build 92 war der Haken nach dem Speichern weg und der Stand fiel
+    // zurück: auf dem nächsten Ausdruck stand dann wieder die
+    // Bankverbindung, obwohl das Geld längst da war.
+    await oeffneEditor(tester, 're-bar', zusaetzlich: saeheBarRechnung);
+    await wartenAuf(tester, find.text('Rechnung bearbeiten'),
+        warum: 'die Kopfzeile des Editors');
+
+    final gespeichert = await speichereUndLies(tester, 're-bar');
+
+    expect(gespeichert['updated_at'], isNotNull,
+        reason: 'sonst prüfte der Test die gesäte Zeile');
+    expect(gespeichert['cash_paid'], 1,
+        reason: 'der Haken stand im Feld und muss zurückgeschrieben werden');
+    expect(gespeichert['status'], 'paid',
+        reason: 'bar bezahlt heißt bezahlt – kein Rückfall auf Entwurf');
+  });
+
+  testWidgets('die abweichende Absenderanschrift bleibt stehen',
+      (tester) async {
+    // Ein Beleg, der unter einer anderen Anschrift hinausgeht, ging nach dem
+    // Speichern wieder unter der Betriebsanschrift hinaus – ohne dass etwas
+    // darauf hinwies.
+    await oeffneEditor(tester, 're-bar', zusaetzlich: saeheBarRechnung);
+    await wartenAuf(tester, find.text('Rechnung bearbeiten'));
+
+    final gespeichert = await speichereUndLies(tester, 're-bar');
+
+    expect(gespeichert['sender_id'], 'abs-1',
+        reason: 'sonst stünde auf dem Beleg eine andere Anschrift als vorher');
+  });
+
+  testWidgets('ohne Nummer wird nicht gespeichert, sondern nachgefragt',
+      (tester) async {
+    // Bis Build 92 schrieb der Editor bei leerem Feld „RE-2024-001" auf den
+    // Beleg – eine erfundene Nummer, die mit dem Muster des Betriebs nichts
+    // zu tun hat und zweimal vergeben sein kann.
+    await oeffneEditor(tester, 're-bar', zusaetzlich: saeheBarRechnung);
+    await wartenAuf(tester, find.text('Rechnung bearbeiten'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(Tab, 'Rechnung'));
+    await tester.pumpAndSettle();
+    await wartenAuf(tester, find.text('RE-2026-002'),
+        warum: 'die Nummer im Formular');
+    await tester.enterText(find.widgetWithText(TextField, 'RE-2026-002'), '');
+    await tester.pumpAndSettle();
+
+    await tippeSpeichern(tester);
+
+    expect(find.text('Rechnungsnummer erforderlich'), findsOneWidget,
+        reason: 'der Imker soll die Nummer erzeugen oder eintippen');
+    final zurueck = await zeile(tester, 're-bar');
+    expect(zurueck['updated_at'], isNull,
+        reason: 'gespeichert werden darf hier gar nichts');
+    expect(zurueck['invoice_number'], 'RE-2026-002',
+        reason: 'und schon gar nicht mit einer erfundenen Nummer');
   });
 }

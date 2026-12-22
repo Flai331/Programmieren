@@ -2306,18 +2306,6 @@ class DatabaseService {
   /// Offline-only → immer leer.
   Future<List<InvoiceModel>> getUnsyncedInvoices() async => [];
 
-  Future<void> updateInvoice(InvoiceModel invoice) async {
-    final db = await database;
-    await db.update(
-      'invoices',
-      invoice.toMap(),
-      where: 'id = ?',
-      whereArgs: [invoice.id],
-    );
-    FeedbackService.logDbOperation('UPDATE', 'invoices', id: invoice.id);
-    onInvoicesChanged?.call();
-  }
-
   Future<void> deleteInvoice(String id) async {
     final db = await database;
     await db.delete('invoice_items', where: 'invoice_id = ?', whereArgs: [id]);

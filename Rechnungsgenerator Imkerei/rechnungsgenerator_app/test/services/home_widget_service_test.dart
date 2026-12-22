@@ -176,7 +176,10 @@ void main() {
       expect(rufe, 1, reason: 'angelegt');
       await datenbank.updateInvoiceStatus('r1', 'sent');
       expect(rufe, 2, reason: 'Stand gewechselt');
-      await datenbank.updateInvoice(beleg(
+      // Bearbeiten geht über denselben Weg wie Anlegen: `insertInvoice`
+      // ersetzt die Zeile mit derselben Kennung. Zwei Wege zum selben Ziel
+      // gab es bis Build 92, benutzt wurde nur dieser.
+      await datenbank.insertInvoice(beleg(
           id: 'r1',
           kunde: 'k1',
           datum: DateTime(2026, 6, 1),

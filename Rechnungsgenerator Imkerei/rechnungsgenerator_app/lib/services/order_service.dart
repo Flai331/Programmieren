@@ -402,10 +402,6 @@ class OrderService {
   static String summaryOf(List<OrderItemModel> zeilen) =>
       zeilen.map((z) => z.summary).join(' · ');
 
-  /// Wieviele Gläser insgesamt – für die Karte in der Liste.
-  static int jarsOf(List<OrderItemModel> zeilen) =>
-      zeilen.fold(0, (summe, z) => summe + z.jars);
-
   /// Je Zeile der passende Lagerposten und ob der Bestand reicht.
   ///
   /// Gesucht wird über **Sorte und Füllgewicht**, nicht über den Namen:

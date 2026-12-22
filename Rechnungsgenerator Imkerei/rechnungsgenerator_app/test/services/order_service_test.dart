@@ -259,7 +259,6 @@ void main() {
       ];
       expect(OrderService.summaryOf(zeilen),
           '24 × Sommerblüte 500 g · 12 × Raps 250 g');
-      expect(OrderService.jarsOf(zeilen), 36);
     });
 
     test('was die Gläser nominal wiegen', () {
