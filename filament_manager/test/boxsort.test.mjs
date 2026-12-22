@@ -54,3 +54,12 @@ test('AMS, fehlende Rollen, anderer Ort und Platzmangel', () => {
   assert.equal(s[3].inventoryMissing, false);
   assert.equal(sort(s, 3, 2).moves.length, 0);
 });
+
+test('laufende Inventur: fehlende Rolle mit altem Platz wird nicht eingeplant', () => {
+  const s = [sp('da', 'PLA', '#000000', 500, box(1, 1)), sp('weg', 'PLA', '#FFFFFF', 500, box(1, 2), { inventoryMissing: true, inventoryAt: '2026-12-02' })];
+  const plan = L.planBoxSort(s, { boxCount: 2, slotsPerBox: 2, inventory: { startedAt: '2026-12-01' } }, (x) => x.g);
+  assert.deepEqual(plan.missing.map((x) => x.id), ['weg']);
+  L.applyBoxSort(plan);
+  assert.equal(s[1].location.kind, 'none');
+  assert.equal(s[1].inventoryMissing, true);
+});

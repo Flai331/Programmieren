@@ -59,3 +59,10 @@ test('Umgebrochener Quelltext: Tabellenzeile zählt als eine Zeile', () => {
   assert.equal(r.fan, '100 %');
   assert.equal(r.dry, '4-6 h bei 70 - 80 °C');
 });
+
+test('PDF-Zeilen: Satz mit „temperature … hardness“ ist keine Tabellenüberschrift, Umbruch beim Trocknen', () => {
+  const tr = (...c) => `<tr>${c.map((x) => `<td>${x}</td>`).join('')}</tr>`;
+  const r = S.parsePage(`<table>${tr('temperature affects hardness and')}${tr('Print Temp (°C)', 'Approx. Shore', 'Flow Rate')}${tr('Hardness', '(%)')}${tr('230°C - 240°C', '~85A', '~85% - 90%')}${tr('250°C', '~75A', '~65% - 70%')}${tr('dry the filament in an oven at 70°C - 80°C')}${tr('for 4-6 hours before printing.')}</table>`);
+  assert.deepEqual(r.table, [{ temp: 235, shore: 85, flow: 88 }, { temp: 250, shore: 75, flow: 68 }]);
+  assert.equal(r.dry, '4-6 h bei 70 - 80 °C');
+});

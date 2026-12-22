@@ -329,3 +329,6 @@ details.sect .sum { font-weight: 400; font-size: 13px; color: var(--muted); }
 .parts-pick .parts-all { margin-left: auto; display: flex; gap: 4px; }
 .parts-pick .part-row { align-items: flex-start; margin: 6px 0; }
 .parts-pick .part-row input { margin-top: 3px; }
+
+.card.steps { display: block; margin: 10px 0; }
+.card.steps .muted { margin: 6px 0; }

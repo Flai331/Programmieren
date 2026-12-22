@@ -94,7 +94,8 @@ function fromTable(html) {
   if (rows.length < 2) return [];
   // Kopfzeile nennt die Spalten – oder die erste Spalte die Zeilen (gedrehte Tabelle)
   let grid = rows;
-  const headerAt = (g) => g.findIndex((r) => r.some((c) => RE_TEMP.test(c)) && r.some((c) => RE_SHORE.test(c)));
+  // Temperatur und Härte müssen in verschiedenen Zellen stehen (ein Satz mit beiden Wörtern ist keine Überschrift)
+  const headerAt = (g) => g.findIndex((r) => r.some((c) => RE_TEMP.test(c) && !RE_SHORE.test(c)) && r.some((c) => RE_SHORE.test(c)));
   let h = headerAt(grid);
   if (h < 0) {
     const width = Math.max(...rows.map((r) => r.length));
@@ -139,7 +140,7 @@ export function parsePage(html, baseUrl = '', material = '') {
     if (lines.length > table.length) table = lines;
   }
   const dash = '\\s*(?:°\\s*C)?\\s*(?:-|–|—|to|bis|~)\\s*';
-  const dry = text.match(/dry(?:ing)?[^\n]{0,80}?(\d{2}(?:(?:\s*°\s*C)?\s*[-–]\s*\d{2})?)\s*°\s*C[^\n]{0,40}?(\d{1,2}(?:\s*[-–]\s*\d{1,2})?)\s*(?:h\b|hours?)/i);
+  const dry = text.match(/dry(?:ing)?[^\n]{0,80}?(\d{2}(?:(?:\s*°\s*C)?\s*[-–]\s*\d{2})?)\s*°\s*C[^\d]{0,40}?(\d{1,2}(?:\s*[-–]\s*\d{1,2})?)\s*(?:h\b|hours?)/i);
   const fan = text.match(/(?:cooling fan|fan speed|fan)\b[^\n\d]{0,20}(\d{1,3}(?:\s*[-–]\s*\d{1,3})?)\s*%/i);
   const links = [];
   for (const m of src.matchAll(/<a\b[^>]*href="([^"#]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {

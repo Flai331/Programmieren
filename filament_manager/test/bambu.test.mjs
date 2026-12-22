@@ -145,3 +145,85 @@ test('Filament-Bibliothek: Bambu ignoriert offset/limit → keine Doppelten', ()
   assert.equal(new Set(r.rollen.map((x) => x.id)).size, 31);
   assert.ok(srv.bambu.calls.filter((u) => u.includes('filament/v2')).length <= 2);
 });
+
+test('In die Bambu-Cloud schreiben: nur Unterschiede, Name bleibt, zweiter Lauf leer, nie löschen', () => {
+  const srv = createServer();
+  const post = (b) => srv.post({ ...b, key: srv.key });
+  post({ a: 'bambuLogin', email: 'a@b.de', password: 'direkt' });
+  const hit = (id, o = {}) => ({ id, createType: 'manual', filamentVendor: 'Bambu Lab', filamentType: 'PLA', filamentName: 'Matte Ivory', filamentId: 'GFA01', color: '#EEEEEEFF', netWeight: 1000, totalNetWeight: 1000, status: 0, ...o });
+  srv.bambu.spools = [hit(1), hit(2, { filamentName: 'PETG HF', filamentType: 'PETG', color: '#000000FF' })];
+  const spool = (id, o) => ({ id, brand: 'Bambu Lab', netWeight: 1000, weighings: [], ...o });
+  const spools = [
+    spool('a', { material: 'PLA', colorHex: '#EEEEEE', cloudId: '1', weighings: [{ date: '2026-12-01', remaining: 640 }] }),
+    spool('passt', { material: 'PETG HF', colorHex: '#000000' }),
+    spool('neu', { material: 'PLA Basic', colorHex: '#E01A1A' }),
+    spool('weg', { material: 'PLA', colorHex: '#00AE42', cloudId: '999' }),
+  ];
+  const list = () => post({ a: 'bambuSpools' });
+  assert.equal(list().vollstaendig, true);
+  const plan = L.planBambuPush(list().rollen, spools, []);
+  assert.deepEqual(plan.updates.map((u) => [u.spool.id, u.changes.map((c) => c.key), u.changes[0].pre]), [['a', ['weight'], true]]);
+  assert.deepEqual(plan.creates.map((c) => c.spool.id), ['neu']);
+  assert.deepEqual(plan.hints.map((h) => h.spool.id).sort(), ['passt', 'weg']);
+
+  const u = plan.updates[0];
+  const body = Object.assign({}, u.keep, ...u.changes.map((c) => c.body));
+  assert.equal(post({ a: 'bambuWrite', art: 'aendern', id: u.id, daten: { ...body, createType: 'x', RFID: 'y' } }).ok, true);
+  assert.equal(srv.bambu.spools[0].filamentName, 'Matte Ivory');
+  assert.equal(srv.bambu.spools[0].netWeight, 640);
+  const made = post({ a: 'bambuWrite', art: 'neu', daten: plan.creates[0].body });
+  assert.equal(made.ok, true);
+  spools[2].cloudId = made.id;
+  assert.deepEqual(L.checkBambuPush(list().rollen, [{ id: u.id, body, title: 'a' }, { id: made.id, body: plan.creates[0].body, title: 'neu' }]), []);
+  const again = L.planBambuPush(list().rollen, spools, []);
+  assert.deepEqual([again.updates.length, again.creates.length], [0, 0]);
+
+  // Antwort ohne Nummer: an der neuen Liste erkennen
+  const before = new Set(list().rollen.map((c) => c.id));
+  srv.bambu.noIdOnCreate = true;
+  assert.equal(post({ a: 'bambuWrite', art: 'neu', daten: plan.creates[0].body }).id, '');
+  assert.ok(L.findNewCloudSpool(before, list().rollen, plan.creates[0].body));
+
+  srv.bambu.writeStatus = 403;
+  const no = post({ a: 'bambuWrite', art: 'aendern', id: '1', daten: body });
+  assert.deepEqual([no.ok, no.fehler, no.meldung], [false, 'bambu_403', 'forbidden']);
+  assert.equal(post({ a: 'bambuWrite', art: 'loeschen', id: '1' }).ok, false);
+  assert.equal(post({ a: 'bambuWrite', art: 'aendern', id: '1;x', daten: body }).fehler, 'id');
+  assert.ok(srv.bambu.writes.every((w) => w.method === 'post' || w.method === 'put'));
+});
+
+test('Sehr große Rollen-Nummern werden nicht gerundet', () => {
+  const srv = createServer();
+  const post = (b) => srv.post({ ...b, key: srv.key });
+  post({ a: 'bambuLogin', email: 'a@b.de', password: 'direkt' });
+  const orig = srv.ctx.UrlFetchApp.fetch;
+  let gesendet = '';
+  srv.ctx.UrlFetchApp.fetch = (url, opt) => {
+    if (!url.includes('filament/v2')) return orig(url, opt);
+    if (opt.method === 'put') gesendet = opt.payload;
+    return { getResponseCode: () => 200, getContentText: () => (opt.method === 'put' ? '{}' : '{"hits":[{"id":1234567890123456789,"filamentName":"PLA"}]}') };
+  };
+  const id = post({ a: 'bambuSpools' }).rollen[0].id;
+  assert.equal(id, '1234567890123456789');
+  post({ a: 'bambuWrite', art: 'aendern', id, daten: { filamentName: 'PLA' } });
+  assert.match(gesendet, /^\{"id":1234567890123456789,/);
+});
+
+test('Liste gilt nur als vollständig, wenn das sicher ist; gerundete alte Nummern bleiben verknüpft', () => {
+  const srv = createServer();
+  const post = (b) => srv.post({ ...b, key: srv.key });
+  post({ a: 'bambuLogin', email: 'a@b.de', password: 'direkt' });
+  const orig = srv.ctx.UrlFetchApp.fetch;
+  const reply = (fn) => { srv.ctx.UrlFetchApp.fetch = (url, opt) => (url.includes('filament/v2') ? { getResponseCode: () => 200, getContentText: () => JSON.stringify(fn(url)) } : orig(url, opt)); };
+  const rows = Array.from({ length: 20 }, (_, i) => ({ id: i + 1, filamentName: 'PLA' }));
+  reply((url) => ({ total: 50, hits: url.includes('offset=0') ? rows : [] }));
+  assert.equal(post({ a: 'bambuSpools' }).vollstaendig, false);
+  reply(() => ({ etwas: 'anderes' }));
+  assert.equal(post({ a: 'bambuSpools' }).vollstaendig, false);
+
+  const cloud = [{ id: '1234567890123456789', name: 'PLA', typ: 'PLA', farbe: '#FFFFFFFF', rest: 500, gesamt: 1000 }];
+  const spools = [{ id: 'a', material: 'PLA', colorHex: '#FFFFFF', netWeight: 500, cloudId: String(Number(cloud[0].id)), weighings: [] }];
+  const plan = L.planBambuPush(cloud, spools, []);
+  assert.deepEqual([plan.creates.length, plan.hints.length], [0, 0]);
+  assert.equal(spools[0].cloudId, cloud[0].id);
+});

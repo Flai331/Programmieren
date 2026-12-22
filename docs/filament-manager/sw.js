@@ -1,6 +1,6 @@
 // Service Worker: App-Shell offline verfügbar (Daten liegen in IndexedDB).
-const CACHE = 'filament-manager-v19';
-const ASSETS = ['./', './index.html', './style.css', './app.js', './logic.js', './db.js', './zip.js', './importer.js', './sync.js', './mesh.js', './special.js', './pdfdoc.js', './lib/jspdf.umd.min.js', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
+const CACHE = 'filament-manager-v20';
+const ASSETS = ['./', './index.html', './style.css', './app.js', './logic.js', './db.js', './zip.js', './importer.js', './sync.js', './mesh.js', './special.js', './pdfdoc.js', './pdftext.js', './lib/pdf.min.js', './lib/pdf.worker.min.js', './lib/jspdf.umd.min.js', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));

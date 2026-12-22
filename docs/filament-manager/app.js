@@ -5,6 +5,7 @@ import * as M from './mesh.js';
 import { buildDocPdf, docFileName } from './pdfdoc.js';
 import * as S from './sync.js';
 import * as SP from './special.js';
+import { pdfToHtml } from './pdftext.js';
 
 // Windows-App: native confirm()/alert() lassen die Eingabefelder ohne Tastatur zurück → Dialoge der App nutzen
 if (window.DesktopBridge && window.DesktopBridge.confirm) {
@@ -371,7 +372,7 @@ function spoolDetail(id) {
         ${s.note ? `<dt>Notiz</dt><dd class="pre">${esc(s.note)}</dd>` : ''}
       </dl>
       <h3>Härte & Temperatur</h3>
-      ${s.special ? `<p>${esc(specialLine(s.special))}<br><small class="muted">${esc([s.special.temp && `Düse ${s.special.temp} °C`, s.special.bed && `Bett ${s.special.bed} °C`, s.special.speed && `${s.special.speed} mm/s`, s.special.fan && `Lüfter ${s.special.fan}`, s.special.dry && `Trocknen ${s.special.dry}`, s.special.hint].filter(Boolean).join(' · '))}</small></p>` : ''}
+      ${s.special ? `<p>${esc(specialLine(s.special))}<br><small class="muted">${esc([s.special.temp && `Düse ${s.special.temp} °C`, s.special.bed && `Bett ${s.special.bed} °C`, s.special.speed && `${s.special.speed} mm/s`, s.special.fan && `Lüfter ${s.special.fan}`, s.special.dry && `Trocknen ${s.special.dry}`, s.special.hint].filter(Boolean).join(' · '))}</small></p>${printSteps(s.special, s.material)}` : ''}
       <p><button class="small" data-act="special" data-id="${s.id}">🌡 ${s.special ? 'Ändern / Wunschhärte' : 'Spezialfilament einrichten'}</button></p>
       <h3>Verbrauch</h3>
       ${usages.length ? `<div class="list">${usages.slice(0, 30).map((u) => `
@@ -841,6 +842,27 @@ function wishText(table, shore) {
 }
 const specialLine = (sp) => (sp.wish ? wishText(sp.table, sp.wish) : '') || `Spezialfilament${sp.temp ? ` · ${sp.temp} °C` : ''}`;
 
+// Was man in Bambu Studio einträgt – die App schickt nichts an den Drucker
+function printSteps(sp, material) {
+  const w = sp.wish ? SP.tempForShore(sp.table, sp.wish) : null;
+  const temp = w ? String(w.temp) : sp.temp;
+  const noRetraction = /(retraction|rückzug)[^,.;]*?(\baus|\boff\b|\b0\b)/i.test(sp.hint || '');
+  // Name, Wert, wo es in Bambu Studio steht
+  const rows = [
+    ['Düsentemperatur', temp && `${temp} °C`, 'Filament-Profil → Filament → Drucktemperatur (erste und andere Schichten)'],
+    ['Flussverhältnis', w && w.flow ? (w.flow / 100).toFixed(2).replace('.', ',') : '', 'Filament-Profil → Filament → Grundlegende Informationen'],
+    ['Druckbett', sp.bed && `${sp.bed} °C`, 'Filament-Profil → Filament → Drucktemperatur (Druckplatte)'],
+    ['Bauteillüfter', sp.fan, 'Filament-Profil → Kühlung'],
+    ['Rückzug-Länge', noRetraction ? '0 mm (aus)' : '', 'Filament-Profil → Überschreibung → Rückzug'],
+    ['Geschwindigkeit', sp.speed && `${sp.speed} mm/s`, 'Prozess-Einstellungen → Geschwindigkeit'],
+  ].filter((r) => r[1]);
+  if (!rows.length) return '';
+  return `<div class="card steps"><b>🖨️ So stellst du den Drucker ein</b>
+    <p class="muted">In Bambu Studio neben dem Filament auf den Stift tippen, Werte eintragen, als eigenes Profil speichern und damit slicen. Die App schickt nichts an den Drucker.</p>
+    <dl class="kv">${rows.map(([k, v, where]) => `<dt>${esc(k)}</dt><dd><b>${esc(v)}</b><br><small class="muted">${esc(where)}</small></dd>`).join('')}</dl>
+    ${/tpu/i.test(material || '') ? '<p class="muted">Weiches TPU nicht ins AMS, sondern von der externen Spule drucken.</p>' : ''}</div>`;
+}
+
 function specialDialog(id) {
   const s = spoolById(id);
   if (!s) return;
@@ -854,10 +876,12 @@ function specialDialog(id) {
       <label class="f">Vorlage<select name="preset"><option value="">– eigene Werte –</option>${SP.PRESETS.map((p) => `<option value="${p.id}" ${p.id === cur.preset ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select></label>
       <label class="f">Gewünschte Härte (Shore A)<input name="wish" type="number" min="30" max="100" value="${esc(cur.wish || '')}" placeholder="z. B. 72"></label>
       <p id="wish-result" class="calc-result" hidden></p>
+      <div id="print-steps"></div>
       <label class="f">Internetseite des Herstellers<input name="url" type="url" value="${esc(cur.url || '')}" placeholder="https://…"></label>
       <p><button type="button" data-fetch>🔎 Werte von der Seite holen</button></p>
       <p id="fetch-msg" class="muted" hidden></p>
       <div id="fetch-links"></div>
+      <label class="f">Oder Datenblatt / Handbuch als PDF<input type="file" name="pdf" accept="application/pdf,.pdf"></label>
       <details><summary>Seite lässt sich nicht lesen? Text kopieren und einfügen</summary>
         <label class="f"><textarea name="paste" rows="4" placeholder="Seitentext hier einfügen"></textarea></label>
         <button type="button" data-parse>Text auswerten</button></details>
@@ -877,6 +901,8 @@ function specialDialog(id) {
       const t = f.wish.value ? wishText(SP.textToTable(f.table.value), Number(f.wish.value)) : '';
       out.hidden = !t;
       out.textContent = t;
+      const v = (k) => f[k].value.trim();
+      $('#print-steps', root).innerHTML = t ? printSteps({ table: SP.textToTable(f.table.value), wish: Number(f.wish.value), temp: v('temp'), bed: v('bed'), speed: v('speed'), fan: v('fan'), hint: v('hint') }, s.material) : '';
     };
     const setSource = (t) => { source = t; $('#special-source', root).textContent = t ? `Quelle: ${t}` : ''; };
     // Gefundenes nur in die Felder schreiben – gespeichert wird erst nach dem Prüfen
@@ -885,13 +911,14 @@ function specialDialog(id) {
       for (const k of ['temp', 'bed', 'speed', 'fan', 'dry']) if (r[k]) f[k].value = r[k];
       const found = [r.table.length && `${r.table.length} Härte-Werte`, r.temp && 'Düse', r.bed && 'Bett', r.speed && 'Tempo', r.fan && 'Lüfter', r.dry && 'Trocknen'].filter(Boolean);
       if (found.length) setSource(from);
-      msg(found.length ? `Gefunden: ${found.join(', ')}. Bitte prüfen und speichern.${r.table.length ? '' : ' Keine Härte-Tabelle auf dieser Seite.'}`
-        : 'Auf dieser Seite stehen keine lesbaren Werte (vielleicht nur als Bild). Unten eine Handbuch-Seite wählen oder Werte selbst eintragen.');
+      msg(found.length ? `Gefunden: ${found.join(', ')}. Bitte prüfen und speichern.${r.table.length ? '' : ' Keine Härte-Tabelle gefunden.'}`
+        : 'Keine lesbaren Werte gefunden (vielleicht stehen sie nur in Bildern). Andere Seite oder PDF wählen, oder Werte selbst eintragen.');
       f.preset.value = '';
       upd();
     };
     const load = async (url) => {
       if (!/^https?:\/\//i.test(url)) { msg('Bitte eine Adresse mit https:// eintragen.'); return; }
+      if (/\.pdf($|\?)/i.test(url)) { msg('Das ist eine PDF – bitte herunterladen und unten bei „PDF“ auswählen.'); return; }
       msg('Lade Seite …');
       $('#fetch-links', root).innerHTML = '';
       const res = await fetchPage(url);
@@ -903,6 +930,20 @@ function specialDialog(id) {
         $('#fetch-links', root).innerHTML = `<p class="muted">Passende Unterseiten:</p>${r.links.map((l) => `<button type="button" class="chip" data-link="${esc(l.url)}">${esc(l.label)}</button>`).join(' ')}`;
       }
     };
+    f.pdf.addEventListener('change', async () => {
+      const file = f.pdf.files[0];
+      if (!file) return;
+      msg('Lese PDF …');
+      try {
+        if (file.size > 20 * 1024 * 1024) throw new Error('Die Datei ist größer als 20 MB');
+        const r = SP.parsePage(await pdfToHtml(new Uint8Array(await file.arrayBuffer())), '', s.material);
+        if (f.isConnected) apply(r, `PDF ${file.name}`);
+      } catch (err) {
+        console.error(err);
+        if (f.isConnected) msg(`PDF nicht gelesen: ${err.message}`);
+      }
+      f.pdf.value = '';
+    });
     $('[data-fetch]', root).addEventListener('click', () => load(f.url.value.trim()));
     $('#fetch-links', root).addEventListener('click', (e) => {
       const b = e.target.closest('[data-link]');
@@ -2571,6 +2612,7 @@ function bambuCard() {
     <div class="row">
       <button class="primary" data-act="bambu-now">Jetzt abrufen</button>
       <button data-act="bambu-lib">🧵 Filament-Bibliothek übernehmen</button>
+      <button data-act="bambu-push">⬆️ In die Bambu-Cloud schreiben</button>
       ${lastBambuImport() ? `<button data-act="bambu-undo">↩︎ Letzten Bibliothek-Import entfernen (${lastBambuImport().spools.length} Rollen)</button>` : ''}
       ${b.fehler ? '<button data-act="bambu-login">Neu anmelden</button>' : ''}
       <button data-act="bambu-logout">Abmelden</button>
@@ -2744,6 +2786,139 @@ async function bambuLibraryDialog() {
       toast([neu ? `${neu} neu angelegt` : '', verk ? `${verk} verknüpft` : '', rest ? `${rest}× Rest übernommen` : ''].filter(Boolean).join(' · ') || 'Nichts geändert');
     });
   });
+}
+
+// ---------- In die Bambu-Cloud schreiben (anlegen/ändern, nie löschen) ----------
+
+const BAMBU_TITLE = 'In die Bambu-Cloud schreiben';
+
+async function bambuLoad() {
+  const r = await S.makeCaller(meta.url, meta.key)({ a: 'bambuSpools' });
+  if (!r || !r.ok) {
+    const f = r && r.fehler;
+    throw new Error(f === 'anmeldung' || f === 'nicht angemeldet' ? 'Bambu-Anmeldung fehlt oder ist abgelaufen' : `Bambu antwortet nicht wie erwartet (${f || 'unbekannt'})`);
+  }
+  if (r.vollstaendig === undefined) throw new Error('Dein Google-Script ist noch die alte Version. Bitte den neuen Code.gs einfügen und neu bereitstellen (Bereitstellungen verwalten → Bearbeiten → Neue Version).');
+  return r;
+}
+
+async function bambuPushDialog() {
+  const show = (html) => openModal(`${head(BAMBU_TITLE)}<div class="mbody">${html}</div>`);
+  show('<p>Gleiche ab und lade deine Rollen aus der Bambu-Cloud …</p>');
+  let r;
+  try {
+    while (syncUi.busy) await new Promise((res) => setTimeout(res, 300));
+    await syncNow(); // Verknüpfungen vom anderen Gerät kennen, sonst entstehen Doppelte
+    r = await bambuLoad();
+  } catch (err) {
+    if (modal().open) show(`<p style="color:var(--danger)">${esc(err.message)}</p>`);
+    return;
+  }
+  if (!modal().open) return;
+  const plan = L.planBambuPush(r.rollen, state.spools, state.prints);
+  const okd = () => state.settings.bambuWriteOk || {};
+  const creates = r.vollstaendig ? plan.creates : [];
+  // solange eine Art Schreiben noch nie nachweislich geklappt hat: nur eine Rolle
+  let preUsed = false;
+  const preselect = (u, c) => {
+    if (!c.pre) return false;
+    if (okd().aendern) return true;
+    if (preUsed && preUsed !== u.spool.id) return false;
+    preUsed = u.spool.id;
+    return true;
+  };
+  const sw1 = (s) => `${sw(s.colorHex, 's')} <b>${esc(L.spoolTitle(s))}</b>`;
+  openModal(`<form id="push-form">
+    ${head(BAMBU_TITLE)}
+    <div class="mbody">
+      <p class="muted">Nur Angehaktes wird gesendet. Gelöscht wird nie. Die Bambu-Schnittstelle ist nicht offiziell.</p>
+      ${okd().aendern && okd().neu ? '' : '<p><span class="badge warn">Erst testen</span> Beim ersten Mal geht nur <b>eine</b> Rolle je Art. Schau danach in Bambu Studio, ob alles stimmt.</p>'}
+      ${r.vollstaendig ? '' : '<p><span class="badge danger">Liste unvollständig</span> Neue Rollen werden deshalb nicht angelegt.</p>'}
+      <h3>Ändern (${plan.updates.length})</h3>
+      ${plan.updates.length ? `<div class="list">${plan.updates.map((u, i) => `<div class="card push">${sw1(u.spool)}
+        ${u.changes.map((c, k) => `<label class="check"><input type="checkbox" data-kind="aendern" data-roll="${esc(u.spool.id)}" name="u${i}_${k}" ${preselect(u, c) ? 'checked' : ''}> ${esc(c.label)}: Bambu ${esc(c.von)} → <b>${esc(c.zu)}</b></label>`).join('')}</div>`).join('')}</div>` : '<p class="muted">Nichts zu ändern.</p>'}
+      <h3>Neu in Bambu anlegen (${creates.length})</h3>
+      ${creates.length ? `<div class="list">${creates.map((c, i) => `<div class="card push"><label class="check"><input type="checkbox" data-kind="neu" data-roll="${esc(c.spool.id)}" name="n${i}"> ${sw1(c.spool)} <span class="muted">${c.body.netWeight} g</span></label></div>`).join('')}</div>` : '<p class="muted">Nichts anzulegen.</p>'}
+      ${plan.hints.length ? `<details><summary>${plan.hints.length} Hinweise</summary>${plan.hints.map((h) => `<p>${sw1(h.spool)}<br><span class="muted">${esc(h.text)}</span></p>`).join('')}</details>` : ''}
+      <p id="push-msg" class="muted" hidden></p>
+    </div>
+    <div class="mfoot"><button type="button" data-close>Abbrechen</button><button class="primary" type="submit">Senden</button></div>
+  </form>`, (root) => {
+    const form = $('#push-form', root);
+    form.addEventListener('change', (e) => {
+      const box = e.target.closest('input[data-kind]');
+      if (!box || !box.checked || okd()[box.dataset.kind]) return;
+      for (const o of $$(`input[data-kind="${box.dataset.kind}"]`, root)) if (o.dataset.roll !== box.dataset.roll) o.checked = false;
+    });
+    let busy = false;
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (busy) return;
+      const on = (name) => !!(form.elements[name] && form.elements[name].checked);
+      const jobs = [];
+      plan.updates.forEach((u, i) => {
+        const picked = u.changes.filter((c, k) => on(`u${i}_${k}`));
+        if (picked.length) jobs.push({ art: 'aendern', spoolId: u.spool.id, title: L.spoolTitle(u.spool), id: u.id, body: Object.assign({}, u.keep, ...picked.map((c) => c.body)) });
+      });
+      creates.forEach((c, i) => { if (on(`n${i}`)) jobs.push({ art: 'neu', spoolId: c.spool.id, title: L.spoolTitle(c.spool), body: c.body }); });
+      if (!jobs.length) { toast('Nichts angehakt'); return; }
+      const count = (art) => jobs.filter((j) => j.art === art).length;
+      if (!confirm(`In die Bambu-Cloud schreiben?\n${count('aendern')} ändern, ${count('neu')} neu anlegen`)) return;
+      busy = true;
+      await runBambuPush(jobs, r.rollen);
+    });
+  });
+}
+
+// nacheinander senden, beim ersten Fehler stoppen, danach zurücklesen. Ein Anlegen wird nie wiederholt.
+async function runBambuPush(jobs, before) {
+  const show = (html) => openModal(`${head(BAMBU_TITLE)}<div class="mbody">${html}</div>`);
+  const call = S.makeCaller(meta.url, meta.key);
+  const known = new Set(before.map((c) => String(c.id)));
+  const sent = [];
+  let error = '';
+  const link = async (job, id) => {
+    const sp = spoolById(job.spoolId);
+    known.add(String(id));
+    if (sp) { sp.cloudId = String(id); await save(); }
+    job.id = String(id);
+  };
+  for (let i = 0; i < jobs.length && !error; i++) {
+    const job = jobs[i];
+    show(`<p>Sende ${i + 1} von ${jobs.length}: ${esc(job.title)} …</p><p class="muted">Bitte offen lassen.</p>`);
+    let res = null, lost = '';
+    try { res = await call({ a: 'bambuWrite', art: job.art, id: job.id, daten: job.body }); } catch (err) { lost = err.message; }
+    if (res && !res.ok) {
+      error = `${job.title}: ${res.fehler === 'aktion' ? 'Google-Script ist noch die alte Version' : `${res.fehler}${res.meldung ? ` – ${res.meldung}` : ''}`}`;
+      break;
+    }
+    if (job.art === 'neu') {
+      let id = res && res.id;
+      if (!id) {
+        try { id = L.findNewCloudSpool(known, (await bambuLoad()).rollen, job.body); } catch { id = ''; }
+      }
+      if (!id) { error = `${job.title}: unklar, ob angelegt wurde${lost ? ` (${lost})` : ''}. Bitte in Bambu Studio nachsehen, bevor du es noch einmal versuchst.`; break; }
+      await link(job, id);
+    } else if (lost) { error = `${job.title}: ${lost}`; break; }
+    sent.push(job);
+  }
+  let wrong = [];
+  if (sent.length) {
+    show('<p>Prüfe, ob alles angekommen ist …</p>');
+    try {
+      wrong = L.checkBambuPush((await bambuLoad()).rollen, sent);
+      const ok = { ...(state.settings.bambuWriteOk || {}) };
+      for (const art of ['aendern', 'neu']) if (sent.some((j) => j.art === art) && !wrong.length) ok[art] = true;
+      state.settings.bambuWriteOk = ok;
+      await save();
+    } catch (err) {
+      wrong = [`Zurücklesen nicht möglich: ${err.message}`];
+    }
+  }
+  render();
+  show(`${!error && !wrong.length ? `<p><span class="badge ok">Angekommen</span> ${sent.length} Rolle${sent.length === 1 ? '' : 'n'} geschrieben und zurückgelesen.</p><p>Schau jetzt in Bambu Studio nach, ob alles stimmt.</p>` : ''}
+    ${error ? `<p style="color:var(--danger)">Abgebrochen: ${esc(error)}</p><p class="muted">${sent.length} von ${jobs.length} vorher gesendet.</p>` : ''}
+    ${wrong.length ? `<p style="color:var(--danger)">Nicht wie erwartet angekommen:<br>${wrong.map(esc).join('<br>')}</p>` : ''}`);
 }
 
 function bambuLoginDialog() {
@@ -2968,6 +3143,7 @@ document.addEventListener('click', async (e) => {
     case 'inbox-open': openInbox(); break;
     case 'bambu-login': bambuLoginDialog(); break;
     case 'bambu-lib': bambuLibraryDialog(); break;
+    case 'bambu-push': bambuPushDialog(); break;
     case 'spools-clear': spoolsClearDialog(); break;
     case 'tare-guess': tareGuessDialog(); break;
     case 'inventory': inventoryDialog(); break;

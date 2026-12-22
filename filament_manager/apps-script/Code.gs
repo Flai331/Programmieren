@@ -190,11 +190,17 @@ function bambuRuf_(methode, pfad, body, token) {
     muteHttpExceptions: true,
     headers: token ? { Authorization: 'Bearer ' + token } : {}
   };
-  if (body) opt.payload = JSON.stringify(body);
+  if (body) opt.payload = typeof body === 'string' ? body : JSON.stringify(body);
   var res = UrlFetchApp.fetch(BAMBU_API + pfad, opt);
   var code = res.getResponseCode();
   var json = {};
-  try { json = JSON.parse(res.getContentText() || '{}'); } catch (e) { json = { roh: String(res.getContentText()).slice(0, 200) }; }
+  // sehr große Nummern als Text lesen, sonst rundet JSON.parse sie und eine Änderung träfe die falsche Rolle
+  try {
+    var text = res.getContentText() || '{}';
+    // nur bei den Rollen: die Nummern der Drucke bleiben, wie sie sind, sonst würden alte Drucke neu gebucht
+    if (pfad.indexOf('/my/filament') >= 0) text = text.replace(/("id"\s*:\s*)(\d{16,})/g, '$1"$2"');
+    json = JSON.parse(text);
+  } catch (e) { json = { roh: String(res.getContentText()).slice(0, 200) }; }
   return { code: code, json: json };
 }
 
@@ -345,18 +351,19 @@ function bambuGet_(pfad) {
   return r;
 }
 
-// Filament-Bibliothek (Filament-Manager in Bambu Studio / Bambu Handy) – nur lesen.
+// Filament-Bibliothek (Filament-Manager in Bambu Studio / Bambu Handy): lesen; anlegen/ändern siehe bambuSchreiben_.
 // Schnittstelle wie in Bambu Studio: GET /v1/design-user-service/my/filament/v2 → { total, hits: [...] }
 function bambuRollen_() {
   var alle = [], gesehen = {};
-  var offset = 0, LIM = 20;
+  var offset = 0, LIM = 20, vollstaendig = false;
   for (var seite = 0; seite < 50; seite++) {
     var r = bambuGet_('/v1/design-user-service/my/filament/v2?offset=' + offset + '&limit=' + LIM);
     if (r.fehler) return { ok: false, fehler: r.fehler };
     if (r.code >= 300) return { ok: false, fehler: 'bambu_' + r.code };
     var j = r.json || {};
-    var hits = j.hits || (j.data && (j.data.hits || j.data)) || j.filaments || [];
-    if (!Array.isArray(hits)) hits = [];
+    var hits = j.hits || (j.data && (j.data.hits || j.data)) || j.filaments;
+    var bekannteForm = Array.isArray(hits); // sonst ist die Antwort unverständlich und die Liste nicht sicher vollständig
+    if (!bekannteForm) hits = [];
     // Jede Rolle nur einmal (falls Bambu offset ignoriert und immer dieselbe Liste schickt)
     var neu = 0;
     hits.forEach(function (h) {
@@ -368,10 +375,15 @@ function bambuRollen_() {
     });
     offset += hits.length;
     var total = Number(j.total || (j.data && j.data.total)) || 0;
-    if (!hits.length || !neu || (total && alle.length >= total) || hits.length < LIM) break;
+    if (total && alle.length >= total) { vollstaendig = true; break; }
+    if (!hits.length) { vollstaendig = bekannteForm && !total; break; }
+    // Bambu ignoriert offset/limit und schickt immer alles (mehr als verlangt)
+    if (!neu) { vollstaendig = !total && hits.length > LIM; break; }
+    if (hits.length < LIM) { vollstaendig = !total; break; }
   }
   return {
     ok: true,
+    vollstaendig: vollstaendig,
     rollen: alle.map(function (h) {
       return {
         id: String(h.id), typ: h.filamentType || h.category || '', name: h.filamentName || '', marke: h.filamentVendor || '',
@@ -381,6 +393,35 @@ function bambuRollen_() {
       };
     })
   };
+}
+
+// Eine Rolle in der Bambu-Bibliothek anlegen oder ändern – wie Bambu Studio. Gelöscht wird nie.
+var ROLLEN_FELDER = ['filamentVendor', 'filamentType', 'filamentName', 'filamentId', 'isSupport', 'trayIdName', 'color', 'colorType', 'colors', 'netWeight', 'totalNetWeight', 'note'];
+
+function bambuSchreiben_(req) {
+  var p = props_();
+  if (!p.getProperty('bambuToken')) return { ok: false, fehler: 'nicht angemeldet' };
+  var neu = req.art === 'neu';
+  if (!neu && req.art !== 'aendern') return { ok: false, fehler: 'art' };
+  var quelle = req.daten || {}, daten = {};
+  ROLLEN_FELDER.forEach(function (k) { if (quelle[k] !== undefined && quelle[k] !== null) daten[k] = quelle[k]; });
+  if (!daten.filamentName) return { ok: false, fehler: 'name fehlt' };
+  if (neu) { daten.createType = 'manual'; daten.rolls = 1; daten.inPrinter = false; }
+  var payload = JSON.stringify(daten);
+  if (!neu) {
+    var id = String(req.id || '');
+    if (!/^\d+$/.test(id)) return { ok: false, fehler: 'id' };
+    payload = '{"id":' + id + ',' + payload.slice(1); // als Zahl, ohne Rundung
+  }
+  var bis = Number(p.getProperty('bambuBis')) || 0;
+  if (bis && bis - Date.now() < 14 * 24 * 3600 * 1000) bambuErneuern_();
+  var methode = neu ? 'post' : 'put', pfad = '/v1/design-user-service/my/filament/v2';
+  var r = bambuRuf_(methode, pfad, payload, p.getProperty('bambuToken'));
+  if (r.code === 401 && bambuErneuern_()) r = bambuRuf_(methode, pfad, payload, p.getProperty('bambuToken'));
+  var j = r.json || {};
+  if (r.code >= 300) return { ok: false, fehler: 'bambu_' + r.code, meldung: String(j.message || j.error || j.roh || '').slice(0, 200) };
+  var neueId = j.id || (j.data && j.data.id) || '';
+  return { ok: true, id: neueId ? String(neueId) : '' };
 }
 
 function bambuHolen_() {
@@ -455,6 +496,7 @@ function doPost(e) {
       case 'bambuLogout': return antwort_(bambuAbmelden_());
       case 'bambuNow': return antwort_(bambuHolen_());
       case 'bambuSpools': return antwort_(bambuRollen_());
+      case 'bambuWrite': return antwort_(bambuSchreiben_(req));
       default: return antwort_({ ok: false, fehler: 'aktion' });
     }
   } catch (err) {

@@ -23,8 +23,18 @@ Nach der Inventur (oder über **🗂 Boxen sortieren**) schlägt die App eine ne
 bei gleicher Farbe die leerste Rolle zuerst. Reicht der Platz, bekommt jedes Material eigene Boxen. Rollen im AMS
 bleiben dort und bekommen einen Platz für die Rückkehr. Vor dem Übernehmen zeigt die App, was wohin umgeräumt wird.
 
+## In die Bambu-Cloud schreiben
+
+**Mehr → Bambu-Cloud → ⬆️ In die Bambu-Cloud schreiben** zeigt, was sich ändern würde (Rest, Farbe, Material, Marke) und
+welche Rollen neu angelegt werden können. Gesendet wird nur Angehaktes, gelöscht wird nie, danach liest die App zur
+Kontrolle zurück. Beim ersten Mal geht nur eine Rolle je Art. Die Schnittstelle ist nicht offiziell dokumentiert und mit
+der echten Cloud noch nicht getestet. Braucht den neuen `apps-script/Code.gs` (Neue Version bereitstellen).
+
 ## Spezialfilament (Härte ↔ Temperatur)
 In der Rolle **„🌡 Spezialfilament einrichten“**: Vorlage wählen (Siraya Flex TPU Air) oder Hersteller-Adresse eintragen und **„Werte von der Seite holen“** (Android/Windows-App; im Browser den Seitentext einfügen). Die Auswertung läuft ohne KI: Tabellen Temperatur/Härte/Fluss und Angaben wie Bett, Tempo, Trocknen. Werte nur in Bildern oder per Skript nachgeladene Werte werden nicht erkannt. **Wunschhärte** eingeben → passende Temperatur und Flussrate (zwischen den Tabellenwerten gerechnet).
+
+Statt einer Internetseite geht auch ein Datenblatt oder Handbuch als **PDF** (Text, keine eingescannten Bilder).
+Unter **„So stellst du den Drucker ein“** stehen die Werte für Bambu Studio; an den Drucker schickt die App nichts.
 
 ## Funktionen
 
@@ -73,7 +83,7 @@ In der Rolle **„🌡 Spezialfilament einrichten“**: Vorlage wählen (Siraya 
 - Alle 30 Minuten holt das Script neue, fertige Drucke (Gramm je AMS-Slot, Farbe, Material, Vorschaubild) in den „Eingang“ – ohne dass ein Gerät an sein muss
 - Die App zeigt „Neue Drucke vom Drucker“ mit vorgeschlagenen Rollen (AMS-Slot) zum Bestätigen; erledigte verschwinden auf allen Geräten
 - Rückfall vom Laptop: `tools/bambu_cloud_export.py --server … --key …`
-- **Filament-Bibliothek übernehmen** (Mehr → Bambu-Cloud): liest die Rollenliste aus dem Filament-Manager von Bambu Studio / Bambu Handy (gleiche Cloud-Schnittstelle wie Bambu Studio, `design-user-service/my/filament/v2`, nur lesend). Verknüpft per Cloud-ID, RFID oder Material+Farbe, legt fehlende Rollen an (AMS-Platz bzw. erster freier Box-Platz) und übernimmt auf Wunsch den Rest von Bambu
+- **Filament-Bibliothek übernehmen** (Mehr → Bambu-Cloud): liest die Rollenliste aus dem Filament-Manager von Bambu Studio / Bambu Handy (gleiche Cloud-Schnittstelle wie Bambu Studio, `design-user-service/my/filament/v2`, beim Übernehmen nur lesend). Verknüpft per Cloud-ID, RFID oder Material+Farbe, legt fehlende Rollen an (AMS-Platz bzw. erster freier Box-Platz) und übernimmt auf Wunsch den Rest von Bambu
 
 **Sonstiges**
 - Statistik: Lagerbestand, Restwert, Verbrauch im Monat

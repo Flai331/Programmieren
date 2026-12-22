@@ -39,7 +39,7 @@ function makeSheet(name) {
 // Nachgebaute Bambu-Cloud (nur was Code.gs benutzt).
 export function createBambu() {
   const b = {
-    tasks: [], spools: [], validTokens: new Set(), calls: [], codeSent: 0,
+    tasks: [], spools: [], validTokens: new Set(), calls: [], codeSent: 0, writes: [],
     response(method, url, opt) {
       const body = opt.payload ? JSON.parse(opt.payload) : {};
       const auth = (opt.headers || {}).Authorization || '';
@@ -65,6 +65,22 @@ export function createBambu() {
       if (path.startsWith('/v1/design-user-service/my/filament/v2')) {
         const tok = auth.replace('Bearer ', '');
         if (!b.validTokens.has(tok)) return { code: 401, json: { message: 'unauthorized' } };
+        if (method === 'post' || method === 'put') {
+          b.writes.push({ method, payload: opt.payload });
+          if (b.writeStatus) return { code: b.writeStatus, json: { message: 'forbidden' } };
+          const allowed = ['id', 'filamentVendor', 'filamentType', 'filamentName', 'filamentId', 'isSupport', 'trayIdName', 'color', 'colorType', 'colors', 'netWeight', 'totalNetWeight', 'note', ...(method === 'post' ? ['createType', 'rolls', 'inPrinter'] : [])];
+          if (Object.keys(body).some((k) => !allowed.includes(k)) || !body.filamentName) return { code: 400, json: { message: 'bad request' } };
+          if (method === 'post') {
+            const id = 9000 + b.spools.length;
+            b.spools.push({ id, status: 0, ...body });
+            return { code: 200, json: b.noIdOnCreate ? {} : { id } };
+          }
+          const hit = typeof body.id === 'number' && b.spools.find((s) => s.id === body.id);
+          if (!hit) return { code: 400, json: { message: 'unknown id' } };
+          Object.assign(hit, body);
+          return { code: 200, json: {} };
+        }
+        if (method !== 'get') { b.writes.push({ method }); return { code: 405, json: {} }; }
         const q = new URLSearchParams(path.split('?')[1] || '');
         const off = Number(q.get('offset')) || 0, lim = Math.min(20, Number(q.get('limit')) || 20); // Server begrenzt auf 20
         return { code: 200, json: { total: b.spools.length, hits: b.spools.slice(off, off + lim) } };

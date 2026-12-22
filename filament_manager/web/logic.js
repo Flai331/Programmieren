@@ -1026,6 +1026,22 @@ function sameMaterial(a, b) {
 }
 
 /**
+ * Verknüpfte Rollen → genaue Cloud-Nummer. Früher gespeicherte sehr große Nummern sind gerundet;
+ * sie werden erkannt, wenn genau eine Cloud-Rolle dazu passt.
+ */
+export function cloudLinks(cloud, spools) {
+  const ids = cloud.map((c) => String(c.id));
+  const out = new Map();
+  for (const s of spools) {
+    if (!s.cloudId) continue;
+    const id = String(s.cloudId);
+    const near = ids.includes(id) ? [id] : ids.filter((x) => String(Number(x)) === id);
+    if (near.length === 1) out.set(s.id, near[0]);
+  }
+  return out;
+}
+
+/**
  * Bambu-Bibliothek mit den eigenen Rollen abgleichen.
  * Jede Bambu-Rolle bekommt: how = 'id' (schon verknüpft) | 'rfid' | 'guess' (Vorschlag) | '' (neu), local = App-Rolle.
  */
@@ -1033,8 +1049,9 @@ export function matchBambuSpools(cloud, spools, prints) {
   const used = new Set();
   const live = spools.filter((s) => !s.archived);
   const rows = cloud.map((c) => ({ c, b: bambuToSpool(c), local: null, how: '' }));
+  const links = cloudLinks(cloud, live);
   for (const r of rows) {
-    const s = live.find((x) => !used.has(x.id) && x.cloudId && x.cloudId === r.b.cloudId);
+    const s = live.find((x) => !used.has(x.id) && links.get(x.id) === r.b.cloudId);
     if (s) { r.local = s; r.how = 'id'; used.add(s.id); }
   }
   for (const r of rows) {
@@ -1061,6 +1078,90 @@ export function matchBambuSpools(cloud, spools, prints) {
   return rows;
 }
 
+// ---------- In die Bambu-Bibliothek schreiben (anlegen/ändern, nie löschen) ----------
+
+const plain = (s) => fold(s).replace(/[^a-z0-9]/g, '');
+const cloudColor = (hex, old) => hex + (/^#[0-9a-f]{8}$/i.test(old || '') ? old.slice(7).toUpperCase() : 'FF');
+
+/**
+ * Was würde sich in der Bambu-Bibliothek ändern? cloud = vollständige Liste vom Google-Script.
+ * Rückgabe: { updates: [{spool, id, keep, changes: [{key, label, von, zu, body, pre}]}], creates: [{spool, body}], hints: [{spool, text}] }
+ */
+export function planBambuPush(cloud, spools, prints) {
+  const byId = new Map(cloud.map((c) => [String(c.id), c]));
+  const live = spools.filter((s) => !s.archived);
+  const updates = [], creates = [], hints = [];
+  const open = matchBambuSpools(cloud.filter((c) => Number(c.status) !== 2), live, prints);
+  const suggested = new Set(open.filter((r) => r.local && r.how !== 'id').map((r) => r.local.id));
+  const links = cloudLinks(cloud, live);
+  for (const spool of live) {
+    const left = Math.round(spoolRemaining(spool, prints).remaining);
+    const color = normHex(spool.colorHex);
+    const material = String(spool.material || '').trim();
+    if (spool.cloudId) {
+      const c = byId.get(links.get(spool.id));
+      if (!c) { hints.push({ spool, text: 'in Bambu nicht mehr vorhanden – wird nicht neu angelegt' }); continue; }
+      spool.cloudId = String(c.id);
+      if (Number(c.status) === 2) continue;
+      const b = bambuToSpool(c);
+      const changes = [];
+      if (b.remaining === null || Math.abs(left - b.remaining) >= 1) {
+        if (left > b.netWeight) hints.push({ spool, text: `Rest ${left} g ist höher als das Gesamtgewicht in Bambu (${b.netWeight} g) – nicht gesendet` });
+        else {
+          const last = (spool.weighings || []).slice().sort((x, y) => String(x.date).localeCompare(String(y.date))).pop();
+          changes.push({ key: 'weight', label: 'Rest', von: b.remaining === null ? '?' : `${Math.round(b.remaining)} g`, zu: `${left} g`,
+            body: { netWeight: left }, pre: !!last && last.source !== 'bambu' && c.art !== 'ams' });
+        }
+      }
+      if (color && color !== b.colorHex && !(Array.isArray(c.farben) && c.farben.length > 1)) {
+        const hex = cloudColor(color, c.farbe);
+        changes.push({ key: 'color', label: 'Farbe', von: b.colorHex || '?', zu: color, body: { color: hex, colors: [hex], colorType: 2, trayIdName: '' }, pre: false });
+      }
+      // „PLA“ in der App gegen „PLA Basic“ in Bambu ist keine Änderung – der genauere Name bleibt
+      if (material && !plain(b.material).startsWith(plain(material))) {
+        changes.push({ key: 'material', label: 'Material', von: b.material, zu: material,
+          body: { filamentType: materialBase(material), filamentName: material, ...(spool.bambuId && spool.bambuId !== b.bambuId ? { filamentId: spool.bambuId } : {}) }, pre: false });
+      }
+      if (spool.brand && b.brand && fold(spool.brand) !== fold(b.brand)) {
+        changes.push({ key: 'brand', label: 'Marke', von: b.brand, zu: spool.brand, body: { filamentVendor: spool.brand }, pre: false });
+      }
+      if (changes.length) updates.push({ spool, id: String(c.id), keep: { filamentName: c.name || c.typ || material }, changes });
+      continue;
+    }
+    if (suggested.has(spool.id)) { hints.push({ spool, text: 'passt zu einer Rolle in Bambu – erst über „Filament-Bibliothek übernehmen“ verknüpfen' }); continue; }
+    if (!color || !material) { hints.push({ spool, text: 'ohne Farbe oder Material – kann nicht angelegt werden' }); continue; }
+    if (left <= 0) continue;
+    const hex = cloudColor(color);
+    creates.push({ spool, body: {
+      filamentVendor: spool.brand || 'Unbekannt', filamentType: materialBase(material), filamentName: material, filamentId: spool.bambuId || '',
+      isSupport: materialBase(material) === 'SUPPORT', color: hex, colorType: 2, colors: [hex], trayIdName: '',
+      netWeight: left, totalNetWeight: Math.max(left, Math.round(Number(spool.netWeight) || 1000)),
+      ...(spool.note ? { note: String(spool.note).slice(0, 200) } : {}),
+    } });
+  }
+  return { updates, creates, hints };
+}
+
+/** Sind die gesendeten Werte wirklich angekommen? Rückgabe: Liste der Abweichungen. */
+export function checkBambuPush(cloud, sent) {
+  const wrong = [];
+  for (const { id, body, title } of sent) {
+    const c = cloud.find((x) => String(x.id) === String(id));
+    if (!c) { wrong.push(`${title}: in Bambu nicht gefunden`); continue; }
+    if (body.netWeight !== undefined && Math.round(Number(c.rest)) !== body.netWeight) wrong.push(`${title}: Rest ${c.rest} statt ${body.netWeight} g`);
+    if (body.color !== undefined && normHex(c.farbe) !== normHex(body.color)) wrong.push(`${title}: Farbe ${c.farbe} statt ${body.color}`);
+    if (body.filamentName !== undefined && c.name !== body.filamentName) wrong.push(`${title}: Name „${c.name}“ statt „${body.filamentName}“`);
+    if (body.filamentVendor !== undefined && c.marke !== body.filamentVendor) wrong.push(`${title}: Marke „${c.marke}“ statt „${body.filamentVendor}“`);
+  }
+  return wrong;
+}
+
+/** Neu aufgetauchte Cloud-Rolle zu einem Anlegen finden, falls die Antwort keine Nummer enthielt. */
+export function findNewCloudSpool(beforeIds, cloud, body) {
+  const fresh = cloud.filter((c) => !beforeIds.has(String(c.id)) && c.name === body.filamentName && normHex(c.farbe) === normHex(body.color));
+  return fresh.length === 1 ? String(fresh[0].id) : '';
+}
+
 // ---------- Boxen sortieren ----------
 
 const SORT_MATERIALS = ['PLA', 'PETG', 'TPU', 'ABS', 'ASA'];
@@ -1079,7 +1180,9 @@ export function planBoxSort(spools, settings, remainingOf) {
   const live = spools.filter((s) => !s.archived);
   const kind = (s) => (s.location && s.location.kind) || 'none';
   // „fehlt“ gilt nur, solange die Rolle keinen Platz hat: wer sie wieder einräumt, hat sie gefunden
-  const missing = live.filter((s) => s.inventoryMissing && kind(s) === 'none');
+  // während einer laufenden Inventur zählt „fehlt“ auch, wenn die Rolle noch ihren alten Platz hat
+  const since = settings.inventory && settings.inventory.startedAt;
+  const missing = live.filter((s) => s.inventoryMissing && (kind(s) === 'none' || (since && s.inventoryAt >= since)));
   let items = live.filter((s) => kind(s) !== 'other' && !missing.includes(s));
   const away = (s) => kind(s) === 'ams' || kind(s) === 'printer';
   const left = (s) => Number(remainingOf(s)) || 0;
