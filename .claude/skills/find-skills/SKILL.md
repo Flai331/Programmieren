@@ -21,6 +21,8 @@ Ordinary how-to questions do not require this skill unless the user is looking f
 
 The Skills CLI (`npx skills`) is the package manager for the open agent skills ecosystem. Skills are modular packages that extend agent capabilities with specialized knowledge, workflows, and tools.
 
+In Claude Code cloud sessions (behind an agent proxy), prefix these commands with `NODE_USE_ENV_PROXY=1`, otherwise the search fails with `SKILLS_SEARCH_FAILED`.
+
 **Key commands:**
 
 - `npx skills find [query] [--owner <owner>]` - Search for skills interactively or by keyword, optionally scoped to a GitHub owner
