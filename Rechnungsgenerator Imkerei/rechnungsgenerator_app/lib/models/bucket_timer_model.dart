@@ -142,15 +142,6 @@ class BucketTimerModel {
     return null;
   }
 
-  /// Wie viele Fälligkeiten schon vorbei sind.
-  int passedSteps(DateTime now) {
-    var zahl = 0;
-    for (var i = 1; i <= repeats; i++) {
-      if (!dueAtOf(i).isAfter(now)) zahl++;
-    }
-    return zahl;
-  }
-
   /// Ist alles vorbei, was diese Uhr zu melden hatte?
   bool isFinished(DateTime now) => nextStep(now) == null;
 

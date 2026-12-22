@@ -92,9 +92,8 @@ class ScanService {
         // fehlt sie, bleibt es das Ort-Blatt.
         final name = zeile.target.trim();
         if (name.isEmpty) return ScanHit.unknown(wert);
-        final ort = await _places.byName(name);
         return ScanHit.place(wert, name,
-            number: zeile.targetNumber, flow: ort?.flow);
+            number: zeile.targetNumber, flow: await _places.flowOf(name));
       default:
         return ScanHit.unknown(wert);
     }

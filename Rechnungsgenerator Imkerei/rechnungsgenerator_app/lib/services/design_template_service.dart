@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path_provider/path_provider.dart';
 import '../models/design_template_model.dart';
 
@@ -10,8 +11,14 @@ class DesignTemplateService {
   DesignTemplateService._();
   factory DesignTemplateService() => _instance ??= DesignTemplateService._();
 
+  /// Nur für Tests: der Ordner, in dem die Datei liegt. `path_provider` hat
+  /// im Test kein Verzeichnis, und ohne diese Naht ließe sich nicht prüfen,
+  /// dass Speichern wirklich ersetzt statt zu verdoppeln.
+  @visibleForTesting
+  static Directory? baseForTests;
+
   Future<File> _file() async {
-    final dir = await getApplicationDocumentsDirectory();
+    final dir = baseForTests ?? await getApplicationDocumentsDirectory();
     return File('${dir.path}/$_fileName');
   }
 

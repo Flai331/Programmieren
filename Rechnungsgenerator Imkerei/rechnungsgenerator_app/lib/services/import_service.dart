@@ -16,8 +16,6 @@ class ImportResult {
   final bool logoImported;
   final bool headerImported;
   final int customers;
-  final int articles;
-  final int invoices;
 
   /// Letzte Rechnungsnummer aus der Quelle, falls vorhanden.
   final String? lastInvoiceNumber;
@@ -31,18 +29,9 @@ class ImportResult {
     this.logoImported = false,
     this.headerImported = false,
     this.customers = 0,
-    this.articles = 0,
-    this.invoices = 0,
     this.lastInvoiceNumber,
     this.notes = const [],
   });
-
-  bool get isEmpty =>
-      !companyImported &&
-      !designImported &&
-      customers == 0 &&
-      articles == 0 &&
-      invoices == 0;
 }
 
 /// Fehler beim Lesen einer Import-Datei, mit einer Erklärung für den Nutzer.
@@ -332,6 +321,12 @@ class ImportRunner {
   /// Verzeichnis für importierte Bilder, in Tests überschreibbar.
   static Directory? overrideImageDir;
 
+  /// Wieviele Einträge in einer Liste aus der Datei stehen.
+  ///
+  /// Alles, was keine Liste ist – ein einzelnes Objekt, eine Zahl, `null` –
+  /// zählt als nichts: Daraus ließe sich ohnehin kein Datensatz machen.
+  static int _anzahl(Object? wert) => wert is List ? wert.length : 0;
+
   static Future<Directory> _imageDir() async {
     final dir = overrideImageDir ??
         Directory(p.join(
@@ -424,10 +419,28 @@ class ImportRunner {
           'Nummernmuster unter Einstellungen, damit die Zählung dort '
           'weiterläuft.');
     }
-    if (!data.containsKey('invoices')) {
+    // Was in der Datei steht, aber nicht übernommen wird, muss dastehen –
+    // sonst hält der Imker es für eingelesen und sucht es hinterher in der
+    // App. Bis Build 93 stand der Hinweis genau verkehrt herum: Er kam nur,
+    // wenn **keine** Rechnungen in der Datei waren. Lagen welche darin,
+    // fielen sie still unter den Tisch.
+    final rechnungen = _anzahl(data['invoices']);
+    if (rechnungen > 0) {
+      hinweise.add(
+          '$rechnungen Rechnungen stehen in der Datei – übernommen wurden '
+          'sie nicht. Einen Weg dafür gibt es in BeeBrain nicht; schreib mir, '
+          'wenn du ihn brauchst.');
+    } else {
       hinweise.add(
           'Rechnungen sind nicht dabei: Der Rechnungsgenerator legt keine an, '
           'er erzeugt nur PDFs. Übernommen wurde die Vorlage.');
+    }
+    final artikel = _anzahl(data['articles']);
+    if (artikel > 0) {
+      hinweise.add(
+          '$artikel Artikel stehen in der Datei – übernommen wurden sie '
+          'nicht. Leg sie im Reiter „Artikel" an, oder schreib mir, wenn das '
+          'der Import mitmachen soll.');
     }
 
     FeedbackService.log('📥 Import: Firma=$firmaUebernommen, '

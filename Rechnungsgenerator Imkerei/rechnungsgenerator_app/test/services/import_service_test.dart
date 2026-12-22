@@ -437,11 +437,8 @@ void main() {
     });
   });
 
-  group('ImportResult', () {
-    test('leeres Ergebnis wird erkannt', () {
-      expect(const ImportResult().isEmpty, isTrue);
-      expect(const ImportResult(companyImported: true).isEmpty, isFalse);
-      expect(const ImportResult(customers: 3).isEmpty, isFalse);
-    });
-  });
+  // Was ein Import wirklich anrichtet – Bilder, Tabellen, Hinweise – steht
+  // in `import_runner_test.dart`. Der Getter `ImportResult.isEmpty`, den hier
+  // bis Build 93 ein Test prüfte, wurde in der App nie gefragt; der
+  // Import-Bildschirm sieht selbst nach, ob seine Liste leer ist.
 }

@@ -1168,16 +1168,6 @@ class HoneyService {
     chosen: chosen,
   );
 
-  /// Der Vorschlag für einen noch leeren Größen-Abschnitt: Leergut, Etikett
-  /// und Gewährverschluss, je eines pro Glas.
-  ///
-  /// Vorgeschlagen, nicht angewandt – gespeichert wird, was der Imker
-  /// bestätigt. Vorgeschlagen werden Warengruppen und keine festen Posten:
-  /// so steht die Zeile auch da, wenn der Posten noch fehlt, und der
-  /// Abfüll-Dialog kann ihn anlegen lassen.
-  static List<BookingRuleModel> suggestedRules(int jarSizeG) =>
-      BookingDefaults.forSize(jarSizeG);
-
   /// [planBookings] mit den Posten und den Regeln aus der Datenbank.
   ///
   /// Der Abfüll-Dialog ruft das bei jeder Änderung auf und zeigt das

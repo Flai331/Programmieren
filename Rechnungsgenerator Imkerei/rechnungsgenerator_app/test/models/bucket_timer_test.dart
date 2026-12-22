@@ -49,24 +49,25 @@ void main() {
       expect(intervall().lastDueAt, DateTime(2026, 11, 24, 13, 30));
     });
 
-    test('um 11:05 kommt Schritt 3, und zwei sind vorbei', () {
+    test('um 11:05 ist Schritt 3 der nächste offene', () {
       final jetzt = DateTime(2026, 11, 24, 11, 5);
       expect(intervall().nextStep(jetzt), 3);
-      expect(intervall().passedSteps(jetzt), 2);
       expect(intervall().isFinished(jetzt), isFalse);
+      // Wie viele schon vorbei sind, steht im nächsten offenen Schritt: Vor
+      // Schritt 3 liegen zwei. Bis Build 93 rechnete `passedSteps` dasselbe
+      // ein zweites Mal aus, gefragt hat es in der App nie jemand.
     });
 
     test('vor der ersten Zeit ist Schritt 1 offen, nichts vorbei', () {
       final jetzt = DateTime(2026, 11, 24, 9);
       expect(intervall().nextStep(jetzt), 1);
-      expect(intervall().passedSteps(jetzt), 0);
+      expect(intervall().isFinished(jetzt), isFalse);
     });
 
     test('nach der letzten Zeit ist nichts mehr offen', () {
       final jetzt = DateTime(2026, 11, 24, 13, 45);
       expect(intervall().nextStep(jetzt), isNull);
       expect(intervall().isFinished(jetzt), isTrue);
-      expect(intervall().passedSteps(jetzt), 7);
     });
 
     test('auf die Minute der letzten Zeit ist die Uhr schon durch', () {

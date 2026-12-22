@@ -373,17 +373,10 @@ void main() {
     // Der Keller nach der Umstellung: beide Formen stehen nebeneinander.
     const gemischt = ['SO-042', 'FR-26-017', 'LI-103', 'WA-26-256'];
 
-    test('wird zurückgelesen', () {
-      expect(BucketCode.yearOf('SO-26-042'), 2026);
-      expect(BucketCode.yearOf('WA-25-256'), 2025);
-      expect(BucketCode.yearOf('FR-09-007'), 2009);
-    });
-
-    test('fehlt bei einem Code von früher', () {
-      expect(BucketCode.yearOf('SO-042'), isNull,
-          reason: 'ein alter Code behauptet kein Jahr, er hat keines');
-      expect(BucketCode.yearOf('Unsinn'), isNull);
-    });
+    // Das Jahr geht beim Vergeben in den Code hinein – geprüft steht das
+    // ganz oben bei `format`. Zurückgelesen hat es bis Build 93 ein `yearOf`,
+    // das in der App nie jemand gefragt hat; gebraucht wird aus einem Code
+    // nur die Nummer, und die kommt aus beiden Formen gleich heraus.
 
     test('die Nummer kommt aus beiden Formen gleich heraus', () {
       expect(BucketCode.numberOf('SO-26-042'), 42);
@@ -400,7 +393,6 @@ void main() {
 
     test('sieben Ziffern sind keine Eimernummer mehr', () {
       expect(BucketCode.extractNumber('2026042'), isNull);
-      expect(BucketCode.yearOf('2026042'), isNull);
     });
 
     test('ein alter Eimer wird weiter zeichengenau getroffen', () {

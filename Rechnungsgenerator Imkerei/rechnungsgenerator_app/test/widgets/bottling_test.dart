@@ -98,12 +98,12 @@ void main() {
         groesse: 500));
 
     await datenbank.replaceBookingRules(
-        BookingActions.bottling, 500, HoneyService.suggestedRules(500));
+        BookingActions.bottling, 500, BookingDefaults.forSize(500));
     // Eine zweite Vorgabe, die hier nichts zu suchen hat: abgefüllt werden
     // 500er. Stünden ihre Zeilen im Dialog, gälte die Vorgabe der falschen
     // Größe – und für 250 g gibt es nicht einen passenden Posten.
     await datenbank.replaceBookingRules(
-        BookingActions.bottling, 250, HoneyService.suggestedRules(250));
+        BookingActions.bottling, 250, BookingDefaults.forSize(250));
     return db;
   }
 

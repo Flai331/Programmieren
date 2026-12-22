@@ -820,7 +820,7 @@ void main() {
 
   group('Der Vorschlag für einen leeren Größen-Abschnitt', () {
     test('Leergut, Etikett und Verschluss, je eines pro Glas', () {
-      final vorschlag = HoneyService.suggestedRules(500);
+      final vorschlag = BookingDefaults.forSize(500);
 
       expect(
           vorschlag.map((r) => r.category).toList(),
@@ -841,7 +841,7 @@ void main() {
     });
 
     test('vorgeschlagen heißt nicht angewandt – die Größe kommt mit', () {
-      expect(HoneyService.suggestedRules(250).every((r) => r.scopeSizeG == 250),
+      expect(BookingDefaults.forSize(250).every((r) => r.scopeSizeG == 250),
           isTrue);
     });
 
@@ -1050,7 +1050,7 @@ void main() {
       await datenbank.replaceBookingRules(
           BookingActions.bottling, null, [_zielZeile()]);
       await datenbank.replaceBookingRules(
-          BookingActions.bottling, 500, HoneyService.suggestedRules(500));
+          BookingActions.bottling, 500, BookingDefaults.forSize(500));
 
       expect(await datenbank.getBookingRules(BookingActions.bottling),
           hasLength(4));
@@ -1071,9 +1071,9 @@ void main() {
       await datenbank.replaceBookingRules(
           BookingActions.bottling, null, [_zielZeile()]);
       await datenbank.replaceBookingRules(
-          BookingActions.bottling, 500, HoneyService.suggestedRules(500));
+          BookingActions.bottling, 500, BookingDefaults.forSize(500));
       await datenbank.replaceBookingRules(
-          BookingActions.bottling, 250, HoneyService.suggestedRules(250));
+          BookingActions.bottling, 250, BookingDefaults.forSize(250));
 
       expect(await db.query('booking_rules'), hasLength(7));
       expect(
@@ -1086,7 +1086,7 @@ void main() {
       final db = await frischeDb();
 
       await datenbank.replaceBookingRules(
-          BookingActions.bottling, 500, HoneyService.suggestedRules(500));
+          BookingActions.bottling, 500, BookingDefaults.forSize(500));
       await datenbank.replaceBookingRules(BookingActions.bottling, 500, [
         _regel(id: 'r-leer', gruppe: StockCategories.jars),
       ]);
@@ -1104,7 +1104,7 @@ void main() {
       await datenbank.replaceBookingRules(
           BookingActions.bottling, null, [_zielZeile()]);
       await datenbank.replaceBookingRules(
-          BookingActions.bottling, 500, HoneyService.suggestedRules(500));
+          BookingActions.bottling, 500, BookingDefaults.forSize(500));
 
       await datenbank
           .replaceBookingRules(BookingActions.bottling, null, const []);
@@ -1122,7 +1122,7 @@ void main() {
       final db = await frischeDb();
 
       await datenbank.replaceBookingRules(BookingActions.bottling, 500,
-          HoneyService.suggestedRules(500));
+          BookingDefaults.forSize(500));
       await datenbank.replaceBookingRules('kerzen', 500, [
         _regel(id: 'k-1', handlung: 'kerzen', gruppe: StockCategories.other),
       ]);

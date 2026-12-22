@@ -1,6 +1,5 @@
 import 'hive_model.dart';
 import 'move_place.dart';
-import 'place_short.dart';
 
 /// Ein Volk zieht um: wohin, auf welche Nummer, und was davon im Verlauf
 /// stehen bleibt.
@@ -65,28 +64,11 @@ class HiveMove {
     return 'Von „$alt" nach ${ziel.label}';
   }
 
-  /// Wie das Volk nach dem Umzug heißt – mit dem Kürzel des Zielplatzes.
-  ///
-  /// Ein eigener Name bleibt stehen: Er wurde von Hand vergeben und hat mit
-  /// dem Platz nichts zu tun.
-  static String nameAfter(
-    HiveModel vorher, {
-    String? location,
-    String? position,
-    int? number,
-    String? kurz,
-  }) {
-    if ((vorher.name ?? '').trim().isNotEmpty) return vorher.name!.trim();
-    final gebildet = PlaceShorts.hiveName(
-      number ?? vorher.number,
-      position,
-      location,
-      kurz: kurz,
-    );
-    if (gebildet.isNotEmpty) return gebildet;
-    final n = number ?? vorher.number;
-    return n != null ? 'Volk #$n' : 'Volk';
-  }
+  // Wie das Volk nach dem Umzug heißt, stand hier bis Build 93 ein zweites
+  // Mal: `nameAfter` baute denselben Namen noch einmal zusammen. Gebraucht
+  // wird das nicht – der Name wird gar nicht gespeichert, sondern bei jedem
+  // Lesen aus Nummer, Platz und Standort gebildet ([HiveModel.effectiveName]).
+  // Nach dem Umzug stehen dort die neuen Werte, also stimmt er von selbst.
 
   /// Ändert sich an diesem Volk durch den Umzug überhaupt etwas?
   ///

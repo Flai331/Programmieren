@@ -91,34 +91,35 @@ void main() {
     });
   });
 
+  /// Der Name wird **nicht** gespeichert, sondern bei jedem Lesen gebildet.
+  /// Darum braucht der Umzug keine eigene Rechnung dafür: Stehen am Volk die
+  /// neuen Werte, stimmt der Name von selbst. Bis Build 93 stand in
+  /// `HiveMove.nameAfter` dieselbe Rechnung ein zweites Mal – gerufen hat sie
+  /// niemand. Geprüft wird hier also das, was nach dem Umzug wirklich zählt.
   group('Der Name nach dem Umzug', () {
+    setUp(() {
+      // Das Kürzel hängt am Aufstellungsort, nicht am Volk.
+      PlaceShorts.use({'Reihe 2': 'R2'});
+      addTearDown(() => PlaceShorts.use(const {}));
+    });
+
     test('ein eigener Name bleibt stehen', () {
       expect(
-        HiveMove.nameAfter(
-          _volk(number: 1, name: 'Lotte', ort: 'Zuhause'),
-          location: 'Heidkamp',
-          position: 'Reihe 2',
-          number: 3,
-        ),
+        _volk(number: 3, name: 'Lotte', ort: 'Heidkamp', platz: 'Reihe 2')
+            .effectiveName,
         'Lotte',
       );
     });
 
-    test('der gebildete Name nimmt das Kürzel des Zielplatzes', () {
+    test('der gebildete Name nimmt das Kürzel des Platzes', () {
       expect(
-        HiveMove.nameAfter(
-          _volk(number: 1, ort: 'Zuhause', platz: 'Wirtschaftsstand'),
-          location: 'Heidkamp',
-          position: 'Reihe 2',
-          number: 3,
-          kurz: 'R2',
-        ),
+        _volk(number: 3, ort: 'Heidkamp', platz: 'Reihe 2').effectiveName,
         '3 R2 Heidkamp',
       );
     });
 
     test('ohne Ort und ohne Namen bleibt „Volk #N"', () {
-      expect(HiveMove.nameAfter(_volk(number: 4)), 'Volk #4');
+      expect(_volk(number: 4).effectiveName, 'Volk #4');
     });
   });
 

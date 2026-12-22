@@ -6,7 +6,10 @@ export 'sender_model.dart';
 export 'invoice_model.dart';
 export 'invoice_item_model.dart';
 export 'design_settings_model.dart';
-export 'address_template_model.dart';
+// `address_template_model.dart` stand hier bis Build 93. Das Modell hat nie
+// jemand gelesen oder geschrieben: Die Tabelle `address_templates` gibt es,
+// eine Oberfläche dazu nie. Die Tabelle bleibt stehen, bis Klaas sagt, ob
+// Adressvorlagen gebaut werden oder weg sollen.
 export 'design_template_model.dart';
 export 'letter_model.dart';
 export 'hive_model.dart';

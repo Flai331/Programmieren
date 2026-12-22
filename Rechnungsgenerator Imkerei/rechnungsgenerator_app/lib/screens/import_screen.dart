@@ -284,8 +284,10 @@ class _ImportScreenState extends State<ImportScreen> {
       if (r.logoImported) 'Logo',
       if (r.headerImported) 'Briefkopf',
       if (r.customers > 0) '${r.customers} Kunden',
-      if (r.articles > 0) '${r.articles} Artikel',
-      if (r.invoices > 0) '${r.invoices} Rechnungen',
+      // Artikel und Rechnungen standen hier bis Build 93 auch – übernommen
+      // hat der Import sie nie, die Zahlen blieben immer null. Was in der
+      // Datei steht und nicht übernommen wird, sagen jetzt die Hinweise
+      // darunter.
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

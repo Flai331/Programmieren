@@ -174,17 +174,12 @@ class BucketCode {
   /// `SO-26-042` nie beide geben.
   static int? numberOf(String code) => extractNumber(code);
 
-  /// Das Schleuderjahr aus einem Code: `'SO-26-042'` → 2026.
-  ///
-  /// Null bei einem Code aus der Zeit davor. Die gibt es im Keller weiter:
-  /// was mit Permanentmarker auf dem Deckel steht, kann die App nicht
-  /// umschreiben, also wird auch nichts migriert.
-  static int? yearOf(String code) {
-    final treffer = RegExp(r'\d+').allMatches(normalize(code)).toList();
-    if (treffer.isEmpty) return null;
-    final jahr = _teileZiffern(treffer.last.group(0)!)?.jahr;
-    return jahr == null ? null : 2000 + jahr;
-  }
+  // Das Schleuderjahr aus einem Code zu lesen (`'SO-26-042'` → 2026) stand
+  // hier bis Build 93 als `yearOf`. Gefragt hat es nie jemand: Das Jahr geht
+  // beim **Vergeben** in den Code hinein ([format]), und wo es gebraucht wird,
+  // steht es als Datum am Eimer. Ein Code aus der Zeit vor dem Schleuderjahr
+  // bleibt ohnehin, wie er ist – was mit Permanentmarker auf dem Deckel
+  // steht, kann die App nicht umschreiben.
 
   /// Eine Lesung den vergebenen Codes zuordnen.
   ///

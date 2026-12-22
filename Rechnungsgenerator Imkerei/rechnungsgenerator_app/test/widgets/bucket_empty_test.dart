@@ -1,7 +1,6 @@
 import 'package:beebrain/models/models.dart';
 import 'package:beebrain/screens/honey_bucket_screen.dart';
 import 'package:beebrain/services/database_service.dart';
-import 'package:beebrain/services/honey_service.dart';
 import 'package:beebrain/services/personalization_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,7 +61,7 @@ void main() {
       createdAt: DateTime(2026, 3, 1),
     ));
     await datenbank.replaceBookingRules(
-        BookingActions.bottling, 500, HoneyService.suggestedRules(500));
+        BookingActions.bottling, 500, BookingDefaults.forSize(500));
     return db;
   }
 

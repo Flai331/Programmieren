@@ -60,8 +60,7 @@ void main() {
 
     final eimer = await anlegen(service, geschleudert: DateTime(2024, 8, 3));
 
-    expect(eimer.code, 'SO-24-001');
-    expect(BucketCode.yearOf(eimer.code), 2024);
+    expect(eimer.code, 'SO-24-001', reason: 'die 24 steht im Code');
     expect(eimer.harvestDate.year, 2024,
         reason: 'und das Datum selbst bleibt natürlich stehen');
   });
