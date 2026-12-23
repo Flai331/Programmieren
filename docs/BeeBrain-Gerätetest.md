@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 105 · 23. Dezember 2026
+Stand: Build 106 · 23. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -64,7 +64,20 @@ Am Ende stellst du die Schrift zurück (Nr. 465).
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 105)** — **drei Knöpfe, die es noch nicht gab.**
+* **Ganz neu (Build 106)** — **an der App ändert sich nichts, in der
+  Datenbank schon.** Die Tabelle `address_templates` wurde seit Build 1
+  mitangelegt und **nie beschrieben**: Es gab nie eine Oberfläche für
+  Adressvorlagen, und das Modell dazu ist in Build 93 weggefallen. Eine
+  Tabelle, die niemand füllt, steht trotzdem in jeder Sicherung, in jeder
+  Firmen-Zusammenlegung und in jedem Schema-Test mit — und erzählt dabei
+  von einer Funktion, die es nicht gibt. Sie ist jetzt weg. Darum steht
+  unter App-Information **Datenbankversion 44** (Nr. 6), und eine
+  **Sicherung aus einem älteren Build** lässt sich trotzdem noch
+  einspielen: Die Tabelle wird beim Zurücklesen übersprungen und im
+  Bericht als **„unbekannt“** gezählt (neu zu prüfen am Gerät:
+  **Nr. 466**). Adressvorlagen sind damit **nicht gebaut**, sondern
+  weggeräumt — wenn du sie willst, wird das ein eigener Plan.
+* **Neu in Build 105** — **drei Knöpfe, die es noch nicht gab.**
   **(a) Eine eingetragene Blütezeit wieder wegnehmen:** Im Blühkalender gab
   es bisher nur „Pflanze aus dem Kalender nehmen“ — und das nahm die
   Beobachtungen mit. Jetzt steht im Blatt zur Pflanze darüber
@@ -263,7 +276,7 @@ Absender und die Eimer ohne Ort da.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #105**, **Datenbankversion 43**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #106**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
@@ -971,6 +984,7 @@ Sicherung wirft alles weg, was du bis hierher eingetragen hast.
 | 462 | **Die Blütezeit wieder wegnehmen** | Gehört zu Nr. 185–206. Mehr → **Blühkalender** → eine Pflanze antippen, zu der du einen Zeitraum **eingetragen** hast (z.B. Winterraps aus Nr. 186). Unten steht **„Eingetragenen Zeitraum wegnehmen“** → antippen. Die Rückfrage **„Zeitraum wegnehmen?“** nennt die beiden Tage, die weggehen, sagt **„Die Beobachtungen bleiben“** und danach, was im Kalender stehen bleibt: bei einer Pflanze mit Beobachtungen die beobachteten Tage, sonst **„kein Zeitraum mehr im Kalender“**. → **Wegnehmen**. Die Pflanze steht danach mit den beobachteten Tagen da (Herkunft **„aus deinen Beobachtungen“**) oder ist aus der Liste verschwunden — und unter **Gesehen** sind deine Beobachtungen noch alle da. Dann denselben Weg an einer Pflanze, zu der du **keinen** Zeitraum eingetragen hast (nur Beobachtungen): Dort darf der Knopf **gar nicht dastehen**. |  |
 | 463 | **Logo und Kopfbild abnehmen** | Gehört zu Nr. 48. Rechnung → Reiter **Vorlagen** → **Eigene Vorlage erstellen**. Lad ein **Logo** und ein **Kopfbild** hoch — unter jedem steht dann ein grüner Haken und rechts daneben **„Abnehmen“**. Beim Logo auf **Abnehmen** → Rückfrage **„Logo abnehmen?“** mit dem Satz **„Die Bilddatei bleibt auf dem Gerät“** → **Abnehmen**. Unten erscheint **„✓ Logo abgenommen“**, der Haken ist weg, **der Haken beim Kopfbild steht noch**. Dann eine Rechnung drucken: Auf dem Beleg steht **kein Logo** mehr, das Kopfbild aber schon. Lad das Logo wieder hoch — es muss noch dieselbe Datei sein. |  |
 | 464 | **Die Belegnummer noch einmal holen** | Gehört zu Nr. 284. Neue Rechnung → Reiter **Rechnung** → im obersten Feld steht die nächste freie Nummer, und rechts darin ein **Kreispfeil**. Tipp die Nummer absichtlich kaputt (z.B. `Quatsch`) → **Kreispfeil** → die nächste freie Nummer steht wieder da. Jetzt die Rechnung **speichern**, aus der Liste wieder **öffnen** und auf denselben Reiter: Der Kreispfeil ist **weg**. |  |
+| 466 | **Eine alte Sicherung geht noch** | Nur wenn du noch eine Sicherungsdatei aus einem **älteren Build** (vor 106) auf dem Handy oder in der Cloud hast. Mehr → **Zurücklesen** → diese alte Datei: Sie muss **genauso durchlaufen** wie eine neue. Im Bericht danach darf bei **„unbekannt“** eine Tabelle mitgezählt sein (`address_templates`) — das ist richtig so, die gibt es nicht mehr. Alles andere — Völker, Stände, Rechnungen, Eimer, Blühkalender — muss vollständig dastehen. Hast du keine alte Datei mehr, **lass die Zeile aus**. | |
 | 465 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build wieder mit großer Schrift. | |
 
 ---

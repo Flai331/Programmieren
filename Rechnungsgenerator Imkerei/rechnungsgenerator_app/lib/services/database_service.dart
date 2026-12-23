@@ -117,7 +117,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 43;
+  static const int _dbVersion = 44;
 
   /// Die Fassung des Schemas, die diese App anlegt und auf die sie hochzieht.
   static int get schemaVersion => _dbVersion;
@@ -276,6 +276,21 @@ class DatabaseService {
     if (oldVersion < 43) {
       await seedHiveKindsFromHives(db);
     }
+    if (oldVersion < 44) {
+      await dropAddressTemplates(db);
+    }
+  }
+
+  /// Die Tabelle `address_templates` wegräumen.
+  ///
+  /// Sie wurde seit Build 1 angelegt und nie beschrieben: Es gab nie eine
+  /// Oberfläche dazu, das Modell ist in Build 93 weggefallen. Eine Tabelle,
+  /// die niemand füllt, steht in jeder Sicherung, in jeder Firmen-
+  /// Zusammenlegung und in jedem Schema-Test mit — und erzählt dabei von
+  /// einer Funktion, die es nicht gibt.
+  @visibleForTesting
+  static Future<void> dropAddressTemplates(Database db) async {
+    await db.execute('DROP TABLE IF EXISTS address_templates');
   }
 
   /// Die Volksarten, die schon an Völkern stehen, ins Verzeichnis holen.
@@ -1533,7 +1548,6 @@ class DatabaseService {
   static const List<String> companyReferencingTables = [
     'invoices',
     'design_settings',
-    'address_templates',
     'letters',
   ];
 
@@ -2072,21 +2086,6 @@ class DatabaseService {
         header_flip_v INTEGER,
         layout_json TEXT,
         table_header_color TEXT,
-        created_at TEXT,
-        updated_at TEXT
-      )
-    ''');
-
-    await db.execute('''
-      CREATE TABLE address_templates (
-        id TEXT PRIMARY KEY,
-        company_id TEXT,
-        name TEXT,
-        street TEXT,
-        city TEXT,
-        zipcode TEXT,
-        phone TEXT,
-        email TEXT,
         created_at TEXT,
         updated_at TEXT
       )
@@ -4211,7 +4210,6 @@ class DatabaseService {
     await db.delete('invoice_items');
     await db.delete('invoices');
     await db.delete('customers');
-    await db.delete('address_templates');
     await db.delete('design_settings');
     await db.delete('companies');
     await db.delete('letters');

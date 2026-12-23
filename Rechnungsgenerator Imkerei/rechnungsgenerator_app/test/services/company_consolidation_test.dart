@@ -36,13 +36,11 @@ void main() {
     });
   }
 
-  /// Eine Zeile in jeder der vier Tabellen, die auf eine Firma zeigen.
+  /// Eine Zeile in jeder der drei Tabellen, die auf eine Firma zeigen.
   Future<void> anhaengsel(Database db, String companyId, String marke) async {
     await db.insert('invoices', {'id': 'r-$marke', 'company_id': companyId});
     await db.insert(
         'design_settings', {'id': 'd-$marke', 'company_id': companyId});
-    await db.insert(
-        'address_templates', {'id': 'v-$marke', 'company_id': companyId});
     await db.insert('letters', {'id': 'b-$marke', 'company_id': companyId});
   }
 
@@ -135,8 +133,8 @@ void main() {
     }
   });
 
-  test('alle vier Tabellen sind wirklich erfasst', () async {
-    // Hält die Liste im Dienst gegen das Schema: käme eine fünfte Tabelle mit
+  test('alle drei Tabellen sind wirklich erfasst', () async {
+    // Hält die Liste im Dienst gegen das Schema: käme eine vierte Tabelle mit
     // company_id dazu und niemand trüge sie ein, blieben ihre Zeilen beim
     // Zusammenlegen zurück und zeigten auf eine gelöschte Firma.
     final db = await datenbank();

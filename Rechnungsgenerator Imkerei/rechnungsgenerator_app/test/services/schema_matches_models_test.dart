@@ -29,11 +29,6 @@ void main() {
   /// Welches Modell gehört zu welcher Tabelle. Absichtlich von Hand: ein neues
   /// Modell ohne Eintrag lässt den Test unten durchfallen, statt stillschweigend
   /// ungeprüft zu bleiben.
-  ///
-  /// `address_template_model.dart` stand hier bis Build 93. Das Modell ist
-  /// weg — gelesen oder geschrieben hat es nie jemand. Die Tabelle
-  /// `address_templates` wird weiter angelegt und bleibt damit ungeprüft:
-  /// Es gibt kein `toMap()` mehr, das gegen sie gehalten werden könnte.
   const zuordnung = <String, String>{
     'apiary_model.dart': 'apiaries',
     'bloom_span.dart': 'bloom_spans',
