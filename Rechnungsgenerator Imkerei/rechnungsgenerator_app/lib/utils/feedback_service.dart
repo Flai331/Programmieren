@@ -49,6 +49,12 @@ class FeedbackService {
   /// Höchstzahl aufbewahrter Berichte.
   static const int _maxStoredReports = 50;
 
+  /// So viele Berichte behalten ihr Bild. Siehe [ReportStore.prunePhotosTo]:
+  /// Der Text eines Berichts wiegt ein paar hundert Byte, ein Bildschirmabzug
+  /// ein paar hundert Kilobyte — darum fällt das Bild früher weg als der
+  /// Bericht.
+  static const int _maxReportsWithPhotos = 20;
+
   static final List<String> _log = [];
 
   // ── Welche Seite gerade offen ist ───────────────────────────
@@ -180,7 +186,9 @@ class FeedbackService {
     if (stackTrace != null) {
       log('Stack: ${stackTrace.toString().split('\n').first}');
     }
-    // Auto-Send zu Notion (fire-and-forget, mit Dedup)
+    // Der Fehler wird nebenher in der lokalen Ablage abgelegt — nicht
+    // verschickt. Wohin er geht, entscheidet Klaas später in der
+    // Fehlerliste.
     _autoSendError(error, context: context, stack: stackTrace);
   }
 
@@ -218,11 +226,19 @@ class FeedbackService {
           'STACK:\n${stack.toString().split('\n').take(10).join('\n')}',
       ].join('\n');
 
+      // Auch der still abgelegte Fehler bekommt ein Bild. Gerade hier
+      // zählt es am meisten: Bei einem Fehler, den die App selbst bemerkt,
+      // steht niemand davor, der nachher sagen könnte, was auf dem
+      // Bildschirm stand. Misslingt die Aufnahme — kein Baum zum Malen,
+      // Web, Windows —, kommt null zurück und der Bericht geht ohne Bild
+      // hinaus.
+      final bild = await _captureScreenshot();
+
       await _storeReport(
         title: titel,
         note: beschreibung,
         isAutoError: true,
-        photoPaths: const [],
+        photoPaths: bild == null ? const [] : [bild],
       );
     } catch (e) {
       log('Bericht ablegen fehlgeschlagen: $e');
@@ -263,6 +279,7 @@ class FeedbackService {
 
     await ReportStore.save(report);
     await ReportStore.pruneTo(_maxStoredReports);
+    await ReportStore.prunePhotosTo(_maxReportsWithPhotos);
     log('📝 Fehlerbericht abgelegt: $title');
     return report;
   }
@@ -543,6 +560,13 @@ class FeedbackService {
 
   /// Abgelegte Berichte, neueste zuerst.
   static Future<List<FeedbackReport>> storedReports() => ReportStore.list();
+
+  /// Die Bilddateien eines Berichts, soweit sie noch da sind.
+  ///
+  /// Soweit: Bei älteren Berichten sind die Bilder weggeräumt (siehe
+  /// [ReportStore.prunePhotosTo]), und ein Bild kann auch sonst fehlen.
+  static Future<List<String>> reportPhotos(FeedbackReport report) =>
+      ReportStore.photoPaths(report);
 
   static Future<void> deleteReport(String id) => ReportStore.delete(id);
 

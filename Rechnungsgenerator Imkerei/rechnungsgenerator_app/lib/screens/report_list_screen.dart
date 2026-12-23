@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_report.dart';
@@ -153,15 +155,63 @@ class _ReportListScreenState extends State<ReportListScreen> {
               child: SingleChildScrollView(
                 controller: controller,
                 padding: const EdgeInsets.all(16),
-                child: SelectableText(
-                  r.asPlainText(),
-                  style: const TextStyle(fontSize: 11, height: 1.4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _bilder(r),
+                    SelectableText(
+                      r.asPlainText(),
+                      style: const TextStyle(fontSize: 11, height: 1.4),
+                    ),
+                  ],
                 ),
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  /// Die Bilder des Berichts, über dem Text.
+  ///
+  /// Sie werden erst beim Aufmachen des Blattes von der Platte geholt: Die
+  /// Liste zeigt bis zu fünfzig Berichte, und fünfzig Bilder im Speicher
+  /// wären mehr, als die Liste je zeigen muss.
+  ///
+  /// Steht kein Bild da, steht auch kein leerer Rahmen da — bei einem
+  /// älteren Bericht ist es weggeräumt, und ein Platzhalter verspräche
+  /// etwas, was nicht mehr kommt.
+  Widget _bilder(FeedbackReport r) {
+    if (!r.hasPhotos) return const SizedBox.shrink();
+    return FutureBuilder<List<String>>(
+      future: FeedbackService.reportPhotos(r),
+      builder: (_, snap) {
+        final pfade = snap.data ?? const <String>[];
+        if (pfade.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final pfad in pfade)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.file(
+                    File(pfad),
+                    width: 120,
+                    height: 160,
+                    fit: BoxFit.cover,
+                    // Ein Bild, das sich nicht lesen lässt, darf das Blatt
+                    // nicht zerreißen — dann steht eben keins da.
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 

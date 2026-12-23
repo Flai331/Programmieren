@@ -129,4 +129,30 @@ class ReportStore {
       await delete(r.id);
     }
   }
+
+  /// Nur die Bilder der älteren Berichte wegräumen – der Text bleibt.
+  ///
+  /// Ein Bildschirmabzug wiegt ein paar hundert Kilobyte, der Text eines
+  /// Berichts ein paar hundert Byte. Darum fällt das Bild früher weg als
+  /// der Bericht: Die jüngsten [maxWithPhotos] behalten es, bei den älteren
+  /// bleibt, was man zum Nachlesen braucht.
+  ///
+  /// Mit dem Bild verschwindet auch sein Name aus dem Bericht. Sonst stünde
+  /// in der Liste weiter „1 Bild(er)“ an einer Stelle, wo keins mehr liegt.
+  static Future<void> prunePhotosTo(int maxWithPhotos) async {
+    final dir = await directory();
+    final alle = await list();
+    for (final r in alle.skip(maxWithPhotos)) {
+      if (!r.hasPhotos) continue;
+      for (final name in r.photoNames) {
+        try {
+          final bild = File(p.join(dir.path, name));
+          if (await bild.exists()) await bild.delete();
+        } catch (_) {
+          // Ein nicht löschbares Bild darf das Aufräumen nicht abbrechen.
+        }
+      }
+      await save(r.copyWith(photoNames: const []));
+    }
+  }
 }

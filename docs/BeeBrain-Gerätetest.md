@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 107 · 23. Dezember 2026
+Stand: Build 108 · 23. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -64,7 +64,25 @@ Am Ende stellst du die Schrift zurück (Nr. 465).
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 107)** — **der Fehlerbericht schickt jetzt wirklich
+* **Ganz neu (Build 108)** — **auch ein Fehler, den die App selbst
+  bemerkt, bekommt jetzt ein Bild.** Bis Build 107 legte die App einen
+  selbst bemerkten Fehler still ab — Protokoll, Seite, System, aber kein
+  Bild. Gerade dort fehlte es am meisten: Bei einem Fehler, den niemand
+  gemeldet hat, steht hinterher auch niemand da, der sagen könnte, was auf
+  dem Bildschirm stand. Dazu zwei Dinge: **(a)** Die Bilder eines Berichts
+  sind jetzt **im Bericht selbst zu sehen** — tipp ihn in der Fehlerliste
+  an, dann stehen sie oben im Blatt; vorher stand dort nur „1 Bild(er)“
+  als Text, und ansehen ließ sich nichts. **(b)** Die Bilder räumen sich
+  nach einer Weile selbst weg: Die **20 jüngsten** Berichte behalten ihr
+  Bild, bei älteren bleibt nur der Text — ein Bildschirmabzug wiegt ein
+  paar hundert Kilobyte, der Text ein paar hundert Byte. Mit dem Bild
+  verschwindet auch der Hinweis darauf, damit nicht „1 Bild(er)“ an einer
+  Stelle steht, an der nichts mehr liegt (neu zu prüfen am Gerät:
+  **Nr. 468**).
+  **Was der Build noch nicht kann:** Die Bilder öffnen sich nicht groß —
+  sie stehen in Vorschaugröße im Blatt. Zum genauen Hinsehen musst du den
+  Bericht teilen und das Bild in der Galerie ansehen.
+* **Neu in Build 107** — **der Fehlerbericht schickt jetzt wirklich
   den Bildschirm mit.** Bisher versprach er den Bildschirminhalt und
   schickte nur den Bildschirm*namen*: Das Bild wurde erst aufgenommen,
   **nachdem** der Melde-Dialog schon stand — zu sehen war darauf also der
@@ -79,9 +97,6 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
   stand zweimal fast gleich im Quelltext — einmal zum Kopieren, einmal
   zum Teilen; jetzt steht er an einer Stelle (neu zu prüfen am Gerät:
   **Nr. 467**).
-  **Was der Build noch nicht kann:** Ein Fehler, den die App **selbst**
-  bemerkt und im Hintergrund ablegt, bekommt weiterhin **kein Bild** — nur
-  der Bericht, den du über das Käfer-Symbol oder den Blitz aufmachst.
 * **Neu in Build 106** — **an der App ändert sich nichts, in der
   Datenbank schon.** Die Tabelle `address_templates` wurde seit Build 1
   mitangelegt und **nie beschrieben**: Es gab nie eine Oberfläche für
@@ -294,7 +309,7 @@ Absender und die Eimer ohne Ort da.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #107**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #108**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
@@ -1004,6 +1019,7 @@ Sicherung wirft alles weg, was du bis hierher eingetragen hast.
 | 464 | **Die Belegnummer noch einmal holen** | Gehört zu Nr. 284. Neue Rechnung → Reiter **Rechnung** → im obersten Feld steht die nächste freie Nummer, und rechts darin ein **Kreispfeil**. Tipp die Nummer absichtlich kaputt (z.B. `Quatsch`) → **Kreispfeil** → die nächste freie Nummer steht wieder da. Jetzt die Rechnung **speichern**, aus der Liste wieder **öffnen** und auf denselben Reiter: Der Kreispfeil ist **weg**. |  |
 | 466 | **Eine alte Sicherung geht noch** | Nur wenn du noch eine Sicherungsdatei aus einem **älteren Build** (vor 106) auf dem Handy oder in der Cloud hast. Mehr → **Zurücklesen** → diese alte Datei: Sie muss **genauso durchlaufen** wie eine neue. Im Bericht danach darf bei **„unbekannt“** eine Tabelle mitgezählt sein (`address_templates`) — das ist richtig so, die gibt es nicht mehr. Alles andere — Völker, Stände, Rechnungen, Eimer, Blühkalender — muss vollständig dastehen. Hast du keine alte Datei mehr, **lass die Zeile aus**. | |
 | 467 | **Der Fehlerbericht zeigt die Seite** | Irgendeine Seite mit Inhalt öffnen (z.B. Völker → ein Volk) → oben das **Käfer-Symbol** antippen. Im Dialog steht unter „Screenshots“ **ein Bild**: Darauf muss **die Seite** zu sehen sein, die du gerade offen hattest — **nicht** der Melde-Dialog über einem dunklen Hintergrund. Tipp das Bild groß oder sieh genau hin. Dann eine Zeile schreiben, auf **„Kopieren“** tippen und den Text irgendwo einfügen: Darin steht ein Block **„📷 BILDER“** mit **„1 Bild gehört zum Bericht: …“** und dem Satz, dass es beim Kopieren nicht mitgeht. Noch einmal mit **zwei** Bildern (eins über das Galerie-Symbol dazu): Beide liegen nebeneinander, bei großer Schrift notfalls **untereinander**, und keins läuft rechts heraus. Zum Schluss über **„Teilen“** weitergeben — dort müssen **beide Bilder** mitgehen. | |
+| 468 | **Ein Fehler, den die App selbst bemerkt, bringt sein Bild mit** | Gehört zu Nr. 467. Einen Fehler **auslösen, ohne ihn zu melden** — am einfachsten: Mehr → **Zurücklesen** und eine Datei wählen, die keine Sicherung ist (irgendein Foto oder PDF). Die App meldet den Fehler selbst. Dann Mehr → **Fehlerberichte**: Oben steht ein neuer Eintrag mit **orangem Warndreieck** und darunter **„· 1 Bild(er)“**. Tipp ihn an → im Blatt steht **oben ein Bild**, darunter der Text mit `📋 PROTOKOLL`. Auf dem Bild muss die Seite zu sehen sein, auf der du warst — **nicht** ein leerer oder schwarzer Rahmen. Ist der Eintrag ohne Bild (steht kein „Bild(er)“ dabei), schreib mir, auf welcher Seite du warst. | |
 | 465 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build wieder mit großer Schrift. | |
 
 ---

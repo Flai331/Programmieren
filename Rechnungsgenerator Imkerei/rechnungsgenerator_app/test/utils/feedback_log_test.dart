@@ -171,14 +171,24 @@ void main() {
       },
     );
 
+    // Nicht `letzte()`: Nach `logError` läuft die Ablage des automatischen
+    // Berichts nebenher weiter und schreibt selbst noch ins Protokoll —
+    // etwa, dass kein Bildschirm zum Aufnehmen da war. Geprüft wird darum,
+    // dass die Fehlerzeile im Protokoll steht, nicht dass sie zuletzt kam.
     test('logError schreibt "⚠️ ERROR: kaputt"', () {
       FeedbackService.logError('kaputt');
-      expect(letzte(), '⚠️ ERROR: kaputt');
+      expect(
+        FeedbackService.logEntries.map(nachricht),
+        contains('⚠️ ERROR: kaputt'),
+      );
     });
 
     test('logError mit context hängt "(Kontext: ...)" an', () {
       FeedbackService.logError('kaputt', context: 'Speichern');
-      expect(letzte(), '⚠️ ERROR: kaputt (Kontext: Speichern)');
+      expect(
+        FeedbackService.logEntries.map(nachricht),
+        contains('⚠️ ERROR: kaputt (Kontext: Speichern)'),
+      );
     });
 
     test('logError mit stackTrace schreibt nur die erste Zeile des Stacks', () {
