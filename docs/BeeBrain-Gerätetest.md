@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 97 · 23. Dezember 2026
+Stand: Build 98 · 23. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -64,7 +64,19 @@ Am Ende stellst du die Schrift zurück (Nr. 451).
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 97)** — **an der App ändert sich fast nichts.**
+* **Ganz neu (Build 98)** — **die Vorschau einer Rechnung hat wieder
+  ganze Knöpfe.** Unten standen „Speichern“, „Senden“ und „Drucken“ fest
+  nebeneinander, und auf einem Handy lief die Leiste 150 Pixel nach rechts
+  aus dem Bild: „Drucken“ war angeschnitten, bei großer Schrift fehlte es
+  ganz. Jetzt brechen die drei um. Oben in der Kopfzeile standen dieselben
+  Befehle zusätzlich als vier bloße Zeichen — darunter zwei, die dasselbe
+  taten, aber Verschiedenes versprachen („Per Mail senden“ und „Teilen“).
+  Die sind weg: Nr. 284. Innen kamen zehn Tests dazu, die neun
+  Bildschirme aufbauen, auf die man nur aus einer Liste heraus kommt
+  (Maßnahme erfassen, Stand, Standrundgang, Design und Vorlagen,
+  Buchungsregeln, Handlung ausführen, Neuer Eimer, Saison-Aufgabe,
+  PDF-Vorschau) — die liefen bis Build 97 in keinem Test mit.
+* **Neu in Build 97** — **an der App ändert sich fast nichts.**
   Aufgeräumt wurde innen: 54 neue Tests prüfen jetzt bei jedem Bau, dass
   sich alle 29 Bildschirme überhaupt noch aufbauen lassen und dass das
   Fehlerprotokoll stimmt. Das Einzige, was du siehst: im Fehlerbericht
@@ -126,7 +138,7 @@ Absender und die Eimer ohne Ort da.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #97**, **Datenbankversion 43**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #98**, **Datenbankversion 43**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
@@ -574,7 +586,7 @@ Sorten auseinanderhält.
 |---|---|---|---|
 | 282 | **Ein Angebot** | Reiter Rechng. → Neu → **Angebot** → Kunde, zwei Positionen aus den Artikeln → Vorschau aufziehen → speichern. Steht es unter „Angebote“? Lässt es sich vom Start-Bildschirm aus **in eine Rechnung umwandeln**, und gehen Kunde und Positionen mit? | |
 | 283 | **Am Angebot kein Barhaken** | Im Angebot → Reiter „Absender“: Der Schalter **„Bar bezahlt“ darf dort nicht stehen**. Ein Angebot wird nicht bezahlt. | |
-| 284 | **Eine Rechnung schreiben** | Reiter Rechng. → Neu → **Rechnung** → Kunde aus dem Adressbuch, zwei Positionen aus den Artikeln → die **Vorschau läuft mit** → aufziehen → speichern, als Mail senden, teilen, drucken. Die App muss fragen, ob sie die **Gläser gleich abbuchen** soll. | |
+| 284 | **Eine Rechnung schreiben** | Reiter Rechng. → Neu → **Rechnung** → Kunde aus dem Adressbuch, zwei Positionen aus den Artikeln → die **Vorschau läuft mit** → aufziehen → speichern. Die App muss fragen, ob sie die **Gläser gleich abbuchen** soll. Dann die **Vorschau aufziehen**: Unten stehen genau **drei** Knöpfe mit Beschriftung — **Speichern**, **Senden**, **Drucken** —, und **jeder ist ganz zu sehen**, keiner am rechten Rand angeschnitten. Alle drei antippen. Oben neben der Rechnungsnummer steht **kein** Knopf mehr außer dem Fehlerbericht; die vier Zeichen (Diskette, Umschlag, Teilen-Pfeil, Drucker) sind dort weg, ebenso die zweite kleine Leiste über den Seiten. **Das war bis zu diesem Build falsch:** „Drucken“ lief 150 Pixel aus dem Bild. Bei der großen Schrift rutschen die drei untereinander — das ist richtig so, solange alle drei lesbar sind. | |
 | 285 | **Keine doppelten Firmenfelder** | In derselben Rechnung → Reiter **„Absender“**: Es darf **kein** Eingabefeld für Firmenname, Straße, PLZ, Ort, Steuernummer, IBAN, BIC oder PayPal mehr geben — nur die **Anzeige** der Firmendaten und den Knopf „Firmendaten ändern“. | |
 | 286 | **Die Absenderanschrift am Beleg** | Oben die Karte **„So steht es auf dem Beleg“**, darunter die Auswahl **„Von welcher Anschrift“** — vorbelegt mit **„Betriebsanschrift“**, in der Liste auch `Hofladen Degen` aus Nr. 180. Wählen → Reiter **„Design“**: In der Vorschau stehen oben und in der Rücksendezeile **Hofladen Degen, Dorfstraße 4, 26197 Großenkneten**. | |
 | 287 | **Konto und Steuernummer bleiben die der Firma** | Dieselbe Vorschau weiter unten: **IBAN, BIC, PayPal und Steuernummer** sind die **des Betriebs**. Geld geht auf dein Konto, auch wenn der Umschlag von anderswo kommt. | |

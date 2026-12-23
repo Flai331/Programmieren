@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import '../widgets/feedback_actions.dart';
 import 'package:printing/printing.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:share_plus/share_plus.dart'
-    show SharePlus, ShareParams, XFile;
+import 'package:share_plus/share_plus.dart' show SharePlus, ShareParams, XFile;
 import 'package:path_provider/path_provider.dart';
 import 'dart:io';
 import '../services/services.dart';
@@ -46,8 +45,10 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
   Future<pw.Document> _generatePdf() async {
     return await _pdfService.generateInvoicePdf(
       invoice: widget.invoice,
-      company: (await DocumentService()
-          .printedCompany(widget.invoice.senderId, widget.company))!,
+      company: (await DocumentService().printedCompany(
+        widget.invoice.senderId,
+        widget.company,
+      ))!,
       customer: widget.customer,
       items: widget.items,
       designSettings: widget.designSettings,
@@ -56,18 +57,17 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
 
   Future<void> _savePdf() async {
     try {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('PDF wird gespeichert...'),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('PDF wird gespeichert...')));
 
       final pdf = await _pdfFuture;
       final bytes = await pdf.save();
 
       // Get the documents directory
       final dir = await getApplicationDocumentsDirectory();
-      final fileName = 'Rechnung_${widget.invoice.invoiceNumber}_${DateTime.now().millisecondsSinceEpoch}.pdf';
+      final fileName =
+          'Rechnung_${widget.invoice.invoiceNumber}_${DateTime.now().millisecondsSinceEpoch}.pdf';
       final file = File('${dir.path}/$fileName');
 
       // Write the PDF bytes to file
@@ -84,10 +84,7 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Fehler: $e'),
-            backgroundColor: Colors.red,
-          ),
+          SnackBar(content: Text('Fehler: $e'), backgroundColor: Colors.red),
         );
       }
     }
@@ -110,11 +107,13 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
       final body = isQuote
           ? 'Moin,\n\nanbei unser Angebot.'
           : 'Moin,\n\nanbei die Rechnung für die letzte Honiglieferung.';
-      await SharePlus.instance.share(ShareParams(
-        files: [XFile(file.path, mimeType: 'application/pdf')],
-        subject: subject,
-        text: body,
-      ));
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path, mimeType: 'application/pdf')],
+          subject: subject,
+          text: body,
+        ),
+      );
       await _dbService.updateInvoiceStatus(widget.invoice.id, 'sent');
     } catch (e) {
       if (mounted) {
@@ -129,15 +128,10 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
     final melder = ScaffoldMessenger.of(context);
     try {
       final pdf = await _pdfFuture;
-      await Printing.layoutPdf(
-        onLayout: (_) => pdf.save(),
-      );
+      await Printing.layoutPdf(onLayout: (_) => pdf.save());
     } catch (e) {
       melder.showSnackBar(
-        SnackBar(
-          content: Text('Fehler: $e'),
-          backgroundColor: Colors.red,
-        ),
+        SnackBar(content: Text('Fehler: $e'), backgroundColor: Colors.red),
       );
     }
   }
@@ -147,36 +141,13 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text('Rechnung ${widget.invoice.invoiceNumber}'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: Row(
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.save),
-                  tooltip: 'Speichern',
-                  onPressed: _savePdf,
-                ),
-                IconButton(
-                  icon: const Icon(Icons.mail_outline),
-                  tooltip: 'Per Mail senden',
-                  onPressed: _sharePdf,
-                ),
-                IconButton(
-                  icon: const Icon(Icons.share),
-                  tooltip: 'Teilen',
-                  onPressed: _sharePdf,
-                ),
-                IconButton(
-                  icon: const Icon(Icons.print),
-                  tooltip: 'Drucken',
-                  onPressed: _printPdf,
-                ),
-              ],
-            ),
-          ),
-          const FeedbackActions(),
-        ],
+        // Speichern, Senden und Drucken stehen unten in der Leiste, mit
+        // Beschriftung. Bis Build 97 standen sie zusätzlich hier oben als
+        // bloße Zeichen – sechs Knöpfe neben der Rechnungsnummer, und die
+        // Kopfzeile lief auf einem Handy 150 Pixel über den Rand hinaus.
+        // Zwei davon („Per Mail senden“ und „Teilen“) riefen dieselbe
+        // Funktion auf, versprachen aber Verschiedenes.
+        actions: const [FeedbackActions()],
       ),
       body: FutureBuilder<pw.Document>(
         future: _pdfFuture,
@@ -204,7 +175,8 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
                   Text('Fehler: ${snapshot.error}'),
                   const SizedBox(height: 32),
                   ElevatedButton.icon(
-                    onPressed: () => setState(() => _pdfFuture = _generatePdf()),
+                    onPressed: () =>
+                        setState(() => _pdfFuture = _generatePdf()),
                     icon: const Icon(Icons.refresh),
                     label: const Text('Neu versuchen'),
                   ),
@@ -222,8 +194,12 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
           return PdfPreview(
             build: (_) => pdf.save(),
             previewPageMargin: const EdgeInsets.all(16),
-            allowSharing: true,
-            allowPrinting: true,
+            // Teilen und Drucken stehen unten in der eigenen Leiste.
+            // Die Vorschau bringt dafür eine zweite Werkzeugleiste mit –
+            // dieselben zwei Knöpfe ein drittes Mal, und auf einem Handy
+            // passten sie dort nicht nebeneinander.
+            allowSharing: false,
+            allowPrinting: false,
             canChangePageFormat: false,
             canChangeOrientation: false,
             canDebug: false,
@@ -236,30 +212,43 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
       bottomNavigationBar: Container(
         padding: const EdgeInsets.all(16),
         color: const Color(0xFF111114),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            ElevatedButton.icon(
-              onPressed: _savePdf,
-              icon: const Icon(Icons.download),
-              label: const Text('Speichern'),
-            ),
-            ElevatedButton.icon(
-              onPressed: _sharePdf,
-              icon: const Icon(Icons.mail_outline),
-              label: const Text('Senden'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF3b82f6),
-              ),
-            ),
-            ElevatedButton.icon(
-              onPressed: _printPdf,
-              icon: const Icon(Icons.print),
-              label: const Text('Drucken'),
-            ),
-          ],
-        ),
+        child: _knopfleiste(),
       ),
+    );
+  }
+
+  /// Speichern, Senden, Drucken.
+  ///
+  /// Bis Build 97 standen sie in einer festen Zeile, und auf einem Handy
+  /// lief die Leiste 150 Pixel über den Rand hinaus: „Drucken“ war nicht
+  /// mehr ganz zu sehen. Jetzt brechen sie um, was bei jeder
+  /// Schriftgröße aufgeht – auch bei der größten, wo kein Knopf mehr
+  /// neben den anderen passt.
+  Widget _knopfleiste() {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      alignment: WrapAlignment.center,
+      children: <Widget>[
+        ElevatedButton.icon(
+          onPressed: _savePdf,
+          icon: const Icon(Icons.download),
+          label: const Text('Speichern'),
+        ),
+        ElevatedButton.icon(
+          onPressed: _sharePdf,
+          icon: const Icon(Icons.mail_outline),
+          label: const Text('Senden'),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF3b82f6),
+          ),
+        ),
+        ElevatedButton.icon(
+          onPressed: _printPdf,
+          icon: const Icon(Icons.print),
+          label: const Text('Drucken'),
+        ),
+      ],
     );
   }
 }
