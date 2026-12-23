@@ -689,7 +689,9 @@ class StockService {
       quantity: -quantity,
       reason: StockReasons.transfer,
       date: wann,
-      place: her.isEmpty ? null : her,
+      // Leer heißt „ohne Ort“; zu null gemacht wird das in [_compose],
+      // damit die Regel nicht zweimal dasteht.
+      place: her,
       note: note ?? 'umgelagert nach $hin',
       transferId: kennung,
     );

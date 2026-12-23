@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 103 · 23. Dezember 2026
+Stand: Build 104 · 23. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -57,14 +57,32 @@ allen dreien suchst du **überall**:
 * Codes und Beträge (`SO-042`, Rechnungssummen, Lagerwert) werden
   notfalls kleiner, aber nie abgeschnitten.
 
-Am Ende stellst du die Schrift zurück (Nr. 460).
+Am Ende stellst du die Schrift zurück (Nr. 462).
 
 ## Neu in dieser Fassung
 
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 103)** — **an der App ändert sich nichts.** Geprüft
+* **Ganz neu (Build 104)** — **an der App ändert sich nichts.** Geprüft
+  wird jetzt innen, was am Lagerposten mit den **Orten** geschieht. Sieben
+  neue Tests tippen das Umlagern wirklich an. **Umlagern heißt tragen:** es
+  entstehen **zwei** Buchungen über dieselbe Menge mit derselben Kennung —
+  ein Abgang hier, ein Zugang dort —, und der Gesamtbestand bleibt gleich.
+  Ginge eine der beiden Hälften verloren, verschwände Material, das noch im
+  Regal liegt (Nr. 403, jetzt mit Zahlen zum Nachrechnen). **Mehr
+  wegtragen, als am Ort liegt, wird abgewiesen**, und dann wird auch die
+  Hälfte nicht gebucht, die ginge; **ohne Ziel bleibt der Knopf grau**, denn
+  ein geratenes Ziel schriebe Material an einen Ort, an dem es nicht liegt
+  (neu zu prüfen am Gerät: **Nr. 460**). **Verorten** ist dasselbe von
+  *nirgends* an einen Ort — der Weg für den Bestand aus der Zeit vor Build
+  64 —, und die Herkunft steht dabei als „kein Ort“ da, nicht als leerer
+  Name. Einen **Ort wegnehmen** geht erst, wenn dort nichts mehr liegt, und
+  der **Mindestbestand am Ort** sagt, wie viel fehlt (**Nr. 461**).
+  Aufgeräumt wurde dabei eine Stelle, an der dieselbe Regel zweimal stand:
+  dass ein leerer Ortsname „ohne Ort“ heißt, entscheidet jetzt nur noch eine
+  Zeile. Kaputt war sonst nichts.
+* **Neu in Build 103** — **an der App ändert sich nichts.** Geprüft
   wird jetzt innen der **Rechnungseditor**, die größte Stelle der App:
   Sechs neue Tests füllen die Positionen einer Rechnung wirklich aus. Ein
   **Artikel aus dem Wähler** behält seinen eigenen Steuersatz — die Kerze
@@ -219,7 +237,7 @@ Absender und die Eimer ohne Ort da.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #103**, **Datenbankversion 43**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #104**, **Datenbankversion 43**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
@@ -831,7 +849,7 @@ etwas ändert. Darum: **nach dem Aufhängen BeeBrain einmal öffnen.**
 | 400 | **Der Lagerwert zählt nur das Einsatzbereite** | Trag am Posten „Beuten“ **deinen** Preis je Stück ein (Posten bearbeiten → Preis je Einheit) und melde `3` von 10 als kaputt. Mehr → Lager, oben in der Karte: **Lagerwert = Preis × 7**, nicht × 10. Darunter der Satz **„Der Lagerwert zählt nur, was einsatzbereit ist. Dazu liegen 〈Betrag〉 kaputt – zum vollen Preis, denn was das Flicken wieder wert macht, weiß niemand.“** Der Betrag daneben ist **Preis × 3** — zusammen ergibt es wieder den ganzen Bestand. Hak den Schaden ab → der Lagerwert steht wieder auf Preis × 10 und der Satz ist weg. | |
 | 401 | **Inventur** | Mehr → Lager → an einem Posten **Inventur**: gezählten Bestand eintragen → die App bucht die **Differenz**. Die Buchung muss sich zurücknehmen lassen. | |
 | 402 | **Buchungsgründe** | Mehr → Verzeichnisse → **Buchungsgründe**: umbenennen, umsortieren, eigener Eintrag, ausblenden, auf Werk zurücksetzen. | |
-| 403 | **Umlagern** | Einen Posten von „Keller Regal“ an einen anderen Ort umlagern → beide Orte müssen danach stimmen. Ein Posten darf an **mehreren** Orten liegen. | |
+| 403 | **Umlagern — zwei Buchungen, eine Menge** | Am **500-g-Glas-Posten** aus Nr. 43 (Mehr → Lager → Posten antippen) steht unter „Orte“ eine Zeile je Ort mit der Menge daneben. Schreib dir den **Gesamtbestand** oben auf. Am Ort „Keller Regal“ rechts das **⋮** → **Umlagern** → Menge `20` → **Wohin: 〈ein anderer Ort〉** → **Umlagern**. Danach: im Keller **20 weniger**, am Ziel **20 mehr**, und der **Gesamtbestand ist unverändert** — umlagern verschiebt, es schafft nichts. Unten in der Buchungsliste stehen dafür **zwei** Zeilen mit Grund **Umlagerung**: `−20` mit „umgelagert nach 〈Ziel〉“ und `+20` mit „umgelagert aus Keller Regal“. Lösch **eine** davon → **beide** gehen zusammen weg, und der Bestand steht wieder wie vorher. Ein Posten darf an **mehreren** Orten liegen. | |
 | 404 | **Am Ort nachsehen** | Mehr → Orte → „Keller Regal“ → **Am Ort**: welche Eimer hier stehen, welches Material hier liegt, welche Völker hier sind — alles gerechnet aus den Buchungen. Mit Etikett zum Drucken. | |
 | 405 | **Handlung ausführen** | Mehr → **Buchungsregeln** ansehen: welche Posten abgehen, welche entstehen, Menge je Stück, je Glasgröße getrennt. Dann Mehr → **Handlung ausführen** → Wachs einschmelzen oder Kerzen ziehen: Stückzahl, Größe, Sorte → gebucht wird, was die Regel vorgibt. | |
 | 406 | **Die Handlungen sind deine Liste** | Mehr → Verzeichnisse → **Handlungen am Lager** und **Lager-Kategorien**: dasselbe wie bei den anderen Verzeichnissen. | |
@@ -922,7 +940,9 @@ Sicherung wirft alles weg, was du bis hierher eingetragen hast.
 | 457 | **Anführungszeichen in den Meldungen** | Irgendeinen Posten im Lager löschen (nicht bestätigen, nur die Rückfrage ansehen): In „〈Name〉 wirklich löschen?“ steht rechts das **geschwungene** schließende Zeichen, nicht ein gerades Zollzeichen. Dasselbe bei: Volk löschen, Blühzeit löschen, einen Code überschreiben. | |
 | 458 | **Noch kein Posten im Lager** | Das geht nur in einer App **ohne** Futterposten — also gleich nach Nr. 448 oder vor Nr. 43. Am Volk eine Maßnahme → Art **„Fütterung“** → Menge `5` → Speichern: Es muss kommen **„Noch kein Posten im Lager“** mit der Warengruppe **„Futter“** im Satz und den Knöpfen **„Später“** und **„Posten anlegen“**. „Später“ → es wird nichts gebucht, die Maßnahme steht trotzdem am Volk. Noch einmal dasselbe mit **„Posten anlegen“** → der neue Lagerposten öffnet mit **schon gewählter** Warengruppe; legst du ihn an, fragt die App **danach doch noch**, ob die 5 kg gebucht werden. | |
 | 459 | **Der Artikel bringt seinen Steuersatz mit** | Gehört zu Nr. 284, geht aber erst, wenn die Artikel aus Nr. 42 stehen. Neue Rechnung → Reiter **Rechnung** → **„Standard-MwSt.“** auf `7` setzen → **„+ Position hinzufügen“** → im Blatt **„Kerze“** antippen (die steht auf 19 %) → dann **„Leere Position“**. Jetzt stehen zwei Positionen da: die Kerze auf **19 %**, die leere auf **7 %**. Die Kerze darf **nicht** auf 7 % heruntergezogen werden — sonst ginge Wachs mit dem Honigsatz hinaus. Unten stehen dafür **zwei** MwSt-Zeilen, die 7-%-Zeile über der 19-%-Zeile. | |
-| 460 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build wieder mit großer Schrift. | |
+| 460 | **Mehr umlagern, als am Ort liegt** | Gehört zu Nr. 403. Am 500-g-Glas-Posten am Ort „Keller Regal“ das **⋮** → **Umlagern**. Oben steht, wie viel dort wirklich liegt — **„In „Keller Regal“ liegen 〈Menge〉 Stk.“** —, und das Mengenfeld ist mit genau dieser Zahl vorbelegt. **Erst ohne Ziel:** der Knopf **„Umlagern“** ist **grau** und lässt sich nicht tippen — ein geratenes Ziel schriebe Gläser an einen Ort, an dem keine stehen. Jetzt ein Ziel wählen und die Menge auf `500` setzen → **Umlagern**: Es kommt die rote Meldung **„In „Keller Regal“ liegen nur 〈Menge〉 Stk.“** mit derselben Zahl wie oben, und in der Buchungsliste ist **keine** neue Zeile dazugekommen — auch nicht die eine Hälfte, die gegangen wäre. | |
+| 461 | **Verorten, Ort wegnehmen, Mindestbestand** | Gehört zu Nr. 403. **(a) Verorten:** Buch an einem Posten einen Zugang **ohne Ort** (im Buchungsblatt das Ortsfeld leer lassen) → unter „Orte“ erscheint eine Zeile **„ohne Ort“** mit dem Knopf **„Verorten“**. Tipp ihn an, wähl einen Ort, bestätige → die Zeile „ohne Ort“ ist **weg**, der Ort hat die Menge dazubekommen, und in der Buchungsliste steht `+〈Menge〉` mit der Notiz **„verortet“**. **(b) Ort wegnehmen mit Bestand:** An einem Ort, an dem noch etwas liegt, das **⋮** → **Ort wegnehmen** → **Wegnehmen**: Es kommt **„In „〈Ort〉“ liegen noch 〈Menge〉. Erst umlagern oder ausbuchen, dann den Ort wegnehmen.“**, und die Zeile **bleibt stehen**. Lager den Rest weg (Nr. 403) und nimm den Ort dann noch einmal weg → jetzt geht es, und die **Buchungen bleiben trotzdem** in der Liste. **(c) Mindestbestand am Ort:** Am Ort das **⋮** → **Fach und Mindestbestand** → Mindestbestand `100` eintragen, während dort nur 60 liegen → unter dem Ortsnamen steht **rot** „es fehlen 40 Stk.“, und die Zeile ist rot umrandet. Trag `0` ein → der Hinweis ist weg. | |
+| 462 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build wieder mit großer Schrift. | |
 
 ---
 
