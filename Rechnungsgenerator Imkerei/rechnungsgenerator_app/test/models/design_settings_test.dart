@@ -323,4 +323,57 @@ void main() {
       expect(DesignSettingsModel.fromMap(map).updatedAt, zeit);
     });
   });
+
+  group('DesignSettingsModel – ein Feld wieder leeren', () {
+    // `copyWith` kann über das Feld selbst nichts auf null setzen: null
+    // heißt dort „unverändert". Für „Logo abnehmen", „Kopfbild abnehmen"
+    // und „Layout zurücksetzen" braucht es darum je einen Schalter.
+    test('clearLogo nimmt das Logo weg und lässt das Kopfbild stehen', () {
+      final ohne = vollesModell().copyWith(clearLogo: true);
+
+      expect(ohne.logoUrl, isNull);
+      expect(
+        ohne.topHeaderUrl,
+        vollesModell().topHeaderUrl,
+        reason: 'abgenommen wird genau eines der beiden Bilder',
+      );
+    });
+
+    test('clearHeader nimmt das Kopfbild weg und lässt das Logo stehen', () {
+      final ohne = vollesModell().copyWith(clearHeader: true);
+
+      expect(ohne.topHeaderUrl, isNull);
+      expect(ohne.logoUrl, vollesModell().logoUrl);
+    });
+
+    test('clearLayout räumt nur das Layout', () {
+      final ohne = vollesModell().copyWith(clearLayout: true);
+
+      expect(ohne.layoutJson, isNull);
+      expect(ohne.logoUrl, vollesModell().logoUrl);
+      expect(ohne.topHeaderUrl, vollesModell().topHeaderUrl);
+      expect(
+        ohne.logoX,
+        vollesModell().logoX,
+        reason: 'die Lage der einzelnen Felder bleibt, nur das freie '
+            'Layout geht weg',
+      );
+    });
+
+    test('ohne Schalter bleibt jedes Bild stehen', () {
+      final kopie = vollesModell().copyWith(updatedAt: DateTime(2026, 5, 1));
+
+      expect(kopie.logoUrl, vollesModell().logoUrl);
+      expect(kopie.topHeaderUrl, vollesModell().topHeaderUrl);
+      expect(kopie.layoutJson, vollesModell().layoutJson);
+    });
+
+    test('ein abgenommenes Logo steht auch in der Map als null', () {
+      // Sonst stünde die alte Datei beim nächsten Lesen wieder da.
+      final map = vollesModell().copyWith(clearLogo: true).toMap();
+
+      expect(map['logo_url'], isNull);
+      expect(DesignSettingsModel.fromMap(map).logoUrl, isNull);
+    });
+  });
 }

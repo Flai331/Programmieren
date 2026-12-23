@@ -91,6 +91,37 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
   /// je Typ auf dessen Vorgabe, sonst bliebe das Kürzel weg.
   String _patternFallback() => DocumentService.numberFallbackFor(_docType);
 
+  /// Die nächste freie Nummer für diesen Belegtyp.
+  ///
+  /// Eine Stelle für alle vier Anlässe: beim Anlegen, beim Wählen eines
+  /// Kunden, beim Tippen der Kundennummer und beim Knopf neben dem Feld.
+  /// Viermal dieselbe Rechnung hinzuschreiben hieße, sie viermal pflegen zu
+  /// müssen.
+  Future<String> _naechsteNummer() async {
+    final vorhandene = await _dbService.getAllInvoiceNumbers();
+    return InvoiceNumberGenerator.generate(
+      pattern: _numberPattern(),
+      fallback: _patternFallback(),
+      existingNumbers: vorhandene,
+      customerName: _customerNameCtrl.text.trim().isEmpty
+          ? null
+          : _customerNameCtrl.text.trim(),
+      customerNumber: int.tryParse(_customerNumberCtrl.text),
+    );
+  }
+
+  /// Der Knopf neben dem Nummernfeld: die Nummer noch einmal holen.
+  ///
+  /// Nur bei einem **neuen** Beleg. Eine Nummer, die schon gespeichert ist,
+  /// ist hinausgegangen — sie nachträglich zu ändern hieße, dass zwei
+  /// Belege mit derselben Nummer unterwegs sind.
+  Future<void> _nummerNeuHolen() async {
+    final nummer = await _naechsteNummer();
+    if (!mounted) return;
+    setState(() => _invoiceNumberCtrl.text = nummer);
+    _schedulePreviewRefresh();
+  }
+
   // ── Tab 2: Absender ─────────────────────────────────────────
   // Hier stehen keine Firmenfelder mehr. Bis Build 69 lag die ganze Firma
   // noch einmal in dreizehn Eingabefeldern an jeder Rechnung – und wirkte
@@ -235,14 +266,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
         // Gemessen, weil hier *alle* bisherigen Rechnungsnummern aus der
         // Datenbank kommen und die Suche nach der höchsten Laufnummer über
         // die ganze Liste geht: dieser Schritt wächst mit dem Bestand mit.
-        final pattern = _numberPattern();
         _invoiceNumberCtrl.text = await FeedbackService.measure(
           'Rechnungsnummer erzeugen',
-          () async => InvoiceNumberGenerator.generate(
-            pattern: pattern,
-            fallback: _patternFallback(),
-            existingNumbers: await _dbService.getAllInvoiceNumbers(),
-          ),
+          _naechsteNummer,
         );
         _invoiceDateCtrl.text = AppUtils.formatDate(DateTime.now());
       }
@@ -1596,21 +1622,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
                 });
                 // Neues Dokument → Nummer mit Kundendaten neu generieren
                 // (Angebot behält AN-Prefix via _numberPattern)
-                if (widget.invoiceId == null) {
-                  final pattern = _numberPattern();
-                  if (pattern.contains('{KUNDE')) {
-                    final existingNumbers = await _dbService
-                        .getAllInvoiceNumbers();
-                    if (mounted) {
-                      _invoiceNumberCtrl.text = InvoiceNumberGenerator.generate(
-                        pattern: pattern,
-                        fallback: _patternFallback(),
-                        existingNumbers: existingNumbers,
-                        customerName: selected.name,
-                        customerNumber: selected.customerNumber,
-                      );
-                    }
-                  }
+                if (widget.invoiceId == null &&
+                    _numberPattern().contains('{KUNDE')) {
+                  final nummer = await _naechsteNummer();
+                  if (mounted) _invoiceNumberCtrl.text = nummer;
                 }
                 _schedulePreviewRefresh();
                 FeedbackService.logSelection('Kunde', selected.name);
@@ -1636,19 +1651,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
             onChanged: (_) async {
               _schedulePreviewRefresh();
               if (widget.invoiceId != null) return;
-              final pattern = _numberPattern();
-              if (!pattern.contains('{KUNDENNR')) return;
-              final existingNumbers = await _dbService.getAllInvoiceNumbers();
+              if (!_numberPattern().contains('{KUNDENNR')) return;
+              final nummer = await _naechsteNummer();
               if (!mounted) return;
-              setState(() {
-                _invoiceNumberCtrl.text = InvoiceNumberGenerator.generate(
-                  pattern: pattern,
-                  fallback: _patternFallback(),
-                  existingNumbers: existingNumbers,
-                  customerName: _customerNameCtrl.text,
-                  customerNumber: int.tryParse(_customerNumberCtrl.text),
-                );
-              });
+              setState(() => _invoiceNumberCtrl.text = nummer);
             },
           ),
           const SizedBox(height: 12),
@@ -1749,6 +1755,20 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
                   _invoiceNumberCtrl,
                   InvoiceModel.numberLabelFor(_docType),
                   hint: 'z.B. ${_patternFallback().split('-').first}-2026-001',
+                  // Am gespeicherten Beleg steht kein Knopf: Die Nummer ist
+                  // hinaus, und eine zweite mit derselben Folge wäre ein
+                  // Beleg zu viel in der Buchführung.
+                  suffix: widget.invoiceId == null
+                      ? IconButton(
+                          onPressed: _nummerNeuHolen,
+                          icon: const Icon(
+                            Icons.refresh,
+                            size: 18,
+                            color: _peach,
+                          ),
+                          tooltip: 'Nummer neu holen',
+                        )
+                      : null,
                 ),
               ),
               const SizedBox(width: 12),
@@ -2096,11 +2116,17 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     bool required = false,
     String? hint,
     TextInputType? keyboardType,
+    Widget? suffix,
   }) {
     return TextField(
       controller: ctrl,
       keyboardType: keyboardType,
-      decoration: _inputDeco(label, hint: hint, required: required),
+      decoration: _inputDeco(
+        label,
+        hint: hint,
+        required: required,
+        suffix: suffix,
+      ),
     );
   }
 
@@ -2108,10 +2134,12 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
     String label, {
     String? hint,
     bool required = false,
+    Widget? suffix,
   }) {
     return InputDecoration(
       labelText: required ? '$label *' : label,
       hintText: hint,
+      suffixIcon: suffix,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(8),

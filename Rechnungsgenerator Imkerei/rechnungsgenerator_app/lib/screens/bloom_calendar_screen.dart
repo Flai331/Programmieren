@@ -334,6 +334,19 @@ class _BloomCalendarScreenState extends State<BloomCalendarScreen> {
     );
   }
 
+  /// Der Eintrag derselben Pflanze, der für **alle** Stände gilt.
+  ///
+  /// Nur für ein Fenster mit Stand: Nimmt der Imker dessen eigenen Zeitraum
+  /// weg, gilt an diesem Stand wieder der allgemeine – das muss in der
+  /// Rückfrage stehen, sonst weiß er nicht, was danach dasteht.
+  BloomWindow? _allgemeinerEintrag(BloomOverview stand, BloomWindow fenster) {
+    if (fenster.location == null) return null;
+    for (final f in stand.windows) {
+      if (f.plant == fenster.plant && f.location == null) return f;
+    }
+    return null;
+  }
+
   Future<void> _neuePflanze() async {
     final fertig = await showModalBottomSheet<bool>(
       context: context,
@@ -355,6 +368,9 @@ class _BloomCalendarScreenState extends State<BloomCalendarScreen> {
         dienst: _dienst,
         fenster: fenster,
         heute: stand.today,
+        // Der Eintrag derselben Pflanze ohne Stand – auf den fällt dieser
+        // Stand zurück, wenn sein eigener Zeitraum weggenommen wird.
+        allgemein: _allgemeinerEintrag(stand, fenster),
         beobachtungen: [
           for (final b in stand.sightings)
             if (b.plant == fenster.plant &&
@@ -570,11 +586,16 @@ class _PlantSheet extends StatefulWidget {
   final YearDay heute;
   final List<BloomSighting> beobachtungen;
 
+  /// Der Eintrag derselben Pflanze für alle Stände, falls dieses Fenster an
+  /// einem Stand hängt – siehe `_allgemeinerEintrag`.
+  final BloomWindow? allgemein;
+
   const _PlantSheet({
     required this.dienst,
     required this.fenster,
     required this.heute,
     required this.beobachtungen,
+    this.allgemein,
   });
 
   @override
@@ -663,6 +684,19 @@ class _PlantSheetState extends State<_PlantSheet> {
             else
               for (final b in widget.beobachtungen) _beobachtungsZeile(b),
             const SizedBox(height: 16),
+            // Nur, wenn an dieser Zeile ein eigener Zeitraum hängt: Was
+            // nicht eingetragen ist, kann man nicht wegnehmen, und der
+            // Eintrag für alle Stände gehört nicht hierher (`ownHere`).
+            if (f.ownHere != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: _zeitraumWegnehmen,
+                  style: TextButton.styleFrom(foregroundColor: _muted),
+                  icon: const Icon(Icons.event_busy, size: 16),
+                  label: const Text('Eingetragenen Zeitraum wegnehmen'),
+                ),
+              ),
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
@@ -764,6 +798,78 @@ class _PlantSheetState extends State<_PlantSheet> {
 
   Future<void> _beobachtungLoeschen(BloomSighting b) async {
     await widget.dienst.deleteSighting(b.id);
+    if (!mounted) return;
+    Navigator.pop(context, true);
+  }
+
+  /// Den von Hand eingetragenen Zeitraum wegnehmen – die Beobachtungen
+  /// bleiben.
+  ///
+  /// Das ist der Weg zurück, wenn die im Winter getippte Zahl nicht stimmt:
+  /// Was draußen gesehen wurde, trägt den Kalender dann allein. Darum sagt
+  /// die Rückfrage, was danach dasteht — ohne diesen Satz wüsste er nicht,
+  /// ob die Pflanze verschwindet oder bleibt.
+  Future<void> _zeitraumWegnehmen() async {
+    final f = widget.fenster;
+    final eigener = f.ownHere;
+    if (eigener == null) return;
+
+    // Was danach dasteht, wird nicht noch einmal ausgerechnet: Hier steht
+    // dieselbe Zeile, wie sie ohne den eigenen Zeitraum aussähe – der
+    // Eintrag für alle Stände als Grundlage, die Beobachtungen unverändert.
+    // Welcher Tag daraus im Kalender erscheint, weiß [BloomWindow].
+    final nachher = BloomWindow(
+      plant: f.plant,
+      location: f.location,
+      own: widget.allgemein?.ownHere,
+      seenFrom: f.seenFrom,
+      seenTo: f.seenTo,
+      beginCount: f.beginCount,
+      endCount: f.endCount,
+      beginSpread: f.beginSpread,
+      endSpread: f.endSpread,
+      scattered: f.scattered,
+    );
+
+    final String danach;
+    if (!nachher.hasSpan) {
+      danach =
+          'Danach steht zu dieser Pflanze kein Zeitraum mehr im Kalender – '
+          'erst die nächste Beobachtung bringt sie zurück.';
+    } else {
+      // Steht danach der Eintrag für alle Stände dahinter, sagt „von dir
+      // eingetragen" zu wenig – er gilt dann nicht mehr nur hier.
+      final woher = nachher.ownHere == null && nachher.own != null
+          ? 'aus dem Eintrag für alle Stände'
+          : nachher.source;
+      danach =
+          'Danach steht im Kalender: ${nachher.from!.label} bis '
+          '${nachher.to!.label} ($woher).';
+    }
+
+    final sicher = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Zeitraum wegnehmen?'),
+        content: Text(
+          '${eigener.from.label} bis ${eigener.to.label} wird gelöscht. '
+          'Die Beobachtungen bleiben. $danach',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Abbrechen'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: _red),
+            child: const Text('Wegnehmen'),
+          ),
+        ],
+      ),
+    );
+    if (sicher != true) return;
+    await widget.dienst.deleteSpan(eigener.id);
     if (!mounted) return;
     Navigator.pop(context, true);
   }

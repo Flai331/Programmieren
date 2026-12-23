@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 104 · 23. Dezember 2026
+Stand: Build 105 · 23. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -57,14 +57,40 @@ allen dreien suchst du **überall**:
 * Codes und Beträge (`SO-042`, Rechnungssummen, Lagerwert) werden
   notfalls kleiner, aber nie abgeschnitten.
 
-Am Ende stellst du die Schrift zurück (Nr. 462).
+Am Ende stellst du die Schrift zurück (Nr. 465).
 
 ## Neu in dieser Fassung
 
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 104)** — **an der App ändert sich nichts.** Geprüft
+* **Ganz neu (Build 105)** — **drei Knöpfe, die es noch nicht gab.**
+  **(a) Eine eingetragene Blütezeit wieder wegnehmen:** Im Blühkalender gab
+  es bisher nur „Pflanze aus dem Kalender nehmen“ — und das nahm die
+  Beobachtungen mit. Jetzt steht im Blatt zur Pflanze darüber
+  **„Eingetragenen Zeitraum wegnehmen“**: Der im Winter getippte Zeitraum
+  geht weg, **was du draußen gesehen hast, bleibt**. Die Rückfrage sagt
+  vorher, was danach im Kalender steht — die Beobachtungen allein, der
+  Eintrag für alle Stände, oder gar nichts mehr (neu zu prüfen am Gerät:
+  **Nr. 462**). An einem Stand, der nur auf den Eintrag für alle Stände
+  zurückfällt, steht der Knopf **nicht** — von dort nähme er ihn allen
+  Ständen weg.
+  **(b) Logo und Kopfbild wieder abnehmen:** In „Eigene Vorlage erstellen“
+  ließ sich ein Bild nur durch ein anderes ersetzen. Neben dem Haken
+  **„✓ Logo hochgeladen“** steht jetzt **„Abnehmen“** — und daneben beim
+  Kopfbild dasselbe. Das andere Bild bleibt dabei stehen, und **die
+  Bilddatei bleibt auf dem Gerät**: Sie kann in einer Vorlage stecken
+  (**Nr. 463**).
+  **(c) Die Belegnummer noch einmal holen:** Im Nummernfeld eines **neuen**
+  Belegs steht rechts ein kleiner **Kreispfeil**. Wer die Nummer von Hand
+  überschrieben hat, kommt damit zurück zur nächsten freien — ohne den
+  Editor zu verlassen. **An einem gespeicherten Beleg gibt es ihn nicht**:
+  Die Nummer ist hinausgegangen, und zwei Belege mit derselben wären einer
+  zu viel in der Buchführung (**Nr. 464**; das beantwortet die Frage aus
+  Nr. 300). Aufgeräumt wurde dabei die Nummernerzeugung, die im
+  Rechnungseditor **dreimal** fast gleich dastand; sie steht jetzt an einer
+  Stelle.
+* **Neu in Build 104** — **an der App ändert sich nichts.** Geprüft
   wird jetzt innen, was am Lagerposten mit den **Orten** geschieht. Sieben
   neue Tests tippen das Umlagern wirklich an. **Umlagern heißt tragen:** es
   entstehen **zwei** Buchungen über dieselbe Menge mit derselben Kennung —
@@ -237,7 +263,7 @@ Absender und die Eimer ohne Ort da.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #104**, **Datenbankversion 43**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #105**, **Datenbankversion 43**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
@@ -701,7 +727,7 @@ Sorten auseinanderhält.
 | 297 | **Bar bezahlt** | Neue Rechnung, Kunde und ein Posten über `48,00` → Reiter „Absender“ → Schalter **„Bar bezahlt“** an → speichern. In der Liste steht die Rechnung auf **bezahlt**, nicht auf Entwurf. Im PDF rechts oben **„Bezahlt: bar“** statt „Zahlbar bis: …“, und unten statt der Bankverbindung ein Kasten **„Bar bezahlt — Der Betrag ist bar beglichen. Vielen Dank.“** Keine IBAN, kein Zahlungsziel. In der Vorschau (Reiter „Design“) steht unten **„Bar bezahlt. Vielen Dank.“** | |
 | 298 | **Zurücknehmen geht in beide Richtungen** | In der Liste die Rechnung auf **„offen“** stellen → wieder aufmachen: Der Schalter **„Bar bezahlt“ ist aus**. Umgekehrt: anmachen und speichern → der Stand springt auf **bezahlt**. | |
 | 299 | **Der Barhaken übersteht das Bearbeiten** | Die bar bezahlte Rechnung noch einmal aufmachen, **nichts ändern**, nur **speichern**. In der Liste steht sie weiter auf **bezahlt**, der Schalter ist beim nächsten Aufmachen weiter **an**, und im PDF steht unten weiter der Kasten **„Bar bezahlt“** — **keine** IBAN. **Das war bis zu diesem Build falsch:** Speichern verlor den Haken, der Stand fiel zurück, und auf dem nächsten Ausdruck stand wieder die Bankverbindung, obwohl das Geld längst da war. | |
-| 300 | **Ohne Nummer wird nichts gespeichert** | In derselben Rechnung die **Nummer löschen** (Reiter „Rechnung“, oberstes Feld) → speichern: Eine Meldung sagt **„Rechnungsnummer erforderlich“**, und die App springt auf diesen Reiter. In der Liste ist **nichts** verändert. Die Nummer wieder eintippen → speichern geht. (Einen Knopf zum **neu Erzeugen** gibt es an einer schon angelegten Rechnung nicht — die Nummer entsteht beim Anlegen. Schreib mir, ob du einen brauchst.) **Das war bis zu diesem Build falsch:** Bei leerem Feld schrieb die App **`RE-2024-001`** auf den Beleg — eine Nummer, die sie sich ausgedacht hat und die zweimal vergeben sein kann. | |
+| 300 | **Ohne Nummer wird nichts gespeichert** | In derselben Rechnung die **Nummer löschen** (Reiter „Rechnung“, oberstes Feld) → speichern: Eine Meldung sagt **„Rechnungsnummer erforderlich“**, und die App springt auf diesen Reiter. In der Liste ist **nichts** verändert. Die Nummer wieder eintippen → speichern geht. (Einen Knopf zum **neu Erzeugen** gibt es an einer schon angelegten Rechnung nicht — die Nummer ist hinausgegangen. **Am neuen Beleg** steht er seit Build 105 als Kreispfeil im Nummernfeld: Nr. 464.) **Das war bis zu diesem Build falsch:** Bei leerem Feld schrieb die App **`RE-2024-001`** auf den Beleg — eine Nummer, die sie sich ausgedacht hat und die zweimal vergeben sein kann. | |
 | 301 | **E-Mail beim Kunden** | Neue Rechnung → Reiter „Empfänger“: Unter Ort das Feld **„E-Mail“** mit dem Hinweis, dass die Adresse beim Verschicken im Empfängerfeld steht. Eine Adresse eintragen, speichern. Mehr → Kunden → denselben Kunden aufmachen: Die E-Mail steht da. Und falls dort früher eine **Telefonnummer** stand: Sie muss **noch da** sein. | |
 | 302 | **Verschicken geht in die Mail-App** | Die Rechnung in der Liste → **Verschicken**: Die **Mail-App** geht auf, mit der Adresse des Kunden im Empfängerfeld, Betreff und PDF als Anhang. Unten die Meldung **„Als Mail an …“**. | |
 | 303 | **Ohne Adresse das Teilen-Blatt** | Eine Rechnung an den Kunden **ohne** E-Mail verschicken: Es kommt das **Teilen-Blatt** und die Meldung **„Zum Teilen gegeben – beim Kunden steht keine E-Mail-Adresse“**. Kein Knopf, der nichts tut. | |
@@ -942,7 +968,10 @@ Sicherung wirft alles weg, was du bis hierher eingetragen hast.
 | 459 | **Der Artikel bringt seinen Steuersatz mit** | Gehört zu Nr. 284, geht aber erst, wenn die Artikel aus Nr. 42 stehen. Neue Rechnung → Reiter **Rechnung** → **„Standard-MwSt.“** auf `7` setzen → **„+ Position hinzufügen“** → im Blatt **„Kerze“** antippen (die steht auf 19 %) → dann **„Leere Position“**. Jetzt stehen zwei Positionen da: die Kerze auf **19 %**, die leere auf **7 %**. Die Kerze darf **nicht** auf 7 % heruntergezogen werden — sonst ginge Wachs mit dem Honigsatz hinaus. Unten stehen dafür **zwei** MwSt-Zeilen, die 7-%-Zeile über der 19-%-Zeile. | |
 | 460 | **Mehr umlagern, als am Ort liegt** | Gehört zu Nr. 403. Am 500-g-Glas-Posten am Ort „Keller Regal“ das **⋮** → **Umlagern**. Oben steht, wie viel dort wirklich liegt — **„In „Keller Regal“ liegen 〈Menge〉 Stk.“** —, und das Mengenfeld ist mit genau dieser Zahl vorbelegt. **Erst ohne Ziel:** der Knopf **„Umlagern“** ist **grau** und lässt sich nicht tippen — ein geratenes Ziel schriebe Gläser an einen Ort, an dem keine stehen. Jetzt ein Ziel wählen und die Menge auf `500` setzen → **Umlagern**: Es kommt die rote Meldung **„In „Keller Regal“ liegen nur 〈Menge〉 Stk.“** mit derselben Zahl wie oben, und in der Buchungsliste ist **keine** neue Zeile dazugekommen — auch nicht die eine Hälfte, die gegangen wäre. | |
 | 461 | **Verorten, Ort wegnehmen, Mindestbestand** | Gehört zu Nr. 403. **(a) Verorten:** Buch an einem Posten einen Zugang **ohne Ort** (im Buchungsblatt das Ortsfeld leer lassen) → unter „Orte“ erscheint eine Zeile **„ohne Ort“** mit dem Knopf **„Verorten“**. Tipp ihn an, wähl einen Ort, bestätige → die Zeile „ohne Ort“ ist **weg**, der Ort hat die Menge dazubekommen, und in der Buchungsliste steht `+〈Menge〉` mit der Notiz **„verortet“**. **(b) Ort wegnehmen mit Bestand:** An einem Ort, an dem noch etwas liegt, das **⋮** → **Ort wegnehmen** → **Wegnehmen**: Es kommt **„In „〈Ort〉“ liegen noch 〈Menge〉. Erst umlagern oder ausbuchen, dann den Ort wegnehmen.“**, und die Zeile **bleibt stehen**. Lager den Rest weg (Nr. 403) und nimm den Ort dann noch einmal weg → jetzt geht es, und die **Buchungen bleiben trotzdem** in der Liste. **(c) Mindestbestand am Ort:** Am Ort das **⋮** → **Fach und Mindestbestand** → Mindestbestand `100` eintragen, während dort nur 60 liegen → unter dem Ortsnamen steht **rot** „es fehlen 40 Stk.“, und die Zeile ist rot umrandet. Trag `0` ein → der Hinweis ist weg. | |
-| 462 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build wieder mit großer Schrift. | |
+| 462 | **Die Blütezeit wieder wegnehmen** | Gehört zu Nr. 185–206. Mehr → **Blühkalender** → eine Pflanze antippen, zu der du einen Zeitraum **eingetragen** hast (z.B. Winterraps aus Nr. 186). Unten steht **„Eingetragenen Zeitraum wegnehmen“** → antippen. Die Rückfrage **„Zeitraum wegnehmen?“** nennt die beiden Tage, die weggehen, sagt **„Die Beobachtungen bleiben“** und danach, was im Kalender stehen bleibt: bei einer Pflanze mit Beobachtungen die beobachteten Tage, sonst **„kein Zeitraum mehr im Kalender“**. → **Wegnehmen**. Die Pflanze steht danach mit den beobachteten Tagen da (Herkunft **„aus deinen Beobachtungen“**) oder ist aus der Liste verschwunden — und unter **Gesehen** sind deine Beobachtungen noch alle da. Dann denselben Weg an einer Pflanze, zu der du **keinen** Zeitraum eingetragen hast (nur Beobachtungen): Dort darf der Knopf **gar nicht dastehen**. |  |
+| 463 | **Logo und Kopfbild abnehmen** | Gehört zu Nr. 48. Rechnung → Reiter **Vorlagen** → **Eigene Vorlage erstellen**. Lad ein **Logo** und ein **Kopfbild** hoch — unter jedem steht dann ein grüner Haken und rechts daneben **„Abnehmen“**. Beim Logo auf **Abnehmen** → Rückfrage **„Logo abnehmen?“** mit dem Satz **„Die Bilddatei bleibt auf dem Gerät“** → **Abnehmen**. Unten erscheint **„✓ Logo abgenommen“**, der Haken ist weg, **der Haken beim Kopfbild steht noch**. Dann eine Rechnung drucken: Auf dem Beleg steht **kein Logo** mehr, das Kopfbild aber schon. Lad das Logo wieder hoch — es muss noch dieselbe Datei sein. |  |
+| 464 | **Die Belegnummer noch einmal holen** | Gehört zu Nr. 284. Neue Rechnung → Reiter **Rechnung** → im obersten Feld steht die nächste freie Nummer, und rechts darin ein **Kreispfeil**. Tipp die Nummer absichtlich kaputt (z.B. `Quatsch`) → **Kreispfeil** → die nächste freie Nummer steht wieder da. Jetzt die Rechnung **speichern**, aus der Liste wieder **öffnen** und auf denselben Reiter: Der Kreispfeil ist **weg**. |  |
+| 465 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build wieder mit großer Schrift. | |
 
 ---
 

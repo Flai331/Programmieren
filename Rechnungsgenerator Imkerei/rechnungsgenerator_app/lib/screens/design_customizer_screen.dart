@@ -196,6 +196,51 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
     ).showSnackBar(const SnackBar(content: Text('✓ Header gespeichert')));
   }
 
+  /// Logo oder Kopfbild wieder abnehmen.
+  ///
+  /// Weggenommen wird nur der **Verweis**, nicht die Bilddatei: Dieselbe
+  /// Datei kann in einer Vorlage stehen (`templates_screen`), und sie zu
+  /// löschen machte die Vorlage kaputt, ohne dass hier jemand danach fragt.
+  Future<void> _bildAbnehmen({required bool logo}) async {
+    final ds = _designSettings;
+    if (ds == null) return;
+    final was = logo ? 'Logo' : 'Header-Bild';
+    final sicher = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('$was abnehmen?'),
+        content: Text(
+          'Auf den Belegen steht dann kein $was mehr. '
+          'Die Bilddatei bleibt auf dem Gerät – du kannst sie jederzeit '
+          'wieder hochladen.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Abbrechen'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Abnehmen'),
+          ),
+        ],
+      ),
+    );
+    if (sicher != true) return;
+    final ohne = ds.copyWith(
+      clearLogo: logo,
+      clearHeader: !logo,
+      updatedAt: DateTime.now(),
+    );
+    await _dbService.updateDesignSettings(ohne);
+    if (!mounted) return;
+    setState(() => _designSettings = ohne);
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('✓ $was abgenommen')));
+  }
+
   Future<void> _resetLayout() async {
     final ds = _designSettings;
     if (ds == null) return;
@@ -220,31 +265,7 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
     );
     if (confirmed != true) return;
 
-    // Neues Model ohne layoutJson (copyWith kann nicht auf null setzen)
-    final reset = DesignSettingsModel(
-      id: ds.id,
-      companyId: ds.companyId,
-      headerTextColor: ds.headerTextColor,
-      headerTextSize: ds.headerTextSize,
-      logoUrl: ds.logoUrl,
-      topHeaderUrl: ds.topHeaderUrl,
-      logoX: ds.logoX,
-      logoY: ds.logoY,
-      logoWidth: ds.logoWidth,
-      logoHeight: ds.logoHeight,
-      headerX: ds.headerX,
-      headerY: ds.headerY,
-      headerWidth: ds.headerWidth,
-      headerHeight: ds.headerHeight,
-      logoFlipH: ds.logoFlipH,
-      logoFlipV: ds.logoFlipV,
-      headerFlipH: ds.headerFlipH,
-      headerFlipV: ds.headerFlipV,
-      tableHeaderColor: ds.tableHeaderColor,
-      layoutJson: null,
-      createdAt: ds.createdAt,
-      updatedAt: DateTime.now(),
-    );
+    final reset = ds.copyWith(clearLayout: true, updatedAt: DateTime.now());
     try {
       await _dbService.updateDesignSettings(reset);
       setState(() => _designSettings = reset);
@@ -321,9 +342,20 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
             ),
             if (_designSettings?.logoUrl != null) ...[
               const SizedBox(height: 12),
-              Text(
-                '✓ Logo hochgeladen',
-                style: const TextStyle(color: Colors.green, fontSize: 12),
+              Row(
+                children: [
+                  const Text(
+                    '✓ Logo hochgeladen',
+                    style: TextStyle(color: Colors.green, fontSize: 12),
+                  ),
+                  const Spacer(),
+                  TextButton.icon(
+                    onPressed: () => _bildAbnehmen(logo: true),
+                    style: TextButton.styleFrom(foregroundColor: Colors.red),
+                    icon: const Icon(Icons.hide_image_outlined, size: 16),
+                    label: const Text('Abnehmen'),
+                  ),
+                ],
               ),
             ],
             const SizedBox(height: 24),
@@ -338,9 +370,20 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
             ),
             if (_designSettings?.topHeaderUrl != null) ...[
               const SizedBox(height: 12),
-              Text(
-                '✓ Header-Bild hochgeladen',
-                style: const TextStyle(color: Colors.green, fontSize: 12),
+              Row(
+                children: [
+                  const Text(
+                    '✓ Header-Bild hochgeladen',
+                    style: TextStyle(color: Colors.green, fontSize: 12),
+                  ),
+                  const Spacer(),
+                  TextButton.icon(
+                    onPressed: () => _bildAbnehmen(logo: false),
+                    style: TextButton.styleFrom(foregroundColor: Colors.red),
+                    icon: const Icon(Icons.hide_image_outlined, size: 16),
+                    label: const Text('Abnehmen'),
+                  ),
+                ],
               ),
             ],
             const SizedBox(height: 24),

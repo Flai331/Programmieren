@@ -103,6 +103,18 @@ class BloomWindow {
   /// — ein Tag genau dazwischen wäre erfunden.
   static const int maxSpreadDays = 60;
 
+  /// Der eingetragene Zeitraum, der **zu dieser Zeile** gehört.
+  ///
+  /// [own] fällt auf den Eintrag für alle Stände zurück, damit im Kalender
+  /// an jedem Stand etwas steht. Zum Wegnehmen taugt der nicht: Er hängt
+  /// nicht an diesem Stand, und ihn hier zu löschen nähme ihn allen
+  /// Ständen weg.
+  BloomSpan? get ownHere {
+    final eigener = own;
+    if (eigener == null) return null;
+    return eigener.location == location ? eigener : null;
+  }
+
   /// Der Beginn, der im Kalender steht.
   YearDay? get from => seenFrom ?? own?.from;
 

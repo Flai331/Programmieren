@@ -136,14 +136,22 @@ class DesignSettingsModel {
     String? layoutJson,
     DateTime? createdAt,
     DateTime? updatedAt,
+    // Ein Wert, der auf null soll, lässt sich über das Feld nicht
+    // ausdrücken: null heißt dort „unverändert". Darum diese drei Schalter
+    // — sonst müsste jede Stelle, die ein Bild abnimmt, das ganze Modell
+    // von Hand nachbauen und bei jedem neuen Feld nachgezogen werden.
+    bool clearLogo = false,
+    bool clearHeader = false,
+    bool clearLayout = false,
   }) {
     return DesignSettingsModel(
       id: id ?? this.id,
       companyId: companyId ?? this.companyId,
       headerTextColor: headerTextColor ?? this.headerTextColor,
       headerTextSize: headerTextSize ?? this.headerTextSize,
-      logoUrl: logoUrl ?? this.logoUrl,
-      topHeaderUrl: topHeaderUrl ?? this.topHeaderUrl,
+      logoUrl: clearLogo ? null : (logoUrl ?? this.logoUrl),
+      topHeaderUrl:
+          clearHeader ? null : (topHeaderUrl ?? this.topHeaderUrl),
       logoX: logoX ?? this.logoX,
       logoY: logoY ?? this.logoY,
       logoWidth: logoWidth ?? this.logoWidth,
@@ -157,7 +165,7 @@ class DesignSettingsModel {
       headerFlipH: headerFlipH ?? this.headerFlipH,
       headerFlipV: headerFlipV ?? this.headerFlipV,
       tableHeaderColor: tableHeaderColor ?? this.tableHeaderColor,
-      layoutJson: layoutJson ?? this.layoutJson,
+      layoutJson: clearLayout ? null : (layoutJson ?? this.layoutJson),
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
