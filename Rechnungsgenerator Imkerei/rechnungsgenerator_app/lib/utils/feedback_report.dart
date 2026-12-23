@@ -46,6 +46,10 @@ class FeedbackReport {
   bool get hasPhotos => photoNames.isNotEmpty;
 
   /// Der Bericht als Text – dieselbe Form, die auch geteilt und kopiert wird.
+  ///
+  /// Die Bilder stehen **mit Namen** darin, nicht nur als Zahl: Der Text geht
+  /// auch allein hinaus (über „Kopieren“), und dann ist er das Einzige, woran
+  /// man sieht, dass es Bilder gab.
   String asPlainText() {
     final b = StringBuffer();
     if ((note ?? '').isNotEmpty) {
@@ -56,6 +60,13 @@ class FeedbackReport {
     if (screen.isNotEmpty) {
       b.writeln('📱 AKTUELLE SEITE');
       b.writeln('Seite: $screen');
+      b.writeln();
+    }
+    if (photoNames.isNotEmpty) {
+      b.writeln('📷 BILDER');
+      b.writeln('${photoNames.length == 1 ? '1 Bild gehört' : '${photoNames.length} Bilder gehören'} '
+          'zum Bericht: ${photoNames.join(', ')}');
+      b.writeln('Beim Kopieren gehen sie nicht mit — über „Teilen“ schon.');
       b.writeln();
     }
     b.writeln('📋 PROTOKOLL');

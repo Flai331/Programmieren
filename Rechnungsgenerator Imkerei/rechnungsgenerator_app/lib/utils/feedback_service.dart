@@ -295,18 +295,54 @@ class FeedbackService {
   /// Doppelmeldungen (siehe [_autoSendError]) über die Testgrenze hinweg,
   /// und der nächste Test legt seinen Fehler nicht ab, ohne dass dafür
   /// ein Grund in seinem eigenen Ablauf stünde.
+  ///
+  /// Dasselbe gilt für [_dialogOpen]: Endet ein Test, während der
+  /// Melde-Dialog noch steht, läuft dessen `finally` nie, und der nächste
+  /// Test bekäme gar keinen Dialog mehr zu sehen.
   @visibleForTesting
   static void clearLogsForTests() {
     _log.clear();
     _begonnen.clear();
     _lastErrorFingerprint = null;
     _lastErrorSentAt = null;
+    _dialogOpen = false;
   }
 
-  static String buildReportText(String? userNote) => _buildReport(userNote);
+  /// Der Bericht, wie er in diesem Augenblick aussähe — ohne ihn abzulegen.
+  ///
+  /// Gebaut wird er als [FeedbackReport], damit der Text **an einer Stelle**
+  /// entsteht: Bis Build 106 stand dieselbe Form zweimal da, einmal hier zum
+  /// Kopieren und einmal in [FeedbackReport.asPlainText] zum Teilen. Beide
+  /// Fassungen stimmten — aber eine Zeile, die nur in einer davon ergänzt
+  /// wird, fehlt dann auf dem anderen Weg.
+  static String buildReportText(String? userNote,
+      {List<String> photoNames = const []}) {
+    final beschreibung = (userNote ?? '').isEmpty ? null : userNote;
+    return FeedbackReport(
+      id: '',
+      createdAt: DateTime.now(),
+      title: 'Fehlerbericht',
+      note: beschreibung,
+      log: _log.join('\n'),
+      appVersion: '$kBuildNumber',
+      os: _osLabel(),
+      screen: _currentScreen,
+      photoNames: photoNames,
+    ).asPlainText();
+  }
 
   // ── Screenshot erfassen ─────────────────────────────────────
+  /// Nur für Tests: statt den Bildschirm zu malen, dieses Bild liefern.
+  ///
+  /// Ohne diesen Haken ließe sich das Entscheidende nicht prüfen — nämlich
+  /// **wann** aufgenommen wird: vor dem Dialog, nicht nach ihm. Das Malen
+  /// selbst braucht eine echte Oberfläche und ein Verzeichnis vom System.
+  @visibleForTesting
+  static Future<String?> Function()? captureForTests;
+
   static Future<String?> _captureScreenshot() async {
+    final haken = captureForTests;
+    if (haken != null) return haken();
     if (kIsWeb) {
       log('Screenshot: Web nicht unterstützt');
       return null;
@@ -365,10 +401,18 @@ class FeedbackService {
     if (_currentScreen.isNotEmpty) {
       log('${isAutoError ? 'Auto-Fehler' : 'Fehlerbericht'} auf Screen: $_currentScreen');
     }
-    // Dialog sofort zeigen — nicht auf Screenshot warten
     if (!context.mounted) return;
+    // Die Sperre steht **vor** der Aufnahme: Solange das Bild gemacht wird,
+    // darf kein zweiter Fehler einen zweiten Dialog aufmachen.
     _dialogOpen = true;
     try {
+      // Das Bild wird aufgenommen, **bevor** der Dialog steht. Bis Build 106
+      // lud der Dialog es selbst im Hintergrund nach — dann war er aber
+      // schon gemalt, und auf dem Bild stand der Melde-Dialog über einem
+      // abgedunkelten Bildschirm statt die Seite, um die es geht. Ein Bild
+      // vom Melde-Dialog ist kein Bildschirminhalt.
+      final bild = await _captureScreenshot();
+      if (!context.mounted) return;
       await showDialog(
         context: context,
         barrierDismissible: !isAutoError,
@@ -376,8 +420,7 @@ class FeedbackService {
           isAutoError: isAutoError,
           supportEmail: _supportEmail,
           appName: _appName,
-          // Screenshot wird im Dialog selbst im Hintergrund geladen
-          initialPhotoPaths: const [],
+          initialPhotoPaths: bild == null ? const [] : [bild],
           onSend: (note, photoPaths, delivery) => sendReport(
               userNote: note,
               photoPaths: photoPaths,
@@ -504,46 +547,6 @@ class FeedbackService {
   static Future<void> deleteReport(String id) => ReportStore.delete(id);
 
   static Future<void> deleteAllReports() => ReportStore.deleteAll();
-
-  /// Der Bericht zum Kopieren: Beschreibung, Seite, Protokoll, System.
-  ///
-  /// Nur Klartext. Früher stand hier zusätzlich eine HTML-Fassung, aus der
-  /// der Klartext zurückgerechnet wurde – dabei wurde aus einem wörtlichen
-  /// „&lt;" im Protokoll ein spitzes Zeichen, das nie dort stand. Die
-  /// HTML-Fassung hat nie jemand abgerufen.
-  static String _buildReport(String? userNote) {
-    final b = StringBuffer();
-    if (userNote != null && userNote.isNotEmpty) {
-      b.writeln('🐛 FEHLERBESCHREIBUNG');
-      b.writeln(userNote);
-      b.writeln();
-    }
-    if (_currentScreen.isNotEmpty) {
-      b.writeln('📱 AKTUELLE SEITE');
-      b.writeln('Seite: $_currentScreen');
-      b.writeln();
-    }
-    b.writeln('📋 PROTOKOLL');
-    if (_log.isEmpty) {
-      b.writeln('(keine Einträge)');
-    } else {
-      for (final e in _log) {
-        b.writeln(e);
-      }
-    }
-    b.writeln();
-    b.writeln('📱 SYSTEM');
-    b.writeln('App: $_appName');
-    b.writeln('Build: #$kBuildNumber');
-    b.writeln('Zeit: ${DateTime.now()}');
-    if (!kIsWeb) {
-      try {
-        b.writeln(
-            'OS: ${Platform.operatingSystem} ${Platform.operatingSystemVersion}');
-      } catch (_) {}
-    }
-    return b.toString();
-  }
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -583,17 +586,6 @@ class _FeedbackDialogState extends State<_FeedbackDialog> {
   void initState() {
     super.initState();
     _photoPaths = List.from(widget.initialPhotoPaths);
-    // Screenshot nach Dialog-Öffnung im Hintergrund laden
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _loadAutoScreenshot();
-    });
-  }
-
-  Future<void> _loadAutoScreenshot() async {
-    final path = await FeedbackService._captureScreenshot();
-    if (path != null && mounted) {
-      setState(() => _photoPaths.insert(0, path));
-    }
   }
 
   @override
@@ -698,45 +690,51 @@ class _FeedbackDialogState extends State<_FeedbackDialog> {
                 ],
               ),
               const SizedBox(height: 6),
+              // Die Bilder stehen in einem [Wrap], nicht in einer Liste, die
+              // seitwärts scrollt. Eine waagerechte Liste kann ihre eigene
+              // Breite nicht nennen, und der [AlertDialog] fragt genau
+              // danach: In der Prüfumgebung bricht das Rechnen ab, im
+              // fertigen Bau käme eine Breite von null heraus. Umbrechen
+              // taugt hier ohnehin besser — bei großer Schrift rutscht das
+              // zweite Bild in die nächste Zeile, statt aus dem Bild zu
+              // laufen.
               if (!kIsWeb && _photoPaths.isNotEmpty)
-                SizedBox(
-                  height: 90,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: _photoPaths.length,
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(width: 6),
-                    itemBuilder: (_, i) => Stack(
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: Image.file(
-                            File(_photoPaths[i]),
-                            width: 90,
-                            height: 90,
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                        Positioned(
-                          top: 2,
-                          right: 2,
-                          child: GestureDetector(
-                            onTap: () => setState(
-                                () => _photoPaths.removeAt(i)),
-                            child: Container(
-                              decoration: const BoxDecoration(
-                                color: Colors.black54,
-                                shape: BoxShape.circle,
-                              ),
-                              padding: const EdgeInsets.all(3),
-                              child: const Icon(Icons.close,
-                                  color: Colors.white, size: 13),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (var i = 0; i < _photoPaths.length; i++)
+                      Stack(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.file(
+                              File(_photoPaths[i]),
+                              width: 90,
+                              height: 90,
+                              fit: BoxFit.cover,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
+                          Positioned(
+                            top: 2,
+                            right: 2,
+                            child: GestureDetector(
+                              onTap: () => setState(
+                                  () => _photoPaths.removeAt(i)),
+                              child: Container(
+                                decoration: const BoxDecoration(
+                                  color: Colors.black54,
+                                  shape: BoxShape.circle,
+                                ),
+                                padding: const EdgeInsets.all(3),
+                                child: const Icon(Icons.close,
+                                    color: Colors.white, size: 13),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
                 )
               else if (!kIsWeb && !_isWindows)
                 Text(
@@ -826,9 +824,14 @@ class _FeedbackDialogState extends State<_FeedbackDialog> {
                   GestureDetector(
                     onTap: () async {
                       final text = FeedbackService.buildReportText(
-                          _controller.text.trim().isEmpty
-                              ? null
-                              : _controller.text.trim());
+                        _controller.text.trim().isEmpty
+                            ? null
+                            : _controller.text.trim(),
+                        photoNames: [
+                          for (final pfad in _photoPaths)
+                            pfad.split(Platform.pathSeparator).last,
+                        ],
+                      );
                       await Clipboard.setData(
                           ClipboardData(text: text));
                       if (!mounted) return;

@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 106 · 23. Dezember 2026
+Stand: Build 107 · 23. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -64,7 +64,25 @@ Am Ende stellst du die Schrift zurück (Nr. 465).
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 106)** — **an der App ändert sich nichts, in der
+* **Ganz neu (Build 107)** — **der Fehlerbericht schickt jetzt wirklich
+  den Bildschirm mit.** Bisher versprach er den Bildschirminhalt und
+  schickte nur den Bildschirm*namen*: Das Bild wurde erst aufgenommen,
+  **nachdem** der Melde-Dialog schon stand — zu sehen war darauf also der
+  Dialog über einer abgedunkelten Seite, nicht die Seite, um die es ging.
+  Jetzt wird aufgenommen, **bevor** der Dialog erscheint. Dazu drei
+  Berichtigungen: **(a)** Der Berichtstext nennt die Bilder jetzt mit
+  Namen und sagt dazu, dass sie beim **Kopieren** nicht mitgehen — über
+  „Teilen“ schon; vorher sah man dem kopierten Text nicht an, dass es
+  Bilder gab. **(b)** Die Bilder im Dialog **brechen um**, statt seitwärts
+  zu scrollen: Eine seitwärts scrollende Reihe kann ihre Breite nicht
+  nennen, und der Dialog fragt genau danach. **(c)** Der Berichtstext
+  stand zweimal fast gleich im Quelltext — einmal zum Kopieren, einmal
+  zum Teilen; jetzt steht er an einer Stelle (neu zu prüfen am Gerät:
+  **Nr. 467**).
+  **Was der Build noch nicht kann:** Ein Fehler, den die App **selbst**
+  bemerkt und im Hintergrund ablegt, bekommt weiterhin **kein Bild** — nur
+  der Bericht, den du über das Käfer-Symbol oder den Blitz aufmachst.
+* **Neu in Build 106** — **an der App ändert sich nichts, in der
   Datenbank schon.** Die Tabelle `address_templates` wurde seit Build 1
   mitangelegt und **nie beschrieben**: Es gab nie eine Oberfläche für
   Adressvorlagen, und das Modell dazu ist in Build 93 weggefallen. Eine
@@ -276,7 +294,7 @@ Absender und die Eimer ohne Ort da.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #106**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #107**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
@@ -985,6 +1003,7 @@ Sicherung wirft alles weg, was du bis hierher eingetragen hast.
 | 463 | **Logo und Kopfbild abnehmen** | Gehört zu Nr. 48. Rechnung → Reiter **Vorlagen** → **Eigene Vorlage erstellen**. Lad ein **Logo** und ein **Kopfbild** hoch — unter jedem steht dann ein grüner Haken und rechts daneben **„Abnehmen“**. Beim Logo auf **Abnehmen** → Rückfrage **„Logo abnehmen?“** mit dem Satz **„Die Bilddatei bleibt auf dem Gerät“** → **Abnehmen**. Unten erscheint **„✓ Logo abgenommen“**, der Haken ist weg, **der Haken beim Kopfbild steht noch**. Dann eine Rechnung drucken: Auf dem Beleg steht **kein Logo** mehr, das Kopfbild aber schon. Lad das Logo wieder hoch — es muss noch dieselbe Datei sein. |  |
 | 464 | **Die Belegnummer noch einmal holen** | Gehört zu Nr. 284. Neue Rechnung → Reiter **Rechnung** → im obersten Feld steht die nächste freie Nummer, und rechts darin ein **Kreispfeil**. Tipp die Nummer absichtlich kaputt (z.B. `Quatsch`) → **Kreispfeil** → die nächste freie Nummer steht wieder da. Jetzt die Rechnung **speichern**, aus der Liste wieder **öffnen** und auf denselben Reiter: Der Kreispfeil ist **weg**. |  |
 | 466 | **Eine alte Sicherung geht noch** | Nur wenn du noch eine Sicherungsdatei aus einem **älteren Build** (vor 106) auf dem Handy oder in der Cloud hast. Mehr → **Zurücklesen** → diese alte Datei: Sie muss **genauso durchlaufen** wie eine neue. Im Bericht danach darf bei **„unbekannt“** eine Tabelle mitgezählt sein (`address_templates`) — das ist richtig so, die gibt es nicht mehr. Alles andere — Völker, Stände, Rechnungen, Eimer, Blühkalender — muss vollständig dastehen. Hast du keine alte Datei mehr, **lass die Zeile aus**. | |
+| 467 | **Der Fehlerbericht zeigt die Seite** | Irgendeine Seite mit Inhalt öffnen (z.B. Völker → ein Volk) → oben das **Käfer-Symbol** antippen. Im Dialog steht unter „Screenshots“ **ein Bild**: Darauf muss **die Seite** zu sehen sein, die du gerade offen hattest — **nicht** der Melde-Dialog über einem dunklen Hintergrund. Tipp das Bild groß oder sieh genau hin. Dann eine Zeile schreiben, auf **„Kopieren“** tippen und den Text irgendwo einfügen: Darin steht ein Block **„📷 BILDER“** mit **„1 Bild gehört zum Bericht: …“** und dem Satz, dass es beim Kopieren nicht mitgeht. Noch einmal mit **zwei** Bildern (eins über das Galerie-Symbol dazu): Beide liegen nebeneinander, bei großer Schrift notfalls **untereinander**, und keins läuft rechts heraus. Zum Schluss über **„Teilen“** weitergeben — dort müssen **beide Bilder** mitgehen. | |
 | 465 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build wieder mit großer Schrift. | |
 
 ---
