@@ -1539,6 +1539,7 @@ function orderDetail(id) {
       ${images.length ? `<h3>Fotos</h3><div class="gallery" data-gallery>${images.map((ph) => `<div class="ph"><img data-blob="${esc(ph.id)}" data-act="zoom" data-name="${esc(ph.name || 'Foto.jpg')}" alt=""></div>`).join('')}</div>` : ''}
       ${files.length ? `<h3>Dateien</h3>${files.map((f) => `<div class="filerow"><a href="#" data-act="download" data-blobid="${esc(f.id)}" data-name="${esc(f.name)}">${MODEL_RE.test(f.name || '') ? '🧊' : '📎'} ${esc(f.name)}</a>
         <button type="button" class="small ghost" data-act="open-ext" data-blobid="${esc(f.id)}" data-name="${esc(f.name)}" title="Mit anderer App öffnen">↗ Öffnen</button>
+        ${window.AndroidBridge && MODEL_RE.test(f.name || '') ? `<button type="button" class="small" data-act="open-ext" data-blobid="${esc(f.id)}" data-name="${esc(f.name)}" title="An eine Slicer-App auf dem Handy geben">🖨️ Slicen</button>` : ''}
         ${f.analysis ? `<small class="muted">${f.analysis.kind === 'sliced' ? 'geslict, exakt' : `${f.analysis.size.map((n) => Math.round(n)).join('×')} mm${M.fitsPrinter(f.analysis.size) ? '' : ' ⚠️ zu groß für P1S'}`}</small>` : ''}</div>`).join('')}` : ''}
       ${o.notes ? `<h3>Notizen</h3><div class="pre">${esc(o.notes)}</div>` : ''}
 
@@ -3756,7 +3757,10 @@ async function openExternal(blob, name) {
   if (/^image\/jpeg/.test(blob.type) && !/\.jpe?g$/i.test(name)) name += '.jpg';
   const nb = window.AndroidBridge || window.DesktopBridge;
   if (nb && nb.openFile) {
-    nb.openFile(name, blob.type || 'application/octet-stream', await blobToB64(blob));
+    // Slicer-Apps melden sich nur für den richtigen 3D-Dateityp an
+    const ext = (/\.([a-z0-9]+)$/i.exec(name) || [])[1];
+    const type = { stl: 'model/stl', '3mf': 'model/3mf', obj: 'model/obj' }[String(ext || '').toLowerCase()];
+    nb.openFile(name, type || blob.type || 'application/octet-stream', await blobToB64(blob));
     return;
   }
   const url = URL.createObjectURL(blob);

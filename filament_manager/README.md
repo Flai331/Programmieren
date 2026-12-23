@@ -17,7 +17,13 @@ Im Auftrag den Link einfügen → **„🌐 Modell herunterladen & berechnen“*
 ### Inventur
 Auf der Filament-Seite **„📋 Inventur“**: alle Rollen nach Lagerplatz abhaken („✓ da“ / „✗ fehlt“), auf Wunsch mit Waagengewicht. Unterbrechen geht jederzeit; beim Abschließen werden fehlende Rollen nach Rückfrage ausgemustert, ungeprüfte bleiben unverändert.
 
-### Boxen sortieren
+### Auf dem Handy slicen
+
+Die App slict nicht selbst. In einem Auftrag gibt **🖨️ Slicen** neben einer STL/3MF/OBJ-Datei diese an eine Slicer-App auf
+dem Handy weiter, z. B. [OrcaStudio für Android](https://github.com/BaIanced/OrcaStudio-Android) (privates Projekt, nicht
+von Bambu). Geslict und gedruckt wird dort.
+
+## Boxen sortieren
 
 Nach der Inventur (oder über **🗂 Boxen sortieren**) schlägt die App eine neue Ordnung vor: nach Material, dann Farbe,
 bei gleicher Farbe die leerste Rolle zuerst. Reicht der Platz, bekommt jedes Material eigene Boxen. Rollen im AMS
