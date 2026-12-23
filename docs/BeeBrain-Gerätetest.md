@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 108 · 23. Dezember 2026
+Stand: Build 109 · 23. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -64,7 +64,17 @@ Am Ende stellst du die Schrift zurück (Nr. 465).
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 108)** — **auch ein Fehler, den die App selbst
+* **Ganz neu (Build 109)** — **an der App ändert sich nichts.** Dieser Build
+  bringt keine neue Funktion, sondern Prüfungen für die **Fehlerliste**: Was
+  die vier Knöpfe unter jedem Bericht tun (Kopieren, Mail, Teilen, Löschen),
+  dass ein Bericht erst nach einer Rückfrage verschwindet, dass „Alle
+  löschen“ vorher sagt, dass es nicht rückgängig geht, und dass ein Bericht
+  erst dann den grünen Haken bekommt, wenn er wirklich weggegeben wurde —
+  nicht schon dann, wenn das Kopieren oder die Mail misslungen ist. Fünfzehn
+  neue Prüfungen, die bei jedem künftigen Build mitlaufen.
+  **Am Gerät gibt es dafür nichts Neues zu tun** — die Zeilen 467 und 468
+  prüfen weiterhin, was man dort sehen kann.
+* **Neu in Build 108** — **auch ein Fehler, den die App selbst
   bemerkt, bekommt jetzt ein Bild.** Bis Build 107 legte die App einen
   selbst bemerkten Fehler still ab — Protokoll, Seite, System, aber kein
   Bild. Gerade dort fehlte es am meisten: Bei einem Fehler, den niemand
@@ -309,7 +319,7 @@ Absender und die Eimer ohne Ort da.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #108**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #109**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
