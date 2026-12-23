@@ -137,6 +137,7 @@ class PersonalizationService {
     HiveActionTypes.catalog.apply(entries(Catalogs.hiveActionType));
     QueenSteps.catalog.apply(entries(Catalogs.queenStep));
     NucleusKinds.catalog.apply(entries(Catalogs.nucleusKind));
+    HiveKinds.catalog.apply(entries(Catalogs.hiveKind));
     BookingActions.catalog.apply(entries(Catalogs.bookingAction));
     ScreenPlaces.apply(
         entries(Catalogs.screenGroup), entries(Catalogs.screen));
@@ -160,6 +161,7 @@ class PersonalizationService {
     HiveActionTypes.catalog.useDefaults();
     QueenSteps.catalog.useDefaults();
     NucleusKinds.catalog.useDefaults();
+    HiveKinds.catalog.useDefaults();
     BookingActions.catalog.useDefaults();
     ScreenPlaces.useDefaults();
   }
@@ -240,6 +242,12 @@ class PersonalizationService {
     ],
     Catalogs.stockReason: [
       ['stock_movements', 'reason'],
+    ],
+    Catalogs.hiveKind: [
+      // In `hives.kind` steht der Schlüssel. Wäre die Art weg, stünde am
+      // Volk wieder der nackte Schlüssel – darum wird eine benutzte Art
+      // ausgeblendet statt gelöscht.
+      ['hives', 'kind'],
     ],
     Catalogs.hiveActionType: [
       ['hive_actions', 'type'],

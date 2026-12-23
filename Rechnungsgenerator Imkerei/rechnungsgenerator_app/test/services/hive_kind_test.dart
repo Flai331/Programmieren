@@ -36,11 +36,74 @@ void main() {
     });
   });
 
-  test('die Vorschläge sind die vier aus der Skizze', () {
+  test('die Werkseinstellung sind die vier aus der Skizze', () {
     // „Schwarm" steht zwischen Ableger und MiniPlus: Ein Ableger ist
     // gemacht, ein Schwarm ist gekommen – beides gehört nebeneinander.
-    expect(HiveKinds.suggestions,
+    expect(HiveKinds.defaultAll,
         ['Wirtschaftsvolk', 'Ableger', 'Schwarm', 'MiniPlus']);
+  });
+
+  test('der Schlüssel ist der Name der Werkseinstellung', () {
+    // Umbenennen ändert nur die Beschriftung. Stünde in `hives.kind` ein
+    // Kürzel, müsste jedes Umbenennen die Spalte mit umschreiben – und
+    // dabei ginge einmal etwas schief.
+    for (final art in HiveKinds.defaultAll) {
+      expect(HiveKinds.defaultLabels[art], art, reason: art);
+    }
+  });
+
+  test('shortOf kürzt nur, was noch so heißt wie ab Werk', () {
+    // Wer „Wirtschaftsvolk" in „Standvolk" umbenannt hat, will auf dem
+    // Start-Bildschirm nicht „WV" lesen.
+    HiveKinds.catalog.useDefaults();
+    expect(HiveKinds.shortOf(HiveKinds.production), 'WV');
+    expect(HiveKinds.shortOf(HiveKinds.miniplus), 'MP');
+
+    HiveKinds.catalog.apply([
+      CatalogEntry(
+          catalog: Catalogs.hiveKind,
+          key: HiveKinds.production,
+          label: 'Standvolk',
+          sortOrder: 0),
+      CatalogEntry(
+          catalog: Catalogs.hiveKind,
+          key: HiveKinds.miniplus,
+          label: HiveKinds.miniplus,
+          sortOrder: 1),
+    ]);
+    addTearDown(HiveKinds.catalog.useDefaults);
+
+    expect(HiveKinds.shortOf(HiveKinds.production), 'Standvolk',
+        reason: 'der eigene Name geht vor dem Kürzel');
+    expect(HiveKinds.shortOf(HiveKinds.miniplus), 'MP',
+        reason: 'unverändert heißt weiter MP');
+  });
+
+  test('all folgt dem Verzeichnis, nicht der Werkseinstellung', () {
+    // Umsortieren muss durchschlagen: Die Reihenfolge entscheidet, wie die
+    // Völker unter einem Stand stehen.
+    HiveKinds.catalog.apply([
+      CatalogEntry(
+          catalog: Catalogs.hiveKind,
+          key: HiveKinds.miniplus,
+          label: HiveKinds.miniplus,
+          sortOrder: 0),
+      CatalogEntry(
+          catalog: Catalogs.hiveKind,
+          key: HiveKinds.production,
+          label: HiveKinds.production,
+          sortOrder: 1),
+      CatalogEntry(
+          catalog: Catalogs.hiveKind,
+          key: 'Zuchtvolk',
+          label: 'Zuchtvolk',
+          sortOrder: 2),
+    ]);
+    addTearDown(HiveKinds.catalog.useDefaults);
+
+    expect(HiveKinds.all,
+        [HiveKinds.miniplus, HiveKinds.production, 'Zuchtvolk']);
+    expect(HiveKinds.all, isNot(HiveKinds.defaultAll));
   });
 
   test('das Volk trägt die Art durch toMap und zurück', () {

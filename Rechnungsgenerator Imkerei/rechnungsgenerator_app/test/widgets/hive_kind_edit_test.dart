@@ -103,29 +103,105 @@ void main() {
     expect(volk!.kind, isNull, reason: 'ein Fehlgriff bleibt nicht stehen');
   });
 
+  testWidgets('die Chips kommen aus dem Verzeichnis', (tester) async {
+    // Umbenennen und Umsortieren müssen bis an die Stockkarte
+    // durchschlagen – sonst stünde dort weiter die Werkseinstellung.
+    await tester.runAsync(() async {
+      await seede();
+      final wirtschaft =
+          einstellungen.entry(Catalogs.hiveKind, HiveKinds.production)!;
+      await einstellungen.save(wirtschaft.copyWith(label: 'Standvolk'));
+      await einstellungen.add(Catalogs.hiveKind, label: 'Zuchtvolk');
+    });
+    await oeffne(tester);
+
+    expect(find.widgetWithText(ChoiceChip, 'Standvolk'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'Wirtschaftsvolk'), findsNothing);
+    expect(find.widgetWithText(ChoiceChip, 'Zuchtvolk'), findsOneWidget,
+        reason: 'eine eigene Art steht zur Wahl wie die vier ab Werk');
+  });
+
+  testWidgets('eine Art, die es schon gibt, wird nicht zweimal angelegt',
+      (tester) async {
+    await tester.runAsync(seede);
+    await oeffne(tester);
+    final vorher = HiveKinds.all.length;
+
+    await tester.tap(find.widgetWithText(ActionChip, 'Andere'));
+    await wartenAuf(tester, find.text('Welche Art?'), warum: 'die Abfrage');
+    // Kleingeschrieben: Es ist dieselbe Art, nicht eine zweite.
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Art'), 'ableger');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(TextButton, 'Übernehmen'));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(HiveKinds.all.length, vorher,
+        reason: 'zwei Arten mit demselben Namen stünden untereinander');
+
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Speichern'));
+    await wartenAuf(tester, find.textContaining('gespeichert'));
+    final volk = await tester.runAsync(gespeichert);
+    expect(volk!.kind, HiveKinds.nucleus,
+        reason: 'am Volk steht die vorhandene Art');
+  });
+
+  testWidgets('auch eine eigene Art wird nicht zweimal angelegt',
+      (tester) async {
+    // Dieselbe Art am zweiten Volk noch einmal tippen darf keine zweite
+    // Zeile machen: Sonst stünden zwei „Zuchtvolk" untereinander.
+    await tester.runAsync(() async {
+      await seede();
+      await einstellungen.add(Catalogs.hiveKind, label: 'Zuchtvolk');
+    });
+    await oeffne(tester);
+    final vorher = HiveKinds.all.length;
+
+    await tester.tap(find.widgetWithText(ActionChip, 'Andere'));
+    await wartenAuf(tester, find.text('Welche Art?'), warum: 'die Abfrage');
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Art'), 'Zuchtvolk');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(TextButton, 'Übernehmen'));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(HiveKinds.all.length, vorher);
+
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Speichern'));
+    await wartenAuf(tester, find.textContaining('gespeichert'));
+    final volk = await tester.runAsync(gespeichert);
+    expect(HiveKinds.labelOf(volk!.kind!), 'Zuchtvolk');
+    expect(HiveKinds.all, contains(volk.kind));
+  });
+
   testWidgets('eine eigene Art über „Andere"', (tester) async {
     await tester.runAsync(seede);
     await oeffne(tester);
 
     await tester.tap(find.widgetWithText(ActionChip, 'Andere'));
-    await wartenAuf(tester, find.text('Art des Volkes'),
-        warum: 'die Auswahl der Arten');
-    await tester.enterText(
-        find.widgetWithText(TextField, 'Suchen oder neu tippen'),
+    await wartenAuf(tester, find.text('Welche Art?'), warum: 'die Abfrage');
+    await tester.enterText(find.widgetWithText(TextField, 'Art'),
         'Begattungskästchen');
     await tester.pump();
-    // Was auf keine Zeile passt, steht zum Übernehmen darunter.
-    await tester.tap(find.text('„Begattungskästchen" übernehmen'));
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.widgetWithText(TextButton, 'Übernehmen'));
 
     // Sie steht als eigener Chip daneben, sonst sähe man sie nicht.
-    expect(find.widgetWithText(ChoiceChip, 'Begattungskästchen'),
-        findsOneWidget);
+    await wartenAuf(tester,
+        find.widgetWithText(ChoiceChip, 'Begattungskästchen'),
+        warum: 'der neue Chip');
+
+    // Und sie steht im Verzeichnis: nur so lässt sie sich später
+    // umbenennen oder vor die anderen ziehen.
+    expect(HiveKinds.all.map(HiveKinds.labelOf),
+        contains('Begattungskästchen'));
 
     await tester.tap(find.widgetWithText(ElevatedButton, 'Speichern'));
     await wartenAuf(tester, find.textContaining('gespeichert'));
 
+    // Am Volk steht der Schlüssel des Verzeichnisses, nicht der getippte
+    // Text: nur so findet die Liste die Art wieder.
     final volk = await tester.runAsync(gespeichert);
-    expect(volk!.kind, 'Begattungskästchen');
+    expect(HiveKinds.labelOf(volk!.kind!), 'Begattungskästchen');
+    expect(HiveKinds.all, contains(volk.kind));
   });
 }

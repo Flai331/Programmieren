@@ -156,6 +156,11 @@ class Catalogs {
   /// macht, blendet ihn aus, und wer eine eigene Art hat, trägt sie ein.
   static const String nucleusKind = 'ableger_art';
 
+  /// Die Arten, die ein Volk haben kann – siehe `HiveKinds`. Die
+  /// Reihenfolge entscheidet, in welcher Folge die Arten unter einem Stand
+  /// in der Völkerliste stehen.
+  static const String hiveKind = 'volk_art';
+
   /// Die Handlungen, zu denen Buchungsregeln gehören – siehe
   /// `BookingActions`. Ein Verzeichnis wie die anderen, damit eigene
   /// Handlungen keine zweite Verwaltung brauchen.
@@ -181,6 +186,7 @@ class Catalogs {
     hiveActionType,
     queenStep,
     nucleusKind,
+    hiveKind,
     bookingAction,
   ];
 
@@ -205,6 +211,7 @@ class Catalogs {
     hiveActionType: 'Maßnahmen am Volk',
     queenStep: 'Schritte an der Königin',
     nucleusKind: 'Ablegerarten',
+    hiveKind: 'Volksarten',
     bookingAction: 'Handlungen am Lager',
     screen: 'Bildschirme',
     screenGroup: 'Gruppen der Bildschirme',
@@ -230,6 +237,10 @@ class Catalogs {
     nucleusKind: 'Wie du Ableger bildest. Steht beim Bilden zur Wahl und '
         'danach im Verlauf der Spendervölker. Die App rechnet nichts daraus '
         '– wie viele Völker eine Art braucht, weißt du.',
+    hiveKind: 'Wirtschaftsvolk, Ableger, Schwarm, MiniPlus – und was du '
+        'sonst führst. Die Reihenfolge ist die, in der die Arten unter '
+        'jedem Stand in der Völkerliste stehen. Umbenennen zieht über alle '
+        'Völker mit.',
     bookingAction: 'Arbeiten, bei denen das Lager mitbucht. Was dabei '
         'abgeht und entsteht, steht unter „Buchungsregeln".',
   };

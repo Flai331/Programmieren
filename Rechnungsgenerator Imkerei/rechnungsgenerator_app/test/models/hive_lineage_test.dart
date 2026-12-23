@@ -188,8 +188,8 @@ void main() {
   });
 
   group('HiveKinds', () {
-    test('HiveKinds.swarm steht in HiveKinds.suggestions', () {
-      expect(HiveKinds.suggestions, contains(HiveKinds.swarm));
+    test('HiveKinds.swarm steht in der Werkseinstellung', () {
+      expect(HiveKinds.defaultAll, contains(HiveKinds.swarm));
     });
   });
 

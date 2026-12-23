@@ -11,6 +11,7 @@ HiveModel _volk(
   int? number,
   String? ort,
   String? platz,
+  String? art,
 }) =>
     HiveModel(
       id: id,
@@ -18,6 +19,7 @@ HiveModel _volk(
       qrId: 'qr-$id',
       location: ort,
       position: platz,
+      kind: art,
       createdAt: DateTime(2026, 1, 1),
     );
 
@@ -26,6 +28,40 @@ List<String> _ids(List<HiveModel> liste) =>
 
 void main() {
   group('Reihenfolge', () {
+    test('die Art steht vor dem Platz', () {
+      // Am Stand sucht man die Wirtschaftsvölker beieinander: „Reihe 1"
+      // zieht nicht mehr vor, nur weil sie vorn steht.
+      final sortiert = HiveOrder.byApiary([
+        _volk('mp1', number: 1, ort: 'Zuhause', platz: 'Reihe 1',
+            art: HiveKinds.miniplus),
+        _volk('wv2', number: 2, ort: 'Zuhause', platz: 'Reihe 2',
+            art: HiveKinds.production),
+        _volk('wv1', number: 1, ort: 'Zuhause', platz: 'Reihe 2',
+            art: HiveKinds.production),
+      ]);
+      expect(_ids(sortiert), ['wv1', 'wv2', 'mp1']);
+    });
+
+    test('ohne Art steht hinter allen Arten', () {
+      // Eine fehlende Art ist keine Art und keine erste – sonst stünde das
+      // Volk, an dem noch nichts eingetragen ist, ganz oben.
+      final sortiert = HiveOrder.byApiary([
+        _volk('leer', number: 1, ort: 'Zuhause'),
+        _volk('eigen', number: 2, ort: 'Zuhause', art: 'Zuchtvolk'),
+        _volk('wv', number: 3, ort: 'Zuhause', art: HiveKinds.production),
+      ]);
+      expect(_ids(sortiert), ['wv', 'eigen', 'leer']);
+    });
+
+    test('der Stand geht weiter vor der Art', () {
+      final sortiert = HiveOrder.byApiary([
+        _volk('b', number: 1, ort: 'Zuhause', art: HiveKinds.production),
+        _volk('a', number: 1, ort: 'Heidkamp', art: HiveKinds.miniplus),
+      ]);
+      expect(_ids(sortiert), ['a', 'b'],
+          reason: 'erst der Stand, dann die Art');
+    });
+
     test('erst Standort, dann Aufstellungsort, dann Nummer', () {
       final sortiert = HiveOrder.byApiary([
         _volk('c', number: 1, ort: 'Zuhause', platz: 'Reihe 2'),
@@ -118,6 +154,21 @@ void main() {
         _volk('reihe2', number: 1, ort: 'Zuhause', platz: 'Reihe 2'),
       ]);
       expect(_ids(gruppen['Zuhause']!), ['eins', 'zwei', 'reihe2']);
+    });
+
+    test('nach Art, und die Blöcke stehen in der Reihenfolge der Arten', () {
+      final gruppen = HiveOrder.groupByKind([
+        _volk('mp', number: 1, ort: 'Zuhause', art: HiveKinds.miniplus),
+        _volk('ohne', number: 2, ort: 'Zuhause'),
+        _volk('wv', number: 3, ort: 'Zuhause', art: HiveKinds.production),
+        _volk('eigen', number: 4, ort: 'Zuhause', art: 'Zuchtvolk'),
+      ]);
+      expect(gruppen.keys.toList(), [
+        HiveKinds.production,
+        HiveKinds.miniplus,
+        'Zuchtvolk',
+        HiveOrder.withoutKind,
+      ]);
     });
 
     test('kein Volk geht verloren', () {

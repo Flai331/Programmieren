@@ -403,7 +403,8 @@ class _ApiaryScreenState extends State<ApiaryScreen> {
                   overflow: TextOverflow.ellipsis),
             ),
             if (art.isNotEmpty)
-              Text(art, style: const TextStyle(fontSize: 11, color: _muted)),
+              Text(HiveKinds.labelOf(art),
+                  style: const TextStyle(fontSize: 11, color: _muted)),
             const SizedBox(width: 6),
             const Icon(Icons.chevron_right, size: 16, color: _muted),
           ],

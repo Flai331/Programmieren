@@ -49,6 +49,52 @@ void main() {
       expect(arten.every((e) => e.builtIn), isTrue);
     });
 
+    test('die Volksarten stehen im Verzeichnis, und Umbenennen zieht mit',
+        () async {
+      // Vor Build 95 war die Art ein freies Textfeld. Jetzt entscheidet die
+      // Reihenfolge im Verzeichnis, wie die Völker unter einem Stand stehen –
+      // und die Beschriftung, was am Volk steht.
+      await frischeDb();
+      await dienst.load();
+
+      final arten = dienst.entries(Catalogs.hiveKind);
+      expect(arten.map((e) => e.key), HiveKinds.defaultAll);
+      expect(HiveKinds.all, HiveKinds.defaultAll);
+
+      final wirtschaft = dienst.entry(Catalogs.hiveKind, HiveKinds.production)!;
+      await dienst.save(wirtschaft.copyWith(label: 'Standvolk'));
+
+      expect(HiveKinds.labelOf(HiveKinds.production), 'Standvolk',
+          reason: 'am Volk steht weiter der Schlüssel, angezeigt wird '
+              'der neue Name');
+      expect(HiveKinds.all, HiveKinds.defaultAll,
+          reason: 'umbenennen ist kein Umsortieren');
+    });
+
+    test('eine Art, die an Völkern steht, lässt sich nicht löschen',
+        () async {
+      // Wäre die Zeile weg, stünde am Volk der nackte Schlüssel und ließe
+      // sich nie wieder umbenennen.
+      final db = await frischeDb();
+      await dienst.load();
+      // Dieses Blatt baut nur die Verzeichnistabellen – `hives` braucht es
+      // sonst nicht, hier aber für die Zählung der Benutzung.
+      await db.execute('CREATE TABLE hives (id TEXT PRIMARY KEY, '
+          'qr_id TEXT, kind TEXT, created_at TEXT)');
+      await db.insert('hives', {
+        'id': 'v1',
+        'qr_id': 'qr-v1',
+        'kind': HiveKinds.production,
+        'created_at': DateTime(2026, 1, 1).toIso8601String(),
+      });
+
+      expect((await dienst.usageCounts(Catalogs.hiveKind))[
+          HiveKinds.production], 1);
+      expect(await dienst.remove(Catalogs.hiveKind, HiveKinds.production),
+          isFalse);
+      expect(HiveKinds.all, contains(HiveKinds.production));
+    });
+
     test('legt jedes Verzeichnis mit der Werkseinstellung an', () async {
       final db = await frischeDb();
       await dienst.load();

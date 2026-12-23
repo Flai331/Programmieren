@@ -2,6 +2,7 @@ import 'booking_rule_model.dart';
 import 'catalog_entry_model.dart';
 import 'screen_registry.dart';
 import 'hive_action_model.dart';
+import 'hive_model.dart';
 import 'honey_bucket_model.dart';
 import 'stock_item_model.dart';
 import 'stock_movement_model.dart';
@@ -34,6 +35,7 @@ class CatalogDefaults {
         // gesät, und was der Imker an ihnen ändern wollte, hatte keine
         // Zeile, in die es hätte geschrieben werden können.
         Catalogs.nucleusKind => _einfach(catalog, NucleusKinds.catalog),
+        Catalogs.hiveKind => _einfach(catalog, HiveKinds.catalog),
         Catalogs.screenGroup => _bildschirmGruppen(),
         Catalogs.screen => _bildschirme(),
         Catalogs.bookingAction => _einfach(catalog, BookingActions.catalog),

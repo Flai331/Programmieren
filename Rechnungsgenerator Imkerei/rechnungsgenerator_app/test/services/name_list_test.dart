@@ -139,21 +139,14 @@ void main() {
       expect(await dienst.names(NameFields.hiveLocation), isEmpty);
     });
 
-    test('die Vorgaben stehen hinten, auch ohne Daten', () async {
+    test('die Vorgaben stehen da, auch ohne eine einzige Zeile', () async {
+      // Die Mappen in der Ablage: Ohne Vorgaben stünde beim ersten Mal
+      // eine leere Auswahl da. Die Volksarten stehen seit Build 95 nicht
+      // mehr hier, sondern im Verzeichnis.
       await leer();
-      await volk('v1', art: 'Zuchtvolk');
 
-      final arten = await dienst.names(NameFields.hiveKind);
-      expect(arten.first, 'Zuchtvolk', reason: 'was benutzt ist, steht oben');
-      expect(arten, containsAll(HiveKinds.suggestions));
-    });
-
-    test('eine Vorgabe steht nur einmal da', () async {
-      await leer();
-      await volk('v1', art: HiveKinds.nucleus);
-
-      final arten = await dienst.names(NameFields.hiveKind);
-      expect(arten.where((a) => a == HiveKinds.nucleus), hasLength(1));
+      expect(await dienst.names(NameFields.folder),
+          containsAll(FileFolders.suggestions));
     });
   });
 
@@ -320,10 +313,12 @@ void main() {
     test('eine Vorgabe der App lässt sich nicht löschen', () async {
       await leer();
 
-      expect(await dienst.delete(NameFields.hiveKind, HiveKinds.production),
+      expect(
+          await dienst.delete(
+              NameFields.folder, FileFolders.suggestions.first),
           isFalse);
-      expect(await dienst.names(NameFields.hiveKind),
-          containsAll(HiveKinds.suggestions));
+      expect(await dienst.names(NameFields.folder),
+          containsAll(FileFolders.suggestions));
     });
   });
 

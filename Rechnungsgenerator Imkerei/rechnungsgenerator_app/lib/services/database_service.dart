@@ -117,7 +117,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 42;
+  static const int _dbVersion = 43;
 
   /// Die Fassung des Schemas, die diese App anlegt und auf die sie hochzieht.
   static int get schemaVersion => _dbVersion;
@@ -273,6 +273,42 @@ class DatabaseService {
     if (oldVersion < 42) {
       await addCatalogGroupingColumn(db);
     }
+    if (oldVersion < 43) {
+      await seedHiveKindsFromHives(db);
+    }
+  }
+
+  /// Die Volksarten, die schon an Völkern stehen, ins Verzeichnis holen.
+  ///
+  /// Bis Build 94 war die Art freier Text. Wer „Begattungskästchen"
+  /// getippt hat, soll sie jetzt umsortieren und ausblenden können — und
+  /// dafür braucht sie eine Zeile. Die vier aus der Werkseinstellung legt
+  /// die Aussaat an; hier kommt nur dazu, was darüber hinaus dasteht.
+  /// Der Schlüssel ist der getippte Name: In `hives.kind` steht nichts
+  /// anderes.
+  @visibleForTesting
+  static Future<void> seedHiveKindsFromHives(Database db) async {
+    if (!await tableExists(db, 'hives')) return;
+    final reihen = await db.rawQuery(
+        'SELECT DISTINCT kind FROM hives WHERE kind IS NOT NULL '
+        "AND TRIM(kind) <> ''");
+    var reihe = HiveKinds.defaultAll.length;
+    final batch = db.batch();
+    for (final zeile in reihen) {
+      final art = (zeile['kind'] as String).trim();
+      if (HiveKinds.defaultAll.contains(art)) continue;
+      batch.insert(
+        'catalog_entries',
+        CatalogEntry(
+          catalog: Catalogs.hiveKind,
+          key: art,
+          label: art,
+          sortOrder: reihe++,
+        ).toMap(),
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+    }
+    await batch.commit(noResult: true);
   }
 
   /// Wohin ein Verzeichnis-Eintrag gehört.

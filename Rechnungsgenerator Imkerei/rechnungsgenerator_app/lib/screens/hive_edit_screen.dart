@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart'
     show SharePlus, ShareParams, XFile;
 import 'package:uuid/uuid.dart';
 import '../models/models.dart';
+import '../services/personalization_service.dart';
 import '../services/database_service.dart';
 import '../services/pdf_hive_service.dart';
 import '../services/place_short_service.dart';
@@ -1045,14 +1046,14 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
     }
   }
 
-  /// Die Art des Volkes: vier Vorschläge und ein freies Feld.
+  /// Die Art des Volkes: die Arten aus dem Verzeichnis und ein freies Feld.
   ///
-  /// Freier Text, damit eine fünfte Art (Begattungskästchen,
-  /// Kunstschwarm) keine neue Fassung der App kostet. Eine eigene Art
-  /// steht als eigener Chip daneben, sonst sähe man nicht, was eingetragen
-  /// ist.
+  /// Die Reihenfolge ist die des Verzeichnisses – dieselbe, in der die
+  /// Arten danach in der Völkerliste stehen. Eine Art, die ausgeblendet
+  /// wurde und an diesem Volk noch steht, bekommt trotzdem ihren Chip:
+  /// Sonst sähe man nicht, was eingetragen ist.
   Widget _artZeile() {
-    final eigene = _kind != null && !HiveKinds.suggestions.contains(_kind);
+    final eigene = _kind != null && !HiveKinds.all.contains(_kind);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1064,11 +1065,11 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
           runSpacing: 6,
           children: [
             for (final art in [
-              ...HiveKinds.suggestions,
+              ...HiveKinds.all,
               if (eigene) _kind!,
             ])
               ChoiceChip(
-                label: Text(art),
+                label: Text(HiveKinds.labelOf(art)),
                 selected: _kind == art,
                 selectedColor: _peach.withAlpha(51),
                 // Noch einmal antippen nimmt die Art wieder weg – sonst
@@ -1087,13 +1088,60 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
     );
   }
 
-  /// Eine andere Art: die Auswahl zeigt, was schon an Völkern steht, und
-  /// lässt sie dort auch umbenennen.
+  /// Eine andere Art eintragen.
+  ///
+  /// Sie kommt ins Verzeichnis, nicht nur an dieses Volk: Sonst müsste man
+  /// sie am nächsten Volk neu tippen, und umsortieren ließe sie sich nie.
+  /// Den Schlüssel vergibt das Verzeichnis; am Volk steht er, angezeigt
+  /// wird die Beschriftung.
   Future<void> _eigeneArt() async {
-    final text = await askForName(context,
-        feld: NameFields.hiveKind, wert: _kind ?? '');
-    if (text == null || !mounted) return;
-    setState(() => _kind = HiveKinds.normalize(text));
+    final text = await _artFragen();
+    final name = HiveKinds.normalize(text);
+    if (name == null || !mounted) return;
+
+    // Steht die Art schon im Verzeichnis – unter diesem Schlüssel oder unter
+    // dieser Beschriftung –, wird sie genommen. Sonst stünden zwei Arten
+    // mit demselben Namen untereinander in der Liste.
+    for (final art in HiveKinds.all) {
+      if (art == name ||
+          HiveKinds.labelOf(art).toLowerCase() == name.toLowerCase()) {
+        setState(() => _kind = art);
+        return;
+      }
+    }
+
+    // Den Schlüssel vergibt das Verzeichnis. Am Volk steht er, angezeigt
+    // wird die Beschriftung – so zieht Umbenennen später mit.
+    final eintrag =
+        await PersonalizationService().add(Catalogs.hiveKind, label: name);
+    if (!mounted) return;
+    setState(() => _kind = eintrag.key);
+  }
+
+  Future<String?> _artFragen() {
+    // Im Feld steht, was dasteht – die Beschriftung, nicht der Schlüssel.
+    final feld = TextEditingController(
+        text: _kind == null ? '' : HiveKinds.labelOf(_kind!));
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Welche Art?'),
+        content: TextField(
+          controller: feld,
+          autofocus: true,
+          decoration: const InputDecoration(
+              labelText: 'Art', hintText: 'z.B. Begattungskästchen'),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Abbrechen')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, feld.text.trim()),
+              child: const Text('Übernehmen')),
+        ],
+      ),
+    );
   }
 
   /// Was das Volk zuletzt gewogen hat und was noch fehlt.

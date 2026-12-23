@@ -200,14 +200,6 @@ class NameFields {
     ],
   );
 
-  static const NameField hiveKind = NameField(
-    key: 'volk_art',
-    title: 'Art des Volkes',
-    hint: 'z.B. Wirtschaftsvolk',
-    columns: [NameColumn('hives', 'kind', what: 'Völker')],
-    suggestions: HiveKinds.suggestions,
-  );
-
   static const NameField queenOrigin = NameField(
     key: 'koenigin_herkunft',
     title: 'Herkunft der Königin',
@@ -310,7 +302,6 @@ class NameFields {
 
   static const List<NameField> all = [
     hiveSpot,
-    hiveKind,
     queenOrigin,
     beekeeper,
     varietyName,

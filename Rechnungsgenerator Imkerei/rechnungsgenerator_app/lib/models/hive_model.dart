@@ -1,3 +1,4 @@
+import 'catalog_entry_model.dart';
 import 'place_short.dart';
 
 /// Imkerei: Volk (Hive) – ersetzt Papier-Stockkarten.
@@ -172,11 +173,18 @@ class HiveModel {
 
 /// Die Art eines Volkes – Wirtschaftsvolk, Ableger, Schwarm, MiniPlus.
 ///
-/// **Freier Text mit vier Vorschlägen**, wie die Mappen in der Ablage: Eine
-/// fünfte Art (Begattungskästchen, Kunstschwarm) kostet so keine neue
-/// Fassung der App. Abgekürzt wird nur, was die App kennt – ein selbst
-/// eingetragener Name steht so da, wie er getippt wurde. Geraten wird
-/// nicht.
+/// **Ein Verzeichnis**, seit Build 95: umbenennen, umsortieren, ausblenden,
+/// eigene dazunehmen. Die Reihenfolge ist die, in der die Arten unter einem
+/// Stand in der Völkerliste stehen – wer MiniPlus zuerst sehen will, zieht
+/// sie nach oben.
+///
+/// In `hives.kind` steht der **Schlüssel**, und der ist bei den vier ab
+/// Werk ihr eigener Name („Wirtschaftsvolk"). Umbenennen ändert nur, was
+/// dasteht; die Spalte bleibt, wie sie ist. Bei einer neu angelegten Art
+/// vergibt das Verzeichnis den Schlüssel, und am Volk steht er — angezeigt
+/// wird immer [labelOf]. Nur die Arten, die vor Build 95 frei eingetippt
+/// wurden, sind ihr eigener Schlüssel; die Aussaat auf Datenbankversion 43
+/// holt sie ins Verzeichnis.
 class HiveKinds {
   HiveKinds._();
 
@@ -192,13 +200,36 @@ class HiveKinds {
 
   static const String miniplus = 'MiniPlus';
 
-  /// Was zur Auswahl steht, bevor jemand etwas Eigenes einträgt.
-  static const List<String> suggestions = [
+  /// Die Werkseinstellung, in dieser Reihenfolge: das, womit man zu tun
+  /// hat, zuerst.
+  static const List<String> defaultAll = [
     production,
     nucleus,
     swarm,
     miniplus,
   ];
+
+  /// Beschriftung wie Schlüssel: Der Schlüssel **ist** der Name der
+  /// Werkseinstellung. Was der Imker daraus macht, steht im Verzeichnis.
+  static const Map<String, String> defaultLabels = {
+    production: production,
+    nucleus: nucleus,
+    swarm: swarm,
+    miniplus: miniplus,
+  };
+
+  static final SimpleCatalog catalog = SimpleCatalog(
+    name: Catalogs.hiveKind,
+    defaultKeys: defaultAll,
+    defaultLabels: defaultLabels,
+  );
+
+  /// Die Arten in der Reihenfolge des Verzeichnisses.
+  static List<String> get all => catalog.keys;
+
+  /// Wie eine Art heißt. Eine, die nicht im Verzeichnis steht, heißt wie
+  /// ihr Schlüssel – getippt ist getippt.
+  static String labelOf(String kind) => catalog.labelOf(kind);
 
   /// Wie die Völker heißen, an denen nichts eingetragen ist. Sie fallen
   /// nicht unter den Tisch: Sonst stimmte die Summe über der Spalte nicht,
@@ -213,11 +244,19 @@ class HiveKinds {
 
   /// „WV", „Ableger", „MP" – die Kurzform für die schmale Spalte auf dem
   /// Start-Bildschirm.
-  static String shortOf(String art) => switch (art) {
-        production => 'WV',
-        miniplus => 'MP',
-        _ => art,
-      };
+  ///
+  /// Der eigene Name geht vor: Wer „MiniPlus" in „Kästchen" umbenannt hat,
+  /// will nicht „MP" lesen. Gekürzt wird nur, was noch so heißt wie ab
+  /// Werk.
+  static String shortOf(String art) {
+    final name = labelOf(art);
+    if (name != defaultLabels[art]) return name;
+    return switch (art) {
+      production => 'WV',
+      miniplus => 'MP',
+      _ => name,
+    };
+  }
 }
 
 /// Wer von wem abstammt – gerechnet aus `motherId`, nicht gespeichert.

@@ -278,7 +278,7 @@ class _ApiaryWalkScreenState extends State<ApiaryWalkScreen> {
                               style: const TextStyle(
                                   fontSize: 12, color: _muted)),
                         if (volk.kind case final art?)
-                          Text(art,
+                          Text(HiveKinds.labelOf(art),
                               style: const TextStyle(
                                   fontSize: 12, color: _muted)),
                         if (volk.queenYear != null)

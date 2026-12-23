@@ -20,8 +20,14 @@ class _HiveListScreenState extends State<HiveListScreen> {
   late Future<_HiveOverview> _future;
   String _filter = 'aktiv'; // aktiv | alle | abgegeben | eingegangen
 
-  /// Blöcke je Stand statt einer durchgehenden Liste.
-  bool _nachStand = false;
+  /// Die Völker, über denen eine Art-Zwischenzeile steht. Bei ihnen bleibt
+  /// die Art in der Karte weg: Sie stünde ein zweites Mal da.
+  final Set<String> _artImKopf = {};
+
+  /// Blöcke je Stand statt einer durchgehenden Liste – so geht die Liste
+  /// ab Werk auf: am Stand sucht man die Völker eines Standes beieinander,
+  /// und darin noch einmal nach Art.
+  bool _nachStand = true;
 
   /// Die angekreuzten Völker. Leer heißt: nichts ausgewählt, die Liste
   /// verhält sich wie immer. Es gibt keinen eigenen „Auswahlmodus" — das
@@ -280,10 +286,24 @@ class _HiveListScreenState extends State<HiveListScreen> {
     // Kopfzeilen und Völker in einer Liste: So bleibt der ListView.builder
     // erhalten, und bei zweihundert Völkern wird nur gebaut, was man sieht.
     final zeilen = <Object>[];
+    _artImKopf.clear();
     if (_nachStand) {
       HiveOrder.groupByApiary(sichtbar).forEach((stand, voelker) {
         zeilen.add(_Kopf(stand, voelker.length));
-        zeilen.addAll(voelker);
+        // Unter dem Stand noch einmal nach Art: Am Stand sucht man die
+        // Wirtschaftsvölker beieinander, nicht Reihe für Reihe
+        // durcheinander. Eine einzige Art bekommt keine Zwischenzeile —
+        // sie stünde über allem, was darunter sowieso steht.
+        final nachArt = HiveOrder.groupByKind(voelker);
+        if (nachArt.length < 2) {
+          zeilen.addAll(voelker);
+          return;
+        }
+        nachArt.forEach((art, davon) {
+          zeilen.add(_ArtKopf(art, davon.length));
+          zeilen.addAll(davon);
+          _artImKopf.addAll(davon.map((v) => v.id));
+        });
       });
     } else {
       zeilen.addAll(sichtbar);
@@ -297,6 +317,7 @@ class _HiveListScreenState extends State<HiveListScreen> {
       itemBuilder: (_, i) {
         final zeile = zeilen[i];
         if (zeile is _Kopf) return _standKopf(zeile);
+        if (zeile is _ArtKopf) return _artKopf(zeile);
         return _volkKarte(zeile as HiveModel, overview);
       },
     );
@@ -318,6 +339,31 @@ class _HiveListScreenState extends State<HiveListScreen> {
             ),
             Text('${kopf.anzahl}',
                 style: const TextStyle(fontSize: 12, color: _grau)),
+          ],
+        ),
+      );
+
+  /// Die Zwischenzeile je Art unter einer Standüberschrift.
+  Widget _artKopf(_ArtKopf kopf) => Padding(
+        padding: const EdgeInsets.only(left: 22, top: 2, bottom: 6),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                kopf.art.isEmpty
+                    ? 'ohne Art'
+                    : HiveKinds.labelOf(kopf.art).toUpperCase(),
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.5,
+                  color: _grau,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Text('${kopf.anzahl}',
+                style: const TextStyle(fontSize: 11, color: _grau)),
           ],
         ),
       );
@@ -399,12 +445,13 @@ class _HiveListScreenState extends State<HiveListScreen> {
                       Text(h.location!,
                           style: const TextStyle(
                               fontSize: 12, color: _grau)),
-                    // Die Art steht hier, weil der
-                    // Start-Bildschirm sie zählt –
-                    // ohne sie sähe man nicht,
-                    // welches Volk wo mitzählt.
-                    if (h.kind case final art?)
-                      Text(art,
+                    // Die Art steht hier, weil der Start-Bildschirm sie
+                    // zählt – ohne sie sähe man nicht, welches Volk wo
+                    // mitzählt. In einem Block mit Art-Überschrift bleibt
+                    // sie weg: dort steht sie schon darüber.
+                    if (h.kind case final art?
+                        when !_artImKopf.contains(h.id))
+                      Text(HiveKinds.labelOf(art),
                           style: const TextStyle(
                               fontSize: 11, color: _grau)),
                     if (h.queenYear != null)
@@ -453,6 +500,13 @@ class _Kopf {
   final String stand;
   final int anzahl;
   const _Kopf(this.stand, this.anzahl);
+}
+
+/// Die Zwischenüberschrift je Art unter einem Stand.
+class _ArtKopf {
+  final String art;
+  final int anzahl;
+  const _ArtKopf(this.art, this.anzahl);
 }
 
 /// Völker samt jeweils jüngster Maßnahme – ein gemeinsamer Ladestand.
