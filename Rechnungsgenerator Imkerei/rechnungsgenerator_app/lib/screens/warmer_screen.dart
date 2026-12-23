@@ -474,11 +474,11 @@ class _WarmerPutInSheetState extends State<WarmerPutInSheet> {
   void _uebernehmen() {
     final stunden = <String, int?>{};
     for (final id in _gewaehlt) {
-      final zahl = int.tryParse(_stunden[id]!.text.trim());
       // Unbrauchbares wird nicht geraten: steht keine brauchbare Zahl da,
       // geht der Eimer ohne Angabe hinein und der Dienst nimmt seine eigene
       // Regel. Gewählt hat den Eimer der Imker, das bleibt.
-      stunden[id] = (zahl == null || zahl < 1 || zahl > 500) ? null : zahl;
+      stunden[id] =
+          HoneyWarmer.validHours(int.tryParse(_stunden[id]!.text.trim()));
     }
     Navigator.of(context)
         .pop(WarmerPutInChoice(hours: stunden, wishes: _massnahmen));

@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 109 · 23. Dezember 2026
+Stand: Build 110 · 23. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -64,7 +64,28 @@ Am Ende stellst du die Schrift zurück (Nr. 465).
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 109)** — **an der App ändert sich nichts.** Dieser Build
+* **Ganz neu (Build 110)** — **an der App ändert sich nichts.** Dieser Build
+  bringt keine neue Funktion, sondern Prüfungen für die zwei Bildschirme, an
+  denen am meisten schiefgehen kann, ohne dass man es merkt: den
+  **Wärmeschrank** und **„Handlung ausführen“**. Am Wärmeschrank steht jetzt
+  geprüft, dass ein Abbruch wirklich ein Abbruch ist — wer die Ortsfrage oder
+  die Frage „Und danach?“ wegtippt, dessen Eimer bleibt drin und seine Uhr
+  läuft weiter; dass eine unbrauchbare Stundenzahl nicht geraten, sondern
+  durch die eigene Regel ersetzt wird; dass ein leerer Eimer nicht als
+  einstellbar gilt; und dass die Uhr auch dann läuft, wenn Android keine
+  Meldungen erlaubt. Bei „Handlung ausführen“ steht geprüft, dass gebucht
+  wird, was in der Liste steht — nicht mehr und nicht weniger —, dass bei
+  mehreren passenden Posten gefragt und nicht geraten wird, und dass ohne
+  buchbare Zeile gar nichts gebucht wird. Achtundzwanzig neue Prüfungen,
+  die bei jedem künftigen Build mitlaufen.
+  Beim Prüfen kam heraus, dass die Grenze für die Stundenzahl (unter 1 h und
+  über 500 h ist keine Dauer, sondern ein Tippfehler) an **drei** Stellen
+  geschrieben stand; sie steht jetzt an einer. Am Gerät verhält sich alles
+  wie vorher — nur ist es jetzt eine Stelle, die stimmen muss, statt drei.
+  **Am Gerät gibt es dafür nichts Neues zu tun** — die Zeilen **272** und
+  **405** sind dafür erweitert worden und prüfen jetzt den ganzen Weg statt
+  nur den Anfang.
+* **Neu in Build 109** — **an der App ändert sich nichts.** Dieser Build
   bringt keine neue Funktion, sondern Prüfungen für die **Fehlerliste**: Was
   die vier Knöpfe unter jedem Bericht tun (Kopieren, Mail, Teilen, Löschen),
   dass ein Bericht erst nach einer Rückfrage verschwindet, dass „Alle
@@ -319,7 +340,7 @@ Absender und die Eimer ohne Ort da.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #109**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #110**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
@@ -745,7 +766,7 @@ Sorten auseinanderhält.
 | 269 | **Zustand abhaken** | Am Eimer: geschleudert → Melitherm durch → Wärmeschrank ein → aus → zurück in die Kette. Jeder Haken muss sich **zurücknehmen** lassen. Im Verlauf steht jeder Schritt mit Datum. | |
 | 270 | **Die Zustände sind deine Liste** | Mehr → Verzeichnisse → **Zustände** und **Honigsorten**: umbenennen, umsortieren, Farbe, eigener Eintrag, ausblenden, **auf Werk zurücksetzen**. | |
 | 271 | **Der Stecker am Wärmeschrank** | Mehr → Stecker am Wärmeschrank: Adresse und Konto eintragen, **Verbindung prüfen**. Das Passwort wird **nicht** auf dem Handy gespeichert — prüf, dass nach dem Verlassen des Bildschirms nichts davon dasteht. Ohne Stecker kommt **keine** Meldung; andere Meldungen gibt es in der App nur noch für Zahlungen. | |
-| 272 | **Wärmeschrank** | Eimer hineinstellen: Stunden (erstes Mal, danach als Vorschlag), und was danach geschieht (nichts oder durchs Melitherm). Dann **Start-Bildschirm**: Zeile „Wärmeschrank: 1 Eimer drin, um 14:30 durch“, antippen führt ins Honiglager. | |
+| 272 | **Wärmeschrank** | Am Aufkleber „Wärmeschrank“: **Eimer hineinstellen** → steht nur einer frei, ist er schon angehakt und seine Stundenzahl steht im Feld (beim ersten Mal 48 h, danach 24 h — oder was du unter Nr. 278 eingestellt hast). Trag unter **Maßnahmen zwischendurch** eine ein („Eimer drehen“, nach 6 h) → sie steht mit Weckersymbol in der Liste und lässt sich mit dem × wieder wegnehmen. **Hineinstellen** → die Karte zeigt die Restzeit, der Eimer steht jetzt am Ort „Wärmeschrank“. Dann **Start-Bildschirm**: Zeile „Wärmeschrank: 1 Eimer drin, um 14:30 durch“, antippen führt ins Honiglager. | |
 | 273 | **Maßnahmen im Schrank** | Am Eimer im Schrank: „drehen“ oder „tauschen“ nach x Stunden, y-mal. Die Erinnerung läuft über den Stecker. | |
 | 274 | **Melitherm** | Einen kandierten Eimer markieren → Melitherm → Takt in Minuten und wie oft → starten. Der Takt **erinnert nur**, er hält den Lauf nicht an. Lauf einmal abbrechen und einmal durchlaufen lassen. | |
 | 275 | **Leerer Eimer steht nicht im Schrank** | Einen Eimer im Schrank ganz abfüllen oder leer buchen → die Zeile am Start-Bildschirm ist weg, im Verlauf steht „aus dem Wärmeschrank · Eimer ist leer“, und es kommt **keine** Meldung mehr. | |
@@ -933,7 +954,7 @@ etwas ändert. Darum: **nach dem Aufhängen BeeBrain einmal öffnen.**
 | 402 | **Buchungsgründe** | Mehr → Verzeichnisse → **Buchungsgründe**: umbenennen, umsortieren, eigener Eintrag, ausblenden, auf Werk zurücksetzen. | |
 | 403 | **Umlagern — zwei Buchungen, eine Menge** | Am **500-g-Glas-Posten** aus Nr. 43 (Mehr → Lager → Posten antippen) steht unter „Orte“ eine Zeile je Ort mit der Menge daneben. Schreib dir den **Gesamtbestand** oben auf. Am Ort „Keller Regal“ rechts das **⋮** → **Umlagern** → Menge `20` → **Wohin: 〈ein anderer Ort〉** → **Umlagern**. Danach: im Keller **20 weniger**, am Ziel **20 mehr**, und der **Gesamtbestand ist unverändert** — umlagern verschiebt, es schafft nichts. Unten in der Buchungsliste stehen dafür **zwei** Zeilen mit Grund **Umlagerung**: `−20` mit „umgelagert nach 〈Ziel〉“ und `+20` mit „umgelagert aus Keller Regal“. Lösch **eine** davon → **beide** gehen zusammen weg, und der Bestand steht wieder wie vorher. Ein Posten darf an **mehreren** Orten liegen. | |
 | 404 | **Am Ort nachsehen** | Mehr → Orte → „Keller Regal“ → **Am Ort**: welche Eimer hier stehen, welches Material hier liegt, welche Völker hier sind — alles gerechnet aus den Buchungen. Mit Etikett zum Drucken. | |
-| 405 | **Handlung ausführen** | Mehr → **Buchungsregeln** ansehen: welche Posten abgehen, welche entstehen, Menge je Stück, je Glasgröße getrennt. Dann Mehr → **Handlung ausführen** → Wachs einschmelzen oder Kerzen ziehen: Stückzahl, Größe, Sorte → gebucht wird, was die Regel vorgibt. | |
+| 405 | **Handlung ausführen** | Mehr → **Buchungsregeln** ansehen: welche Posten abgehen, welche entstehen, Menge je Stück, je Glasgröße getrennt. Dann Mehr → **Handlung ausführen** → Wachs einschmelzen oder Kerzen ziehen: Stückzahl, Größe, Sorte → gebucht wird, was die Regel vorgibt. Nach der Größe wird **nur dann gefragt**, wenn eine Regel-Zeile eine verlangt. Fehlt zu einer Zeile der Posten, steht sie **rot** da mit einem Knopf **„anlegen“**; ist keine einzige Zeile buchbar, erscheint beim Buchen die rote Meldung **„Keine Zeile lässt sich buchen – es fehlen die Posten“**, und gebucht wird **nichts**. Passen zu einer Zeile **mehrere** Posten, stehen sie als Knöpfe darunter — die App rät nicht. | |
 | 406 | **Die Handlungen sind deine Liste** | Mehr → Verzeichnisse → **Handlungen am Lager** und **Lager-Kategorien**: dasselbe wie bei den anderen Verzeichnissen. | |
 
 ## Dezember / Januar — Restentmilbung und Jahresabschluss

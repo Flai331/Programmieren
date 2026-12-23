@@ -826,7 +826,7 @@ class HoneyService {
       {int? hours, DateTime? at}) async {
     final jetzt = at ?? DateTime.now();
     final verlauf = await _db.getHoneyEvents(bucket.id);
-    final stunden = _stunden(hours) ??
+    final stunden = HoneyWarmer.validHours(hours) ??
         HoneyWarmer.hoursFor(wasInBefore: HoneyWarmer.wasInBeforeFrom(verlauf));
     await _logEvent(
       bucketId: bucket.id,
@@ -846,11 +846,6 @@ class HoneyService {
     return HoneyWarmer.hoursFor(
         wasInBefore: HoneyWarmer.wasInBeforeFrom(verlauf));
   }
-
-  /// Eine eingegebene Dauer, oder null. Dieselben Grenzen wie überall:
-  /// unter einer Stunde ist keine Uhr, über 500 ein Tippfehler.
-  static int? _stunden(int? hours) =>
-      (hours == null || hours < 1 || hours > 500) ? null : hours;
 
   /// Alle Eimer, bei denen gerade eine Uhr läuft.
   ///

@@ -1130,17 +1130,23 @@ class HoneyWarmer {
     );
   }
 
+  /// Ist das eine Wärmeschrankdauer? Null heißt nein.
+  ///
+  /// Unter einer Stunde und über 500 ist keine Dauer, sondern ein Tippfehler.
+  /// Dieselbe Grenze gilt für die Eingabe im Einstell-Bogen und für die Zahl,
+  /// die später aus der Notiz gelesen wird – darum steht sie nur hier.
+  static int? validHours(int? hours) {
+    if (hours == null || hours < 1 || hours > 500) return null;
+    return hours;
+  }
+
   /// Die Stundenzahl aus der Notiz einer Einstell-Zeile – „36 h" ergibt 36.
   ///
-  /// Null heißt: da stand keine Zahl, die eine Uhr sein könnte. Dieselben
-  /// Grenzen wie bei der Eingabe im Dienst: unter einer Stunde und über 500
-  /// ist keine Wärmeschrankdauer, sondern ein Tippfehler.
+  /// Null heißt: da stand keine Zahl, die eine Uhr sein könnte.
   static int? hoursFromNote(String? note) {
     final treffer = RegExp(r'^\s*(\d+)\s*h\s*$').firstMatch(note ?? '');
     if (treffer == null) return null;
-    final zahl = int.tryParse(treffer.group(1)!);
-    if (zahl == null || zahl < 1 || zahl > 500) return null;
-    return zahl;
+    return validHours(int.tryParse(treffer.group(1)!));
   }
 
   /// Stand der Eimer schon einmal im Wärmeschrank? Entscheidet über die
