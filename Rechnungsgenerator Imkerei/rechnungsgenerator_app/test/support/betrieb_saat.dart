@@ -8,9 +8,15 @@ import 'package:uuid/uuid.dart';
 ///
 /// Ein Imkereibetrieb Anfang Juli 2026: drei Stände, vierzehn Völker, Honig
 /// aus der Ernte, offene und überfällige Rechnungen, ein paar Bestellungen,
-/// Lagerbestand mit Mindestmengen und Futter. Nur für das Bilder-Werkzeug –
-/// die echte App bleibt davon unberührt, weil es nur in der Testdatenbank
-/// läuft.
+/// Lagerbestand mit Mindestmengen und Futter.
+///
+/// Zwei Stellen leben davon, und darum steht sie einmal hier: der
+/// Bildermacher in `tool/bildermacher/` malt darauf die Bildschirmbilder,
+/// und `test/screens/alle_bildschirme_test.dart` baut darauf jeden
+/// Bildschirm auf. Zwei Saaten liefen auseinander — dann zeigte das Bild
+/// etwas anderes, als der Test geprüft hat.
+///
+/// Die echte App bleibt unberührt: Gesät wird nur in der Testdatenbank.
 ///
 /// Die Reihenfolge folgt den Fremdschlüsseln im Kopf: erst Stände und Orte,
 /// dann Völker, dann alles, was an Völkern, Honig und Kunden hängt.

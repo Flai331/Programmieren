@@ -133,7 +133,6 @@ class _MyAppState extends State<MyApp> {
         ],
         child: MaterialApp(
           navigatorKey: MyApp._navigatorKey,
-          navigatorObservers: [FeedbackService.screenObserver],
           // Was Android im Fenster-Wechsler zeigt. Die Test-App soll
           // dort ihren eigenen Namen tragen, sonst sind zwei Fenster
           // nicht zu unterscheiden.

@@ -11,7 +11,6 @@ void main() {
   setUp(() {
     FeedbackService.clearLogsForTests();
     FeedbackService.setCurrentScreen('');
-    FeedbackService.setScreenContent('');
   });
 
   group('Berichtstext', () {
@@ -81,16 +80,6 @@ void main() {
 
       expect(text, contains('AKTUELLE SEITE'));
       expect(text, contains('Seite: Honiglager'));
-      expect(text, isNot(contains('Inhalt:')),
-          reason: 'ohne Inhalt bleibt die Zeile weg');
-    });
-
-    test('der Inhalt der Seite kommt dazu, wenn einer gesetzt ist', () {
-      FeedbackService.setCurrentScreen('Honiglager');
-      FeedbackService.setScreenContent('3 Eimer, 2 leer');
-
-      expect(FeedbackService.buildReportText(null),
-          contains('Inhalt: 3 Eimer, 2 leer'));
     });
 
     test('die Buildnummer steht im Bericht', () {

@@ -51,12 +51,16 @@ class FeedbackService {
 
   static final List<String> _log = [];
 
-  // ── Screen-Tracking ─────────────────────────────────────────
+  // ── Welche Seite gerade offen ist ───────────────────────────
+  //
+  // Gesetzt wird das von [logScreenLoad], also von jedem Bildschirm beim
+  // Aufbauen. Ein NavigatorObserver stand hier bis Build 96 daneben, war
+  // aber wirkungslos: Die App kennt keine benannten Routen und gibt
+  // keiner Route Argumente mit, also fand er nie einen Namen – außer
+  // beim Start, wo er „/“ hineinschrieb und damit im Fehlerbericht eine
+  // Seite nannte, die so nicht heißt.
   static String _currentScreen = '';
-  static String _screenContent = '';
   static void setCurrentScreen(String name) => _currentScreen = name;
-  static void setScreenContent(String content) => _screenContent = content;
-  static NavigatorObserver get screenObserver => _ScreenObserver();
 
   // Key vom RepaintBoundary in main.dart (für Auto-Screenshot)
   static GlobalKey? _repaintKey;
@@ -282,13 +286,21 @@ class FeedbackService {
   // ── Öffentliche API ─────────────────────────────────────────
   static List<String> get logEntries => List.unmodifiable(_log);
 
-  /// Nur für Tests: Protokoll und laufende Stoppuhren leeren, damit ein
-  /// Test nicht sieht, was ein anderer hinterlassen hat. Die Klasse ist
-  /// durchweg statisch, also gibt es nichts Frisches zum Anlegen.
+  /// Nur für Tests: Protokoll, laufende Stoppuhren und den zuletzt
+  /// abgelegten Fehler vergessen, damit ein Test nicht sieht, was ein
+  /// anderer hinterlassen hat. Die Klasse ist durchweg statisch, also
+  /// gibt es nichts Frisches zum Anlegen.
+  ///
+  /// Der Fehler muss mit vergessen werden: Sonst hält die Sperre gegen
+  /// Doppelmeldungen (siehe [_autoSendError]) über die Testgrenze hinweg,
+  /// und der nächste Test legt seinen Fehler nicht ab, ohne dass dafür
+  /// ein Grund in seinem eigenen Ablauf stünde.
   @visibleForTesting
   static void clearLogsForTests() {
     _log.clear();
     _begonnen.clear();
+    _lastErrorFingerprint = null;
+    _lastErrorSentAt = null;
   }
 
   static String buildReportText(String? userNote) => _buildReport(userNote);
@@ -509,9 +521,6 @@ class FeedbackService {
     if (_currentScreen.isNotEmpty) {
       b.writeln('📱 AKTUELLE SEITE');
       b.writeln('Seite: $_currentScreen');
-      if (_screenContent.isNotEmpty) {
-        b.writeln('Inhalt: $_screenContent');
-      }
       b.writeln();
     }
     b.writeln('📋 PROTOKOLL');
@@ -972,35 +981,3 @@ class _SmallIconBtn extends StatelessWidget {
   }
 }
 
-// ── Screen-Observer ──────────────────────────────────────────────
-class _ScreenObserver extends NavigatorObserver {
-  static String? _routeName(Route route) {
-    final name = route.settings.name;
-    if (name != null && name.isNotEmpty) return name;
-    // Klassen-Namen für Push-Routen ohne Namen extrahieren
-    final type = route.runtimeType.toString();
-    if (type.contains('MaterialPageRoute')) {
-      return route.settings.arguments?.toString();
-    }
-    return null;
-  }
-
-  @override
-  void didPush(Route route, Route? previousRoute) {
-    final name = _routeName(route);
-    if (name != null) FeedbackService.setCurrentScreen(name);
-  }
-
-  @override
-  void didPop(Route route, Route? previousRoute) {
-    final name =
-        previousRoute != null ? _routeName(previousRoute) : null;
-    if (name != null) FeedbackService.setCurrentScreen(name);
-  }
-
-  @override
-  void didReplace({Route? newRoute, Route? oldRoute}) {
-    final name = newRoute != null ? _routeName(newRoute) : null;
-    if (name != null) FeedbackService.setCurrentScreen(name);
-  }
-}

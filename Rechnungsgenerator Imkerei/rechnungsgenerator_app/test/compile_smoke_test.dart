@@ -8,7 +8,6 @@ import 'package:beebrain/models/models.dart';
 import 'package:beebrain/screens/screens.dart';
 import 'package:beebrain/services/services.dart';
 import 'package:beebrain/utils/utils.dart';
-import 'package:beebrain/utils/feedback_service.dart';
 import 'package:beebrain/widgets/gradient_button.dart';
 import 'package:beebrain/widgets/invoice_item_widget.dart';
 import 'package:beebrain/widgets/invoice_layout_canvas.dart';
@@ -23,7 +22,6 @@ void main() {
     expect(DatabaseService(), same(DatabaseService()));
     expect(InvoiceModel.invoiceStatuses, isNotEmpty);
     expect(AppUtils.formatDate(DateTime(2026, 8, 22)), '22.08.2026');
-    expect(FeedbackService.screenObserver, isNotNull);
     expect(const FeedbackActions(), isNotNull);
     expect(const GradientButton(label: 'x'), isNotNull);
     expect(InvoiceItemWidget, isNotNull);

@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 96 · 23. Dezember 2026
+Stand: Build 97 · 23. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -64,7 +64,13 @@ Am Ende stellst du die Schrift zurück (Nr. 451).
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 96)** — **an der App ändert sich nichts.** Das
+* **Ganz neu (Build 97)** — **an der App ändert sich fast nichts.**
+  Aufgeräumt wurde innen: 54 neue Tests prüfen jetzt bei jedem Bau, dass
+  sich alle 29 Bildschirme überhaupt noch aufbauen lassen und dass das
+  Fehlerprotokoll stimmt. Das Einzige, was du siehst: im Fehlerbericht
+  steht die Seite jetzt verlässlich mit ihrem Namen, nie mehr als „/“ —
+  Nr. 433.
+* **Neu in Build 96** — **an der App ändert sich nichts.** Das
   Aussehen (Farben, Knöpfe, Schriftgrößen) ist im Code nur an eine andere
   Stelle gezogen, damit ein Werkzeug Bilder aller Bildschirme malen kann.
   Zu prüfen ist darum nur, dass alles aussieht wie vorher: Nr. 7. Die
@@ -120,7 +126,7 @@ Absender und die Eimer ohne Ort da.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #96**, **Datenbankversion 43**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #97**, **Datenbankversion 43**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
@@ -772,7 +778,7 @@ etwas ändert. Darum: **nach dem Aufhängen BeeBrain einmal öffnen.**
 | 430 | **Eine Postenzeile antippen** | Der Lagerposten öffnet sich. Zurück → die Liste ist neu gerechnet. | |
 | 431 | **Offene Posten und Nachlegen** | Start-Bildschirm: **Offene Rechnungen, Bestellungen, Angebote** — Status mit einem Tipp weiterschalten. Außerdem **Nachlegen** und **Unter Mindestbestand** (dafür einen Posten unter den Mindestbestand buchen). | |
 | 432 | **Fehlerberichte** | Mehr → Fehlerberichte: abgelegte Berichte kopieren, per Mail schicken, löschen. Erscheint am Start-Bildschirm **„Beim Lesen schiefgegangen“**, muss dort stehen, **welche Daten** es waren. | |
-| 433 | **Der Bericht kommt wörtlich an** | Mehr → **Fehler melden** → in die Beschreibung genau das tippen: `Test <Honig & Co>` → unten rechts **Kopieren** antippen („Kopiert!“ erscheint) → in eine Notiz oder eine Mail einfügen. Oben muss **`Test <Honig & Co>`** stehen — genau so. Steht dort `&lt;` oder `&amp;`, schreib mir das. | |
+| 433 | **Der Bericht kommt wörtlich an** | Mehr → **Fehler melden** → in die Beschreibung genau das tippen: `Test <Honig & Co>` → unten rechts **Kopieren** antippen („Kopiert!“ erscheint) → in eine Notiz oder eine Mail einfügen. Oben muss **`Test <Honig & Co>`** stehen — genau so. Steht dort `&lt;` oder `&amp;`, schreib mir das. Darunter unter **📱 AKTUELLE SEITE** muss ein **Name aus der App** stehen (die Seite, auf der du zuletzt warst, z. B. `Seite: Völker`) — **nie** `Seite: /`. | |
 
 ---
 
