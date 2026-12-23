@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 100 · 23. Dezember 2026
+Stand: Build 101 · 23. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -64,7 +64,21 @@ Am Ende stellst du die Schrift zurück (Nr. 458).
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 100)** — **die Anführungszeichen stehen jetzt
+* **Ganz neu (Build 101)** — **an der App ändert sich nichts.** Gebaut
+  wurde innen: neun neue Tests füllen jetzt bei jedem Bau drei Dialoge
+  wirklich aus, statt sie nur aufzubauen. Am **Lagerposten** werden Zugang,
+  Abgang und **Inventur** gebucht und nachgerechnet — das Vorzeichen, der
+  Grund (Zugang, Verbrauch, Korrektur) und bei der Inventur die Differenz
+  zum gezählten Bestand müssen stimmen, und eine Buchung ohne Menge wird
+  abgewiesen, ohne dass der Dialog zugeht: Nr. 44, 401. Bei den
+  **Auswahllisten** wird ein eigener Eintrag angelegt: das Kürzel einer
+  Honigsorte wird großgeschrieben, ein einzelner Buchstabe und ein schon
+  vergebenes Kürzel werden abgewiesen, und **Ausblenden** nimmt den Eintrag
+  nur aus der Auswahl, löscht ihn nicht: Nr. 19, 81. Im **Blühkalender**
+  wird eine eigene Trachtpflanze mit Blühtagen aufgenommen, und ohne
+  Blühtage bleibt **Speichern** grau: Nr. 186, 187. Kaputt war dabei
+  nichts — die Tests halten von jetzt an fest, dass es so bleibt.
+* **Neu in Build 100** — **die Anführungszeichen stehen jetzt
   überall paarweise.** In Meldungen und Rückfragen der App stand links das
   öffnende deutsche Zeichen und rechts ein gerades Zollzeichen — in 173
   Sätzen quer durch die ganze App, vom Löschen-Dialog bis zur
@@ -171,7 +185,7 @@ Absender und die Eimer ohne Ort da.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #100**, **Datenbankversion 43**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #101**, **Datenbankversion 43**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
