@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../services/home_widget_service.dart';
+import '../services/personalization_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
 import '../widgets/feedback_actions.dart';
+import 'screen_builders.dart';
 import 'screens.dart';
 
 class MainNavigationScreen extends StatefulWidget {
@@ -14,104 +16,45 @@ class MainNavigationScreen extends StatefulWidget {
 }
 
 class _MainNavigationScreenState extends State<MainNavigationScreen>
-    with WidgetsBindingObserver {
-  int _selectedIndex = 0;
+    with WidgetsBindingObserver
+    implements ScreenHost {
+  /// Welcher Bildschirm gerade offen ist – als Schlüssel, nicht als
+  /// Nummer: Die Leiste ist frei belegbar, und eine Nummer zeigte nach dem
+  /// Umsortieren auf etwas anderes.
+  String _offen = ScreenRegistry.start;
 
   static const Color _peach = Color(0xFFfda085);
   static const Color _gold  = Color(0xFFf6d365);
-
-  static const List<String> _titles = [
-    'Dashboard',
-    'Völker',
-    'Rechnungen',
-    'Kunden',
-    'Artikel',
-    'Vorlagen',
-    'Briefe',
-    'Statistiken',
-    'Einstellungen',
-  ];
 
   /// Status-Filter für die Rechnungsliste, wenn sie über eine Dashboard-Kachel
   /// geöffnet wird ('all' | 'draft' | 'sent' | 'paid').
   String _invoiceFilter = 'all';
 
-  void _goToTab(int index, {String? invoiceStatusFilter}) {
-    setState(() {
-      _selectedIndex = index;
-      if (invoiceStatusFilter != null) _invoiceFilter = invoiceStatusFilter;
-    });
-    FeedbackService.logUserAction('Tab gewechselt (Dashboard)',
-        context: {
-          'tab': index.toString(),
-          'filter': ?invoiceStatusFilter,
-        });
+  @override
+  String get invoiceFilter => _invoiceFilter;
+
+  /// Zu einem Bildschirm gehen.
+  ///
+  /// Steht er in der Leiste, wird umgeschaltet. Steht er dort nicht, wird
+  /// er geöffnet – sonst führte eine Kachel auf dem Startbildschirm ins
+  /// Leere, bloß weil der Imker den Reiter aus der Leiste genommen hat.
+  @override
+  void goToScreen(String key, {String? invoiceStatusFilter}) {
+    final leiste = ScreenPlaces.bar;
+    if (invoiceStatusFilter != null) _invoiceFilter = invoiceStatusFilter;
+    if (leiste.contains(key)) {
+      setState(() => _offen = key);
+      FeedbackService.logUserAction('Tab gewechselt (Dashboard)',
+          context: {'bildschirm': key, 'filter': ?invoiceStatusFilter});
+      return;
+    }
+    final bildschirm = ScreenBuilders.build(key, this);
+    if (bildschirm == null) return;
+    FeedbackService.logUserAction('Bildschirm geöffnet (Dashboard)',
+        context: {'bildschirm': key});
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => bildschirm));
   }
-
-  List<Widget> get _screens => [
-        DashboardScreen(onNavigate: _goToTab),
-        const BeeYearScreen(),
-        InvoiceListScreen(
-          // Der Key erzwingt einen frischen State, wenn das Dashboard einen
-          // anderen Filter anfordert.
-          key: ValueKey('invoices-$_invoiceFilter'),
-          initialFilter: _invoiceFilter,
-        ),
-        const AddressBookScreen(),
-        const ArticlesScreen(),
-        const TemplatesScreen(),
-        const LetterListScreen(),
-        const StatisticsScreen(),
-        const SettingsScreen(),
-      ];
-
-  late final List<NavigationDestination> _destinations = const [
-    NavigationDestination(
-      icon: Icon(Icons.dashboard_outlined),
-      selectedIcon: Icon(Icons.dashboard),
-      label: 'Start',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.hive_outlined),
-      selectedIcon: Icon(Icons.hive),
-      label: 'Völker',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.receipt_outlined),
-      selectedIcon: Icon(Icons.receipt),
-      label: 'Rechng.',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.contacts_outlined),
-      selectedIcon: Icon(Icons.contacts),
-      label: 'Kunden',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.shopping_bag_outlined),
-      selectedIcon: Icon(Icons.shopping_bag),
-      label: 'Artikel',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.design_services_outlined),
-      selectedIcon: Icon(Icons.design_services),
-      label: 'Vorlagen',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.mail_outline),
-      selectedIcon: Icon(Icons.mail),
-      label: 'Briefe',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.bar_chart_outlined),
-      selectedIcon: Icon(Icons.bar_chart),
-      label: 'Stats',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.settings_outlined),
-      selectedIcon: Icon(Icons.settings),
-      label: 'Mehr',
-    ),
-  ];
 
   @override
   void initState() {
@@ -165,14 +108,30 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
 
   @override
   Widget build(BuildContext context) {
+    // Die Leiste kann sich ändern, während die App läuft – auf „Wo was
+    // steht", der selbst über dieser Leiste liegt.
+    return ValueListenableBuilder<int>(
+      valueListenable: PersonalizationService.revision,
+      builder: (context, _, _) => _geruest(context, ScreenPlaces.bar),
+    );
+  }
+
+  Widget _geruest(BuildContext context, List<String> leiste) {
+    // Der zuletzt offene Bildschirm kann aus der Leiste genommen worden
+    // sein. Dann ist der Start der Platz, an dem man sicher landet.
+    final offen = leiste.contains(_offen) ? _offen : ScreenRegistry.start;
+    final inhalt = ScreenBuilders.build(offen, this);
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(_titles[_selectedIndex]),
+        title: Text(ScreenPlaces.labelOf(offen)),
         actions: const [FeedbackActions()],
       ),
-      body: _screens[_selectedIndex],
-      // FAB nur auf Rechnungen-Tab (Index 2). Völker (Index 1) hat eigenen FAB.
-      floatingActionButton: _selectedIndex == 2 ? _buildFab(context) : null,
+      body: inhalt,
+      // Der Knopf „Neu" gehört zu den Rechnungen. Die Völker haben einen
+      // eigenen.
+      floatingActionButton:
+          offen == ScreenRegistry.invoices ? _buildFab(context) : null,
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       bottomNavigationBar: NavigationBarTheme(
         data: NavigationBarThemeData(
@@ -183,25 +142,35 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
               fontWeight: FontWeight.w500,
             ),
           ),
-          // Labels einzeilig halten
+          // Beschriftungen einzeilig halten
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         ),
         child: NavigationBar(
-          selectedIndex: _selectedIndex,
+          selectedIndex: leiste.indexOf(offen),
           indicatorColor: _peach.withAlpha(51), // 20% per design system
           onDestinationSelected: (int index) {
+            final gewaehlt = leiste[index];
             setState(() {
-              _selectedIndex = index;
-              // Direkt über die Navigationsleiste: ungefilterte Liste der
-              // Rechnungen zeigen, damit der Filter einer Dashboard-Kachel
-              // nicht hängen bleibt.
+              _offen = gewaehlt;
+              // Direkt über die Leiste: ungefilterte Liste der Rechnungen
+              // zeigen, damit der Filter einer Startkachel nicht hängen
+              // bleibt.
               _invoiceFilter = 'all';
             });
-            FeedbackService.logScreenLoad(_titles[index]);
+            FeedbackService.logScreenLoad(ScreenPlaces.labelOf(gewaehlt));
             FeedbackService.logUserAction('Tab gewechselt',
-                context: {'tab': index.toString()});
+                context: {'bildschirm': gewaehlt});
           },
-          destinations: _destinations,
+          destinations: [
+            for (final schluessel in leiste)
+              NavigationDestination(
+                icon: Icon(ScreenRegistry.of(schluessel)?.icon ??
+                    Icons.circle_outlined),
+                selectedIcon: Icon(ScreenRegistry.of(schluessel)?.selectedIcon ??
+                    Icons.circle),
+                label: ScreenPlaces.barLabelOf(schluessel),
+              ),
+          ],
         ),
       ),
     );

@@ -53,3 +53,4 @@ export 'year_day.dart';
 export 'bloom_span.dart';
 export 'bloom_sighting.dart';
 export 'bloom_window.dart';
+export 'screen_registry.dart';

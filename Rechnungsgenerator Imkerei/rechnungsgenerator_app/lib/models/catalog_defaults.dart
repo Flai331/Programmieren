@@ -1,5 +1,6 @@
 import 'booking_rule_model.dart';
 import 'catalog_entry_model.dart';
+import 'screen_registry.dart';
 import 'hive_action_model.dart';
 import 'honey_bucket_model.dart';
 import 'stock_item_model.dart';
@@ -29,13 +30,52 @@ class CatalogDefaults {
         Catalogs.stockReason => _buchungsgruende(),
         Catalogs.hiveActionType => _einfach(catalog, HiveActionTypes.catalog),
         Catalogs.queenStep => _einfach(catalog, QueenSteps.catalog),
+        // Stand bis Build 94 nicht hier: Die Ablegerarten wurden darum nie
+        // gesät, und was der Imker an ihnen ändern wollte, hatte keine
+        // Zeile, in die es hätte geschrieben werden können.
+        Catalogs.nucleusKind => _einfach(catalog, NucleusKinds.catalog),
+        Catalogs.screenGroup => _bildschirmGruppen(),
+        Catalogs.screen => _bildschirme(),
         Catalogs.bookingAction => _einfach(catalog, BookingActions.catalog),
         _ => const [],
       };
 
   /// Alle Werkseinträge aller Verzeichnisse – für die Aussaat.
   static List<CatalogEntry> all() =>
-      [for (final verzeichnis in Catalogs.all) ...of(verzeichnis)];
+      [for (final verzeichnis in Catalogs.seeded) ...of(verzeichnis)];
+
+  /// Die Gruppen, in denen Bildschirme stehen.
+  static List<CatalogEntry> _bildschirmGruppen() => [
+        for (var i = 0; i < ScreenGroups.defaults.length; i++)
+          CatalogEntry(
+            catalog: Catalogs.screenGroup,
+            key: ScreenGroups.defaults[i],
+            label: ScreenGroups.defaultLabels[ScreenGroups.defaults[i]] ??
+                ScreenGroups.defaults[i],
+            sortOrder: i,
+            builtIn: true,
+          ),
+      ];
+
+  /// Jeder Bildschirm mit seinem Platz in der Werkseinstellung.
+  ///
+  /// Die Reihenfolge zählt innerhalb der Gruppe, nicht über alle hinweg –
+  /// darum wird je Gruppe von vorn gezählt.
+  static List<CatalogEntry> _bildschirme() {
+    final zaehler = <String, int>{};
+    return [
+      for (final bildschirm in ScreenRegistry.all)
+        CatalogEntry(
+          catalog: Catalogs.screen,
+          key: bildschirm.key,
+          label: bildschirm.label,
+          sortOrder: zaehler[bildschirm.group] =
+              (zaehler[bildschirm.group] ?? -1) + 1,
+          grouping: bildschirm.group,
+          builtIn: true,
+        ),
+    ];
+  }
 
   static List<CatalogEntry> _einfach(
     String name,

@@ -6,26 +6,8 @@ import '../models/models.dart';
 import '../utils/utils.dart';
 import '../utils/db_read_issues.dart';
 import '../utils/feedback_service.dart';
-import '../utils/file_storage.dart';
-import 'catalog_screen.dart';
-import 'bloom_calendar_screen.dart';
-import 'apiaries_screen.dart';
-import 'harvest_screen.dart';
-import 'travel_log_screen.dart';
-import 'places_screen.dart';
-import 'senders_screen.dart';
-import 'files_screen.dart';
-import 'company_screen.dart';
-import 'honey_stock_screen.dart';
-import 'report_list_screen.dart';
-import 'import_screen.dart';
-import 'label_maker_screen.dart';
-import 'backup_screen.dart';
-import 'purchase_list_screen.dart';
-import 'scan_screen.dart';
-import 'stl_maker_screen.dart';
-import 'stock_screen.dart';
-import 'supply_screen.dart';
+import 'screen_builders.dart';
+import 'screen_places_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -1067,20 +1049,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _buildInvoiceNumberCard(),
             const SizedBox(height: 32),
 
-            // ── Unternehmenseinstellungen ─────────────────────────
-            const Text(
-              'Unternehmenseinstellungen',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
+            _woWasSteht(),
+
+            // ── Unternehmen ───────────────────────────────────────
             // Klartext statt Schweigen: ohne Firmendaten hat jede Rechnung
             // keinen Absender. Bisher stand hier nur ein Knopf, und dass er
-            // noch nie gedrückt wurde, sagte niemand.
+            // noch nie gedrückt wurde, sagte niemand. Der Weg zu den
+            // Firmendaten steht oben unter „Wo was steht".
             if (_companyLoaded && _company == null) ...[
+              const Text(
+                'Unternehmen',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
-                margin: const EdgeInsets.only(bottom: 12),
                 decoration: BoxDecoration(
                   color: _gold.withAlpha(30),
                   borderRadius: BorderRadius.circular(8),
@@ -1093,328 +1077,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
                 ),
               ),
+              const SizedBox(height: 32),
             ],
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () async {
-                  await Navigator.of(context).push(
-                    MaterialPageRoute(
-                        builder: (_) => const CompanyScreen()),
-                  );
-                  // Nach der Rückkehr neu nachsehen: sonst stünde der Hinweis
-                  // noch da, obwohl die Firmendaten gerade angelegt wurden.
-                  await _loadCompany();
-                },
-                icon: const Icon(Icons.business),
-                label: const Text('Firmendaten'),
-              ),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Kommt ein Beleg von einer anderen Anschrift als dem Betrieb – '
-              'ein zweiter Standort, ein Verein –, steht die in einer eigenen '
-              'Liste und lässt sich an der Rechnung und am Brief auswählen. '
-              'Konto und Steuernummer bleiben dabei die des Betriebs.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const SendersScreen()),
-                  );
-                },
-                icon: const Icon(Icons.markunread_mailbox_outlined),
-                label: const Text('Absenderanschriften'),
-              ),
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                        builder: (_) => const ImportScreen()),
-                  );
-                },
-                icon: const Icon(Icons.download_outlined),
-                label: const Text('Daten aus dem Rechnungsgenerator '
-                    'übernehmen'),
-              ),
-            ),
-            const SizedBox(height: 12),
-            // Die Sicherung steht neben dem Übernehmen, nicht neben dem
-            // Löschen: Beides bringt Daten in die App oder aus ihr heraus.
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const BackupScreen()),
-                  );
-                },
-                icon: const Icon(Icons.backup_outlined),
-                label: const Text('Sichern und zurücklesen'),
-              ),
-            ),
-            const SizedBox(height: 32),
-
-            // ── Lager ─────────────────────────────────────────────
-            // Die Navigationsleiste trägt schon neun Ziele; ein zehntes
-            // wäre nicht mehr lesbar. Das Lager ist deshalb von hier und
-            // über die Dashboard-Kachel erreichbar.
-            const Text(
-              'Lager',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Honig in Eimern mit Zustand und Lagerplatz, dazu Gläser, '
-              'Futter, Mittelwände und Behandlungsmittel mit '
-              'Mindestbestand. Was davon dazugekauft wird, kommt über die '
-              'Einkäufe herein – mit Beleg, Preis und Vorsteuer.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                        builder: (_) => const HoneyStockScreen()),
-                  );
-                },
-                icon: const Icon(Icons.hive_outlined),
-                label: const Text('Honiglager'),
-              ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const StockScreen()),
-                  );
-                },
-                icon: const Icon(Icons.inventory_2_outlined),
-                label: const Text('Gläser und Material'),
-              ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                        builder: (_) => const PurchaseListScreen()),
-                  );
-                },
-                icon: const Icon(Icons.receipt_long_outlined),
-                label: const Text('Einkäufe'),
-              ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const SupplyScreen()),
-                  );
-                },
-                icon: const Icon(Icons.calculate_outlined),
-                label: const Text('Futter und Einkauf'),
-              ),
-            ),
-            const SizedBox(height: 32),
-
-            // ── Ablage ────────────────────────────────────────────
-            // Kein zehnter Tab: Die Leiste unten ist voll, und was man
-            // einmal hinterlegt und dann im Winter wieder braucht, gehört
-            // nicht neben die Eimer.
-            const Text(
-              'Ablage',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Druckvorlagen, Bescheinigungen und was sonst aufbewahrt '
-              'werden soll – in Mappen, zum Ansehen und Drucken. Die '
-              'Datei wird kopiert; das Original bleibt, wo es ist. Die '
-              'Kopie liegt in der App: Kein anderes Programm kommt an '
-              'sie – ${FileStorage.lossNote}.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const FilesScreen()),
-                  );
-                },
-                icon: const Icon(Icons.folder_open_outlined),
-                label: const Text('Dateien'),
-              ),
-            ),
-            const SizedBox(height: 32),
-
-            // ── Verzeichnisse ─────────────────────────────────────
-            const Text(
-              'Verzeichnisse',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Was die App zur Auswahl stellt: Zustände am Eimer, '
-              'Honigsorten, Lager-Kategorien, Buchungsgründe und Maßnahmen '
-              'am Volk. Beschriftungen, Reihenfolge und Farben sind deine; '
-              'eigene Einträge kannst du dazunehmen.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                        builder: (_) => const CatalogScreen()),
-                  );
-                },
-                icon: const Icon(Icons.list_alt_outlined),
-                label: const Text('Auswahllisten anpassen'),
-              ),
-            ),
-            const SizedBox(height: 32),
-
-            // ── Orte ──────────────────────────────────────────────
-            const Text(
-              'Orte',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Wo etwas liegt („Keller Regal") und wo gearbeitet wird '
-              '(Wärmeschrank, Melitherm, Abfüllplatz). Ein Aufkleber auf '
-              'einem Ort führt in den Ablauf, der dort ansteht. Die Nummer '
-              'des Fachs gehört nicht in den Namen – die wird am Eimer '
-              'getippt.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                        builder: (_) => const PlacesScreen()),
-                  );
-                },
-                icon: const Icon(Icons.place_outlined),
-                label: const Text('Orte pflegen'),
-              ),
-            ),
-            const SizedBox(height: 32),
-
-            // ── Bienenstände ──────────────────────────────────────
-            const Text(
-              'Bienenstände',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Wo die Völker stehen. Je Stand die Adresse oder die '
-              'Koordinaten zum Hinfinden, wem das Land gehört und was '
-              'abgesprochen ist. Am Stand steht, wer dort steht und was '
-              'gerade blüht. Der Aufstellungsort („Reihe 2") gehört nicht '
-              'in den Namen – der wird am Volk gewählt und trägt das '
-              'Kürzel.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                        builder: (_) => const ApiariesScreen()),
-                  );
-                },
-                icon: const Icon(Icons.hive_outlined),
-                label: const Text('Bienenstände pflegen'),
-              ),
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                        builder: (_) => const TravelLogScreen()),
-                  );
-                },
-                icon: const Icon(Icons.swap_horiz),
-                label: const Text('Wanderbuch'),
-              ),
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                        builder: (_) => const HarvestScreen()),
-                  );
-                },
-                icon: const Icon(Icons.scale_outlined),
-                label: const Text('Erntebilanz'),
-              ),
-            ),
-            const SizedBox(height: 32),
-
-            // ── Blühkalender ──────────────────────────────────────
-            const Text(
-              'Blühkalender',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Wann welche Tracht an welchem Stand blüht. Die App bringt '
-              'keine Blütezeiten mit – in deiner Lage blüht es anders als '
-              'im Lehrbuch. Du trägst einen Zeitraum ein, und was du '
-              'draußen siehst, berichtigt ihn über die Jahre. Was gerade '
-              'blüht, steht auch im Saisonplan bei den Arbeiten an dem '
-              'Stand.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                        builder: (_) => const BloomCalendarScreen()),
-                  );
-                },
-                icon: const Icon(Icons.local_florist_outlined),
-                label: const Text('Blühkalender öffnen'),
-              ),
-            ),
-            const SizedBox(height: 32),
 
             // ── Völker ────────────────────────────────────────────
             const Text(
@@ -1539,103 +1203,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _buildDunningTextsCard(),
             const SizedBox(height: 32),
 
-            // ── Fehlerberichte ────────────────────────────────────
-            const Text(
-              'Fehlerberichte',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Gemeldete Fehler werden auf dem Gerät abgelegt und gehen per '
-              'Mail an ${FeedbackService.supportEmail}. Von hier aus lassen '
-              'sie sich jederzeit erneut senden, teilen oder kopieren.',
-              style: const TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                        builder: (_) => const ReportListScreen()),
-                  );
-                },
-                icon: const Icon(Icons.bug_report_outlined),
-                label: const Text('Abgelegte Berichte'),
-              ),
-            ),
-            const SizedBox(height: 32),
-
-            // ── Scannen ───────────────────────────────────────────
-            const Text(
-              'Scannen',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Einen QR-Code fotografieren oder einen Chip anlegen – die App '
-              'geht dann zu dem, was dahintersteckt: Volk, Eimer oder Ort. '
-              'Eine unbekannte Nummer wird beim ersten Scan einmal '
-              'zugeordnet. Derselbe Knopf steht auf dem Start-Bildschirm.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const ScanScreen()),
-                  );
-                },
-                icon: const Icon(Icons.qr_code_scanner),
-                label: const Text('Scannen'),
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Noch kein Aufkleber am Wärmeschrank? Hier entsteht einer – '
-              'Name, was dort getan wird, drucken. Scannen musst du dafür '
-              'nichts.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                        builder: (_) => const LabelMakerScreen()),
-                  );
-                },
-                icon: const Icon(Icons.qr_code_2),
-                label: const Text('Aufkleber machen'),
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Hält Papier nicht lange genug – am Stand, am Eimer im '
-              'Kühlraum, am Wärmeschrank? Dann ein Schild zum 3D-Drucken.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                        builder: (_) => const StlMakerScreen()),
-                  );
-                },
-                icon: const Icon(Icons.view_in_ar_outlined),
-                label: const Text('Schild drucken (3D)'),
-              ),
-            ),
-            const SizedBox(height: 32),
-
             // ── App-Information ───────────────────────────────────
             const Text(
               'App-Information',
@@ -1686,6 +1253,94 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  // ── Wo was steht ───────────────────────────────────────────────
+
+  /// Die Bildschirme der App, in der Ordnung, die der Imker eingerichtet
+  /// hat.
+  ///
+  /// Bis Build 94 stand jeder Weg von Hand hier, in einem Abschnitt, den
+  /// jemand einmal so geschrieben hatte. Jetzt steht er einmal in
+  /// `ScreenRegistry`, und wohin er gehört, entscheidet der Imker auf
+  /// „Wo was steht". Eine zweite Liste gibt es nicht – was in der Leiste
+  /// unten steht, taucht hier nicht noch einmal auf.
+  Widget _woWasSteht() => ValueListenableBuilder<int>(
+        valueListenable: PersonalizationService.revision,
+        builder: (context, _, _) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final gruppe in ScreenPlaces.groups)
+              if (gruppe != ScreenGroups.bar &&
+                  gruppe != ScreenGroups.hidden &&
+                  ScreenPlaces.inGroup(gruppe).isNotEmpty) ...[
+                Text(
+                  ScreenPlaces.labelOfGroup(gruppe),
+                  style: const TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                for (final schluessel in ScreenPlaces.inGroup(gruppe))
+                  _wegZu(schluessel),
+                const SizedBox(height: 24),
+              ],
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _anordnen,
+                icon: const Icon(Icons.swap_vert),
+                label: const Text('Wo was steht – umsortieren'),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Zieh die Bildschirme dorthin, wo du sie suchst – auch in '
+              'die Leiste unten.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+            ),
+            const SizedBox(height: 32),
+          ],
+        ),
+      );
+
+  /// Eine Zeile mit dem Weg zu einem Bildschirm.
+  Widget _wegZu(String schluessel) {
+    final bildschirm = ScreenRegistry.of(schluessel);
+    if (bildschirm == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: ListTile(
+          leading: Icon(bildschirm.icon, color: _peach),
+          title: Text(ScreenPlaces.labelOf(schluessel)),
+          subtitle: bildschirm.hint.isEmpty
+              ? null
+              : Text(bildschirm.hint,
+                  style: const TextStyle(
+                      fontSize: 12, color: Color(0xFF8a8a94))),
+          trailing: const Icon(Icons.chevron_right, size: 18),
+          onTap: () => _oeffne(schluessel),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _oeffne(String schluessel) async {
+    final ziel = ScreenBuilders.build(schluessel, _SettingsHost(this));
+    if (ziel == null) return;
+    FeedbackService.logUserAction('Bildschirm geöffnet (Mehr)',
+        context: {'bildschirm': schluessel});
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ziel));
+    // Nach der Rückkehr neu nachsehen: Sonst stünde der Hinweis zu
+    // fehlenden Firmendaten noch da, obwohl sie gerade angelegt wurden.
+    if (mounted) await _loadCompany();
+  }
+
+  Future<void> _anordnen() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const ScreenPlacesScreen()),
     );
   }
 
@@ -2258,5 +1913,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ],
     );
+  }
+}
+
+/// Der Gastgeber für Bildschirme, die aus „Mehr" geöffnet werden.
+///
+/// Von hier aus wird immer geöffnet und nie umgeschaltet: „Mehr" ist
+/// selbst ein Reiter, und ein Sprung in einen anderen ließe den Imker
+/// nicht zurückfinden. Die Rechnungsliste geht dabei ungefiltert auf –
+/// einen Filter hat nur angefordert, wer von einer Startkachel kommt.
+class _SettingsHost implements ScreenHost {
+  final State<SettingsScreen> _bildschirm;
+
+  const _SettingsHost(this._bildschirm);
+
+  @override
+  String get invoiceFilter => 'all';
+
+  @override
+  void goToScreen(String key, {String? invoiceStatusFilter}) {
+    final ziel = ScreenBuilders.build(key, this);
+    if (ziel == null || !_bildschirm.mounted) return;
+    Navigator.of(_bildschirm.context)
+        .push(MaterialPageRoute(builder: (_) => ziel));
   }
 }

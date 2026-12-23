@@ -3,6 +3,7 @@ import 'package:beebrain/screens/invoice_list_screen.dart';
 import 'package:beebrain/screens/main_navigation_screen.dart';
 import 'package:beebrain/screens/order_edit_screen.dart';
 import 'package:beebrain/services/database_service.dart';
+import 'package:beebrain/services/home_widget_service.dart';
 import 'package:beebrain/services/personalization_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,6 +29,12 @@ void main() {
   setUpAll(() {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
+    // Ohne diese Naht fragt die Navigationsleiste beim Start den
+    // Android-Kanal nach einem wartenden Schnellknopf-Tipp, bekommt eine
+    // MissingPluginException und schreibt eine Fehlermeldung – und die
+    // legt einen echten Zeitgeber an, der den Test unter Last mit
+    // „A Timer is still pending" scheitern lässt.
+    HomeWidgetService.takeTapFn = () async => null;
   });
 
   final datenbank = DatabaseService();

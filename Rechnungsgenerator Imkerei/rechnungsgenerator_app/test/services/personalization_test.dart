@@ -35,6 +35,20 @@ void main() {
   }
 
   group('Aussaat', () {
+    test('die Ablegerarten stehen im Verzeichnis', () async {
+      // Bis Build 94 fehlten sie in der Aussaat: Der Imker konnte eine Art
+      // umbenennen oder ausblenden, und es gab keine Zeile, in die das
+      // hätte geschrieben werden können.
+      await frischeDb();
+      await dienst.load();
+
+      final arten = dienst.entries(Catalogs.nucleusKind);
+      expect(arten.map((e) => e.key), NucleusKinds.defaultAll);
+      expect(arten.first.label,
+          NucleusKinds.defaultLabels[NucleusKinds.defaultAll.first]);
+      expect(arten.every((e) => e.builtIn), isTrue);
+    });
+
     test('legt jedes Verzeichnis mit der Werkseinstellung an', () async {
       final db = await frischeDb();
       await dienst.load();

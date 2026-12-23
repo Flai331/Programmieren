@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show ValueNotifier, visibleForTesting;
 import 'package:sqflite/sqflite.dart';
 
 import '../models/models.dart';
@@ -66,6 +66,7 @@ class PersonalizationService {
       await _read(db);
       _apply();
       _geladen = true;
+      revision.value++;
       FeedbackService.log('⚙️ Verzeichnisse geladen '
           '(${_verzeichnisse.values.fold<int>(0, (s, l) => s + l.length)} '
           'Einträge)');
@@ -137,6 +138,8 @@ class PersonalizationService {
     QueenSteps.catalog.apply(entries(Catalogs.queenStep));
     NucleusKinds.catalog.apply(entries(Catalogs.nucleusKind));
     BookingActions.catalog.apply(entries(Catalogs.bookingAction));
+    ScreenPlaces.apply(
+        entries(Catalogs.screenGroup), entries(Catalogs.screen));
   }
 
   void _useDefaults() {
@@ -158,6 +161,7 @@ class PersonalizationService {
     QueenSteps.catalog.useDefaults();
     NucleusKinds.catalog.useDefaults();
     BookingActions.catalog.useDefaults();
+    ScreenPlaces.useDefaults();
   }
 
   /// Nur für Tests: den Dienst in den Zustand „nie geladen" bringen.
@@ -385,6 +389,28 @@ class PersonalizationService {
     await _reload();
   }
 
+  /// Die Anordnung der Bildschirme in einem Zug speichern.
+  ///
+  /// Gruppe und Reihenfolge gehören zusammen: Wer einen Bildschirm in eine
+  /// andere Gruppe zieht, ändert beides. Zwei Aufrufe daraus zu machen
+  /// hieße, dass zwischen ihnen ein Stand stünde, den der Imker nie
+  /// eingerichtet hat.
+  Future<void> saveScreenPlaces(
+      List<({String key, String group})> inOrder) async {
+    final db = await _datenbank;
+    final zaehler = <String, int>{};
+    final batch = db.batch();
+    for (final platz in inOrder) {
+      final reihe = zaehler[platz.group] = (zaehler[platz.group] ?? -1) + 1;
+      batch.update(
+          'catalog_entries', {'grouping': platz.group, 'sort_order': reihe},
+          where: 'catalog = ? AND entry_key = ?',
+          whereArgs: [Catalogs.screen, platz.key]);
+    }
+    await batch.commit(noResult: true);
+    await _reload();
+  }
+
   /// Einen selbst angelegten, unbenutzten Eintrag löschen.
   ///
   /// Zwei Dinge bleiben: Werkseinträge, denn der Code verweist auf ihre
@@ -397,6 +423,14 @@ class PersonalizationService {
     if (vorhanden == null || vorhanden.builtIn) return false;
     final benutzt = (await usageCounts(catalog))[key] ?? 0;
     if (benutzt > 0) return false;
+    // Eine Gruppe, in der noch Bildschirme stehen, nähme sie mit: Sie
+    // zeigten danach auf eine Überschrift, die es nicht mehr gibt, und
+    // wären in „Mehr" nicht mehr zu finden. Die Regel steht hier und nicht
+    // nur am Löschknopf.
+    if (catalog == Catalogs.screenGroup &&
+        entries(Catalogs.screen).any((e) => e.grouping == key)) {
+      return false;
+    }
     final db = await _datenbank;
     await db.delete('catalog_entries',
         where: 'catalog = ? AND entry_key = ?', whereArgs: [catalog, key]);
@@ -454,5 +488,13 @@ class PersonalizationService {
     final db = await _datenbank;
     await _read(db);
     _apply();
+    revision.value++;
   }
+
+  /// Zählt mit, wie oft die Verzeichnisse neu gelesen wurden.
+  ///
+  /// Die Navigationsleiste hängt daran: Wer die Bildschirme umsortiert, tut
+  /// das auf einem Bildschirm, der über der Leiste liegt – ohne dieses
+  /// Signal stünde die alte Leiste noch da, bis die App neu startet.
+  static final ValueNotifier<int> revision = ValueNotifier<int>(0);
 }

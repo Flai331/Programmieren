@@ -42,6 +42,11 @@ class CatalogEntry {
   /// einordnen.
   final String? direction;
 
+  /// Wohin der Eintrag gehört – nur bei den Bildschirmen benutzt, siehe
+  /// `ScreenGroups`. Bei allen anderen Verzeichnissen null: eine Sorte
+  /// steht in keiner Gruppe, sie steht einfach in ihrer Liste.
+  final String? grouping;
+
   /// Ausgeblendet: verschwindet aus der Auswahl, bleibt an alten Daten
   /// lesbar. Der Weg für Einträge, die niemand mehr braucht, aber die in
   /// bestehenden Eimern stehen.
@@ -60,6 +65,7 @@ class CatalogEntry {
     this.marks,
     this.needsAttention,
     this.direction,
+    this.grouping,
     this.archived = false,
     this.builtIn = false,
   });
@@ -75,6 +81,7 @@ class CatalogEntry {
             ? null
             : (needsAttention! ? 1 : 0),
         'direction': direction,
+        'grouping': grouping,
         'archived': archived ? 1 : 0,
         'built_in': builtIn ? 1 : 0,
       };
@@ -90,6 +97,7 @@ class CatalogEntry {
             ? null
             : (m['needs_attention'] as num).toInt() != 0,
         direction: m['direction'] as String?,
+        grouping: m['grouping'] as String?,
         archived: ((m['archived'] as num?)?.toInt() ?? 0) != 0,
         builtIn: ((m['built_in'] as num?)?.toInt() ?? 0) != 0,
       );
@@ -103,6 +111,7 @@ class CatalogEntry {
     bool clearMarks = false,
     bool? needsAttention,
     String? direction,
+    String? grouping,
     bool? archived,
   }) =>
       CatalogEntry(
@@ -114,6 +123,7 @@ class CatalogEntry {
         marks: clearMarks ? null : (marks ?? this.marks),
         needsAttention: needsAttention ?? this.needsAttention,
         direction: direction ?? this.direction,
+        grouping: grouping ?? this.grouping,
         archived: archived ?? this.archived,
         builtIn: builtIn,
       );
@@ -151,6 +161,15 @@ class Catalogs {
   /// Handlungen keine zweite Verwaltung brauchen.
   static const String bookingAction = 'handlung';
 
+  /// Wo jeder Bildschirm der App steht – siehe `ScreenRegistry`. Die
+  /// Gruppe steht im Feld `grouping`, die Reihenfolge darin in
+  /// `sort_order`.
+  static const String screen = 'bildschirm';
+
+  /// Die Gruppen, in denen Bildschirme stehen – siehe `ScreenGroups`.
+  /// Umbenennen und umsortieren geht, eigene anlegen auch.
+  static const String screenGroup = 'bildschirm_gruppe';
+
   /// Reihenfolge auf dem Bildschirm „Verzeichnisse".
   static const List<String> all = [
     honeyState,
@@ -165,6 +184,17 @@ class Catalogs {
     bookingAction,
   ];
 
+  /// Alle Verzeichnisse, die gesät werden.
+  ///
+  /// Mehr als [all]: Die Bildschirme und ihre Gruppen stehen nicht unter
+  /// „Verzeichnisse" – sie haben einen eigenen Bildschirm, auf dem man sie
+  /// verschiebt. Gesät werden müssen sie trotzdem.
+  static const List<String> seeded = [
+    ...all,
+    screenGroup,
+    screen,
+  ];
+
   static const Map<String, String> _labels = {
     honeyState: 'Zustände am Eimer',
     honeyCrystallization: 'Markierungen am Honig',
@@ -176,6 +206,8 @@ class Catalogs {
     queenStep: 'Schritte an der Königin',
     nucleusKind: 'Ablegerarten',
     bookingAction: 'Handlungen am Lager',
+    screen: 'Bildschirme',
+    screenGroup: 'Gruppen der Bildschirme',
   };
 
   /// Was dieses Verzeichnis bedeutet – eine Zeile unter dem Namen.

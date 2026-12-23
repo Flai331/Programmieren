@@ -117,7 +117,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 41;
+  static const int _dbVersion = 42;
 
   /// Die Fassung des Schemas, die diese App anlegt und auf die sie hochzieht.
   static int get schemaVersion => _dbVersion;
@@ -270,7 +270,21 @@ class DatabaseService {
     if (oldVersion < 41) {
       await addRepairDueColumn(db);
     }
+    if (oldVersion < 42) {
+      await addCatalogGroupingColumn(db);
+    }
   }
+
+  /// Wohin ein Verzeichnis-Eintrag gehört.
+  ///
+  /// Gebraucht wird das nur von den Bildschirmen: Sie liegen in Gruppen,
+  /// und die Gruppe ist nichts, was sich aus dem Eintrag ablesen ließe –
+  /// der Imker legt sie fest. Eine eigene Tabelle wäre dieselbe Sache ein
+  /// zweites Mal: Reihenfolge, Umbenennen und Ausblenden können die
+  /// Verzeichnisse schon.
+  @visibleForTesting
+  static Future<void> addCatalogGroupingColumn(Database db) =>
+      addColumnIfMissing(db, 'catalog_entries', 'grouping', 'TEXT');
 
   /// Der Termin an einer Schadensmeldung.
   ///
@@ -1880,6 +1894,7 @@ class DatabaseService {
         marks TEXT,
         needs_attention INTEGER,
         direction TEXT,
+        grouping TEXT,
         archived INTEGER NOT NULL DEFAULT 0,
         built_in INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (catalog, entry_key)

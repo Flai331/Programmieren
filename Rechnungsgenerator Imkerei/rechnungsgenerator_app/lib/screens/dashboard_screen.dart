@@ -163,7 +163,11 @@ class DashboardScreen extends StatefulWidget {
   /// Für Angebote und Bestellungen gibt es hier keinen Dokumenttyp: in der
   /// Belegliste schaltet man selbst um, und die Bestellungen sind seit dem
   /// Merkzettel ein eigener Bildschirm.
-  final void Function(int tabIndex, {String? invoiceStatusFilter})? onNavigate;
+  /// Weiter zu einem anderen Bildschirm – mit seinem Schlüssel, siehe
+  /// `ScreenRegistry`. Bis Build 94 stand hier die Nummer des Reiters;
+  /// seit die Leiste frei belegbar ist, gibt es keine feste Nummer mehr.
+  final void Function(String screenKey, {String? invoiceStatusFilter})?
+      onNavigate;
   const DashboardScreen({super.key, this.onNavigate});
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -379,10 +383,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
   /// Die Rechnungsliste mit genau dem Stand öffnen, den die Zeile gezählt
   /// hat – sonst stünden dort andere Belege als die gezählten.
   void _openSentInvoices() =>
-      widget.onNavigate?.call(2, invoiceStatusFilter: 'sent');
+      widget.onNavigate?.call(ScreenRegistry.invoices,
+          invoiceStatusFilter: 'sent');
 
   /// Die Völker öffnen (Index nach der Navigationsleiste).
-  void _openHives() => widget.onNavigate?.call(1);
+  void _openHives() => widget.onNavigate?.call(ScreenRegistry.hives);
 
   /// Die Bestellungen öffnen – dieselbe Liste, die die Kachel zählt.
   Future<void> _openOrders() async {
