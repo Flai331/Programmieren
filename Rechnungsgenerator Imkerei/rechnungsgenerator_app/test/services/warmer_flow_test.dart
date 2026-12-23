@@ -560,7 +560,7 @@ void main() {
       }
     });
 
-    test('fertigText setzt „fertig" davor', () {
+    test('fertigText setzt „fertig“ davor', () {
       expect(WarmerFlow.fertigText(DateTime(2026, 12, 3, 21, 30)),
           'fertig Do 21:30');
     });

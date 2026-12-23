@@ -68,7 +68,7 @@ void main() {
       expect(u.readableRemaining(DateTime(2026, 11, 26, 8, 59)), 'noch 1 min');
     });
 
-    test('„fällig", sobald die Zeit um ist', () {
+    test('„fällig“, sobald die Zeit um ist', () {
       // Genau bei null nicht „noch 0 min" – das wäre eine Zumutung.
       expect(u.readableRemaining(DateTime(2026, 11, 26, 9, 0)), 'fällig');
       expect(u.readableRemaining(DateTime(2026, 11, 26, 9, 30)), 'fällig');
@@ -271,7 +271,7 @@ void main() {
       final einenTagSpaeter = DateTime(2026, 11, 26, 10);
       expect(u.isDue(einenTagSpaeter), isTrue);
       expect(u.isTooLong(einenTagSpaeter), isFalse,
-          reason: 'sonst käme die Warnung mit dem „fertig" zusammen');
+          reason: 'sonst käme die Warnung mit dem „fertig“ zusammen');
     });
 
     test('eine eigene Zahl gilt', () {
@@ -308,7 +308,7 @@ void main() {
   });
 
   group('Die Stunden aus der Notiz (hoursFromNote)', () {
-    test('„36 h" ergibt 36', () {
+    test('„36 h“ ergibt 36', () {
       expect(HoneyWarmer.hoursFromNote('36 h'), 36);
     });
 

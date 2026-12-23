@@ -123,7 +123,7 @@ class PlaceService {
           sortOrder: reihe,
           createdAt: DateTime.now(),
         ).toMap());
-    FeedbackService.log('📍 Ort angelegt: „$sauber"');
+    FeedbackService.log('📍 Ort angelegt: „$sauber“');
     return null;
   }
 
@@ -190,12 +190,12 @@ class PlaceService {
       // seiner Liste.
       await _lagerorte.fold(sauber);
       FeedbackService.log(
-          '📍 Orte zusammengelegt: „${ort.name}" → „${ziel.name}"');
+          '📍 Orte zusammengelegt: „${ort.name}“ → „${ziel.name}“');
       return null;
     }
     await db.update('places', {'name': sauber},
         where: 'id = ?', whereArgs: [ort.id]);
-    FeedbackService.log('📍 Ort umbenannt: „${ort.name}" → „$sauber"');
+    FeedbackService.log('📍 Ort umbenannt: „${ort.name}“ → „$sauber“');
     return null;
   }
 
@@ -213,7 +213,7 @@ class PlaceService {
     await _namen.delete(NameFields.storagePlace, ort.name);
     final db = await _db.database;
     await db.delete('places', where: 'id = ?', whereArgs: [ort.id]);
-    FeedbackService.log('📍 Ort gelöscht: „${ort.name}"');
+    FeedbackService.log('📍 Ort gelöscht: „${ort.name}“');
     return null;
   }
 
@@ -266,7 +266,7 @@ class PlaceService {
     }
     final doppelt = await byName(name);
     if (doppelt != null && doppelt.id != eigeneId) {
-      return 'Den Ort „${doppelt.name}" gibt es schon.';
+      return 'Den Ort „${doppelt.name}“ gibt es schon.';
     }
     return null;
   }

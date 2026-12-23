@@ -188,7 +188,7 @@ void main() {
       expect(restZeile.isRemainder, isTrue);
     });
 
-    test('„abgefüllt" zählt den Rest nicht mit', () async {
+    test('„abgefüllt“ zählt den Rest nicht mit', () async {
       final service = await dienst();
       final bucket = await eimer();
 

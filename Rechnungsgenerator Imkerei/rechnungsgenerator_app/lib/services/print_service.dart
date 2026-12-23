@@ -62,11 +62,11 @@ class PrintService {
     final endung = _endung(fileName);
     if (endung.isEmpty) {
       return 'Ohne Endung im Namen weiß die App nicht, was in der Datei '
-          'steht, und kann sie darum nicht drucken. Mit „öffnen" geht sie '
+          'steht, und kann sie darum nicht drucken. Mit „öffnen“ geht sie '
           'an eine andere App.';
     }
     return 'Eine $endung-Datei kann diese App nicht drucken — sie druckt '
-        'PDF und Bilder. Mit „öffnen" geht sie an eine App, die es kann.';
+        'PDF und Bilder. Mit „öffnen“ geht sie an eine App, die es kann.';
   }
 
   /// Die Endung in Großbuchstaben, oder leer, wenn der Name keine trägt.

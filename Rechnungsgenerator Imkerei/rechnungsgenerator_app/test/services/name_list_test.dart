@@ -126,7 +126,7 @@ void main() {
 
       expect(await dienst.names(NameFields.hiveSpot), ['Reihe 2']);
       expect(await dienst.names(NameFields.hiveLocation), ['Hausstand'],
-          reason: '„Reihe 2" hat am Ort nichts zu suchen');
+          reason: '„Reihe 2“ hat am Ort nichts zu suchen');
       expect(await dienst.names(NameFields.storagePlace), ['Keller'],
           reason: 'die Nummer 1 am Eimer ist kein Name in der Liste');
     });

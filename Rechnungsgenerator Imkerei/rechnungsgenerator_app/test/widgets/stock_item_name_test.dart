@@ -173,7 +173,7 @@ void main() {
     expect(gespeichert.single.displayName, 'Einheitsglas TO82');
   });
 
-  testWidgets('„ohne Sorte" nimmt die Sorte vom Etikett', (tester) async {
+  testWidgets('„ohne Sorte“ nimmt die Sorte vom Etikett', (tester) async {
     // Sein Weg aus den Sortenetiketten heraus. Vorher ging die Sorte nur
     // weg, indem man den markierten Chip noch einmal antippte – das
     // verrät kein Bildschirm.
@@ -229,7 +229,7 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, 'Zurück'));
     await tester.pump(const Duration(milliseconds: 400));
     var jetzt = await tester.runAsync(datenbank.getAllStockItems);
-    expect(jetzt, hasLength(1), reason: '„Zurück" heißt: nicht gespeichert');
+    expect(jetzt, hasLength(1), reason: '„Zurück“ heißt: nicht gespeichert');
 
     // Und dann trotzdem: erlaubt ist es.
     await tester.tap(find.widgetWithText(FloatingActionButton, 'Speichern'));

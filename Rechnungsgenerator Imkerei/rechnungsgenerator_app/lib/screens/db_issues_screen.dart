@@ -114,8 +114,8 @@ class _DbIssuesScreenState extends State<DbIssuesScreen> {
                   Expanded(
                     child: Text(
                       v.isSingleRow
-                          ? 'Eine Zeile in „${v.table}"'
-                          : 'Die ganze Liste „${v.table}"',
+                          ? 'Eine Zeile in „${v.table}“'
+                          : 'Die ganze Liste „${v.table}“',
                       style: const TextStyle(
                           fontSize: 13, fontWeight: FontWeight.bold),
                     ),

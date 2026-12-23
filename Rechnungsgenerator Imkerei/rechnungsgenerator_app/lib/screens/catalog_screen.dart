@@ -193,7 +193,7 @@ class _CatalogEntriesScreenState extends State<CatalogEntriesScreen> {
     if (!eintrag.archived && benutzt > 0) {
       final ok = await _confirm(
         titel: 'Ausblenden',
-        text: '„${eintrag.label}" steht in $benutzt '
+        text: '„${eintrag.label}“ steht in $benutzt '
             '${benutzt == 1 ? 'Datensatz' : 'Datensätzen'}. Ausblenden nimmt '
             'den Eintrag nur aus der Auswahl – gespeichert bleibt er, und '
             'einblenden geht jederzeit.'
@@ -207,8 +207,8 @@ class _CatalogEntriesScreenState extends State<CatalogEntriesScreen> {
       await _dienst.save(eintrag.copyWith(archived: !eintrag.archived));
       await _laden();
       _snack(eintrag.archived
-          ? '„${eintrag.label}" ist wieder in der Auswahl'
-          : '„${eintrag.label}" ausgeblendet');
+          ? '„${eintrag.label}“ ist wieder in der Auswahl'
+          : '„${eintrag.label}“ ausgeblendet');
     } catch (e) {
       _snack('Fehler: $e', err: true);
     }
@@ -217,7 +217,7 @@ class _CatalogEntriesScreenState extends State<CatalogEntriesScreen> {
   Future<void> _delete(CatalogEntry eintrag) async {
     final ok = await _confirm(
       titel: 'Löschen',
-      text: '„${eintrag.label}" ganz entfernen? Niemand benutzt den Eintrag, '
+      text: '„${eintrag.label}“ ganz entfernen? Niemand benutzt den Eintrag, '
           'also bleibt nichts zurück.',
       knopf: 'Löschen',
       rot: true,
@@ -235,7 +235,7 @@ class _CatalogEntriesScreenState extends State<CatalogEntriesScreen> {
     final ok = await _confirm(
       titel: 'Auf Werk zurücksetzen',
       text: 'Alle Beschriftungen, Farben und Reihenfolgen in '
-          '„${Catalogs.labelOf(widget.catalog)}" gehen auf die Vorgabe '
+          '„${Catalogs.labelOf(widget.catalog)}“ gehen auf die Vorgabe '
           'zurück, und eigene Einträge verschwinden. Gespeicherte Daten, '
           'die auf einen eigenen Eintrag zeigen, zeigen danach nur noch '
           'dessen Schlüssel.',
@@ -336,7 +336,7 @@ class _CatalogEntriesScreenState extends State<CatalogEntriesScreen> {
       // zu unterscheiden.
       final schon = _dienst.entry(widget.catalog, kuerzelText);
       if (schon != null) {
-        _snack('„$kuerzelText" ist schon „${schon.label}"', err: true);
+        _snack('„$kuerzelText“ ist schon „${schon.label}“', err: true);
         return;
       }
     }
@@ -348,7 +348,7 @@ class _CatalogEntriesScreenState extends State<CatalogEntriesScreen> {
         direction: _istGrund ? richtung : null,
       );
       await _laden();
-      _snack('„${eintrag.label}" angelegt');
+      _snack('„${eintrag.label}“ angelegt');
     } catch (e) {
       _snack('Fehler: $e', err: true);
     }
@@ -412,7 +412,7 @@ class _CatalogEntriesScreenState extends State<CatalogEntriesScreen> {
                         style: TextStyle(fontSize: 13)),
                     subtitle: const Text(
                         'Dann steht der Eimer auf der Übersicht unter '
-                        '„zu tun".',
+                        '„zu tun“.',
                         style: TextStyle(fontSize: 10, color: _muted)),
                   ),
                 ],
@@ -598,7 +598,7 @@ class _CatalogEntriesScreenState extends State<CatalogEntriesScreen> {
       if (eintrag.direction != null)
         CatalogDirections.labelOf(eintrag.direction!),
       if (eintrag.marks != null && eintrag.marks!.isNotEmpty)
-        '„${eintrag.marks}" am Eimer',
+        '„${eintrag.marks}“ am Eimer',
       if (eintrag.needsAttention == true) 'wartet auf Arbeit',
       if (eintrag.builtIn) 'Werkseintrag',
     ];
@@ -690,7 +690,7 @@ class _CatalogEntriesScreenState extends State<CatalogEntriesScreen> {
                   : () => _snack(eintrag.builtIn
                       ? 'Werkseinträge lassen sich nicht löschen, nur '
                           'ausblenden'
-                      : '„${eintrag.label}" steht in $benutzt Datensätzen – '
+                      : '„${eintrag.label}“ steht in $benutzt Datensätzen – '
                           'ausblenden geht, löschen nicht'),
             ),
           ],

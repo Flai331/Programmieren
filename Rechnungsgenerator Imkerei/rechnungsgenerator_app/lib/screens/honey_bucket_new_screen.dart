@@ -168,7 +168,7 @@ class _HoneyBucketNewScreenState extends State<HoneyBucketNewScreen> {
     }
     if (_variety == HoneyVarieties.other &&
         _nullable(_varietyName.text) == null) {
-      _snack('Bei „Sonstige" bitte den Sortennamen eintragen', err: true);
+      _snack('Bei „Sonstige“ bitte den Sortennamen eintragen', err: true);
       return;
     }
 

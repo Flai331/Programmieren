@@ -75,7 +75,7 @@ void main() {
   // ── Der Fehler von heute ────────────────────────────────────────
 
   group('Bezahlt ist bezahlt', () {
-    test('„Bezahlt" zählt die bezahlten, nicht die überfälligen', () {
+    test('„Bezahlt“ zählt die bezahlten, nicht die überfälligen', () {
       // Genau der Fehler der alten Seite: `'paidAmount': overdueAmount`.
       final j = rechne(belege: [
         beleg('r1', datum: DateTime(2026, 2, 1), total: 100, status: 'paid'),

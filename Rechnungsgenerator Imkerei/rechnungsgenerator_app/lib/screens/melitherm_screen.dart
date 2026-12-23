@@ -175,7 +175,7 @@ class _MelithermScreenState extends State<MelithermScreen> {
         content: Text(
           'Die Uhr an Eimer ${lauf.bucket.code} geht weg und die Meldungen '
           'kommen nicht mehr. Am Honig ändert sich nichts – er bleibt '
-          '„${lauf.bucket.stateLabel}".',
+          '„${lauf.bucket.stateLabel}“.',
           style: const TextStyle(fontSize: 13),
         ),
         actions: [

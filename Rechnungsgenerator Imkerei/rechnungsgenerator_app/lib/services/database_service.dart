@@ -1064,8 +1064,8 @@ class DatabaseService {
         whereArgs: [HoneyStates.stirred],
       );
       if (gezogen > 0) {
-        FeedbackService.log('🗄️ $gezogen Eimer von „fertig gerührt" auf '
-            '„abfüllfertig" zusammengelegt');
+        FeedbackService.log('🗄️ $gezogen Eimer von „fertig gerührt“ auf '
+            '„abfüllfertig“ zusammengelegt');
       }
     }
     if (!await tableExists(db, 'catalog_entries')) return;
@@ -1127,7 +1127,7 @@ class DatabaseService {
     }
     if (geaendert > 0) {
       FeedbackService.log('🗄️ $geaendert abgefüllte Gläser auf '
-          '„${StockCategories.piece}" umgestellt');
+          '„${StockCategories.piece}“ umgestellt');
     }
   }
 

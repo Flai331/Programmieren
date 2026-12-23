@@ -123,7 +123,7 @@ void main() {
       expect(zustand.openCount, 5);
     });
 
-    test('ein gelöschter Kunde heißt „Unbekannter Kunde"', () {
+    test('ein gelöschter Kunde heißt „Unbekannter Kunde“', () {
       // Die Kennung sagt niemandem etwas.
       final zustand = HomeWidgetState.build(
         invoices: [

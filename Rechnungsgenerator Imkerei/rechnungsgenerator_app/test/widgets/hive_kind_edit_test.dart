@@ -174,7 +174,7 @@ void main() {
     expect(HiveKinds.all, contains(volk.kind));
   });
 
-  testWidgets('eine eigene Art über „Andere"', (tester) async {
+  testWidgets('eine eigene Art über „Andere“', (tester) async {
     await tester.runAsync(seede);
     await oeffne(tester);
 

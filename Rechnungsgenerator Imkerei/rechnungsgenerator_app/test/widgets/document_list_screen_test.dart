@@ -118,7 +118,7 @@ void main() {
           reason: 'und bei den Angeboten auch nicht');
     });
 
-    testWidgets('ein alter Weg mit „order" landet bei den Rechnungen',
+    testWidgets('ein alter Weg mit „order“ landet bei den Rechnungen',
         (tester) async {
       // Ein gespeicherter Weg oder ein alter Verweis könnte weiter 'order'
       // mitbringen. Ein Umschalter ohne gewähltes Feld wäre ein Bildschirm,
@@ -131,12 +131,12 @@ void main() {
       expect(find.text('Entwurf (1)'), findsOneWidget,
           reason: 'die Stände der Rechnung, nicht die einer Bestellung');
       expect(find.text('Offen (1)'), findsNothing,
-          reason: '„offen" ist ein Bestellstand und gehört nicht hierher');
+          reason: '„offen“ ist ein Bestellstand und gehört nicht hierher');
     });
   });
 
   group('Was an der Karte steht', () {
-    testWidgets('„Abgerechnet" steht da, sobald eine Rechnung darauf zeigt',
+    testWidgets('„Abgerechnet“ steht da, sobald eine Rechnung darauf zeigt',
         (tester) async {
       await zeigeListe(tester, [
         angebot,
@@ -153,7 +153,7 @@ void main() {
       expect(find.text('Abgerechnet · RE-2026-007'), findsOneWidget);
     });
 
-    testWidgets('ohne Rechnung steht „Abgerechnet" nicht da', (tester) async {
+    testWidgets('ohne Rechnung steht „Abgerechnet“ nicht da', (tester) async {
       await zeigeListe(tester, [
         angebot,
         // Eine Rechnung, die aus etwas anderem kam: sie darf dieses Angebot

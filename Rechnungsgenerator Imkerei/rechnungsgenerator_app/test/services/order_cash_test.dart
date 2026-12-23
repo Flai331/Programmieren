@@ -384,7 +384,7 @@ void main() {
     );
 
     test(
-      'Vom Barweg auf „ohne Rechnung erledigt" bucht nicht obendrauf',
+      'Vom Barweg auf „ohne Rechnung erledigt“ bucht nicht obendrauf',
       () async {
         await frisch();
         await posten(
@@ -425,7 +425,7 @@ void main() {
 
   group('Wenn das Geld kommt oder die Ware zurückgeht', () {
     test(
-      '„Bar bezahlt" erledigt den Zettel, das Warten bleibt im Datum',
+      '„Bar bezahlt“ erledigt den Zettel, das Warten bleibt im Datum',
       () async {
         await frisch();
         await posten(
@@ -514,7 +514,7 @@ void main() {
       expect(wieder.isCashPending, isFalse);
     });
 
-    test('Wieder offen nach „bar bezahlt" nimmt den Haken mit', () async {
+    test('Wieder offen nach „bar bezahlt“ nimmt den Haken mit', () async {
       await frisch();
       await posten(
         'lager-1',

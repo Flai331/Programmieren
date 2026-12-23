@@ -134,7 +134,7 @@ void main() {
   });
 
   group('displayLabel', () {
-    test('der gebildete Name steht ohne „#" davor', () {
+    test('der gebildete Name steht ohne „#“ davor', () {
       // Die Nummer steht schon im Namen – und am nächsten Stand wäre
       // „#5" eine andere als die 5 im Namen.
       final h = _hive(number: 5, location: 'Zuhause', position: 'Reihe 2');

@@ -145,7 +145,7 @@ class _ShelfScreenState extends State<ShelfScreen> {
     final gewaehlt = await showDialog<HoneyBucketStatus>(
       context: context,
       builder: (dialog) => SimpleDialog(
-        title: Text('Welcher Eimer kommt nach „${widget.place}"?'),
+        title: Text('Welcher Eimer kommt nach „${widget.place}“?'),
         children: [
           for (final s in andere)
             SimpleDialogOption(
@@ -241,7 +241,7 @@ class _ShelfScreenState extends State<ShelfScreen> {
             Text(
               ort == null
                   ? 'Hier wird dieser Posten noch nicht geführt — mit der '
-                      'Entnahme kommt „${widget.place}" an den Posten. '
+                      'Entnahme kommt „${widget.place}“ an den Posten. '
                       'Im Haus: ${posten.quantityLabel}.'
                   : 'Hier: ${ort.quantityLabel} · im Haus: '
                       '${posten.quantityLabel}',
@@ -275,7 +275,7 @@ class _ShelfScreenState extends State<ShelfScreen> {
 
     final menge = AppUtils.parseNumber(eingabe);
     if (menge == null) {
-      _snack('„$eingabe" ist keine Menge.', err: true);
+      _snack('„$eingabe“ ist keine Menge.', err: true);
       return;
     }
     try {

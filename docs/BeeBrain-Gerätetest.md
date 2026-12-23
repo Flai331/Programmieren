@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 99 · 23. Dezember 2026
+Stand: Build 100 · 23. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -57,14 +57,28 @@ allen dreien suchst du **überall**:
 * Codes und Beträge (`SO-042`, Rechnungssummen, Lagerwert) werden
   notfalls kleiner, aber nie abgeschnitten.
 
-Am Ende stellst du die Schrift zurück (Nr. 451).
+Am Ende stellst du die Schrift zurück (Nr. 458).
 
 ## Neu in dieser Fassung
 
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 99)** — **bei großer Schrift läuft nichts mehr über
+* **Ganz neu (Build 100)** — **die Anführungszeichen stehen jetzt
+  überall paarweise.** In Meldungen und Rückfragen der App stand links das
+  öffnende deutsche Zeichen und rechts ein gerades Zollzeichen — in 173
+  Sätzen quer durch die ganze App, vom Löschen-Dialog bis zur
+  Lagerbuchung. Jetzt steht rechts das schließende deutsche Zeichen. Zu
+  sehen ist das überall dort, wo die App einen Namen zitiert: Nr. 457.
+  Unter **Völker → Saison** lief außerdem bei größter Schrift der
+  Zeitraum einer Arbeit („Mai – Juli“) 24 Pixel aus dem Bild; er steht
+  jetzt unter dem Namen der Arbeit: Nr. 456. Innen dazu: die fünf
+  letzten Bildschirme, die in keinem Test liefen (Bienenjahr-Gang,
+  Wärmeschrank, Melitherm, Ort, Saisongang-Paket), werden jetzt bei jedem
+  Bau zweimal aufgebaut, und **Maßnahme erfassen** wird zum ersten Mal
+  wirklich ausgefüllt und gespeichert: Art, Sanftmut, Haken und Notiz
+  müssen danach so in der Datenbank stehen, wie sie eingetippt wurden.
+* **Neu in Build 99** — **bei großer Schrift läuft nichts mehr über
   den Rand.** Stellst du Android auf die größte Schriftstufe, schob sich
   auf neun Bildschirmen etwas aus dem Bild: am Start die Eimerzeile (269
   Pixel) und die Bestellzeile, in der Auswertung „Zusammen“ mit dem
@@ -157,7 +171,7 @@ Absender und die Eimer ohne Ort da.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #99**, **Datenbankversion 43**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #100**, **Datenbankversion 43**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
@@ -856,7 +870,9 @@ Sicherung wirft alles weg, was du bis hierher eingetragen hast.
 | 453 | **Große Schrift: „Speichern“ steht nur noch unten** | Mehr → **Firmendaten**: Oben in der Kopfzeile ist **kein** Speichern-Knopf mehr, nur noch das Zeichen für den Fehlerbericht. Gespeichert wird mit **„Firmendaten speichern“** ganz unten unter dem Formular — tipp drauf, die Meldung muss kommen. Dasselbe bei **Design und Vorlagen**: oben kein Knopf, unten **„Design speichern“**. | |
 | 454 | **Große Schrift: die Vorschau des Belegs bleibt klein** | Rechnung → Reiter **Vorlagen**: Die kleinen A4-Blätter zur Auswahl sehen **genauso aus wie bei normaler Schrift** — sie wachsen nicht mit, und keins läuft aus seinem Rahmen heraus. Dasselbe im Reiter **Design** bei der großen Vorschau: Die Tabellenköpfe darin bleiben klein. Das ist Absicht: Gedruckt wird der Beleg immer gleich, egal wie groß die Schrift am Handy steht. | |
 | 455 | **Große Schrift: der Rechnungseditor** | Eine Rechnung zum Bearbeiten öffnen und ganz nach unten: **„+ Position hinzufügen“**, **„📄 PDF generieren“**, **„Speichern“** und **„Speichern & Senden“** — jede Beschriftung ist ganz zu lesen, notfalls auf zwei Zeilen umgebrochen und mittig. Kein Wort ist abgeschnitten, kein Knopf steht über den Rand hinaus. | |
-| 456 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build wieder mit großer Schrift. | |
+| 456 | **Große Schrift: der Saisonplan** | Noch mit der größten Schriftstufe: unten in der Leiste **Völker** → oben auf **Saison** umschalten → eine Karte unter „Jetzt dran“ oder „Als Nächstes“: Der Zeitraum rechts (z. B. „Mai – Juli“) steht **unter** dem Namen der Arbeit, ganz und ohne „…“ am Ende. Nichts läuft rechts aus dem Bild. | |
+| 457 | **Anführungszeichen in den Meldungen** | Irgendeinen Posten im Lager löschen (nicht bestätigen, nur die Rückfrage ansehen): In „〈Name〉 wirklich löschen?“ steht rechts das **geschwungene** schließende Zeichen, nicht ein gerades Zollzeichen. Dasselbe bei: Volk löschen, Blühzeit löschen, einen Code überschreiben. | |
+| 458 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build wieder mit großer Schrift. | |
 
 ---
 

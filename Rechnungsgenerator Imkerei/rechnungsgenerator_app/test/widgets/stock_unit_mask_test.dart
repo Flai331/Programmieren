@@ -156,7 +156,7 @@ void main() {
     await tippe(tester, 'Honig');
     await tippe(tester, 'g');
     expect(einheit(tester), 'g',
-        reason: 'antippbar – damit man „g" nicht tippen muss');
+        reason: 'antippbar – damit man „g“ nicht tippen muss');
   });
 
   testWidgets('gespeichert wird, was in der Maske steht', (tester) async {

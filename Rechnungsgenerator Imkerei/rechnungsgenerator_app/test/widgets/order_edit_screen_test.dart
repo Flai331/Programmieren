@@ -115,7 +115,7 @@ void main() {
     expect(find.text('BE-2026-001'), findsOneWidget);
   });
 
-  testWidgets('die Rechnung behält Zahlungsziel und heißt „Neue Rechnung"',
+  testWidgets('die Rechnung behält Zahlungsziel und heißt „Neue Rechnung“',
       (tester) async {
     await zeigeEditor(tester, 'invoice');
     // „Neues Rechnung" stand hier bis Build 21 – der Artikel kam aus dem
@@ -131,7 +131,7 @@ void main() {
     expect(find.text('Rechnungsnummer'), findsOneWidget);
   });
 
-  testWidgets('das Angebot heißt „Neues Angebot"', (tester) async {
+  testWidgets('das Angebot heißt „Neues Angebot“', (tester) async {
     await zeigeEditor(tester, 'quote');
     await wartenAuf(tester, find.text('Neues Angebot'));
 

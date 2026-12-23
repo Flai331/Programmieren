@@ -1359,7 +1359,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
               child: const Text(
                 'Firmendaten sind noch nicht angelegt. Ohne sie hat der Beleg '
                 'keinen Absender und lässt sich nicht speichern – erst in den '
-                'Einstellungen unter „Firmendaten" eintragen.',
+                'Einstellungen unter „Firmendaten“ eintragen.',
                 style: TextStyle(fontSize: 12, height: 1.4),
               ),
             )
@@ -1443,7 +1443,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
               activeThumbColor: _peach,
               title: const Text('Bar bezahlt', style: TextStyle(fontSize: 14)),
               subtitle: const Text(
-                'Setzt die Rechnung auf „Bezahlt". Auf dem Beleg steht dann '
+                'Setzt die Rechnung auf „Bezahlt“. Auf dem Beleg steht dann '
                 'keine Zahlungsfrist und keine Bankverbindung – wer bar '
                 'bezahlt hat, soll nicht noch überweisen.',
                 style: TextStyle(
@@ -1461,7 +1461,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen>
           const SizedBox(height: 24),
           const Text(
             'Konto, Steuernummer und Netzadresse stehen in den Einstellungen '
-            'unter „Firmendaten". Sie standen bis Build 69 auch hier – und '
+            'unter „Firmendaten“. Sie standen bis Build 69 auch hier – und '
             'wirkten nur in der Vorschau: Das geteilte PDF nahm immer die '
             'Daten aus den Einstellungen. Jetzt steht jede Zahl an einer '
             'Stelle.',

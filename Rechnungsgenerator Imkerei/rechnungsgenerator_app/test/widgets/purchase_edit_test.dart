@@ -121,7 +121,7 @@ void main() {
         find.widgetWithText(TextField, 'Suchen oder neu tippen'),
         'Glashandel Nord');
     await tester.pump();
-    await tester.tap(find.text('„Glashandel Nord" übernehmen'));
+    await tester.tap(find.text('„Glashandel Nord“ übernehmen'));
     await wartenAuf(tester, find.text('Glashandel Nord'),
         warum: 'der Name im Feld');
 

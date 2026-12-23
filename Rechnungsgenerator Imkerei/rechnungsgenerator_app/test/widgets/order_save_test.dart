@@ -181,7 +181,7 @@ void main() {
             'ist wirklich gespeichert worden');
     expect(gespeichert['delivery_date'], startsWith('2026-12-06'),
         reason: 'der Termin stand im Feld und muss so zurückgeschrieben '
-            'werden – nicht als „heute"');
+            'werden – nicht als „heute“');
     expect(gespeichert['status'], 'ready',
         reason: 'abgefüllt bleibt abgefüllt');
     expect(gespeichert['document_type'], 'order');

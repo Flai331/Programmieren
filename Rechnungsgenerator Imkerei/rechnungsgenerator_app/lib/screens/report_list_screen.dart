@@ -65,7 +65,7 @@ class _ReportListScreenState extends State<ReportListScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Bericht löschen'),
-        content: Text('„${r.title}" wirklich löschen?'),
+        content: Text('„${r.title}“ wirklich löschen?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),

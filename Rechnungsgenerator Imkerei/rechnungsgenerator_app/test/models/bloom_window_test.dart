@@ -260,7 +260,7 @@ void main() {
       expect(s.label, 'blüht in 11 Tagen');
     });
 
-    test('einen Tag vorher heißt es „1 Tag" und nicht „1 Tagen"', () {
+    test('einen Tag vorher heißt es „1 Tag“ und nicht „1 Tagen“', () {
       expect(f.statusOn(const YearDay(month: 5, day: 31))!.label,
           'blüht in 1 Tag');
     });
@@ -281,7 +281,7 @@ void main() {
       expect(s.label, 'verblüht seit 1 Tag');
     });
 
-    test('bei Gleichstand gilt „kommt noch"', () {
+    test('bei Gleichstand gilt „kommt noch“', () {
       // Vom 5. Dezember sind es 178 Tage bis zum 1. Juni und 178 Tage seit
       // dem 10. Juni. Dann ist die Auskunft, die der Imker braucht, die
       // kommende Blüte.

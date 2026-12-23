@@ -292,7 +292,7 @@ class _QuickInvoiceScreenState extends State<QuickInvoiceScreen> {
                     dense: true,
                     title: const Text('Bar bezahlt'),
                     subtitle: const Text(
-                      'Dann steht die Rechnung gleich auf „bezahlt" und '
+                      'Dann steht die Rechnung gleich auf „bezahlt“ und '
                       'trägt keine Zahlungsfrist.',
                       style: TextStyle(fontSize: 11, color: _muted),
                     ),

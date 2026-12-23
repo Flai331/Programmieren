@@ -163,7 +163,7 @@ void main() {
   });
 
   group('Was in der Liste steht', () {
-    test('dueOf sagt „ausgeliefert" und drängt nicht', () {
+    test('dueOf sagt „ausgeliefert“ und drängt nicht', () {
       final b = zettel('b1', geliefert: DateTime(2026, 11, 28));
       final stand = OrderService.dueOf(b, heute);
       expect(stand, OrderDue.delivered);
@@ -172,7 +172,7 @@ void main() {
     });
 
     test('ein vergangener Wunschtermin heißt nach der Lieferung nicht mehr '
-        '„überfällig"', () {
+        '„überfällig“', () {
       // Der Fehler, der dabei mit verschwindet: Geliefert ist geliefert,
       // auch wenn der zugesagte Tag längst vorbei ist. Was jetzt aussteht,
       // ist die Rechnung – und das steht in der eigenen Zeile.

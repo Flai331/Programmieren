@@ -197,7 +197,7 @@ void main() {
     expect(find.byIcon(Icons.delete_outline), findsNothing);
   });
 
-  testWidgets('eine neue Gruppe steht vor „Nicht anzeigen"', (tester) async {
+  testWidgets('eine neue Gruppe steht vor „Nicht anzeigen“', (tester) async {
     await leer(tester);
     await oeffnen(tester);
 

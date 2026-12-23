@@ -219,7 +219,7 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
       final ok = await _confirm(
         titel: 'Haken zurücknehmen',
         text: 'Das nimmt ${gesetzt - ziel} Haken weg. Der Eimer steht '
-            'danach wieder auf „$zurueck".',
+            'danach wieder auf „$zurueck“.',
         knopf: 'Zurücknehmen',
       );
       if (ok != true) return;
@@ -285,7 +285,7 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
     final ok = await _confirm(
       titel: 'Zurück in die Kette',
       text: 'Der Eimer steht danach wieder auf '
-          '„${HoneyStates.labelOf(ziel)}" und lässt sich abfüllen.',
+          '„${HoneyStates.labelOf(ziel)}“ und lässt sich abfüllen.',
       knopf: 'Zurückstellen',
     );
     if (ok != true) return;
@@ -438,7 +438,7 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
       titel: 'Durch das Melitherm',
       text: 'Danach ist der Honig wieder flüssig: die Markierung fällt weg '
           'und der Eimer steht wieder auf '
-          '„${HoneyStates.labelOf(erster)}". Impfen und Rühren kommen '
+          '„${HoneyStates.labelOf(erster)}“. Impfen und Rühren kommen '
           'also noch einmal.',
       knopf: 'Ist durchgelaufen',
     );
@@ -1095,7 +1095,7 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
             OutlinedButton.icon(
               onPressed: () {
                 Clipboard.setData(ClipboardData(text: bucket.labelHint));
-                _snack('„${bucket.labelHint}" kopiert');
+                _snack('„${bucket.labelHint}“ kopiert');
               },
               icon: const Icon(Icons.copy, size: 14, color: _muted),
               label: Text(bucket.labelHint,
@@ -1417,7 +1417,7 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
           ElevatedButton.icon(
             onPressed: _advance,
             icon: const Icon(Icons.arrow_forward, size: 16),
-            label: Text('Weiter zu „${HoneyStates.labelOf(naechster)}"'),
+            label: Text('Weiter zu „${HoneyStates.labelOf(naechster)}“'),
             style: ElevatedButton.styleFrom(
               backgroundColor: Color(HoneyStates.colorOf(naechster)),
               foregroundColor: Colors.white,
@@ -1533,7 +1533,7 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
         OutlinedButton.icon(
           onPressed: _backToChain,
           icon: const Icon(Icons.undo, size: 16),
-          label: Text('Zurück zu „${HoneyStates.labelOf(_lastChainState())}"'),
+          label: Text('Zurück zu „${HoneyStates.labelOf(_lastChainState())}“'),
           style: OutlinedButton.styleFrom(
             foregroundColor: _peach,
             minimumSize: const Size.fromHeight(42),

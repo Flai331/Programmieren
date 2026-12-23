@@ -242,7 +242,7 @@ class Catalogs {
         'jedem Stand in der Völkerliste stehen. Umbenennen zieht über alle '
         'Völker mit.',
     bookingAction: 'Arbeiten, bei denen das Lager mitbucht. Was dabei '
-        'abgeht und entsteht, steht unter „Buchungsregeln".',
+        'abgeht und entsteht, steht unter „Buchungsregeln“.',
   };
 
   static String labelOf(String catalog) => _labels[catalog] ?? catalog;

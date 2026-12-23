@@ -123,7 +123,7 @@ void main() {
 
       expect(find.textContaining('kein NFC'), findsOneWidget);
       expect(find.text('Chip beschreiben?'), findsNothing,
-          reason: 'Eine Rückfrage, auf die nur „geht nicht" folgt, '
+          reason: 'Eine Rückfrage, auf die nur „geht nicht“ folgt, '
               'ist eine verlorene Handbewegung.');
     });
 

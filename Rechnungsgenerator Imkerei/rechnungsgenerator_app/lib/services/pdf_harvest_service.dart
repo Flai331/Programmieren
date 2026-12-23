@@ -131,7 +131,7 @@ class PdfHarvestService {
           ],
           pw.SizedBox(height: 6 * PdfPageFormat.mm),
           pw.Text(
-            'Jede Zahl steht an einer Maßnahme „Honigernte" am Volk. Der '
+            'Jede Zahl steht an einer Maßnahme „Honigernte“ am Volk. Der '
             'Stand ist der, an dem das Volk am Erntetag stand – aus dem '
             'Wanderbuch abgelesen, nicht der Platz von heute.',
             style:

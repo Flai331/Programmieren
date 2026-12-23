@@ -221,7 +221,7 @@ void main() {
           reason: 'die Zeitgrenze hat gegriffen');
     });
 
-    test('Unsinn statt Handschlag ist unverständlich, nicht „kein Netz"',
+    test('Unsinn statt Handschlag ist unverständlich, nicht „kein Netz“',
         () async {
       final geraet = await FakeStecker.starte(zugang: zugang, unsinn: true);
       addTearDown(geraet.stoppe);

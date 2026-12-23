@@ -209,7 +209,7 @@ class _ApiaryScreenState extends State<ApiaryScreen> {
                   for (final platz in _plaetze) _platzKarte(platz),
                   const SizedBox(height: 2),
                   const Text(
-                    '„Frei" zählt von Nummer 1 bis zur höchsten, die hier '
+                    '„Frei“ zählt von Nummer 1 bis zur höchsten, die hier '
                     'vergeben ist. Ob dahinter noch ein Platz ist, weiß '
                     'die App nicht.',
                     style: TextStyle(fontSize: 11, color: _muted, height: 1.35),

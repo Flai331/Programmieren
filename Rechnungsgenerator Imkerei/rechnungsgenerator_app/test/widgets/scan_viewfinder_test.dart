@@ -100,7 +100,7 @@ void main() {
         warum: 'der Sucher');
   });
 
-  testWidgets('„Scannen" auf dem Start-Bildschirm führt in den Sucher',
+  testWidgets('„Scannen“ auf dem Start-Bildschirm führt in den Sucher',
       (tester) async {
     await tester.runAsync(seede);
     // Der Weg, den der Imker wirklich geht: Start-Bildschirm, ein Druck.

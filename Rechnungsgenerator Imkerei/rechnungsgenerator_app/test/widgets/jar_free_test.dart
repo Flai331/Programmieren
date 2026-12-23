@@ -235,7 +235,7 @@ void main() {
       await wartenAuf(tester, find.textContaining('Honig'),
           warum: 'der Lagerposten');
       expect(find.textContaining('versprochen'), findsNothing,
-          reason: '„0 versprochen · 24 frei" wäre dieselbe Zahl zweimal');
+          reason: '„0 versprochen · 24 frei“ wäre dieselbe Zahl zweimal');
     });
   });
 

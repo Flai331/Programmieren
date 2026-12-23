@@ -37,7 +37,7 @@ void main() {
         'date': DateTime(2026, 5, 12).toIso8601String(),
         'type': HiveActionTypes.moved,
         // So sah ein Umzug in Build 84 aus: die Herkunft stand im Text.
-        'note': 'Von „1 WS Zuhause" nach Heidkamp · Reihe 2',
+        'note': 'Von „1 WS Zuhause“ nach Heidkamp · Reihe 2',
         'created_at': DateTime(2026, 5, 12, 9, 30).toIso8601String(),
       });
       final vorher = (await db.query(
@@ -87,7 +87,7 @@ void main() {
         'hive_id': 'v1',
         'date': DateTime(2026, 5, 12).toIso8601String(),
         'type': HiveActionTypes.moved,
-        'note': 'Von „1 WS Zuhause" nach Heidkamp',
+        'note': 'Von „1 WS Zuhause“ nach Heidkamp',
         'created_at': DateTime(2026, 5, 12, 9, 30).toIso8601String(),
       });
 
@@ -144,7 +144,7 @@ void main() {
       expect(gelesen.note, 'mit dem Hänger');
     });
 
-    test('„ohne Stand" bleibt „ohne Stand" und wird nicht zu „keine Angabe"',
+    test('„ohne Stand“ bleibt „ohne Stand“ und wird nicht zu „keine Angabe“',
         () async {
       final db = await databaseFactory.openDatabase(
         inMemoryDatabasePath,

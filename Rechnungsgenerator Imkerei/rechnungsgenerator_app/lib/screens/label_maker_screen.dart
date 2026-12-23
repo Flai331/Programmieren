@@ -99,7 +99,7 @@ class _LabelMakerScreenState extends State<LabelMakerScreen> {
     if (!mounted) return;
 
     if (zeile == null) {
-      _sagen('Die Nummer „$nummer" zeigt schon auf etwas anderes. '
+      _sagen('Die Nummer „$nummer“ zeigt schon auf etwas anderes. '
           'Lös sie dort erst, oder nimm eine andere.');
       return;
     }
@@ -126,7 +126,7 @@ class _LabelMakerScreenState extends State<LabelMakerScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Klebt an „$ort" schon ein Aufkleber oder Chip mit einer '
+              'Klebt an „$ort“ schon ein Aufkleber oder Chip mit einer '
               'Nummer, tipp sie hier ein — dann führt der. Sonst lass das '
               'Feld leer: Die App erzeugt eine und druckt sie als QR-Code.',
               style: const TextStyle(fontSize: 12, color: _muted),
@@ -205,7 +205,7 @@ class _LabelMakerScreenState extends State<LabelMakerScreen> {
 
   Future<void> _zielAendern(ScanCodeModel code) async {
     final wahl = await askForPlaceTarget(context,
-        titel: 'Wohin führt „${code.value}"?',
+        titel: 'Wohin führt „${code.value}“?',
         name: code.target,
         number: code.targetNumber);
     if (wahl == null) return;
@@ -219,8 +219,8 @@ class _LabelMakerScreenState extends State<LabelMakerScreen> {
       builder: (dialog) => AlertDialog(
         title: const Text('Aufkleber lösen?'),
         content: Text(
-          '„${code.value}" zeigt dann auf nichts mehr. Der nächste Scan '
-          'fragt wieder, wozu die Nummer gehört. „${code.target}" selbst '
+          '„${code.value}“ zeigt dann auf nichts mehr. Der nächste Scan '
+          'fragt wieder, wozu die Nummer gehört. „${code.target}“ selbst '
           'bleibt — der Ort steht an den Eimern und Völkern, die dort '
           'stehen.',
           style: const TextStyle(fontSize: 13),
@@ -282,7 +282,7 @@ class _LabelMakerScreenState extends State<LabelMakerScreen> {
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 48),
                       child: Text(
-                        'Noch kein Aufkleber. Mit „Neuer Aufkleber" unten '
+                        'Noch kein Aufkleber. Mit „Neuer Aufkleber“ unten '
                         'entsteht der erste — du brauchst dafür nichts zu '
                         'scannen.',
                         style: TextStyle(fontSize: 13, color: _muted),

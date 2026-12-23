@@ -116,7 +116,7 @@ class ApiaryService {
           sortOrder: reihe,
           createdAt: DateTime.now(),
         ).toMap());
-    FeedbackService.log('🐝 Bienenstand angelegt: „$sauber"');
+    FeedbackService.log('🐝 Bienenstand angelegt: „$sauber“');
     return null;
   }
 
@@ -178,12 +178,12 @@ class ApiaryService {
     if (ziel != null && ziel.id != stand.id) {
       await db.delete('apiaries', where: 'id = ?', whereArgs: [stand.id]);
       FeedbackService.log(
-          '🐝 Bienenstände zusammengelegt: „${stand.name}" → „${ziel.name}"');
+          '🐝 Bienenstände zusammengelegt: „${stand.name}“ → „${ziel.name}“');
       return null;
     }
     await db.update('apiaries', {'name': sauber},
         where: 'id = ?', whereArgs: [stand.id]);
-    FeedbackService.log('🐝 Bienenstand umbenannt: „${stand.name}" → „$sauber"');
+    FeedbackService.log('🐝 Bienenstand umbenannt: „${stand.name}“ → „$sauber“');
     return null;
   }
 
@@ -205,13 +205,13 @@ class ApiaryService {
     final dort = {for (final s in await spots(ziel.name)) s.name};
     final geteilt = hier.intersection(dort);
     if (geteilt.isEmpty) {
-      return 'Den Stand „${ziel.name}" gibt es schon — die beiden werden '
+      return 'Den Stand „${ziel.name}“ gibt es schon — die beiden werden '
           'zusammengelegt.';
     }
     final liste = (geteilt.toList()..sort())
-        .map((p) => p.isEmpty ? 'ohne Aufstellungsort' : '„$p"')
+        .map((p) => p.isEmpty ? 'ohne Aufstellungsort' : '„$p“')
         .join(', ');
-    return 'Den Stand „${ziel.name}" gibt es schon — die beiden werden '
+    return 'Den Stand „${ziel.name}“ gibt es schon — die beiden werden '
         'zusammengelegt. Beide haben $liste: Dort können danach zwei Völker '
         'dieselbe Nummer tragen. Sieh die Nummern nach.';
   }
@@ -229,7 +229,7 @@ class ApiaryService {
     await _namen.delete(NameFields.hiveLocation, stand.name);
     final db = await _db.database;
     await db.delete('apiaries', where: 'id = ?', whereArgs: [stand.id]);
-    FeedbackService.log('🐝 Bienenstand gelöscht: „${stand.name}"');
+    FeedbackService.log('🐝 Bienenstand gelöscht: „${stand.name}“');
     return null;
   }
 
@@ -251,7 +251,7 @@ class ApiaryService {
     if (name.isEmpty) return 'Ein Stand braucht einen Namen.';
     final doppelt = await byName(name);
     if (doppelt != null && doppelt.id != eigeneId) {
-      return 'Den Stand „${doppelt.name}" gibt es schon.';
+      return 'Den Stand „${doppelt.name}“ gibt es schon.';
     }
     return null;
   }

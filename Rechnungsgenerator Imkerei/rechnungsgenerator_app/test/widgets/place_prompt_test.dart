@@ -111,7 +111,7 @@ void main() {
     expect(knopf(tester).onPressed, isNotNull);
   });
 
-  testWidgets('ganz leer heißt „nirgends mehr" und ist erlaubt',
+  testWidgets('ganz leer heißt „nirgends mehr“ und ist erlaubt',
       (tester) async {
     // Beides leer ist kein Versehen, sondern die Angabe, dass der Eimer
     // nirgends mehr steht. Die darf der Dialog herausgeben.

@@ -118,7 +118,7 @@ void main() {
     return [for (final e in dir.listSync()) p.basename(e.path)];
   }
 
-  testWidgets('„+ Datei" legt die Zeile in der gewählten Mappe an',
+  testWidgets('„+ Datei“ legt die Zeile in der gewählten Mappe an',
       (tester) async {
     await tester.runAsync(seede);
     await waehlerLiefert(tester, ['Preisliste.pdf']);
@@ -171,7 +171,7 @@ void main() {
         find.widgetWithText(TextField, 'Suchen oder neu tippen'),
         'Preislisten');
     await tester.pump(const Duration(milliseconds: 200));
-    await tester.tap(find.text('„Preislisten" übernehmen'));
+    await tester.tap(find.text('„Preislisten“ übernehmen'));
     await wartenAuf(tester, find.text('Hinterlegen'),
         warum: 'das Blatt nach der Auswahl');
     await tester.tap(find.text('Hinterlegen'));

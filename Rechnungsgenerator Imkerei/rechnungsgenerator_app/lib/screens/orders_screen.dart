@@ -321,7 +321,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
       title: 'Ohne Rechnung vom Tisch',
       intro:
           'Geld in die Hand, kein Beleg. Der Merkzettel verschwindet '
-          'aus „offen".',
+          'aus „offen“.',
       bookLabel: 'Abhaken und buchen',
       onlyLabel: 'nur abhaken, nichts buchen',
       logContext: 'Orders._ohneRechnungErledigen',
@@ -346,7 +346,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
       title: 'Wartet auf Barzahlung',
       intro:
           'Die Ware ist raus und wird ausgebucht, bezahlt ist noch '
-          'nichts. Der Merkzettel bleibt unter „offen", bis das Geld da '
+          'nichts. Der Merkzettel bleibt unter „offen“, bis das Geld da '
           'ist.',
       bookLabel: 'Ausbuchen und auf Geld warten',
       onlyLabel: 'nur vormerken, nichts buchen',

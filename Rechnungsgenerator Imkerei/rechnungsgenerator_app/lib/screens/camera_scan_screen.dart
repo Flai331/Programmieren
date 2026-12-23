@@ -70,7 +70,7 @@ class CameraScanScreen extends StatefulWidget {
         'CameraAccessDeniedWithoutPrompt' ||
         'CameraAccessRestricted' =>
           'Die App darf nicht an die Kamera. In den Android-Einstellungen '
-              'unter „Apps › BeeBrain › Berechtigungen" freigeben, dann '
+              'unter „Apps › BeeBrain › Berechtigungen“ freigeben, dann '
               'nochmal. Bis dahin: Foto oder NFC.',
         'CameraPermissionsRequestOngoing' =>
           'Android fragt gerade noch nach der Kamera. Antworten, dann '

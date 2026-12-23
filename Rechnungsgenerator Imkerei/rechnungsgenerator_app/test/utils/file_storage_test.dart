@@ -51,7 +51,7 @@ void main() {
     expect(await imOrdner(), [name]);
   });
 
-  test('zweimal „Preisliste.pdf" sind zwei Dateien', () async {
+  test('zweimal „Preisliste.pdf“ sind zwei Dateien', () async {
     final erste = await FileStorage.save(await quelle('a.pdf', 'alt'),
         displayName: 'Preisliste.pdf');
     final zweite = await FileStorage.save(await quelle('b.pdf', 'neu'),
@@ -63,7 +63,7 @@ void main() {
         reason: 'die erste darf von der zweiten nicht überschrieben werden');
   });
 
-  test('ein Name mit „../" landet nicht außerhalb des Ordners', () async {
+  test('ein Name mit „../“ landet nicht außerhalb des Ordners', () async {
     final name = await FileStorage.save(await quelle('a.pdf'),
         displayName: '../../entwischt.pdf');
 

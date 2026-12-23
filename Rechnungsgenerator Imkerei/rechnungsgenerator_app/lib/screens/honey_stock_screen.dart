@@ -42,7 +42,7 @@ class HoneyStockScreen extends StatefulWidget {
           'dahin: eintippen geht immer.';
     }
     if (gelesen.isEmpty) return 'Auf dem Bild war kein Text zu finden.';
-    return 'Gelesen wurde „$gelesen" – darin steckt kein vergebener '
+    return 'Gelesen wurde „$gelesen“ – darin steckt kein vergebener '
         'Eimer-Code.';
   }
 
@@ -64,7 +64,7 @@ class HoneyStockScreen extends StatefulWidget {
     if (onlyOpen) return 'Nichts zu tun – alle Eimer ruhen';
     if (state != null) return 'Kein Eimer in diesem Zustand';
     return 'Alle Eimer sind leer. Sie stehen als Nachweis weiter da – '
-        '„Leere zeigen" holt sie auf den Schirm.';
+        '„Leere zeigen“ holt sie auf den Schirm.';
   }
 
   @override
@@ -274,7 +274,7 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
                 style: const TextStyle(fontSize: 12, color: _muted),
               ),
               const SizedBox(height: 10),
-              Text('Gelesen: „${_readable(read)}"',
+              Text('Gelesen: „${_readable(read)}“',
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -348,7 +348,7 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
       if (gefunden != null) {
         await _onFound(gefunden, fromCamera: fromCamera);
       } else {
-        _snack('Eimer „$gewaehlt" nicht gefunden');
+        _snack('Eimer „$gewaehlt“ nicht gefunden');
       }
       return;
     }
@@ -361,8 +361,8 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
       return;
     }
     _snack(BucketCode.isWellFormed(read)
-        ? 'Keinen Eimer mit „$read" gefunden'
-        : '„$read" sieht nach keinem Eimer-Code aus');
+        ? 'Keinen Eimer mit „$read“ gefunden'
+        : '„$read“ sieht nach keinem Eimer-Code aus');
   }
 
   /// Eimer aus der geladenen Liste, null wenn sie ihn nicht kennt.
@@ -1163,7 +1163,7 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
               padding: EdgeInsets.symmetric(horizontal: 24),
               child: Text(
                 'Leg einen Eimer an – die App vergibt einen Code wie '
-                '„SO-042", den du mit Stift auf den Deckel schreibst. '
+                '„SO-042“, den du mit Stift auf den Deckel schreibst. '
                 'Dazu ein Kästchen mit Strichen für den Zustand. Später '
                 'genügen die drei Ziffern, um den Eimer wiederzufinden.',
                 textAlign: TextAlign.center,

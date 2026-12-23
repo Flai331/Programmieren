@@ -346,7 +346,7 @@ void main() {
     test('fehlt die Größe, die der Haken verlangt, passt nichts', () {
       final leergut = _regel(id: 'r', gruppe: StockCategories.jars);
       expect(leergut.matches(posten('leer-500')), isFalse,
-          reason: 'lieber eine Zeile, die „fehlt" sagt, als eine, die '
+          reason: 'lieber eine Zeile, die „fehlt“ sagt, als eine, die '
               'irgendeinen Posten trifft');
     });
 
@@ -637,7 +637,7 @@ void main() {
           'r-glas');
 
       expect(glas.label, contains('Methonig'),
-          reason: 'bei „Sonstiges" hilft der Schlüssel XX niemandem');
+          reason: 'bei „Sonstiges“ hilft der Schlüssel XX niemandem');
     });
 
     test('Menge je Stück: zwei Etiketten, ein Karton je zwölf', () {
@@ -957,7 +957,7 @@ void main() {
           ereignisse.where((e) => e.kind == HoneyEventKinds.bottling).toList();
       expect(abfuellung, hasLength(1));
       expect(abfuellung.single.jarItemId, 'glas-so-500',
-          reason: 'der Haken „das entsteht hier" sagt, welche Zeile gemeint '
+          reason: 'der Haken „das entsteht hier“ sagt, welche Zeile gemeint '
               'ist');
       expect(abfuellung.single.jarCount, 120);
       expect(abfuellung.single.removedKg, 60);

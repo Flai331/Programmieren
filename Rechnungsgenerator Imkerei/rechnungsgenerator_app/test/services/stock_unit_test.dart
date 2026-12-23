@@ -80,7 +80,7 @@ void main() {
           'Mittelwände');
     });
 
-    test('„Vorschlag" ist genau das, was vorgeschlagen wird', () {
+    test('„Vorschlag“ ist genau das, was vorgeschlagen wird', () {
       // Daran erkennt die Maske Selbstgeschriebenes. Steht hier zu wenig,
       // bleibt beim Wechsel der Warengruppe eine falsche Einheit stehen;
       // steht hier zu viel, wird Selbstgeschriebenes überschrieben.

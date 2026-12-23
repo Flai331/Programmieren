@@ -218,14 +218,14 @@ void main() {
     ]) {
       final platz = tester.getRect(find.text(beschriftung));
       expect(platz.left, greaterThanOrEqualTo(0),
-          reason: '„$beschriftung" fängt links im Bild an');
+          reason: '„$beschriftung“ fängt links im Bild an');
       expect(platz.right, lessThanOrEqualTo(breite),
-          reason: '„$beschriftung" lief vorher rechts aus dem Bild — und '
+          reason: '„$beschriftung“ lief vorher rechts aus dem Bild — und '
               'ein Zustand, den man nicht findet, sieht aus wie keiner');
     }
   });
 
-  testWidgets('der Knopf „Eimer" legt sich nicht auf den letzten Eimer',
+  testWidgets('der Knopf „Eimer“ legt sich nicht auf den letzten Eimer',
       (tester) async {
     await tester.runAsync(seede);
     await oeffne(tester, schrift: 1.6);

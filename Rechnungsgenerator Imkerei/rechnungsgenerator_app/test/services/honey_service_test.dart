@@ -119,7 +119,7 @@ void main() {
   });
 
   group('Zustände – die Hakenliste', () {
-    test('„Weiter" läuft die vier Haken ab und hört dann auf', () {
+    test('„Weiter“ läuft die vier Haken ab und hört dann auf', () {
       final kette = <String>[HoneyStates.extracted];
       var aktuell = HoneyStates.extracted;
       for (var i = 0; i < 10; i++) {
@@ -183,7 +183,7 @@ void main() {
       expect(_bucket(state: HoneyStates.feedHoney).labelHint, 'SO-042  [F]');
     });
 
-    test('„fertig gerührt" verlangt dieselben drei Striche', () {
+    test('„fertig gerührt“ verlangt dieselben drei Striche', () {
       // Der alte Schlüssel steht noch in Verlaufszeilen und Sicherungen.
       // Käme er mit einem Strich weniger zurück, müsste der Imker etwas
       // wegwischen – mit Permanentmarker.
@@ -281,7 +281,7 @@ void main() {
       expect(_bucket(variety: HoneyVarieties.lime).varietyLabel, 'Linde');
     });
 
-    test('bei „Sonstige" steht der freie Name am Eimer', () {
+    test('bei „Sonstige“ steht der freie Name am Eimer', () {
       expect(
           _bucket(variety: HoneyVarieties.other, varietyName: 'Phacelia')
               .varietyLabel,

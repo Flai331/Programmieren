@@ -81,7 +81,7 @@ void main() {
     test('Ein leerer Text liest sich wie ein leerer Chip', () {
       final r = NfcService.textRecord('');
 
-      expect(r.payload.length, 3, reason: 'Kopfbyte und „de", nichts weiter.');
+      expect(r.payload.length, 3, reason: 'Kopfbyte und „de“, nichts weiter.');
       expect(NfcService.ndefText(r), isNull,
           reason: 'Nichts drauf ist nichts drauf, kein leerer Text.');
     });

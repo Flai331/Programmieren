@@ -174,7 +174,7 @@ class _ApiaryPickerState extends State<_ApiaryPicker> {
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.add, size: 20, color: _peach),
-                title: Text('Stand „$_eingabe" anlegen'),
+                title: Text('Stand „$_eingabe“ anlegen'),
                 subtitle: const Text(
                   'Adresse, Koordinaten und Eigentümer trägst du unter '
                   'Mehr → Bienenstände nach.',

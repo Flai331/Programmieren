@@ -102,7 +102,7 @@ void main() {
 
       expect(plan.isPossible, isTrue);
       expect(plan.effect,
-          'Der Zustand geht zurück auf „${HoneyStates.labelOf(HoneyStates.seeded)}".');
+          'Der Zustand geht zurück auf „${HoneyStates.labelOf(HoneyStates.seeded)}“.');
     });
 
     test('ein älterer Zustand bleibt stehen', () {
@@ -139,7 +139,7 @@ void main() {
       expect(plan.blocked, contains('erste Zustand'));
     });
 
-    test('„leer" lässt sich nicht von Hand zurücknehmen, solange der Eimer '
+    test('„leer“ lässt sich nicht von Hand zurücknehmen, solange der Eimer '
         'leer ist', () {
       // Diesen Zustand setzt die App selbst. Ließe er sich wegnehmen, stünde
       // ein leerer Eimer wieder als abfüllfertig in der Liste – und beim
@@ -176,7 +176,7 @@ void main() {
           HoneyService.planUndo(
                   event: neu, bucket: derEimer(), events: [neu, alt])
               .effect,
-          'Der Platz geht zurück auf „Wärmeschrank".');
+          'Der Platz geht zurück auf „Wärmeschrank“.');
       expect(
           HoneyService.planUndo(event: alt, bucket: derEimer(), events: [alt])
               .effect,
@@ -633,7 +633,7 @@ void main() {
           await service.undoPlan(await zeileVom(HoneyEventKinds.location));
 
       expect(vorschau.isPossible, isTrue);
-      expect(vorschau.effect, 'Der Platz geht zurück auf „Keller Regal · 1".');
+      expect(vorschau.effect, 'Der Platz geht zurück auf „Keller Regal · 1“.');
     });
   });
 
@@ -718,7 +718,7 @@ void main() {
       expect(HoneyWarmer.fromEvents(await verlauf()), isNull);
     });
 
-    test('„leer" von Hand zurücknehmen wird abgewiesen', () async {
+    test('„leer“ von Hand zurücknehmen wird abgewiesen', () async {
       final service = await dienst();
       final bucket = await eimerAnlegen();
       await abfuellen(service, bucket, glaeser: 50);

@@ -678,7 +678,7 @@ class StockService {
       throw ArgumentError(her.isEmpty
           ? 'Ohne Ort liegen nur '
               '${AppUtils.formatQuantity(verfuegbar, stand.unit)}.'
-          : 'In „$her" liegen nur '
+          : 'In „$her“ liegen nur '
               '${AppUtils.formatQuantity(verfuegbar, stand.unit)}.');
     }
 

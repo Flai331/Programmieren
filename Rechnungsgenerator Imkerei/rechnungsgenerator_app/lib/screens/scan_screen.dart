@@ -247,7 +247,7 @@ class _ScanScreenState extends State<ScanScreen> {
       builder: (dialog) => AlertDialog(
         title: const Text('Ist das der richtige?'),
         content: Text(
-          'Gelesen wurde „${treffer.value}". Das passt nicht Zeichen für '
+          'Gelesen wurde „${treffer.value}“. Das passt nicht Zeichen für '
           'Zeichen, am nächsten dran ist ${_beschreibung(treffer)}.',
           style: const TextStyle(fontSize: 13),
         ),
@@ -267,7 +267,7 @@ class _ScanScreenState extends State<ScanScreen> {
   static String _beschreibung(ScanHit treffer) => switch (treffer.kind) {
         ScanKinds.hive => 'Volk ${treffer.hive!.displayLabel}',
         ScanKinds.bucket => 'Eimer ${treffer.bucket!.code}',
-        ScanKinds.place => 'Ort „${treffer.place}"',
+        ScanKinds.place => 'Ort „${treffer.place}“',
         _ => 'nichts',
       };
 
@@ -383,7 +383,7 @@ class _ScanScreenState extends State<ScanScreen> {
             kind: ScanKinds.place,
             target: ziel.name,
             number: ziel.number);
-        _gemerkt('Ort „${ziel.label}"');
+        _gemerkt('Ort „${ziel.label}“');
         // Den Ablauf liest der Dienst am Ort — hier zu raten hieße, eine
         // zweite Wahrheit aufzuschreiben.
         return _scan.resolve(wert, source: source);

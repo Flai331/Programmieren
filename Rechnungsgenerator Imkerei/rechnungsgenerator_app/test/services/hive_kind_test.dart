@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// Die Art eines Volkes: drei Vorschläge, freier Text erlaubt.
 void main() {
   group('normalize', () {
-    test('leer heißt „nichts gesagt"', () {
+    test('leer heißt „nichts gesagt“', () {
       expect(HiveKinds.normalize(null), isNull);
       expect(HiveKinds.normalize(''), isNull);
       expect(HiveKinds.normalize('   '), isNull);
@@ -26,7 +26,7 @@ void main() {
       expect(HiveKinds.shortOf(HiveKinds.production), 'WV');
       expect(HiveKinds.shortOf(HiveKinds.miniplus), 'MP');
       expect(HiveKinds.shortOf(HiveKinds.nucleus), 'Ableger',
-          reason: '„Ableger" ist schon kurz genug');
+          reason: '„Ableger“ ist schon kurz genug');
     });
 
     test('lässt fremden Text ungekürzt stehen', () {

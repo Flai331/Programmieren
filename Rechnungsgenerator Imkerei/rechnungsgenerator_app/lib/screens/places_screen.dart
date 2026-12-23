@@ -111,7 +111,7 @@ class _PlacesScreenState extends State<PlacesScreen> {
               padding: EdgeInsets.fromLTRB(16, 16, 16, fabPadding(context)),
               children: [
                 const Text(
-                  'Ein Ort ist, wo etwas liegt („Keller Regal") oder wo '
+                  'Ein Ort ist, wo etwas liegt („Keller Regal“) oder wo '
                   'gearbeitet wird (Wärmeschrank, Melitherm, Abfüllplatz). '
                   'Beides zusammen geht auch: Was im Wärmeschrank steht, '
                   'liegt dort.',
@@ -150,7 +150,7 @@ class _PlacesScreenState extends State<PlacesScreen> {
                 const SizedBox(height: 16),
                 const Text(
                   'Bienenstände stehen nicht hier: die haben ihre eigene '
-                  'Liste unter „Mehr → Bienenstände".',
+                  'Liste unter „Mehr → Bienenstände“.',
                   style: TextStyle(fontSize: 10, color: _muted, height: 1.35),
                 ),
               ],
@@ -354,7 +354,7 @@ class _OrtDialogState extends State<_OrtDialog> {
     final ja = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: Text('„${ort.name}" löschen?'),
+        title: Text('„${ort.name}“ löschen?'),
         content: Text(satz),
         actions: [
           TextButton(

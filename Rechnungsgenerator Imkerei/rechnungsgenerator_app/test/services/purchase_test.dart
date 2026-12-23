@@ -582,7 +582,7 @@ void main() {
       final wieder = await datenbank.getPurchase('ek-1');
       expect(wieder!.paid, isTrue);
       expect(wieder.updatedAt, isNotNull,
-          reason: 'beweist, dass geschrieben wurde – „bezahlt" allein könnte '
+          reason: 'beweist, dass geschrieben wurde – „bezahlt“ allein könnte '
               'auch der gesäte Wert sein');
     });
   });

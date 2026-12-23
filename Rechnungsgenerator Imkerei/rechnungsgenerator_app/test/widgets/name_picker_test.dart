@@ -111,7 +111,7 @@ void main() {
     await tester.enterText(
         find.widgetWithText(TextField, 'Suchen oder neu tippen'), 'Wiesenweg');
     await tester.pump();
-    await tester.tap(find.text('„Wiesenweg" übernehmen'));
+    await tester.tap(find.text('„Wiesenweg“ übernehmen'));
     await wartenAuf(tester, find.text('gewählt: Wiesenweg'),
         warum: 'der neue Name im Feld');
   });
@@ -127,7 +127,7 @@ void main() {
     await tester.enterText(
         find.widgetWithText(TextField, 'Suchen oder neu tippen'), 'hausstand');
     await tester.pump();
-    expect(find.text('„hausstand" übernehmen'), findsNothing,
+    expect(find.text('„hausstand“ übernehmen'), findsNothing,
         reason: 'Groß und klein ist derselbe Ort');
 
     await tester.tap(find.text('Hausstand'));

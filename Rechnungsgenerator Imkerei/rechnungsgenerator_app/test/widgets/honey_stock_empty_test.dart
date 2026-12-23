@@ -125,7 +125,7 @@ void main() {
           reason: 'leere Eimer sind ausgeblendet');
     });
 
-    testWidgets('„Leere zeigen" holt die Eimer zurück', (tester) async {
+    testWidgets('„Leere zeigen“ holt die Eimer zurück', (tester) async {
       await tester.runAsync(seede);
       await oeffne(tester);
 
@@ -178,8 +178,8 @@ void main() {
       await oeffne(tester);
 
       expect(find.text('Eimer mit Inhalt'), findsOneWidget,
-          reason: 'mit „Leere zeigen" stehen mehr Eimer in der Liste, als '
-              'eine Zahl namens „Eimer" versprechen würde');
+          reason: 'mit „Leere zeigen“ stehen mehr Eimer in der Liste, als '
+              'eine Zahl namens „Eimer“ versprechen würde');
     });
   });
 }

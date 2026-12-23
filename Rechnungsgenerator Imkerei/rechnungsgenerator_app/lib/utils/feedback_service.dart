@@ -934,7 +934,7 @@ class _InfoBanner extends StatelessWidget {
       color = Colors.blue;
       icon = Icons.mail_outline;
       text = 'Wird gespeichert und geht an $supportEmail. '
-          'Über „Teilen" auch an jede andere App. Alle Berichte findest '
+          'Über „Teilen“ auch an jede andere App. Alle Berichte findest '
           'du unter Einstellungen.';
     }
 

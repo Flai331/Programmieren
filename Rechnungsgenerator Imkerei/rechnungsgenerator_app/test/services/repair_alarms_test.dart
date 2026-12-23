@@ -135,7 +135,7 @@ void main() {
           '2 Stk: Loch in der Beute');
     });
 
-    test('der Text sagt nicht „heute"', () {
+    test('der Text sagt nicht „heute“', () {
       // Die Meldung kommt ungenau (Doze); nach Mitternacht wäre „heute"
       // falsch, der Termin steht ohnehin im Lager am Schaden.
       final text = RepairAlarms.textFor(schaden(place: 'Keller'), posten());
@@ -177,7 +177,7 @@ void main() {
           reason: 'die Kennung rechnet Kotlin aus Schaden und Art');
       expect(argumente['kind'], 'reparatur');
       expect(argumente['channel'], 'reparatur',
-          reason: 'sonst stünde über der Meldung „Wärmeschrank"');
+          reason: 'sonst stünde über der Meldung „Wärmeschrank“');
       expect(argumente['dueAtMillis'],
           DateTime(2026, 5, 20, 8).millisecondsSinceEpoch);
       expect(argumente['title'], 'Zander-Beute: Reparatur fällig');

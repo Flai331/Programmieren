@@ -153,7 +153,7 @@ class _ChipWriteButtonState extends State<ChipWriteButton> {
       case NfcWriteResult.geschrieben:
         _sag('✓ Chip beschrieben: $wert');
       case NfcWriteResult.zuKlein:
-        _sag('Der Chip hat zu wenig Platz für „$wert". '
+        _sag('Der Chip hat zu wenig Platz für „$wert“. '
             'Ein größerer Chip geht.');
       case NfcWriteResult.keinChip:
         _sag('Kein Chip angelegt. Nochmal antippen und den Chip an die '
@@ -169,7 +169,7 @@ class _ChipWriteButtonState extends State<ChipWriteButton> {
       builder: (ctx) => AlertDialog(
         title: const Text('Chip beschreiben?'),
         content: Text(
-          'Darauf kommt „$wert" — für ${widget.label}.\n\n'
+          'Darauf kommt „$wert“ — für ${widget.label}.\n\n'
           'Halte den Chip nach dem Antippen an die Rückseite des Handys '
           'und lass ihn liegen, bis die Meldung kommt.',
           style: const TextStyle(fontSize: 13),

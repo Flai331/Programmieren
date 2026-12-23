@@ -148,12 +148,12 @@ void main() {
       final abgang = bewegungen.singleWhere((b) => b.quantity < 0);
       final zugang = bewegungen.singleWhere((b) => b.quantity > 0);
       expect(abgang.place, isNull,
-          reason: 'der Abgang kommt aus „ohne Ort", also ohne Ortsangabe');
+          reason: 'der Abgang kommt aus „ohne Ort“, also ohne Ortsangabe');
       expect(abgang.note, 'umgelagert nach Keller Regal',
           reason: 'die Notiz sagt, wohin es ging');
       expect(zugang.place, 'Keller Regal');
       expect(zugang.note, 'verortet',
-          reason: 'aus „ohne Ort" wird „verortet", nicht „umgelagert aus"');
+          reason: 'aus „ohne Ort“ wird „verortet“, nicht „umgelagert aus“');
 
       final gesamt = await datenbank.getStockBalances();
       expect(gesamt['lager-1'], closeTo(120, 0.0001),
@@ -161,7 +161,7 @@ void main() {
       final jeOrt = await datenbank.getStockBalancesByPlace();
       expect(jeOrt['lager-1']?['keller regal'], 50);
       expect(jeOrt['lager-1']?[''], 70,
-          reason: 'der Rest bleibt als „ohne Ort" stehen');
+          reason: 'der Rest bleibt als „ohne Ort“ stehen');
     });
 
     test('Notiz am Zugang nennt den Herkunftsort', () async {
@@ -319,13 +319,13 @@ void main() {
 
       expect(fehler, isA<ArgumentError>());
       expect((fehler as ArgumentError).message,
-          'In „Keller Regal" liegen nur 120 Stk.',
+          'In „Keller Regal“ liegen nur 120 Stk.',
           reason: 'der Bildschirm zeigt genau diesen Satz');
       expect(await anzahlBewegungen('lager-1'), vorher,
           reason: 'abgewiesen heißt: nichts gebucht');
     });
 
-    test('mehr als „ohne Ort" abgewiesen, mit dem Satz des Dienstes',
+    test('mehr als „ohne Ort“ abgewiesen, mit dem Satz des Dienstes',
         () async {
       final lager = await oeffne();
       await lager.book(
@@ -340,7 +340,7 @@ void main() {
       expect(fehler, isA<ArgumentError>());
       expect((fehler as ArgumentError).message,
           'Ohne Ort liegen nur 120 Stk.',
-          reason: 'bei „ohne Ort" ist der Satz ein anderer – er nennt '
+          reason: 'bei „ohne Ort“ ist der Satz ein anderer – er nennt '
               'keinen Ortsnamen');
       expect(await anzahlBewegungen('lager-1'), vorher);
     });
@@ -590,7 +590,7 @@ void main() {
       test('ohne Ort ist es das, was ohne Ort liegt', () {
         expect(StockService.availableAt(stand, null), 15);
         expect(StockService.availableAt(stand, ''), 15,
-            reason: 'ein leerer Ortsname ist „ohne Ort", nicht ein Fehler');
+            reason: 'ein leerer Ortsname ist „ohne Ort“, nicht ein Fehler');
       });
 
       test('an einem Ort, den der Posten nicht führt, liegt nichts', () {

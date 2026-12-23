@@ -181,7 +181,7 @@ void main() {
 
     tearDown(() => antworte(null));
 
-    test('ein Satz kommt als „gehört" zurück', () async {
+    test('ein Satz kommt als „gehört“ zurück', () async {
       antworte((_) async => '  Zwei Waben Brut  ');
 
       final ergebnis = await SpeechService.listen(prompt: 'Notiz');
@@ -190,19 +190,19 @@ void main() {
       expect(ergebnis.text, 'Zwei Waben Brut');
     });
 
-    test('nichts Verstandenes ist „nichts" und kein Fehler', () async {
+    test('nichts Verstandenes ist „nichts“ und kein Fehler', () async {
       antworte((_) async => null);
 
       expect((await SpeechService.listen()).outcome, SpeechOutcome.nothing);
     });
 
-    test('leerer Text ist auch „nichts"', () async {
+    test('leerer Text ist auch „nichts“', () async {
       antworte((_) async => '   ');
 
       expect((await SpeechService.listen()).outcome, SpeechOutcome.nothing);
     });
 
-    test('„keine Spracheingabe" wird zu noApp – und merkt es sich', () async {
+    test('„keine Spracheingabe“ wird zu noApp – und merkt es sich', () async {
       antworte((_) async => throw PlatformException(
             code: 'keine_spracheingabe',
             message: 'Auf diesem Gerät nimmt keine App Sprache an.',

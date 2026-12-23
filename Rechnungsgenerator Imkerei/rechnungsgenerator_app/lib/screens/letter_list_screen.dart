@@ -31,7 +31,7 @@ class _LetterListScreenState extends State<LetterListScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Brief löschen'),
-        content: Text('„${l.subject ?? "Brief"}" wirklich löschen?'),
+        content: Text('„${l.subject ?? "Brief"}“ wirklich löschen?'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),

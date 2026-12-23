@@ -192,7 +192,7 @@ class _WarmerScreenState extends State<WarmerScreen> {
             padding: EdgeInsets.fromLTRB(24, 0, 24, 12),
             child: Text(
               'Was mit dem Eimer geschieht, sobald er heraus ist. '
-              '„Nichts" ist eine gute Antwort – der Haken lässt sich am '
+              '„Nichts“ ist eine gute Antwort – der Haken lässt sich am '
               'Eimer jederzeit setzen.',
               style: TextStyle(fontSize: 12, color: _muted),
             ),
@@ -530,7 +530,7 @@ class _WarmerPutInSheetState extends State<WarmerPutInSheet> {
               if (_massnahmen.isEmpty)
                 const Text(
                   'Keine. Mit einer meldet sich die App zur Zeit, die du '
-                  'angibst – „nach 6 h Eimer drehen".',
+                  'angibst – „nach 6 h Eimer drehen“.',
                   style: TextStyle(fontSize: 12, color: _muted),
                 ),
               for (var i = 0; i < _massnahmen.length; i++)
@@ -704,7 +704,7 @@ class _WishDialogState extends State<_WishDialog> {
           const SizedBox(height: 6),
           const Text(
             'Mehr als einmal heißt: immer wieder nach dieser Zeit – '
-            '„alle 12 h drehen, 4 ×".',
+            '„alle 12 h drehen, 4 ×“.',
             style: TextStyle(fontSize: 11, color: _muted),
           ),
         ],

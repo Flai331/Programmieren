@@ -102,7 +102,7 @@ void main() {
       expect(stand.currentKg, 10);
     });
 
-    test('die Statistik „abgefüllt" zählt die Entnahme nicht mit', () async {
+    test('die Statistik „abgefüllt“ zählt die Entnahme nicht mit', () async {
       // In kein Glas gefüllt ist nicht abgefüllt. Sonst stünde im Jahr mehr
       // Honig in Gläsern, als es Gläser gab.
       final service = await dienst();

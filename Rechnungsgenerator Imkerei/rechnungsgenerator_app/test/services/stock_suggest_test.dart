@@ -194,7 +194,7 @@ void main() {
       );
 
       expect(vorschlag.preselected?.item.id, 'ameise',
-          reason: '„Ameisensäure" und „ameisensaeure" sind derselbe Name');
+          reason: '„Ameisensäure“ und „ameisensaeure“ sind derselbe Name');
     });
 
     test('ein Teiltreffer: der Postenname steckt im Mittel', () {
@@ -335,7 +335,7 @@ void main() {
       expect(buchung.reason, StockReasons.correction);
     });
 
-    test('ohne eigene Notiz steht „Inventur" an der Buchung', () async {
+    test('ohne eigene Notiz steht „Inventur“ an der Buchung', () async {
       final lager = await oeffne();
       await lager.book(
           itemId: 'lager-1', quantity: 10, reason: StockReasons.purchase);
@@ -357,7 +357,7 @@ void main() {
           note: 'Zählung im Keller');
 
       expect(buchung!.note, 'Zählung im Keller',
-          reason: 'eine eigene Notiz ersetzt das Wort „Inventur"');
+          reason: 'eine eigene Notiz ersetzt das Wort „Inventur“');
     });
 
     test('nach der Inventur ist der Bestand genau der gezählte Wert',
@@ -568,7 +568,7 @@ void main() {
       ], bestand);
 
       expect(treffer.single.balance.item.id, 'glas',
-          reason: '„Gläser" und „Glaeser" sind derselbe Name');
+          reason: '„Gläser“ und „Glaeser“ sind derselbe Name');
     });
 
     test('ein Teiltreffer: der Rechnungsposten nennt den Posten mit Zusatz',
@@ -621,7 +621,7 @@ void main() {
       ]);
 
       expect(treffer, hasLength(1),
-          reason: 'nur der Honig passt – „Porto" darf nicht am namenlosen '
+          reason: 'nur der Honig passt – „Porto“ darf nicht am namenlosen '
               'Posten hängen bleiben');
       expect(treffer.single.balance.item.id, 'honig');
     });

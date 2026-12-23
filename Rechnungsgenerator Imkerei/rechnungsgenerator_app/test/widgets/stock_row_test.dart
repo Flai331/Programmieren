@@ -173,7 +173,7 @@ void main() {
   });
 
   group('Die Versprochen-Zeile', () {
-    testWidgets('steht kurz da – und „frei" an seiner Zahl', (tester) async {
+    testWidgets('steht kurz da – und „frei“ an seiner Zahl', (tester) async {
       await tester.runAsync(() => seede(bestand: 106, versprochen: 60));
       await zeige(tester);
 
@@ -183,7 +183,7 @@ void main() {
       expect(find.text('46 frei · 3 Kartons + 10'), findsOneWidget);
     });
 
-    testWidgets('mehr versprochen als da: „24 zu viel"', (tester) async {
+    testWidgets('mehr versprochen als da: „24 zu viel“', (tester) async {
       await tester.runAsync(() => seede(bestand: 0, versprochen: 24));
       await zeige(tester);
 

@@ -10,7 +10,7 @@ import 'package:google_mlkit_barcode_scanning/google_mlkit_barcode_scanning.dart
 /// falsche Drehung –, stecken beide in reinen Funktionen.
 void main() {
   group('Das Format steht fest auf NV21', () {
-    test('Auch wenn das Bild selbst „yuv420" behauptet', () {
+    test('Auch wenn das Bild selbst „yuv420“ behauptet', () {
       // Genau das ist der Fall: camera_android_camerax sagt in seiner
       // README, gestromte Bilder trügen weiter `yuv420`, und
       // überschreibt das Format im Quelltext derselben Fassung auf

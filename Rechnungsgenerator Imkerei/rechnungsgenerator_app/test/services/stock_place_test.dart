@@ -111,7 +111,7 @@ void main() {
       );
 
       expect(problem,
-          'Der Posten wird in „Keller" schon geführt. Ändere dort den '
+          'Der Posten wird in „Keller“ schon geführt. Ändere dort den '
           'Mindestbestand, statt den Ort zweimal einzutragen.',
           reason: 'der Imker soll den Mindestbestand dort ändern, wo er schon '
               'steht – eine zweite Zeile würde zwei Grenzen für denselben Ort '
@@ -135,7 +135,7 @@ void main() {
           'Am Abfüllplatz liegt nichts: Dort wird gearbeitet. Wähle einen '
           'Ort, an dem etwas liegt.',
           reason: 'am Abfüllplatz wird gebucht, und der Eimer steht nie dort '
-              '– ein Posten, der dort „liegt", wäre ein Bestand ohne Ort');
+              '– ein Posten, der dort „liegt“, wäre ein Bestand ohne Ort');
       expect(await datenbank.getStockItemPlaces(itemId: 'posten-1'), isEmpty,
           reason: 'abgewiesen heißt: nichts geschrieben');
     });
@@ -236,7 +236,7 @@ void main() {
 
       final orte = await datenbank.getStockItemPlaces(itemId: 'posten-1');
       expect(orte, hasLength(1),
-          reason: '„keller" und „Keller" sind derselbe Ort');
+          reason: '„keller“ und „Keller“ sind derselbe Ort');
       expect(orte.single.place, 'Keller',
           reason: 'die Zeile behält die Schreibweise, die zuerst kam');
     });
@@ -267,7 +267,7 @@ void main() {
       );
 
       expect(problem,
-          'In „Keller" liegen noch 40. Erst umlagern oder ausbuchen, dann '
+          'In „Keller“ liegen noch 40. Erst umlagern oder ausbuchen, dann '
           'den Ort wegnehmen.',
           reason: 'sonst verschwände ein Bestand aus der Liste, der weiter in '
               'den Buchungen steht');
@@ -358,7 +358,7 @@ void main() {
       expect(posten.single.minQuantity, 300,
           reason: 'die Mindestbestände beider Orte werden addiert');
       expect((await orte.all()).map((o) => o.name), ['Keller'],
-          reason: 'die alte Zeile „Scheune" in der Liste der Orte ist weg');
+          reason: 'die alte Zeile „Scheune“ in der Liste der Orte ist weg');
     });
   });
 
@@ -435,7 +435,7 @@ void main() {
       final buchungen = await datenbank.getStockMovements('posten-1');
       expect(buchungen.single.place, 'Keller Regal',
           reason: 'die Buchung trägt den Ort, aus dem sich der Bestand '
-              'rechnet – sonst fiele er unter „ohne Ort"');
+              'rechnet – sonst fiele er unter „ohne Ort“');
     });
   });
 
@@ -496,7 +496,7 @@ void main() {
               where: 'id = ?', whereArgs: ['bew-alt']))
           .single;
       expect(buchung['place'], isNull,
-          reason: 'geraten wird nicht: „Regal 3" gibt es nicht, also kein Ort');
+          reason: 'geraten wird nicht: „Regal 3“ gibt es nicht, also kein Ort');
       expect(buchung['note'], 'Entnahme am Regal Regal 3',
           reason: 'die Notiz bleibt unverändert, solange sie nichts übernimmt');
       expect(await datenbank.getStockItemPlaces(itemId: 'posten-1'), isEmpty,

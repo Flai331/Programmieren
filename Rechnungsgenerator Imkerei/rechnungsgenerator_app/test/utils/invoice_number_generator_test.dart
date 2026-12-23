@@ -98,7 +98,7 @@ void main() {
       ]) {
         expect(InvoiceNumberGenerator.isUsable(format),
             InvoiceNumberGenerator.problems(format).isEmpty,
-            reason: 'für „$format"');
+            reason: 'für „$format“');
       }
     });
   });
@@ -172,8 +172,8 @@ void main() {
       ]) {
         final nummer = InvoiceNumberGenerator.generate(
             pattern: kaputt, existingNumbers: const [], date: imJahr2026);
-        expect(nummer, isNot(contains('{')), reason: 'aus „$kaputt"');
-        expect(nummer, isNot(contains('}')), reason: 'aus „$kaputt"');
+        expect(nummer, isNot(contains('{')), reason: 'aus „$kaputt“');
+        expect(nummer, isNot(contains('}')), reason: 'aus „$kaputt“');
       }
     });
 

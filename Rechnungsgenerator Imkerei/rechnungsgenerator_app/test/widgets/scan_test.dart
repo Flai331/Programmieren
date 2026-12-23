@@ -111,7 +111,7 @@ void main() {
       await oeffne(tester);
       await tester.tap(find.text('NFC lesen'));
       await wartenAuf(tester, find.textContaining('kein NFC auf diesem Gerät'),
-          warum: 'die Antwort „kein NFC"');
+          warum: 'die Antwort „kein NFC“');
 
       // Kein Warten auf einen Chip, der nie kommt.
       expect(find.textContaining('Kein Chip angelegt'), findsNothing);

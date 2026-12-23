@@ -166,7 +166,7 @@ void main() {
     });
 
     test(
-      'ein unbekannter Ort hat kein Kürzel, und „  " setzt nichts',
+      'ein unbekannter Ort hat kein Kürzel, und „  “ setzt nichts',
       () async {
         final db = await leer();
         expect(await dienst.of('Buchenweg'), isNull);

@@ -124,7 +124,7 @@ void main() {
   });
 
   group('Der Ort kennt seinen Eimer', () {
-    test('der Ort steht in der Auswahl „Ort"', () async {
+    test('der Ort steht in der Auswahl „Ort“', () async {
       final service = await dienst();
       final eimer = await eimerAnlegen();
       await service.setLocation(eimer, 'Keller', number: 1);

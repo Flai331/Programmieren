@@ -185,7 +185,7 @@ void main() {
     });
   });
 
-  group('„Abgerechnet" wird abgeleitet, nicht gespeichert', () {
+  group('„Abgerechnet“ wird abgeleitet, nicht gespeichert', () {
     test('vor dem Umwandeln ist die Bestellung nicht abgerechnet', () async {
       await frischeDb();
       final best = await bestellungMitPosten();

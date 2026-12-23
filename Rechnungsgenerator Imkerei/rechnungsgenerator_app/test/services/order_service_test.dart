@@ -117,7 +117,7 @@ void main() {
       expect(OrderService.isSettled(zettel('b1'), alle), isFalse);
     });
 
-    test('der Haken „erledigt" reicht auch ohne Rechnung', () {
+    test('der Haken „erledigt“ reicht auch ohne Rechnung', () {
       // Direktverkauf an der Tür: Geld in die Hand, kein Beleg.
       final abgehakt = zettel('b1', erledigt: DateTime(2026, 12, 2));
       expect(OrderService.isSettled(abgehakt, const []), isTrue);
@@ -248,7 +248,7 @@ void main() {
       expect(z.label, 'Phacelia 500 g');
     });
 
-    test('ohne freien Namen bleibt es „Sonstige"', () {
+    test('ohne freien Namen bleibt es „Sonstige“', () {
       expect(zeile(HoneyVarieties.other, 500, 6).varietyLabel, 'Sonstige');
     });
 
@@ -402,7 +402,7 @@ void main() {
       expect(entwurf.items.single.price, 0);
     });
 
-    test('„500g" ohne Leerzeichen ist dasselbe Glas', () {
+    test('„500g“ ohne Leerzeichen ist dasselbe Glas', () {
       final entwurf = OrderService.invoiceLines(
         [zeile(HoneyVarieties.summer, 500, 24)],
         [artikel('Sommerblüte 500g im Glas', 6.90)],

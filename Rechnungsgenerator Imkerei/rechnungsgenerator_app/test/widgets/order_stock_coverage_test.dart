@@ -152,7 +152,7 @@ void main() {
 
     final beschriftung = InvoiceModel.labelFor(typ);
     await wartenAuf(tester, find.widgetWithText(Tab, beschriftung),
-        warum: 'der Reiter „$beschriftung"');
+        warum: 'der Reiter „$beschriftung“');
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(Tab, beschriftung));
     await tester.pumpAndSettle();

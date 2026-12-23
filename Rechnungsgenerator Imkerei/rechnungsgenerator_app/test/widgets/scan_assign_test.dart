@@ -165,7 +165,7 @@ void main() {
     expect(find.text('Wozu gehört diese Nummer?'), findsNothing);
   });
 
-  testWidgets('„Verknüpfung lösen" nimmt die Zuordnung wieder weg',
+  testWidgets('„Verknüpfung lösen“ nimmt die Zuordnung wieder weg',
       (tester) async {
     await tester.runAsync(seede);
     final scan = ScanService();

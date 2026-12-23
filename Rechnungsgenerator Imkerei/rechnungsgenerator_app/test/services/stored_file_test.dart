@@ -86,7 +86,7 @@ void main() {
       expect(gelesen.createdAt, DateTime(2026, 11, 2, 9, 30));
     });
 
-    test('ohne Mappe liegt eine Datei in „Sonstiges"', () {
+    test('ohne Mappe liegt eine Datei in „Sonstiges“', () {
       // Nicht in keiner: Eine Datei ohne Mappe wäre in der Liste nirgends
       // zu finden.
       expect(FileFolders.normalize(null), 'Sonstiges');
@@ -202,7 +202,7 @@ void main() {
       expect(await aufDerPlatte(), [zweite.fileName]);
     });
 
-    test('„alle Daten löschen" leert Tabelle und Ordner', () async {
+    test('„alle Daten löschen“ leert Tabelle und Ordner', () async {
       await ablage.add(await gewaehlt('a.pdf'), folder: 'Sonstiges');
       await ablage.add(await gewaehlt('b.pdf'), folder: 'Druckvorlagen');
 
@@ -239,14 +239,14 @@ void main() {
       final auswahl = FileService.folderChoices(dateien);
 
       expect(auswahl.where((m) => m == 'Sonstiges'), hasLength(1),
-          reason: '„Sonstiges" gibt es schon – zweimal wäre ein Chip zu '
+          reason: '„Sonstiges“ gibt es schon – zweimal wäre ein Chip zu '
               'viel');
       expect(auswahl, contains('Druckvorlagen'));
       expect(auswahl, contains('Bescheinigungen'));
       expect(auswahl, contains('Preislisten'));
     });
 
-    test('„preislisten" und „Preislisten" sind keine zwei Vorschläge', () {
+    test('„preislisten“ und „Preislisten“ sind keine zwei Vorschläge', () {
       // Groß- und Kleinschreibung zählt beim Vergleich nicht: Sonst stünde
       // dieselbe Mappe zweimal zur Auswahl.
       final auswahl = FileService.folderChoices(mit(['sonstiges']));

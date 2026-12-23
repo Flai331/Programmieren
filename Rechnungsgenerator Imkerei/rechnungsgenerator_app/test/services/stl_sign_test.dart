@@ -162,7 +162,7 @@ void main() {
   });
 
   group('Das fertige Schild', () {
-    test('bleibt bei „nur Platte" in den Maßen der Platte', () {
+    test('bleibt bei „nur Platte“ in den Maßen der Platte', () {
       final bytes = service.build(SignSpec(code: 'BEE-7', title: 'VOLK 7'),
           mount: SignMount.flat, dim: _mass);
       final g = Grenzen(bytes);

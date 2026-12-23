@@ -154,7 +154,7 @@ void main() {
 
     expect(find.text('ohne Rechnung erledigt'), findsOneWidget);
     expect(find.text('erledigt'), findsNothing,
-        reason: '„erledigt" allein beantwortet seine Frage nicht');
+        reason: '„erledigt“ allein beantwortet seine Frage nicht');
   });
 
   testWidgets('das Blatt legt vor, was gebucht würde', (tester) async {
@@ -222,7 +222,7 @@ void main() {
     expect(await tester.runAsync(bestand), 4);
   });
 
-  testWidgets('„nur abhaken" lässt das Lager in Ruhe', (tester) async {
+  testWidgets('„nur abhaken“ lässt das Lager in Ruhe', (tester) async {
     // Für den Fall, dass er die Gläser längst von Hand ausgebucht hat.
     await tester.runAsync(seede);
     await oeffne(tester);

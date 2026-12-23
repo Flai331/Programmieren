@@ -137,7 +137,7 @@ void main() {
     }
   }
 
-  testWidgets('A: im Abgang-Dialog steht der Knopf „Kunde (optional)"',
+  testWidgets('A: im Abgang-Dialog steht der Knopf „Kunde (optional)“',
       (tester) async {
     await tester.runAsync(seede);
     await oeffne(tester);
@@ -149,7 +149,7 @@ void main() {
   });
 
   testWidgets('A: nach der Wahl steht der Kundenname am Knopf, darunter '
-      '„Kunde entfernen"', (tester) async {
+      '„Kunde entfernen“', (tester) async {
     await tester.runAsync(seede);
     await oeffne(tester);
     await oeffneAbgang(tester);
@@ -170,7 +170,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('A: „Kunde entfernen" setzt die Wahl zurück auf „Kunde (optional)"',
+  testWidgets('A: „Kunde entfernen“ setzt die Wahl zurück auf „Kunde (optional)“',
       (tester) async {
     await tester.runAsync(seede);
     await oeffne(tester);
@@ -280,7 +280,7 @@ void main() {
     expect(
       tester.widget<Text>(herkunft).data,
       '${AppUtils.formatDate(abgangDatum)} · $notiz',
-      reason: 'ohne Kunden steht weder die Kennung noch ein „an " da',
+      reason: 'ohne Kunden steht weder die Kennung noch ein „an “ da',
     );
     expect(find.textContaining(wegKennung), findsNothing,
         reason: 'die Kennung selbst wird nie angezeigt');

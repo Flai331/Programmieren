@@ -74,7 +74,7 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('die Karte steht unter „Völker"', (tester) async {
+  testWidgets('die Karte steht unter „Völker“', (tester) async {
     await zeige(tester);
 
     expect(find.text('Völker'), findsOneWidget);

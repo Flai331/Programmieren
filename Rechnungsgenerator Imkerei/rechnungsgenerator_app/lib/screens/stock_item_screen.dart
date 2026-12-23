@@ -374,7 +374,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Name schon vergeben'),
         content: Text(
-          '„${neu.displayName}" heißt schon ein anderer Posten '
+          '„${neu.displayName}“ heißt schon ein anderer Posten '
           '(${andere.first.categoryLabel}). Das ist erlaubt – in der Liste '
           'und beim Buchen sind die beiden dann aber nicht mehr '
           'auseinanderzuhalten.',
@@ -435,8 +435,8 @@ class _StockItemScreenState extends State<StockItemScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Posten löschen'),
         content: Text(_movements.isEmpty
-            ? '„${item.displayName}" wirklich löschen?'
-            : '„${item.displayName}" wirklich löschen? '
+            ? '„${item.displayName}“ wirklich löschen?'
+            : '„${item.displayName}“ wirklich löschen? '
                 'Die ${_movements.length} Buchungen dazu verschwinden mit.'),
         actions: [
           TextButton(
@@ -747,7 +747,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
     final ort = await _orte.byName(name);
     if (!mounted) return;
     if (ort == null) {
-      _snack('Den Ort „$name" gibt es nicht mehr.', err: true);
+      _snack('Den Ort „$name“ gibt es nicht mehr.', err: true);
       return;
     }
 
@@ -777,7 +777,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Ort wegnehmen'),
         content: Text(
-          'Soll „${ort.label}" nicht mehr in der Liste dieses Postens '
+          'Soll „${ort.label}“ nicht mehr in der Liste dieses Postens '
           'stehen? Die Buchungen bleiben, nur der Ort verschwindet.',
         ),
         actions: [
@@ -838,7 +838,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
                   her.isEmpty
                       ? 'Ohne Ort liegen '
                           '${AppUtils.formatQuantity(verfuegbar, item.unit)}.'
-                      : 'In „$her" liegen '
+                      : 'In „$her“ liegen '
                           '${AppUtils.formatQuantity(verfuegbar, item.unit)}.',
                   style: const TextStyle(
                       fontSize: 11, color: _muted, height: 1.4),
@@ -914,7 +914,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
       await _loadMovements();
       if (mounted) {
         _snack('✓ ${AppUtils.formatQuantity(menge, item.unit)} '
-            'nach „$hin"');
+            'nach „$hin“');
       }
     } on ArgumentError catch (e) {
       _snack('${e.message}', err: true);
@@ -1058,7 +1058,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Lässt du das Feld leer, heißt der Posten „$_gerechneterName" – '
+            'Lässt du das Feld leer, heißt der Posten „$_gerechneterName“ – '
             'aus Warengruppe, Größe und Sorte gerechnet. Ändert sich die '
             'Größe, ändert sich der Name mit. Einen eigenen Namen tippst du '
             'einfach darüber.',
@@ -1117,7 +1117,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
                 StockCategories.cartons =>
                   'Das Füllgewicht sagt, für welche Glasgröße dieser Karton '
                       'ist. Wieviele Gläser hineingehen, steht in den '
-                      'Einstellungen unter „Gläser je Karton". Daran bucht '
+                      'Einstellungen unter „Gläser je Karton“. Daran bucht '
                       'die App die Kartons mit aus, wenn eine Bestellung '
                       'rausgeht. Ohne Füllgewicht bleibt der Posten davon '
                       'unberührt.',
@@ -2014,7 +2014,7 @@ class _StockItemScreenState extends State<StockItemScreen> {
         title: const Text('Erledigt'),
         content: Text('Was ist mit '
             '${AppUtils.formatQuantity(schaden.quantity, item.unit)} '
-            '„${schaden.problem}" passiert?'),
+            '„${schaden.problem}“ passiert?'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx),

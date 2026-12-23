@@ -167,7 +167,7 @@ void main() {
     expect(find.textContaining('Vor einem Jahr'), findsNothing);
   });
 
-  testWidgets('„Wiegen" steht als Schnellzugriff an den Maßnahmen',
+  testWidgets('„Wiegen“ steht als Schnellzugriff an den Maßnahmen',
       (tester) async {
     await tester.runAsync(() => seede());
     await oeffne(tester);

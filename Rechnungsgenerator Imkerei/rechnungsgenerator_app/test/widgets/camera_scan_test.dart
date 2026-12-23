@@ -100,7 +100,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
 
       expect(find.byIcon(Icons.play_arrow), findsOneWidget,
-          reason: 'Festgehalten heißt: der Knopf bietet jetzt „Weiter" an.');
+          reason: 'Festgehalten heißt: der Knopf bietet jetzt „Weiter“ an.');
     });
 
     testWidgets('und keine Absage', (tester) async {
@@ -134,7 +134,7 @@ void main() {
       }
     });
 
-    test('Die drei Arten „abgelehnt" sagen dasselbe', () {
+    test('Die drei Arten „abgelehnt“ sagen dasselbe', () {
       // Android unterscheidet sie, der Imker nicht: Er muss in die
       // Einstellungen, und das steht in allen drei Fällen da.
       final einer = CameraScanScreen.absageText('CameraAccessDenied');

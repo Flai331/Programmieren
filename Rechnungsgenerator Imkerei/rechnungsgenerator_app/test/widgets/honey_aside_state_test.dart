@@ -134,7 +134,7 @@ void main() {
         findsOneWidget);
   });
 
-  testWidgets('„Zurück in die Kette" liest den Verlauf, nicht den ersten Haken',
+  testWidgets('„Zurück in die Kette“ liest den Verlauf, nicht den ersten Haken',
       (tester) async {
     // Der Eimer war geimpft, bevor er zum Futterhonig wurde. Zurück muss er
     // dorthin – nicht auf „geschleudert", als wäre nie geimpft worden.
@@ -157,7 +157,7 @@ void main() {
         ));
     await oeffne(tester, find.textContaining('Zurück zu'));
 
-    expect(find.text('Zurück zu „geimpft – täglich rühren"'), findsOneWidget);
+    expect(find.text('Zurück zu „geimpft – täglich rühren“'), findsOneWidget);
     await tippe(tester, find.textContaining('Zurück zu'));
     await tippe(tester, find.text('Zurückstellen'));
 
@@ -175,7 +175,7 @@ void main() {
     await tester.runAsync(() => seede(state: HoneyStates.otherUse));
     await oeffne(tester, find.textContaining('Zurück zu'));
 
-    expect(find.text('Zurück zu „geschleudert / Melitherm"'), findsOneWidget);
+    expect(find.text('Zurück zu „geschleudert / Melitherm“'), findsOneWidget);
   });
 
   testWidgets('eine Entnahme über den ganzen Rest macht den Eimer leer',

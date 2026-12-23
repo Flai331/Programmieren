@@ -270,7 +270,7 @@ void main() {
     expect(eimer!.location, 'Regal 2',
         reason: 'der Aufkleber ist der Ort, und der Eimer steht jetzt dort');
     expect(eimer.placeNumber, isNull,
-        reason: 'der Aufkleber nennt kein Fach – „Fach 1" im Keller-Regal '
+        reason: 'der Aufkleber nennt kein Fach – „Fach 1“ im Keller-Regal '
             'gilt nicht weiter');
     expect(find.text('Eimer (3)'), findsOneWidget);
   });
@@ -367,7 +367,7 @@ void main() {
 
     // Der Knopf darf nicht aussehen wie „abgebrochen": Wer tippt und drückt,
     // bekommt zu hören, warum nichts passiert ist.
-    expect(find.text('„abc" ist keine Menge.'), findsOneWidget);
+    expect(find.text('„abc“ ist keine Menge.'), findsOneWidget);
     expect(find.textContaining('40 Stk'), findsOneWidget);
     expect(await tester.runAsync(() => datenbank.getStockMovements('lager-1')),
         hasLength(1));

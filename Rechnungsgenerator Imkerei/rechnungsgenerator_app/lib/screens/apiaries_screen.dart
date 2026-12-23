@@ -108,7 +108,7 @@ class _ApiariesScreenState extends State<ApiariesScreen> {
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Der Aufstellungsort („Reihe 2") gehört nicht in den Namen '
+                  'Der Aufstellungsort („Reihe 2“) gehört nicht in den Namen '
                   '– der wird am Volk gewählt und trägt das Kürzel. Die '
                   'Nummer eines Volkes zählt je Aufstellungsort und fängt '
                   'dort wieder bei 1 an.',
@@ -136,7 +136,7 @@ class _ApiariesScreenState extends State<ApiariesScreen> {
                 const SizedBox(height: 16),
                 const Text(
                   'Lagerorte stehen nicht hier: Keller, Wärmeschrank und '
-                  'Abfüllplatz sind unter „Orte".',
+                  'Abfüllplatz sind unter „Orte“.',
                   style: TextStyle(fontSize: 10, color: _muted, height: 1.35),
                 ),
               ],
@@ -350,7 +350,7 @@ class _StandDialogState extends State<StandDialog> {
     final ja = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: Text('„${stand.name}" löschen?'),
+        title: Text('„${stand.name}“ löschen?'),
         content: Text(satz),
         actions: [
           TextButton(

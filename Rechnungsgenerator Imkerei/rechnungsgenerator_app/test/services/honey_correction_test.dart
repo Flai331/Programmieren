@@ -244,7 +244,7 @@ void main() {
   });
 
   group('Was die Zeile sagt', () {
-    test('Eine gelöschte Angabe heißt „nicht angegeben", nicht „0"',
+    test('Eine gelöschte Angabe heißt „nicht angegeben“, nicht „0“',
         () async {
       final honig = await dienst();
       await datenbank.insertHoneyBucket(derEimer(waterContent: 17.2));

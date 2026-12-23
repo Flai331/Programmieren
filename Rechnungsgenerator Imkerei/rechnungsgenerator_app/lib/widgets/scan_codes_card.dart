@@ -74,7 +74,7 @@ class _ScanCodesCardState extends State<ScanCodesCard> {
   /// Stelle fehlt.
   Future<void> _ziel(ScanCodeModel code) async {
     final wahl = await askForPlaceTarget(context,
-        titel: 'Wohin führt „${code.value}"?',
+        titel: 'Wohin führt „${code.value}“?',
         name: code.target,
         number: code.targetNumber);
     if (wahl == null) return;
@@ -90,7 +90,7 @@ class _ScanCodesCardState extends State<ScanCodesCard> {
       builder: (dialog) => AlertDialog(
         title: const Text('Verknüpfung lösen?'),
         content: Text(
-          '„${code.value}" zeigt dann auf nichts mehr. Der nächste Scan '
+          '„${code.value}“ zeigt dann auf nichts mehr. Der nächste Scan '
           'fragt wieder, wozu die Nummer gehört.',
           style: const TextStyle(fontSize: 13),
         ),

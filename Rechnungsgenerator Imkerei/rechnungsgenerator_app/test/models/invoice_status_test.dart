@@ -85,7 +85,7 @@ void main() {
       }
     });
 
-    test('eine Bestellung mit „draft" liest als „offen"', () {
+    test('eine Bestellung mit „draft“ liest als „offen“', () {
       // Der Rückfall geht auf den ersten Stand des Typs, nicht auf 'draft'.
       // Ohne das zeigten die Filter-Chips einer Bestellung ins Leere: 'draft'
       // ist bei ihr kein Stand, den es gibt.
@@ -96,7 +96,7 @@ void main() {
       expect(_doc(status: '', documentType: 'order').normalizedStatus, 'open');
     });
 
-    test('für Rechnung und Angebot bleibt der Rückfall wörtlich „draft"', () {
+    test('für Rechnung und Angebot bleibt der Rückfall wörtlich „draft“', () {
       // Die Zusicherung hinter dem Umbau: der erste Stand dieser beiden Typen
       // *ist* 'draft', es ändert sich also nichts an ihrem Verhalten.
       expect(InvoiceModel.invoiceStatuses.first, 'draft');
@@ -146,7 +146,7 @@ void main() {
       expect(InvoiceModel.statusLabel('delivered', 'order'), 'Geliefert');
     });
 
-    test('„gestellt" heißt beim Angebot „versendet"', () {
+    test('„gestellt“ heißt beim Angebot „versendet“', () {
       expect(InvoiceModel.statusLabel('sent', 'invoice'), 'Gestellt');
       expect(InvoiceModel.statusLabel('sent', 'quote'), 'Versendet');
       // Vorher stand diese Unterscheidung zweimal im Code, in der Liste und
@@ -154,7 +154,7 @@ void main() {
       // „Versandt". Genau das kann jetzt nicht mehr passieren.
     });
 
-    test('ein unbekannter Stand heißt „Entwurf" und wirft nicht', () {
+    test('ein unbekannter Stand heißt „Entwurf“ und wirft nicht', () {
       expect(InvoiceModel.statusLabel('krimskrams', 'invoice'), 'Entwurf');
     });
 
@@ -178,7 +178,7 @@ void main() {
           reason: 'was wir nicht kennen, behandeln wir als Rechnung');
     });
 
-    test('die Fugen stimmen – „Bestellnummer", nicht „Bestellungsnummer"', () {
+    test('die Fugen stimmen – „Bestellnummer“, nicht „Bestellungsnummer“', () {
       expect(InvoiceModel.numberLabelFor('order'), 'Bestellnummer');
       expect(InvoiceModel.dateLabelFor('order'), 'Bestelldatum');
       expect('${InvoiceModel.compoundStem('order')}daten', 'Bestelldaten');
@@ -194,7 +194,7 @@ void main() {
       // „das Angebot", aber „die Rechnung" und „die Bestellung".
       expect(InvoiceModel.newLabelFor('quote'), 'Neues Angebot');
       expect(InvoiceModel.newLabelFor('invoice'), 'Neue Rechnung',
-          reason: 'bis Build 21 stand „Neues Rechnung" über dem Editor');
+          reason: 'bis Build 21 stand „Neues Rechnung“ über dem Editor');
       expect(InvoiceModel.newLabelFor('order'), 'Neue Bestellung');
       expect(InvoiceModel.isNeuter('quote'), isTrue);
       expect(InvoiceModel.isNeuter('order'), isFalse);
@@ -233,7 +233,7 @@ void main() {
       ];
     });
 
-    test('Summe der Status-Kacheln entspricht der Kachel „Rechnungen"', () {
+    test('Summe der Status-Kacheln entspricht der Kachel „Rechnungen“', () {
       final invoices =
           docs.where((d) => d.documentType == 'invoice').toList();
 
@@ -281,7 +281,7 @@ void main() {
       }
     });
 
-    test('Filter „alle" zeigt genauso viele wie die Kachel „Rechnungen"', () {
+    test('Filter „alle“ zeigt genauso viele wie die Kachel „Rechnungen“', () {
       final invoices =
           docs.where((d) => d.documentType == 'invoice').toList();
       final proStatus = InvoiceModel.invoiceStatuses

@@ -49,7 +49,7 @@ void main() {
     for (final o in orte) {
       final fehler = await ortDienst.create(
           name: o.name, stores: PlaceFlows.canStore(o.flow), flow: o.flow);
-      expect(fehler, isNull, reason: 'der Ort „${o.name}" ist angelegt');
+      expect(fehler, isNull, reason: 'der Ort „${o.name}“ ist angelegt');
     }
   }
 
@@ -183,7 +183,7 @@ void main() {
         reason: 'und er führt an den Ablauf des Regals');
   });
 
-  testWidgets('ein Ort ohne Ablauf („nur Lagerort") bekommt trotzdem einen '
+  testWidgets('ein Ort ohne Ablauf („nur Lagerort“) bekommt trotzdem einen '
       'Aufkleber', (tester) async {
     await tester.runAsync(
         () => seede(orte: [(name: 'Stand Waldrand', flow: null)]));

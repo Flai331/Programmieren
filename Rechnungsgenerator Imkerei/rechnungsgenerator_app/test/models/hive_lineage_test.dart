@@ -216,7 +216,7 @@ void main() {
       expect(s, contains(QueenSteps.labelOf(QueenSteps.introduced)));
     });
 
-    test('summary nennt „3 Waben abgegeben" bei framesTaken 3', () {
+    test('summary nennt „3 Waben abgegeben“ bei framesTaken 3', () {
       final s = _a(type: HiveActionTypes.nucleus, framesTaken: 3).summary;
 
       expect(s, contains('3 Waben abgegeben'));

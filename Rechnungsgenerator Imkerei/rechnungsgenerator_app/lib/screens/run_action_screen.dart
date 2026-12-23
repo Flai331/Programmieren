@@ -249,8 +249,8 @@ class _RunActionScreenState extends State<RunActionScreen> {
             'Eine Handlung ist eine Arbeit, bei der das Lager mitbucht – '
             'Wachs einschmelzen, Kerzen ziehen, Mittelwände gießen. Anlegen '
             'kannst du sie unter Einstellungen · Verzeichnisse · '
-            '„Handlungen am Lager", und was dabei abgeht und entsteht, '
-            'steht danach unter „Buchungsregeln".\n\n'
+            '„Handlungen am Lager“, und was dabei abgeht und entsteht, '
+            'steht danach unter „Buchungsregeln“.\n\n'
             'Das Abfüllen steht hier nicht: Es braucht einen Eimer und '
             'läuft darum am Honigeimer.',
             style: TextStyle(fontSize: 12, color: _muted, height: 1.5),
@@ -400,7 +400,7 @@ class _RunActionScreenState extends State<RunActionScreen> {
         if (liste.isEmpty)
           const Text(
             'Für diese Handlung steht keine Regel – es würde nichts '
-            'gebucht. Lege unter „Regeln ändern" fest, was dabei abgeht '
+            'gebucht. Lege unter „Regeln ändern“ fest, was dabei abgeht '
             'und entsteht.',
             style: TextStyle(fontSize: 11, color: _muted, height: 1.4),
           )

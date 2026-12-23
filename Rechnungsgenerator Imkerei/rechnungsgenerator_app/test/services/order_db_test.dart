@@ -108,7 +108,7 @@ void main() {
           reason: 'ohne Index liest die Liste jede Zeile jedes Merkzettels');
     });
 
-    test('kein Preis und kein Stand „abgerechnet" in der Tabelle', () async {
+    test('kein Preis und kein Stand „abgerechnet“ in der Tabelle', () async {
       final db = await v12();
       await DatabaseService.createOrders(db);
       final alle = {
@@ -371,7 +371,7 @@ void main() {
           reason: 'eine Zeile ohne ihren Merkzettel steht für immer da');
     });
 
-    test('„alle Daten löschen" räumt die Merkzettel mit weg', () async {
+    test('„alle Daten löschen“ räumt die Merkzettel mit weg', () async {
       final db = await frisch();
       await dienst.insertOrder(merkzettel());
       await dienst.replaceOrderItems(

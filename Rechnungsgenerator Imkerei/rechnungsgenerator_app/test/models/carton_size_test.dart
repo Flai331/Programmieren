@@ -29,7 +29,7 @@ void main() {
   });
 
   group('Die Einstellung lesen', () {
-    test('„250:24, 500:12" wird übernommen', () {
+    test('„250:24, 500:12“ wird übernommen', () {
       CartonSizes.apply('250:24, 500:12');
       expect(CartonSizes.per(250), 24);
       expect(CartonSizes.per(500), 12);
@@ -111,7 +111,7 @@ void main() {
       expect(CartonSizes.label(48, 500), '4 Kartons');
     });
 
-    test('49 sind „4 Kartons + 1" – nicht 4 und nicht 5', () {
+    test('49 sind „4 Kartons + 1“ – nicht 4 und nicht 5', () {
       // Gerundet wäre die Auskunft in beide Richtungen falsch: bei 4
       // fehlte ein Glas, bei 5 wäre einer fast leer. Beides merkt man
       // erst beim Packen.

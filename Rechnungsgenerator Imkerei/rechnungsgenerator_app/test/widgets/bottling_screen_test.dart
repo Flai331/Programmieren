@@ -129,13 +129,13 @@ void main() {
     await oeffne(tester);
 
     expect(find.text('25 kg von 25 kg · hier'), findsOneWidget,
-        reason: 'beim Eimer am Platz genügt „hier"');
+        reason: 'beim Eimer am Platz genügt „hier“');
     expect(find.text('25 kg von 25 kg · steht: Keller Regal · 1'),
         findsOneWidget,
         reason: 'bei allen anderen steht der Platz dabei');
   });
 
-  testWidgets('eine Platznummer am Abfüllplatz ändert nichts am „hier"',
+  testWidgets('eine Platznummer am Abfüllplatz ändert nichts am „hier“',
       (tester) async {
     await tester.runAsync(() async {
       await seede();
@@ -151,7 +151,7 @@ void main() {
     await oeffne(tester);
 
     expect(find.text('25 kg von 25 kg · hier'), findsNWidgets(2),
-        reason: 'der Eimer mit Fach steht genauso „hier"');
+        reason: 'der Eimer mit Fach steht genauso „hier“');
     final amPlatz = tester.getTopLeft(find.textContaining('BL-26-038')).dy;
     final keller = tester.getTopLeft(find.textContaining('SO-26-042')).dy;
     expect(amPlatz, lessThan(keller));

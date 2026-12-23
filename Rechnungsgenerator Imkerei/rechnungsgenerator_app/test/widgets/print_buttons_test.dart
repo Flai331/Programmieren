@@ -109,7 +109,7 @@ void main() {
 
     expect(auftraege, ['Etiketten_Test'],
         reason: 'der Name steht im Druck-Dialog und an der Datei, wenn der '
-            'Imker dort „Als PDF speichern" wählt');
+            'Imker dort „Als PDF speichern“ wählt');
     expect(String.fromCharCodes(bogen!.take(5)), '%PDF-');
   });
 
@@ -187,7 +187,7 @@ void main() {
       expect(find.byIcon(Icons.print_outlined), findsOneWidget);
     });
 
-    testWidgets('„Etikett drucken" geht zum Drucker, nicht in den '
+    testWidgets('„Etikett drucken“ geht zum Drucker, nicht in den '
         'Teilen-Dialog', (tester) async {
       await tester.runAsync(seede);
       await oeffne(tester);
@@ -242,7 +242,7 @@ void main() {
       return db;
     }
 
-    testWidgets('steht „Drucken" neben „PDF & Senden" — und der Ausdruck '
+    testWidgets('steht „Drucken“ neben „PDF & Senden“ — und der Ausdruck '
         'speichert nichts', (tester) async {
       await tester.runAsync(seede);
       tester.view.devicePixelRatio = 1.0;

@@ -59,9 +59,9 @@ class HiveMove {
 
     final alt = vorher.effectiveName;
     if (ziel.isEmpty) {
-      return 'Von „$alt" weggenommen – steht jetzt ohne Stand';
+      return 'Von „$alt“ weggenommen – steht jetzt ohne Stand';
     }
-    return 'Von „$alt" nach ${ziel.label}';
+    return 'Von „$alt“ nach ${ziel.label}';
   }
 
   // Wie das Volk nach dem Umzug heißt, stand hier bis Build 93 ein zweites

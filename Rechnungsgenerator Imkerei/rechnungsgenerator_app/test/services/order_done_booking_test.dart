@@ -181,7 +181,7 @@ void main() {
       expect(gebucht.single.isLinked, isTrue);
     });
 
-    test('„Nur abhaken" bucht nichts', () async {
+    test('„Nur abhaken“ bucht nichts', () async {
       // Für den Fall, dass er die Gläser längst von Hand ausgebucht hat.
       // Die Mutation, die das fangen soll: trotzdem buchen – dann steht der
       // Verkauf zweimal im Lager.

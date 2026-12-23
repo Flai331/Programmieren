@@ -52,7 +52,7 @@ void main() {
       expect(p.label, 'Zuhause · Reihe 1 · Nr. 3');
     });
 
-    test('ohne jede Angabe heißt es „ohne Stand"', () {
+    test('ohne jede Angabe heißt es „ohne Stand“', () {
       expect(const MovePlace().label, 'ohne Stand');
       expect(const MovePlace().isEmpty, isTrue);
       expect(const MovePlace().hasApiary, isFalse);

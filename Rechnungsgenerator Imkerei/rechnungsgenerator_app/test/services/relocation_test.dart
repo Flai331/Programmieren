@@ -280,7 +280,7 @@ void main() {
   });
 
   group('Die Maßnahmenart steht zur Verfügung', () {
-    test('„umgesetzt" ist eine Werksart mit Beschriftung', () {
+    test('„umgesetzt“ ist eine Werksart mit Beschriftung', () {
       expect(HiveActionTypes.defaultAll, contains(HiveActionTypes.moved));
       expect(HiveActionTypes.labelOf(HiveActionTypes.moved), isNotEmpty);
     });

@@ -77,7 +77,7 @@ void main() {
   }
 
   group('YearDay – der Stichtag eines Gangs', () {
-    test('parse liest „3-15" als 15. März', () {
+    test('parse liest „3-15“ als 15. März', () {
       final tag = YearDay.parse('3-15');
       expect(tag, isNotNull);
       expect(tag!.month, 3);
@@ -100,7 +100,7 @@ void main() {
         '3-32',
       ]) {
         expect(YearDay.parse(wert), isNull,
-            reason: '„$wert" ist kein Tag – lieber keiner als ein falscher');
+            reason: '„$wert“ ist kein Tag – lieber keiner als ein falscher');
       }
     });
 
@@ -200,35 +200,35 @@ void main() {
           contains('Kein Tag gesetzt'));
     });
 
-    test('am Tag selbst steht „Heute"', () {
+    test('am Tag selbst steht „Heute“', () {
       expect(
           SeasonService.dayDistanceLabel(YearDay(month: 4, day: 15),
               reference: ref),
           'Heute');
     });
 
-    test('Einzahl bei einem Tag: „in 1 Tag"', () {
+    test('Einzahl bei einem Tag: „in 1 Tag“', () {
       expect(
           SeasonService.dayDistanceLabel(YearDay(month: 4, day: 16),
               reference: ref),
           'in 1 Tag');
     });
 
-    test('Mehrzahl ab zwei Tagen: „in 2 Tagen"', () {
+    test('Mehrzahl ab zwei Tagen: „in 2 Tagen“', () {
       expect(
           SeasonService.dayDistanceLabel(YearDay(month: 4, day: 17),
               reference: ref),
           'in 2 Tagen');
     });
 
-    test('Einzahl in der Vergangenheit: „vor 1 Tag"', () {
+    test('Einzahl in der Vergangenheit: „vor 1 Tag“', () {
       expect(
           SeasonService.dayDistanceLabel(YearDay(month: 4, day: 14),
               reference: ref),
           'vor 1 Tag');
     });
 
-    test('Mehrzahl in der Vergangenheit: „vor 3 Tagen"', () {
+    test('Mehrzahl in der Vergangenheit: „vor 3 Tagen“', () {
       expect(
           SeasonService.dayDistanceLabel(YearDay(month: 4, day: 12),
               reference: ref),

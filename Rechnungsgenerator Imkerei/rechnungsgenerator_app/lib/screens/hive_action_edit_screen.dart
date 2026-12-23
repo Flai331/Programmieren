@@ -458,7 +458,7 @@ class _HiveActionEditScreenState extends State<HiveActionEditScreen> {
         title: const Text('Noch kein Posten im Lager'),
         content: Text(
           'Für ${action.typeLabel} führt das Lager noch keinen Posten in '
-          'der Warengruppe „${StockCategories.labelOf(kategorie)}". '
+          'der Warengruppe „${StockCategories.labelOf(kategorie)}“. '
           'Mit einem Posten bucht die App den Verbrauch künftig gleich '
           'beim Speichern mit.',
           style: const TextStyle(fontSize: 13, height: 1.4),
@@ -495,7 +495,7 @@ class _HiveActionEditScreenState extends State<HiveActionEditScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Maßnahme löschen'),
         content: Text(
-            '„${_current!.typeLabel}" vom ${AppUtils.formatDate(_current!.date)} wirklich löschen?'),
+            '„${_current!.typeLabel}“ vom ${AppUtils.formatDate(_current!.date)} wirklich löschen?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -894,7 +894,7 @@ class _HiveActionEditScreenState extends State<HiveActionEditScreen> {
             const SizedBox(height: 4),
             const Text(
               'Wie weit du dieses Volk geschwächt hast. Das Volk, das '
-              'daraus entstand, steht am Volk unter „Abstammung".',
+              'daraus entstand, steht am Volk unter „Abstammung“.',
               style: TextStyle(fontSize: 11, color: _muted),
             ),
             const SizedBox(height: 16),

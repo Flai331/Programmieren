@@ -95,7 +95,7 @@ void main() {
     await zeige(tester);
 
     expect(find.byType(CircularProgressIndicator), findsNothing,
-        reason: 'genau das war der gemeldete Fehler: „Das läd ewig"');
+        reason: 'genau das war der gemeldete Fehler: „Das läd ewig“');
     // Und die Karte ist wirklich benutzbar, nicht bloß leer.
     expect(find.text('Format-Vorlage'), findsOneWidget);
   });

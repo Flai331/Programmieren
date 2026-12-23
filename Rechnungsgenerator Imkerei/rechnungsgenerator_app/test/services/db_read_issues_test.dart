@@ -197,7 +197,7 @@ void main() {
 
       expect(DbReadIssues.all, hasLength(DbReadIssues.max));
       expect(DbReadIssues.total, DbReadIssues.max + 10,
-          reason: 'sonst stünde dort „50", während es hunderte waren');
+          reason: 'sonst stünde dort „50“, während es hunderte waren');
       expect(DbReadIssues.all.first.rowId, 'zeile-0',
           reason: 'der erste Fehler ist der aufschlussreichste und bleibt');
     });

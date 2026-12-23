@@ -273,7 +273,7 @@ class _AbsenderDialogState extends State<_AbsenderDialog> {
     final ja = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: Text('„${a.name}" löschen?'),
+        title: Text('„${a.name}“ löschen?'),
         content: Text(satz),
         actions: [
           TextButton(

@@ -111,25 +111,25 @@ void main() {
   group('Der Satz am Eimer', () {
     final am1105 = DateTime(2026, 11, 24, 11, 5);
 
-    test('Intervall: „alle 30 min, 7 ×" und „noch 25 min (3 von 7)"', () {
+    test('Intervall: „alle 30 min, 7 ×“ und „noch 25 min (3 von 7)“', () {
       expect(intervall().readableSchedule, 'alle 30 min, 7 ×');
       expect(intervall().readableNext(am1105), 'noch 25 min (3 von 7)');
     });
 
-    test('unter einer Minute Rest steht „fällig"', () {
+    test('unter einer Minute Rest steht „fällig“', () {
       // Gemessen am Code: `inMinutes < 1` – eine halbe Minute ist „fällig".
       expect(intervall().readableNext(DateTime(2026, 11, 24, 11, 29, 30)),
           'fällig (3 von 7)');
     });
 
-    test('genau eine Minute Rest steht noch als „noch 1 min"', () {
+    test('genau eine Minute Rest steht noch als „noch 1 min“', () {
       // Die Grenze liegt bei unter einer Minute, nicht bei einer Minute:
       // Bei 11:29 sind es noch volle 60 Sekunden bis 11:30.
       expect(intervall().readableNext(DateTime(2026, 11, 24, 11, 29)),
           'noch 1 min (3 von 7)');
     });
 
-    test('nach allen Zeiten steht „durch"', () {
+    test('nach allen Zeiten steht „durch“', () {
       expect(intervall().readableNext(DateTime(2026, 11, 24, 13, 45)), 'durch');
     });
 

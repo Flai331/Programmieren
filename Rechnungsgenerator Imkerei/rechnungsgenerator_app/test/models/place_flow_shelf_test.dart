@@ -14,11 +14,11 @@ void main() {
       expect(PlaceFlows.all, contains(PlaceFlows.shelf));
     });
 
-    test('heißt auf dem Bildschirm „Regal"', () {
+    test('heißt auf dem Bildschirm „Regal“', () {
       expect(PlaceFlows.label(PlaceFlows.shelf), 'Regal');
     });
 
-    test('ohne Ablauf heißt der Ort „nur Lagerort"', () {
+    test('ohne Ablauf heißt der Ort „nur Lagerort“', () {
       expect(PlaceFlows.label(null), 'nur Lagerort');
     });
 
@@ -47,7 +47,7 @@ void main() {
   });
 
   group('hint', () {
-    test('jeder Ablauf und „kein Ablauf" hat einen nicht leeren Satz', () {
+    test('jeder Ablauf und „kein Ablauf“ hat einen nicht leeren Satz', () {
       for (final ablauf in [...PlaceFlows.all, null]) {
         expect(PlaceFlows.hint(ablauf).trim(), isNotEmpty,
             reason: 'Ablauf: ${ablauf ?? "keiner"}');

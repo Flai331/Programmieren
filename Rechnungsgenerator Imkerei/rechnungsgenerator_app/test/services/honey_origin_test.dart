@@ -60,13 +60,13 @@ void main() {
       expect(_eimer(origin: HoneyOrigins.other).dateLabel, 'Datum');
     });
 
-    test('eine eigene Herkunft bekommt das neutrale „Datum"', () {
+    test('eine eigene Herkunft bekommt das neutrale „Datum“', () {
       // Eigene Einträge lassen sich im Verzeichnis anlegen – für die ist
       // weder „Schleuderdatum" noch „Kaufdatum" richtig.
       expect(_eimer(origin: 'getauscht').dateLabel, 'Datum');
     });
 
-    test('bei Sonstiges steht der freie Name da, nicht „Sonstiges"', () {
+    test('bei Sonstiges steht der freie Name da, nicht „Sonstiges“', () {
       final reste = _eimer(
           origin: HoneyOrigins.other, originName: 'Reste vom Abfüllen');
 
@@ -74,7 +74,7 @@ void main() {
       expect(reste.originLabel, isNot('Sonstiges'));
     });
 
-    test('Sonstiges ohne Namen bleibt „Sonstiges"', () {
+    test('Sonstiges ohne Namen bleibt „Sonstiges“', () {
       expect(_eimer(origin: HoneyOrigins.other).originLabel, 'Sonstiges');
       expect(_eimer(origin: HoneyOrigins.other, originName: '  ').originLabel,
           'Sonstiges');
@@ -244,7 +244,7 @@ void main() {
 
       final neu = await ausDerDb('b1');
       expect(neu.originName, isNull,
-          reason: '„Methonig" am gekauften Eimer wäre falsch');
+          reason: '„Methonig“ am gekauften Eimer wäre falsch');
       expect(neu.originLabel, 'Gekauft');
     });
 

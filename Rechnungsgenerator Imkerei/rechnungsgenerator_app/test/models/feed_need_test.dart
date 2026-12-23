@@ -157,15 +157,15 @@ void main() {
   });
 
   group('FeedNeed.reasonMissing', () {
-    test('ohne Wiegung steht „noch nicht gewogen"', () {
+    test('ohne Wiegung steht „noch nicht gewogen“', () {
       expect(bedarf(ziel: 20).reasonMissing, 'noch nicht gewogen');
     });
 
-    test('ohne Ziel steht „kein Zielgewicht"', () {
+    test('ohne Ziel steht „kein Zielgewicht“', () {
       expect(bedarf(gewicht: 17).reasonMissing, 'kein Zielgewicht');
     });
 
-    test('fehlt beides, steht beides mit „ · " verbunden', () {
+    test('fehlt beides, steht beides mit „ · “ verbunden', () {
       expect(
         bedarf().reasonMissing,
         'noch nicht gewogen · kein Zielgewicht',
@@ -359,7 +359,7 @@ void main() {
       expect(plan.totalFeedKg, 30);
     });
 
-    test('byLocation: Stände nach Name, „ohne Stand" ganz am Ende', () {
+    test('byLocation: Stände nach Name, „ohne Stand“ ganz am Ende', () {
       final plan = FeedPlan([
         mitGewicht('a', 18, standort: 'Hausstand'),
         mitGewicht('b', 18, standort: null),

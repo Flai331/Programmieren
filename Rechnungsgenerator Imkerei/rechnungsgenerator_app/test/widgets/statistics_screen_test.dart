@@ -158,7 +158,7 @@ void main() {
 
     expect(find.text('Noch nichts eingetragen.'), findsOneWidget);
     expect(find.text(euro(140)), findsNWidgets(3),
-        reason: '„Zusammen", „Rechnungen" und die Fortschreibung auf die '
+        reason: '„Zusammen“, „Rechnungen“ und die Fortschreibung auf die '
             'gleichen Monate im nächsten Jahr – die Kasse ist noch leer');
 
     await tester.tap(find.text('Einnahme eintragen'));
@@ -216,7 +216,7 @@ void main() {
     expect(find.text('17 kg · Ziel 20 kg · 3 kg fehlen'), findsOneWidget);
   });
 
-  testWidgets('ein ungewogenes Volk steht mit „nicht gewogen" da',
+  testWidgets('ein ungewogenes Volk steht mit „nicht gewogen“ da',
       (tester) async {
     await tester.runAsync(() async {
       await seede();

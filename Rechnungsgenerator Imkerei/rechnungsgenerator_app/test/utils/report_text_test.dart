@@ -60,7 +60,7 @@ void main() {
       final text = FeedbackService.buildReportText('Fehler bei <Honig & Co>');
 
       expect(text, contains('Wert &lt;leer&gt; erwartet'),
-          reason: 'ein wörtliches „&lt;" darf nicht zu „<" werden');
+          reason: 'ein wörtliches „&lt;“ darf nicht zu „<“ werden');
       expect(text, contains('Vergleich a < b && c > d'),
           reason: 'ein spitzes Zeichen bleibt ein spitzes Zeichen');
       expect(text, contains('Fehler bei <Honig & Co>'),

@@ -55,7 +55,7 @@ class StockPlaceService {
       orElse: () => _keine,
     );
     if (doppelt != _keine) {
-      return 'Der Posten wird in „${doppelt.place}" schon geführt. Ändere '
+      return 'Der Posten wird in „${doppelt.place}“ schon geführt. Ändere '
           'dort den Mindestbestand, statt den Ort zweimal einzutragen.';
     }
 
@@ -73,7 +73,7 @@ class StockPlaceService {
         sortOrder: reihe,
         createdAt: DateTime.now(),
       ));
-      FeedbackService.log('📦 Posten-Ort angelegt: „${ort.name}"');
+      FeedbackService.log('📦 Posten-Ort angelegt: „${ort.name}“');
       return null;
     }
 
@@ -148,7 +148,7 @@ class StockPlaceService {
     if (bestand.abs() > 0.0001) {
       // Die Zahl ohne Einheit: Dieser Dienst kennt den Posten nicht, und
       // eine erfundene Einheit wäre schlimmer als keine.
-      return 'In „${zeile.place}" liegen noch '
+      return 'In „${zeile.place}“ liegen noch '
           '${AppUtils.formatNumber(bestand)}. Erst umlagern oder ausbuchen, '
           'dann den Ort wegnehmen.';
     }
@@ -203,7 +203,7 @@ class StockPlaceService {
     }
     if (zusammengelegt > 0) {
       FeedbackService.log(
-          '📦 $zusammengelegt doppelte Posten-Orte in „$name" zusammengelegt');
+          '📦 $zusammengelegt doppelte Posten-Orte in „$name“ zusammengelegt');
     }
     return zusammengelegt;
   }

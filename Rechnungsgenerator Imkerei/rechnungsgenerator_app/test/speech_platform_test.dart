@@ -80,7 +80,7 @@ void main() {
     expect(
       text,
       contains('de-DE'),
-      reason: 'Eine englische Erkennung macht aus „Schiede" „she had". Die '
+      reason: 'Eine englische Erkennung macht aus „Schiede“ „she had“. Die '
           'Sprache steht fest auf Deutsch, und das Prüfdokument sagt es so.',
     );
   });

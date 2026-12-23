@@ -145,7 +145,7 @@ void main() {
     expect(grund, findsOneWidget);
 
     expect(tester.widget<Text>(herkunft).maxLines, isNull,
-        reason: 'ohne Obergrenze wird die Notiz nicht mehr mit „…" gekürzt');
+        reason: 'ohne Obergrenze wird die Notiz nicht mehr mit „…“ gekürzt');
     expect(tester.getRect(herkunft).top,
         greaterThan(tester.getRect(grund).bottom),
         reason: 'gestapelt steht die Herkunft unter dem Grund der Buchung');
@@ -153,7 +153,7 @@ void main() {
         reason: 'gestapelt läuft nichts über den Rand');
   });
 
-  testWidgets('bei großer Schrift hat die Bestandskarte den Knopf „Inventur" '
+  testWidgets('bei großer Schrift hat die Bestandskarte den Knopf „Inventur“ '
       'mit Beschriftung', (tester) async {
     await tester.runAsync(seede);
     await oeffne(tester, schrift: 1.8);
@@ -163,7 +163,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('bei gewöhnlicher Schrift gibt es die Beschriftung „Inventur" '
+  testWidgets('bei gewöhnlicher Schrift gibt es die Beschriftung „Inventur“ '
       'nicht – nur das Symbol', (tester) async {
     await tester.runAsync(seede);
     await oeffne(tester);
@@ -191,7 +191,7 @@ void main() {
         .bottom;
 
     expect(polsterGross, greaterThan(polsterNormal),
-        reason: 'der Schwebeknopf „Speichern" wird mit der Schrift größer – '
+        reason: 'der Schwebeknopf „Speichern“ wird mit der Schrift größer – '
             'das Polster muss mitwachsen, sonst deckt er die unterste '
             'Buchung zu');
     expect(tester.takeException(), isNull);

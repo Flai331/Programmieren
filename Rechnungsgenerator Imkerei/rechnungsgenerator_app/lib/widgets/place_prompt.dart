@@ -260,7 +260,7 @@ class _PlacePromptState extends State<_PlacePrompt> {
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(
-                      'Belegt in „$_ort": ${_belegt.join(', ')}',
+                      'Belegt in „$_ort“: ${_belegt.join(', ')}',
                       style: const TextStyle(fontSize: 12, color: _grau),
                     ),
                   ),

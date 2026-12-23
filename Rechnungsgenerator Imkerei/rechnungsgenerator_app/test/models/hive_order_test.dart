@@ -91,7 +91,7 @@ void main() {
       expect(_ids(sortiert), ['eins', 'zwei']);
     });
 
-    test('Völker ohne Standort stehen am Ende, nicht unter „A"', () {
+    test('Völker ohne Standort stehen am Ende, nicht unter „A“', () {
       final sortiert = HiveOrder.byApiary([
         _volk('ohne', number: 1),
         _volk('zett', number: 1, ort: 'Zuhause'),
@@ -137,7 +137,7 @@ void main() {
   });
 
   group('Blöcke je Stand', () {
-    test('Stände alphabetisch, „ohne Stand" zuletzt', () {
+    test('Stände alphabetisch, „ohne Stand“ zuletzt', () {
       final gruppen = HiveOrder.groupByApiary([
         _volk('x', number: 1),
         _volk('z', number: 1, ort: 'Zuhause'),

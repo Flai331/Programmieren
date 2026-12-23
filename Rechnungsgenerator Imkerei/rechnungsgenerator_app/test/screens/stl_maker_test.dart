@@ -83,7 +83,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('2: der Warnhinweis „Bevor du druckst" mit dem Kontrast steht da',
+  testWidgets('2: der Warnhinweis „Bevor du druckst“ mit dem Kontrast steht da',
       (tester) async {
     await oeffne(tester);
 
@@ -106,8 +106,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('4: mit der Vorlage „Platzhalter" erscheint ein Textfeld, und '
-      '„PLATZ 4" macht den Knopf drückbar', (tester) async {
+  testWidgets('4: mit der Vorlage „Platzhalter“ erscheint ein Textfeld, und '
+      '„PLATZ 4“ macht den Knopf drückbar', (tester) async {
     await oeffne(tester);
     await platzhalterWaehlen(tester);
 
@@ -179,7 +179,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('7: nach dem Text steht „So wird es aufgeteilt" da, bei einem '
+  testWidgets('7: nach dem Text steht „So wird es aufgeteilt“ da, bei einem '
       'langen Text, dass die Schrift kleiner gemacht wurde', (tester) async {
     await oeffne(tester);
     await platzhalterWaehlen(tester);
@@ -226,7 +226,7 @@ void main() {
     await tester.pump();
 
     expect((await knopf(tester)).onPressed, isNotNull,
-        reason: 'ein leeres Feld heißt nicht „null Millimeter" — dann gilt '
+        reason: 'ein leeres Feld heißt nicht „null Millimeter“ — dann gilt '
             'der Wert der Vorlage weiter, und der Knopf bleibt frei');
     expect(find.text('So wird es aufgeteilt'), findsOneWidget);
     expect(tester.takeException(), isNull);

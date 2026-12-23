@@ -139,7 +139,7 @@ void main() {
         },
       );
 
-  group('Der Abschnitt „Offene Bestellungen"', () {
+  group('Der Abschnitt „Offene Bestellungen“', () {
     testWidgets('zeigt Kunde, Zeilen und Termin', (tester) async {
       await zweiMerkzettel(tester);
       await tester.pumpWidget(const MaterialApp(home: DashboardScreen()));
@@ -266,7 +266,7 @@ void main() {
     });
   });
 
-  group('Die Zeile „Bestellungen offen"', () {
+  group('Die Zeile „Bestellungen offen“', () {
     testWidgets('zählt die offenen Merkzettel', (tester) async {
       await zweiMerkzettel(tester, extra: [
         dokumentZeile(

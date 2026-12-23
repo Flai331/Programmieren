@@ -76,7 +76,7 @@ void main() {
         expect(
           UpdateInfo.fromRelease(veroeffentlichung(tag: tag)),
           isNull,
-          reason: 'Tag „$tag" sollte nicht als Fassung gelten',
+          reason: 'Tag „$tag“ sollte nicht als Fassung gelten',
         );
       }
     });

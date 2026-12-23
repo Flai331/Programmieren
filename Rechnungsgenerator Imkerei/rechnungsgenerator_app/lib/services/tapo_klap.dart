@@ -518,7 +518,7 @@ String tapoSatz(TapoFailure fall, {String? host, String? detail}) {
   switch (fall) {
     case TapoFailure.nichtEingerichtet:
       return 'Es ist kein Stecker eingerichtet. Adresse und Zugangsdaten '
-          'stehen in den Einstellungen unter „Wärmeschrank-Stecker".';
+          'stehen in den Einstellungen unter „Wärmeschrank-Stecker“.';
     case TapoFailure.nichtErreichbar:
       return 'Unter $wo antwortet nichts. Hängt das Handy im selben WLAN, '
           'und steht die Adresse noch? Im Router eine feste Adresse für den '
@@ -526,7 +526,7 @@ String tapoSatz(TapoFailure fall, {String? host, String? detail}) {
     case TapoFailure.fremdesProtokoll:
       return 'Der Stecker ist da, spricht aber das neuere Protokoll (TPAP), '
           'das BeeBrain nicht kann. In der Tapo-App unter den '
-          'Geräteeinstellungen „Third-Party Compatibility" einschalten – '
+          'Geräteeinstellungen „Third-Party Compatibility“ einschalten – '
           'bleibt es dabei, geht die Kopplung mit diesem Gerät nicht.';
     case TapoFailure.zugangFalsch:
       return 'Der Stecker weist die Zugangsdaten ab. Es müssen dieselbe '

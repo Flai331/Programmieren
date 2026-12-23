@@ -53,7 +53,7 @@ void main() {
       expect(zurueck.createdAt, DateTime(2026, 7, 4, 19, 30));
     });
 
-    test('Eine unbekannte Quelle liest sich als „Sonstiges"', () {
+    test('Eine unbekannte Quelle liest sich als „Sonstiges“', () {
       // Lieber eine Einnahme mit vager Quelle als eine, die beim Laden
       // umkippt: Der Betrag ist das, was zählt.
       final zurueck = CashEntryModel.fromMap({
@@ -162,7 +162,7 @@ void main() {
       expect(await dienst.loadAll(), isEmpty);
     });
 
-    test('Eine leere Quelle wird „Sonstiges", nicht leer', () async {
+    test('Eine leere Quelle wird „Sonstiges“, nicht leer', () async {
       await frisch();
       final eintrag = await dienst.add(
           date: DateTime(2026, 7, 4), amount: 20, source: '');
@@ -223,7 +223,7 @@ void main() {
       expect(alle.single.amount, 20);
     });
 
-    test('„Alle Daten löschen" leert auch die Einnahmen', () async {
+    test('„Alle Daten löschen“ leert auch die Einnahmen', () async {
       // Die Lücke, die das fangen soll: eine neue Tabelle, die in
       // `clearAllData` fehlt. Dann stünde nach dem Löschen noch Geld da.
       await frisch();

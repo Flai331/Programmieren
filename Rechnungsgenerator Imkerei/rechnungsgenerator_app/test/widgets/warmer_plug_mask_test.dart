@@ -111,7 +111,7 @@ void main() {
 
     await oeffne(tester);
     expect(find.text('Timer starten · 48 h'), findsOneWidget,
-        reason: 'kein „· Schrank ein", wenn kein Stecker eingerichtet ist');
+        reason: 'kein „· Schrank ein“, wenn kein Stecker eingerichtet ist');
 
     await starten(tester);
 

@@ -133,7 +133,7 @@ void main() {
       for (var i = 0; i < 20 && text.isNotEmpty; i++) {
         final wert = tippe(text, text.substring(0, text.length - 1));
         expect(wert.text.length, lessThan(text.length),
-            reason: 'bei „$text" ging es nicht weiter');
+            reason: 'bei „$text“ ging es nicht weiter');
         text = wert.text;
       }
       expect(text, isEmpty);

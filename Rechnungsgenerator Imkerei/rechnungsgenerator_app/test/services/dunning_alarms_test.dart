@@ -144,7 +144,7 @@ void main() {
       expect(gerufen.single.method, 'schedule');
     });
 
-    test('die Weckzeit hängt unter der Art „mahnung" an der Rechnung',
+    test('die Weckzeit hängt unter der Art „mahnung“ an der Rechnung',
         () async {
       final r = rechnung('r1', datum: DateTime(2026, 11, 1));
 
@@ -170,7 +170,7 @@ void main() {
           DateTime(2026, 11, 22).millisecondsSinceEpoch);
     });
 
-    test('der Meldekanal ist „Zahlungen", nicht der des Wärmeschranks',
+    test('der Meldekanal ist „Zahlungen“, nicht der des Wärmeschranks',
         () async {
       final r = rechnung('r1', datum: DateTime(2026, 11, 1));
 
@@ -179,7 +179,7 @@ void main() {
       final argumente = gerufen.single.arguments as Map;
       expect(AlarmChannel.payments.id, 'zahlungen');
       expect(argumente['channel'], 'zahlungen',
-          reason: 'sonst stünde über der Zahlungserinnerung „Wärmeschrank"');
+          reason: 'sonst stünde über der Zahlungserinnerung „Wärmeschrank“');
       expect(argumente['channel'], isNot('waermeschrank'));
     });
 
@@ -238,7 +238,7 @@ void main() {
   });
 
   group('Was beim Abnehmen geschieht', () {
-    test('die Weckzeit der Rechnung wird abgenommen, nur die Art „mahnung"',
+    test('die Weckzeit der Rechnung wird abgenommen, nur die Art „mahnung“',
         () async {
       await DunningAlarms().cancelFor('r1');
 

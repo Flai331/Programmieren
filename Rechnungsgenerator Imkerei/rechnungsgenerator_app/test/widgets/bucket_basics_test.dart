@@ -179,7 +179,7 @@ void main() {
     await wartenAuf(tester, find.text('Sonstiges'), warum: 'das Blatt');
 
     expect(find.text('Was ist das für Honig?'), findsNothing,
-        reason: 'solange die Herkunft nicht „Sonstiges" ist, kein Feld');
+        reason: 'solange die Herkunft nicht „Sonstiges“ ist, kein Feld');
 
     await tester.tap(find.text('Sonstiges'));
     await tester.pump();
@@ -194,7 +194,7 @@ void main() {
         find.widgetWithText(TextField, 'Suchen oder neu tippen'),
         'Reste vom Abfüllen');
     await tester.pump();
-    await tester.tap(find.text('„Reste vom Abfüllen" übernehmen'));
+    await tester.tap(find.text('„Reste vom Abfüllen“ übernehmen'));
     await wartenAuf(tester, find.widgetWithText(ElevatedButton, 'Speichern'),
         warum: 'das Blatt nach der Auswahl');
 
@@ -208,7 +208,7 @@ void main() {
     expect(eimer.originKey, HoneyOrigins.other);
     expect(eimer.originName, 'Reste vom Abfüllen');
     expect(eimer.originLabel, 'Reste vom Abfüllen',
-        reason: '„Sonstiges" allein sagt nichts über den Eimer');
+        reason: '„Sonstiges“ allein sagt nichts über den Eimer');
   });
 
   // ── Das Gewicht ─────────────────────────────────────────────────

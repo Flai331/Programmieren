@@ -158,8 +158,8 @@ class _NamePickerState extends State<_NamePicker> {
     if (stand.total > 0) {
       final weiter = await _frage(
         titel: 'Überall umbenennen?',
-        satz: '„$alt" steht an ${stand.phrase}. '
-            'Alle heißen danach „$nachher".',
+        satz: '„$alt“ steht an ${stand.phrase}. '
+            'Alle heißen danach „$nachher“.',
         knopf: 'Umbenennen',
       );
       if (weiter != true || !mounted) return;
@@ -179,15 +179,15 @@ class _NamePickerState extends State<_NamePicker> {
     if (!mounted) return;
 
     if (!stand.isFree) {
-      await _hinweis('„$name" steht noch an ${stand.phrase}. '
+      await _hinweis('„$name“ steht noch an ${stand.phrase}. '
           'Stell die erst um – dann ist der Name von selbst weg.');
       return;
     }
     final weiter = await _frage(
       titel: 'Löschen?',
       satz: stand.total == 0
-          ? '„$name" kommt dann nicht mehr zur Auswahl.'
-          : '„$name" kommt dann nicht mehr zur Auswahl. '
+          ? '„$name“ kommt dann nicht mehr zur Auswahl.'
+          : '„$name“ kommt dann nicht mehr zur Auswahl. '
               'Das gedruckte Schild zeigt ins Leere.',
       knopf: 'Löschen',
     );
@@ -269,7 +269,7 @@ class _NamePickerState extends State<_NamePicker> {
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.add, size: 20, color: _peach),
-                title: Text('„$_eingabe" übernehmen'),
+                title: Text('„$_eingabe“ übernehmen'),
                 onTap: () => _nimm(_eingabe),
               ),
             ],

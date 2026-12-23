@@ -361,7 +361,7 @@ void main() {
       expect(JarAvailability.totalLabel(toepfe), '1 Glas');
     });
 
-    test('„Sonstige" behält ihren freien Namen', () {
+    test('„Sonstige“ behält ihren freien Namen', () {
       final toepfe = JarAvailability.pools(
         orders: [bestellung('b1')],
         items: [

@@ -182,11 +182,11 @@ void main() {
         warum: 'die leeren offenen Bestellungen');
 
     expect(find.text('Frühere Bestell-Belege'), findsNothing,
-        reason: 'abgerechnet heißt vom Tisch – unter „offen" steht er nicht');
+        reason: 'abgerechnet heißt vom Tisch – unter „offen“ steht er nicht');
 
     await tester.tap(find.textContaining('alle (1)'));
     await wartenAuf(tester, find.text('BE-2026-001 · Hofladen Meyer'),
-        warum: 'der abgerechnete Beleg unter „alle"');
+        warum: 'der abgerechnete Beleg unter „alle“');
     expect(find.text('abgerechnet · RE-2026-007'), findsOneWidget,
         reason: 'abgelesen an der Rechnung, nicht gespeichert');
   });

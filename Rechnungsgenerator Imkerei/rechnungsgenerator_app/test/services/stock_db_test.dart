@@ -1093,7 +1093,7 @@ void main() {
       expect(gelesen.originName, 'Reste vom Abfüllen');
       expect(gelesen.beekeeper, 'Imkerei Degen');
       expect(gelesen.dateLabel, 'Datum',
-          reason: '„Schleuderdatum" wäre bei Resten falsch');
+          reason: '„Schleuderdatum“ wäre bei Resten falsch');
     });
   });
 }

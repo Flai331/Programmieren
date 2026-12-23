@@ -79,7 +79,7 @@ void main() {
   group('Der Statussatz', () {
     final heute = DateTime(2026, 5, 13, 15, 0);
 
-    test('am Meldetag steht „Heute gemeldet"', () {
+    test('am Meldetag steht „Heute gemeldet“', () {
       final r = schaden('r1', reportedAt: DateTime(2026, 5, 13, 8, 0));
 
       expect(r.statusLine(heute), 'Heute gemeldet');
@@ -233,7 +233,7 @@ void main() {
       expect(RepairTally.openAtPlace(alle, 'p1', 'KELLER'), 7);
     });
 
-    test('openAtPlace: null und leerer Text heißen „ohne Ort"', () {
+    test('openAtPlace: null und leerer Text heißen „ohne Ort“', () {
       final alle = [
         schaden('r1', quantity: 8),
         schaden('r2', quantity: 16, place: ''),

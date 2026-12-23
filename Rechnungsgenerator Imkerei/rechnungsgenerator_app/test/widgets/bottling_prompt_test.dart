@@ -165,7 +165,7 @@ void main() {
       expect(ergebnis.withoutItem, 0,
           reason: 'die Posten stehen ja da – es fehlt nur die Menge');
       expect(ergebnis.sentence, '✓ 0,3 kg heraus, kein volles Glas',
-          reason: '„0 Gläser im Lager" verschwiege, dass Honig heraus ist');
+          reason: '„0 Gläser im Lager“ verschwiege, dass Honig heraus ist');
     });
   });
 

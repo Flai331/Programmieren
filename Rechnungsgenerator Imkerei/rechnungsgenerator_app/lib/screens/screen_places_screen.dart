@@ -93,7 +93,7 @@ class _ScreenPlacesScreenState extends State<ScreenPlacesScreen> {
     if (bildschirm != null &&
         bildschirm.fixedInBar &&
         zielgruppe != ScreenGroups.bar) {
-      _sagen('„${ScreenPlaces.labelOf(bildschirm.key)}" bleibt in der '
+      _sagen('„${ScreenPlaces.labelOf(bildschirm.key)}“ bleibt in der '
           'Leiste – sonst käme man von manchen Bildschirmen nicht mehr '
           'zurück.');
       return;
@@ -205,8 +205,8 @@ class _ScreenPlacesScreenState extends State<ScreenPlacesScreen> {
             padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: Text(
               'Zieh einen Bildschirm am Griff dorthin, wo du ihn suchst. '
-              'Was unter „Leiste unten" liegt, steht unten im Bild; alles '
-              'andere findest du unter „Mehr". Antippen benennt um – eine '
+              'Was unter „Leiste unten“ liegt, steht unten im Bild; alles '
+              'andere findest du unter „Mehr“. Antippen benennt um – eine '
               'Überschrift auch. Eine eigene Gruppe legst du oben rechts '
               'an und ziehst dann hinein, was zusammengehört.',
               style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),

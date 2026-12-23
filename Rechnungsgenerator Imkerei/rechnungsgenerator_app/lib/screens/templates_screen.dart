@@ -64,7 +64,7 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
   // ── Gespeicherte Vorlage anwenden ──────────────────────────────
   Future<void> _applySaved(DesignTemplateModel t) async {
     final confirmed = await _confirmDialog(
-      '„${t.name}" anwenden?',
+      '„${t.name}“ anwenden?',
       'Aktuelle Design-Einstellungen werden überschrieben.',
     );
     if (confirmed != true) return;
@@ -98,7 +98,7 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
       } else {
         await db.insertDesignSettings(settings);
       }
-      _snack('✓ „${t.name}" angewendet');
+      _snack('✓ „${t.name}“ angewendet');
       FeedbackService.log('Template angewendet: ${t.name}');
     } catch (e) {
       _snack('Fehler: $e');
@@ -108,7 +108,7 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
   // ── Vorlage löschen ────────────────────────────────────────────
   Future<void> _delete(DesignTemplateModel t) async {
     final confirmed = await _confirmDialog(
-      '„${t.name}" löschen?',
+      '„${t.name}“ löschen?',
       'Diese Vorlage wird dauerhaft entfernt.',
     );
     if (confirmed != true) return;
@@ -193,7 +193,7 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
       createdAt: DateTime.now(),
     );
     await DesignTemplateService().save(template);
-    _snack('✓ Vorlage „$name" gespeichert');
+    _snack('✓ Vorlage „$name“ gespeichert');
     await _load();
   }
 
@@ -437,7 +437,7 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
             const SizedBox(height: 6),
             Text(
               'Logo, Header-Bild, Farben und Layout-Positionen anpassen. '
-              'Danach per „Aktuelles Design speichern" als Vorlage sichern.',
+              'Danach per „Aktuelles Design speichern“ als Vorlage sichern.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 12),

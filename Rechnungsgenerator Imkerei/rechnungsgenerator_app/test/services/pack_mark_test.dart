@@ -66,7 +66,7 @@ void main() {
     test('trennt nach Einheit', () {
       expect(PackMark.keyFor('Futter', 'kg'),
           isNot(PackMark.keyFor('Futter', 'l')),
-          reason: 'zwei Zeilen „Futter" in kg und in l sind nicht derselbe '
+          reason: 'zwei Zeilen „Futter“ in kg und in l sind nicht derselbe '
               'Posten – sonst stünde dort eine Menge, die es nicht gibt');
     });
 

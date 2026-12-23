@@ -248,7 +248,7 @@ void main() {
   });
 
   group('Der Wärmeschrank und seine Stunden', () {
-    test('startWarmer(hours: 36) schreibt „36 h" und liest 36 zurück',
+    test('startWarmer(hours: 36) schreibt „36 h“ und liest 36 zurück',
         () async {
       final service = await dienst();
       final a = await anlegen('b1', 'SO-001', 1);

@@ -59,7 +59,7 @@ void main() {
       expect(spur, isNot(contains('Nr.')));
     });
 
-    test('ohne Ziel heißt es „ohne Stand", nicht „nach "', () {
+    test('ohne Ziel heißt es „ohne Stand“, nicht „nach “', () {
       final spur = HiveMove.traceNote(_volk(number: 1, ort: 'Zuhause'));
       expect(spur, contains('ohne Stand'));
       expect(spur, isNot(contains('nach')));
@@ -118,7 +118,7 @@ void main() {
       );
     });
 
-    test('ohne Ort und ohne Namen bleibt „Volk #N"', () {
+    test('ohne Ort und ohne Namen bleibt „Volk #N“', () {
       expect(_volk(number: 4).effectiveName, 'Volk #4');
     });
   });
@@ -150,7 +150,7 @@ void main() {
       );
     });
 
-    test('keine Nummer heißt „die alte bleibt" und ändert nichts', () {
+    test('keine Nummer heißt „die alte bleibt“ und ändert nichts', () {
       expect(
         HiveMove.changesAnything(steht,
             location: 'Zuhause', position: 'Reihe 1'),

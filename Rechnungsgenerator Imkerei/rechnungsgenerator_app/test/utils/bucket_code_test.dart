@@ -143,7 +143,7 @@ void main() {
       expect(treffer.candidates, containsAll(['SO-040', 'SO-041']));
     });
 
-    test('Unsinn führt zu „nicht erkannt"', () {
+    test('Unsinn führt zu „nicht erkannt“', () {
       final treffer = BucketCode.match('Deckel zu', _vergeben);
       expect(treffer.confidence, BucketCodeConfidence.none);
       expect(treffer.isResolved, isFalse);
@@ -155,7 +155,7 @@ void main() {
           BucketCodeConfidence.none);
     });
 
-    test('leere Lesung führt zu „nicht erkannt"', () {
+    test('leere Lesung führt zu „nicht erkannt“', () {
       expect(BucketCode.match('', _vergeben).confidence,
           BucketCodeConfidence.none);
       expect(BucketCode.match('   ', _vergeben).confidence,
@@ -365,7 +365,7 @@ void main() {
       expect(treffer.code, 'SO-26-042');
       expect(treffer.confidence, BucketCodeConfidence.exact,
           reason: 'mit einem Fenster von drei käme der Code nur über die '
-              'Ziffern zusammen, also „korrigiert" statt zeichengenau');
+              'Ziffern zusammen, also „korrigiert“ statt zeichengenau');
     });
   });
 

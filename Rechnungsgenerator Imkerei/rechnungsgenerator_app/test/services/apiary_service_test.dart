@@ -170,7 +170,7 @@ void main() {
       final warnung =
           await d.mergeWarning(await stand(d, 'Keller'), 'Kellr');
 
-      expect(warnung, contains('„Reihe 2"'));
+      expect(warnung, contains('„Reihe 2“'));
       expect(warnung, contains('Sieh die Nummern nach'));
     });
 

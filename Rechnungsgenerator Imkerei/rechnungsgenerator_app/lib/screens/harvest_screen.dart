@@ -155,7 +155,7 @@ class _HarvestScreenState extends State<HarvestScreen> {
               Text(
                 _jahre.isEmpty
                     ? 'Noch keine Ernte eingetragen. Am Volk eine Maßnahme '
-                        '„Honigernte" mit der Menge in kg erfassen – sie steht '
+                        '„Honigernte“ mit der Menge in kg erfassen – sie steht '
                         'danach hier.'
                     : 'In $_jahr ist an keinem Volk geerntet.',
                 style:

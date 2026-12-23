@@ -113,8 +113,8 @@ class _FilesScreenState extends State<FilesScreen> {
     await _lade();
     if (gelegt > 0) {
       _snack(gelegt == 1
-          ? '✓ In „${angaben.mappe}" hinterlegt'
-          : '✓ $gelegt Dateien in „${angaben.mappe}" hinterlegt');
+          ? '✓ In „${angaben.mappe}“ hinterlegt'
+          : '✓ $gelegt Dateien in „${angaben.mappe}“ hinterlegt');
     }
   }
 
@@ -242,7 +242,7 @@ class _FilesScreenState extends State<FilesScreen> {
       context: context,
       builder: (dialog) => AlertDialog(
         title: const Text('Datei löschen'),
-        content: Text('„${datei.name}" ist danach weg. Das Original bei '
+        content: Text('„${datei.name}“ ist danach weg. Das Original bei '
             'dir bleibt, wo es ist.'),
         actions: [
           TextButton(

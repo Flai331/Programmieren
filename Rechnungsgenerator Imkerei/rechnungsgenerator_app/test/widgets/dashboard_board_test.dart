@@ -113,7 +113,7 @@ void main() {
         .map((e) => (e.widget as Text).data)
         .toList();
     expect(texte, contains(zahl),
-        reason: 'in der Zeile „$titel" sollte $zahl stehen, da steht $texte');
+        reason: 'in der Zeile „$titel“ sollte $zahl stehen, da steht $texte');
   }
 
   HiveModel volk(String id, {String? art, String stand = 'aktiv'}) =>
@@ -138,7 +138,7 @@ void main() {
         createdAt: jetzt,
       );
 
-  group('Die Zeile „Rechnungen gestellt"', () {
+  group('Die Zeile „Rechnungen gestellt“', () {
     testWidgets('zählt nur gestellte Rechnungen', (tester) async {
       await seed(tester, dokumente: [
         dokumentZeile(
@@ -167,7 +167,7 @@ void main() {
     });
   });
 
-  group('Der Abschnitt „Offene Rechnungen"', () {
+  group('Der Abschnitt „Offene Rechnungen“', () {
     testWidgets('nennt den Kunden, der noch zahlen muss, auf einer eigenen '
         'Zeile', (tester) async {
       // Die Frage an einer offenen Rechnung ist „wer schuldet noch?".

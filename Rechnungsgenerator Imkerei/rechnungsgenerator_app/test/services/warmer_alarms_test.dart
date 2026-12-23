@@ -137,7 +137,7 @@ void main() {
     final uhr = HoneyWarmer(
         startedAt: DateTime(2026, 11, 24, 9), requiredHours: 48);
 
-    test('„fertig" und „zu lange" sind verschiedene Zeitpunkte', () {
+    test('„fertig“ und „zu lange“ sind verschiedene Zeitpunkte', () {
       // Der ganze Grund für die zweite Meldung: 48 h fertig, 72 h zu lange.
       expect(WarmerAlarms.dueAtOf(uhr, WarmerAlarmKind.fertig),
           DateTime(2026, 11, 26, 9));
@@ -176,7 +176,7 @@ void main() {
       expect(gerufen, isEmpty, reason: 'kein Aufruf, nicht nur kein Erfolg');
     });
 
-    test('nur die Warnung, wenn „fertig" schon durch ist', () async {
+    test('nur die Warnung, wenn „fertig“ schon durch ist', () async {
       final stehen = await alarme.scheduleAll(
           bucket: eimer(), warmer: uhr, now: DateTime(2026, 11, 26, 10));
 

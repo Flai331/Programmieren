@@ -360,7 +360,7 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Volk löschen'),
         content: Text(
-            '„${_current!.displayLabel}" wirklich löschen? Alle zugehörigen Maßnahmen werden ebenfalls entfernt.'),
+            '„${_current!.displayLabel}“ wirklich löschen? Alle zugehörigen Maßnahmen werden ebenfalls entfernt.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -643,7 +643,7 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
               Expanded(
                 child: Text(
                   _nameGebildet
-                      ? 'Heißt „$_nameVorschau" und ändert sich mit dem Ort'
+                      ? 'Heißt „$_nameVorschau“ und ändert sich mit dem Ort'
                       : (_name.text.trim().isEmpty
                           ? 'Trag Standort und Aufstellungsort ein – daraus '
                               'entsteht der Name'
@@ -793,7 +793,7 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
           child: Text(
             'Bei einem Ableger das Volk, aus dem er gemacht wurde. Bei '
             'einem eigenen Schwarm das Volk, aus dem er kam – bei einem '
-            'fremden bleibt es „nicht von hier".',
+            'fremden bleibt es „nicht von hier“.',
             style: TextStyle(fontSize: 11, color: _muted),
           ),
         ),

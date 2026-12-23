@@ -440,7 +440,7 @@ class NameListService {
       );
     }
     FeedbackService.log(
-        '📝 ${feld.key}: „$vorher" → „$nachher" in $zeilen Zeilen');
+        '📝 ${feld.key}: „$vorher“ → „$nachher“ in $zeilen Zeilen');
     return zeilen;
   }
 
@@ -465,7 +465,7 @@ class NameListService {
       await db.delete(spalte.table,
           where: _bedingung(spalte), whereArgs: [gesucht, ...spalte.whereArgs]);
     }
-    FeedbackService.log('🗑️ ${feld.key}: „${name.trim()}" gelöscht');
+    FeedbackService.log('🗑️ ${feld.key}: „${name.trim()}“ gelöscht');
     return true;
   }
 

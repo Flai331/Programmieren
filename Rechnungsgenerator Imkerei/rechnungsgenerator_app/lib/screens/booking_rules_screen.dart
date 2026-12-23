@@ -287,7 +287,7 @@ class _BookingRulesScreenState extends State<BookingRulesScreen> {
           const SizedBox(height: 6),
           const Text(
             'Eigene Handlungen – Wachs einschmelzen, Kerzen ziehen – legst '
-            'du unter Einstellungen · Verzeichnisse · „Handlungen am Lager" '
+            'du unter Einstellungen · Verzeichnisse · „Handlungen am Lager“ '
             'an. Ausführen kannst sie im Lager.',
             style: TextStyle(fontSize: 10, color: _muted, height: 1.4),
           ),
@@ -644,7 +644,7 @@ class _ZeilenDialogState extends State<_ZeilenDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Was wird bei „$handlung" $abschnitt gebucht?',
+            Text('Was wird bei „$handlung“ $abschnitt gebucht?',
                 style: const TextStyle(fontSize: 12, color: _muted)),
             const SizedBox(height: 12),
 

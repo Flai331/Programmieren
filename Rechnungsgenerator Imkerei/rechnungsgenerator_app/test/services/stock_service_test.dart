@@ -245,7 +245,7 @@ void main() {
       expect(abgleich.single.missing, 7);
     });
 
-    test('„Ameisensäure 60%" trifft den Posten „Ameisensäure"', () {
+    test('„Ameisensäure 60%“ trifft den Posten „Ameisensäure“', () {
       // Der Teiltreffer, auf den es praktisch ankommt: Die Packliste nennt
       // das Mittel genauer als das Lager es führt.
       final abgleich = StockService.coverage(
@@ -530,8 +530,8 @@ void main() {
       const zeile = PurchaseLine(itemId: 'glas', quantity: 500);
 
       expect(zeile.total, isNull,
-          reason: '„kein Preis angegeben" ist etwas anderes als '
-              '„kostet nichts" – eine 0 landete sonst in der Summe');
+          reason: '„kein Preis angegeben“ ist etwas anderes als '
+              '„kostet nichts“ – eine 0 landete sonst in der Summe');
     });
   });
 }

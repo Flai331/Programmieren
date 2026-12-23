@@ -112,7 +112,7 @@ void main() {
     // zurück, hätte der Ring sich längst verabschiedet.
     expect(find.byType(RefreshProgressIndicator), findsOneWidget,
         reason: 'ein Ring, der vor den Zahlen zurückschnappt, sagt '
-            '„fertig", wenn nichts fertig ist');
+            '„fertig“, wenn nichts fertig ist');
   });
 
   testWidgets('nach dem Ziehen steht der neue Stand da', (tester) async {

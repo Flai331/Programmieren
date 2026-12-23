@@ -111,7 +111,7 @@ void main() {
   for (final eintrag in weiche.entries) {
     final ablauf = eintrag.key;
     testWidgets(
-        'Ort mit Ablauf „${PlaceFlows.label(ablauf)}" führt zu ${eintrag.value}',
+        'Ort mit Ablauf „${PlaceFlows.label(ablauf)}“ führt zu ${eintrag.value}',
         (tester) async {
       await tester.runAsync(() => seede(ablauf));
       await scanne(tester);
@@ -147,7 +147,7 @@ void main() {
   testWidgets('jeder Ablauf hat eine Weiche', (tester) async {
     for (final ablauf in PlaceFlows.all) {
       expect(weiche.containsKey(ablauf), isTrue,
-          reason: 'der Ablauf „$ablauf" ist nirgends geprüft — entweder führt '
+          reason: 'der Ablauf „$ablauf“ ist nirgends geprüft — entweder führt '
               'er ins Leere, oder dieser Test ist nicht nachgezogen');
     }
   });

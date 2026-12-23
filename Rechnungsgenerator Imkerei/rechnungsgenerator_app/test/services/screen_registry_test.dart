@@ -53,7 +53,7 @@ void main() {
     }
   });
 
-  test('ab Werk steht nichts unter „Nicht anzeigen"', () {
+  test('ab Werk steht nichts unter „Nicht anzeigen“', () {
     final versteckt = ScreenRegistry.all
         .where((e) => e.group == ScreenGroups.hidden)
         .map((e) => e.key);

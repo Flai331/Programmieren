@@ -204,7 +204,7 @@ class _TargetPickerState extends State<_TargetPicker> {
                 children: [
                   const Text(
                     'Was an diesem Ziel getan wird, steht am Ort selbst – '
-                    'zu ändern auf dem Bildschirm „Orte".',
+                    'zu ändern auf dem Bildschirm „Orte“.',
                     style: TextStyle(fontSize: 12, color: _grau),
                   ),
                   const SizedBox(height: 12),

@@ -64,7 +64,7 @@ void main() {
         expect(
           HoneyStates.isDone(HoneyStates.seeded, schritt),
           schritt != HoneyStates.readyToBottle,
-          reason: 'bei „geimpft" sitzen genau die ersten zwei Haken',
+          reason: 'bei „geimpft“ sitzen genau die ersten zwei Haken',
         );
       }
     });
@@ -126,7 +126,7 @@ void main() {
       expect(HoneyStates.normalize('fest'), HoneyStates.extracted);
     });
 
-    test('„fertig gerührt" ist heute „abfüllfertig"', () {
+    test('„fertig gerührt“ ist heute „abfüllfertig“', () {
       // Derselbe Zustand, zwei Haken – seit v15 einer. Der alte Schlüssel
       // steht noch in Verlaufszeilen und in Sicherungen.
       expect(HoneyStates.legacy[HoneyStates.stirred],
@@ -136,7 +136,7 @@ void main() {
       expect(HoneyStates.steps, isNot(contains(HoneyStates.stirred)));
     });
 
-    test('„noch zu rühren" ist heute „geimpft – täglich rühren"', () {
+    test('„noch zu rühren“ ist heute „geimpft – täglich rühren“', () {
       expect(HoneyStates.normalize('zu_ruehren'), HoneyStates.seeded);
       expect(HoneyStates.labelOf('zu_ruehren'),
           HoneyStates.labelOf(HoneyStates.seeded));
@@ -151,7 +151,7 @@ void main() {
     test('Unbekanntes behauptet nie, es sei etwas getan', () {
       for (final unsinn in ['', 'quatsch', 'GESCHLEUDERT', ' geimpft']) {
         expect(HoneyStates.normalize(unsinn), HoneyStates.extracted,
-            reason: '„$unsinn" darf keine Arbeit als erledigt ausgeben');
+            reason: '„$unsinn“ darf keine Arbeit als erledigt ausgeben');
         expect(HoneyStates.ticksOf(unsinn), 1);
       }
     });

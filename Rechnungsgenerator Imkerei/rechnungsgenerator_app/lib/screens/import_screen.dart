@@ -134,7 +134,7 @@ class _ImportScreenState extends State<ImportScreen> {
                       'Öffne den Rechnungsgenerator im Browser '
                       '(RECHNUNGSGENERATOR.html).'),
                   _Step(2,
-                      'Klick im ersten Reiter auf „🐝 Für BeeBrain kopieren". '
+                      'Klick im ersten Reiter auf „🐝 Für BeeBrain kopieren“. '
                       'Die Vorlage liegt dann in der Zwischenablage.'),
                   _Step(3,
                       'Schick sie dir aufs Handy – etwa per Nachricht an dich '

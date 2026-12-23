@@ -12,10 +12,15 @@ import 'package:beebrain/screens/hive_edit_screen.dart';
 import 'package:beebrain/screens/honey_bucket_new_screen.dart';
 import 'package:beebrain/screens/honey_bucket_screen.dart';
 import 'package:beebrain/screens/invoice_edit_screen.dart';
+import 'package:beebrain/screens/melitherm_screen.dart';
 import 'package:beebrain/screens/pdf_preview_screen.dart';
+import 'package:beebrain/screens/place_screen.dart';
 import 'package:beebrain/screens/run_action_screen.dart';
+import 'package:beebrain/screens/season_bundle_screen.dart';
+import 'package:beebrain/screens/season_screen.dart';
 import 'package:beebrain/screens/season_task_detail_screen.dart';
 import 'package:beebrain/screens/stock_item_screen.dart';
+import 'package:beebrain/screens/warmer_screen.dart';
 import 'package:beebrain/services/apiary_service.dart';
 import 'package:beebrain/services/database_service.dart';
 import 'package:beebrain/services/personalization_service.dart';
@@ -60,6 +65,7 @@ void main() {
   late SeasonTaskStatus aufgabe;
   late String postenId;
   late String eimerId;
+  late SeasonBundleStatus gang;
 
   // Alles, was die PDF-Vorschau fertig mitgebracht bekommt.
   late InvoiceModel rechnung;
@@ -115,6 +121,10 @@ void main() {
     final eimer = await datenbank.getAllHoneyBuckets();
     expect(eimer, isNotEmpty, reason: 'Die Saat hat keinen Honigeimer');
     eimerId = eimer.first.id;
+
+    final gaenge = await SeasonService().loadBundles();
+    expect(gaenge, isNotEmpty, reason: 'Es gibt keinen Saisongang');
+    gang = gaenge.first;
 
     final aufgaben = await SeasonService().loadAll();
     expect(
@@ -236,6 +246,15 @@ void main() {
     'Lagerposten': () => StockItemScreen(itemId: postenId),
     'Honigeimer': () => HoneyBucketScreen(bucketId: eimerId),
     'Volk bearbeiten': () => HiveEditScreen(hiveId: volkId),
+    // Build 100: die fünf Bildschirme, die man nur über einen Aufkleber
+    // oder einen Reiter erreicht und die darum in keinem Test liefen.
+    // „Saisongang“ bringt kein eigenes Scaffold mit — er sitzt sonst in
+    // einem Reiter des Bienenjahrs.
+    'Saisongang': () => const Scaffold(body: SeasonScreen()),
+    'Wärmeschrank': () => const WarmerScreen(place: 'Honiglager'),
+    'Melitherm': () => const MelithermScreen(place: 'Keller'),
+    'Ort': () => const PlaceScreen(name: 'Keller'),
+    'Saisongang-Paket': () => SeasonBundleScreen(status: gang),
   };
 
   for (final stufe in schriftstufen) {

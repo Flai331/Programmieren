@@ -87,7 +87,7 @@ void main() {
       );
     });
 
-    test('die Teile werden mit „ · " getrennt', () {
+    test('die Teile werden mit „ · “ getrennt', () {
       final text = BackupService.summarize({'hives': 1, 'customers': 2});
       expect(text, '1 Volk · 2 Kunden');
       expect(text.split(' · '), hasLength(2));

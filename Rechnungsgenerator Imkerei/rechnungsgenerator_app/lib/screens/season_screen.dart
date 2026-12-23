@@ -3,6 +3,7 @@ import '../models/models.dart';
 import '../services/season_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
+import '../widgets/zeile_mit_anhang.dart';
 import 'season_bundle_screen.dart';
 import 'season_task_detail_screen.dart';
 
@@ -40,9 +41,7 @@ class _SeasonScreenState extends State<SeasonScreen> {
   Future<void> _openTask(SeasonTaskStatus status) async {
     final changed = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(
-        builder: (_) => SeasonTaskDetailScreen(status: status),
-      ),
+      MaterialPageRoute(builder: (_) => SeasonTaskDetailScreen(status: status)),
     );
     if (changed == true) _reload();
   }
@@ -50,9 +49,7 @@ class _SeasonScreenState extends State<SeasonScreen> {
   Future<void> _openBundle(SeasonBundleStatus status) async {
     final changed = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(
-        builder: (_) => SeasonBundleScreen(status: status),
-      ),
+      MaterialPageRoute(builder: (_) => SeasonBundleScreen(status: status)),
     );
     if (changed == true) _reload();
   }
@@ -83,7 +80,9 @@ class _SeasonScreenState extends State<SeasonScreen> {
                 Text('${snap.error}'),
                 const SizedBox(height: 12),
                 ElevatedButton(
-                    onPressed: _reload, child: const Text('Neu laden')),
+                  onPressed: _reload,
+                  child: const Text('Neu laden'),
+                ),
               ],
             ),
           );
@@ -93,8 +92,10 @@ class _SeasonScreenState extends State<SeasonScreen> {
         final alle = stand?.tasks ?? const <SeasonTaskStatus>[];
         final alleGruppen = stand?.bundles ?? const <SeasonBundleStatus>[];
         final gruppen = SeasonService.dueBundles(alleGruppen);
-        final gruppenVorlauf =
-            SeasonService.upcomingBundles(alleGruppen, heute);
+        final gruppenVorlauf = SeasonService.upcomingBundles(
+          alleGruppen,
+          heute,
+        );
 
         // Was oben in einem Gang steht, kommt unten nicht noch einmal
         // einzeln: Seit Build 77 stecken die meisten Arbeiten in einem Gang,
@@ -115,8 +116,10 @@ class _SeasonScreenState extends State<SeasonScreen> {
                 children: [
                   Icon(Icons.event_note_outlined, size: 64, color: _muted),
                   SizedBox(height: 16),
-                  Text('Noch keine aktiven Völker',
-                      style: TextStyle(fontWeight: FontWeight.w600)),
+                  Text(
+                    'Noch keine aktiven Völker',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
                   SizedBox(height: 8),
                   Text(
                     'Lege zuerst ein Volk an. Die Arbeitslisten richten sich '
@@ -136,8 +139,10 @@ class _SeasonScreenState extends State<SeasonScreen> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
             children: [
-              Text('${_monthLabel(heute.month)} · $voelker Völker',
-                  style: const TextStyle(fontSize: 12, color: _muted)),
+              Text(
+                '${_monthLabel(heute.month)} · $voelker Völker',
+                style: const TextStyle(fontSize: 12, color: _muted),
+              ),
               const SizedBox(height: 12),
 
               // Gruppen zuerst: Wer zum Stand fährt, will eine Packliste für
@@ -167,8 +172,7 @@ class _SeasonScreenState extends State<SeasonScreen> {
               if (kommend.isEmpty)
                 _hint('Nichts in den nächsten zwei Monaten')
               else
-                for (final s in kommend)
-                  _taskCard(s, stand, dimmed: true),
+                for (final s in kommend) _taskCard(s, stand, dimmed: true),
             ],
           ),
         );
@@ -177,19 +181,23 @@ class _SeasonScreenState extends State<SeasonScreen> {
   }
 
   Widget _header(String title, int count) => Padding(
-        padding: const EdgeInsets.only(bottom: 8, top: 4),
-        child: Text('$title ($count)',
-            style: const TextStyle(
-                color: _peach, fontSize: 14, fontWeight: FontWeight.bold)),
-      );
+    padding: const EdgeInsets.only(bottom: 8, top: 4),
+    child: Text(
+      '$title ($count)',
+      style: const TextStyle(
+        color: _peach,
+        fontSize: 14,
+        fontWeight: FontWeight.bold,
+      ),
+    ),
+  );
 
   Widget _hint(String text) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Center(
-          child: Text(text,
-              style: const TextStyle(fontSize: 12, color: _muted)),
-        ),
-      );
+    padding: const EdgeInsets.symmetric(vertical: 12),
+    child: Center(
+      child: Text(text, style: const TextStyle(fontSize: 12, color: _muted)),
+    ),
+  );
 
   /// Eine Gruppe: eine Packliste für mehrere Arbeiten.
   Widget _bundleCard(SeasonBundleStatus g) {
@@ -219,14 +227,17 @@ class _SeasonScreenState extends State<SeasonScreen> {
                     child: Text(
                       g.bundle.title,
                       style: const TextStyle(
-                          fontSize: 14, fontWeight: FontWeight.w700),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                   Text(
-                      g.isPreview
-                          ? 'ab ${_monthLabel(g.previewMonth!)}'
-                          : '${g.tasks.length} Arbeiten',
-                      style: const TextStyle(fontSize: 10, color: _muted)),
+                    g.isPreview
+                        ? 'ab ${_monthLabel(g.previewMonth!)}'
+                        : '${g.tasks.length} Arbeiten',
+                    style: const TextStyle(fontSize: 10, color: _muted),
+                  ),
                 ],
               ),
               if (tag != null) ...[
@@ -235,8 +246,10 @@ class _SeasonScreenState extends State<SeasonScreen> {
                   children: [
                     const Icon(Icons.event, size: 12, color: _peach),
                     const SizedBox(width: 6),
-                    Text('${tag.label} · ${SeasonService.dayDistanceLabel(tag)}',
-                        style: const TextStyle(fontSize: 11, color: _muted)),
+                    Text(
+                      '${tag.label} · ${SeasonService.dayDistanceLabel(tag)}',
+                      style: const TextStyle(fontSize: 11, color: _muted),
+                    ),
                   ],
                 ),
               ],
@@ -261,11 +274,11 @@ class _SeasonScreenState extends State<SeasonScreen> {
                     child: Text(
                       g.isPreview
                           ? (g.hiveCount == 1
-                              ? 'Packliste für dein Volk'
-                              : 'Packliste für alle ${g.hiveCount} Völker')
+                                ? 'Packliste für dein Volk'
+                                : 'Packliste für alle ${g.hiveCount} Völker')
                           : fertig
-                              ? 'Alles erledigt'
-                              : '${g.doneCount} von ${g.total} Handgriffen',
+                          ? 'Alles erledigt'
+                          : '${g.doneCount} von ${g.total} Handgriffen',
                       style: const TextStyle(fontSize: 11, color: _muted),
                     ),
                   ),
@@ -274,21 +287,26 @@ class _SeasonScreenState extends State<SeasonScreen> {
                   // was wirklich fehlt.
                   if (!g.isPreview && offeneVoelker > 0) ...[
                     const SizedBox(width: 8),
-                    Text('$offeneVoelker Völker offen',
-                        style: const TextStyle(
-                            fontSize: 11,
-                            color: _peach,
-                            fontWeight: FontWeight.w600)),
+                    Text(
+                      '$offeneVoelker Völker offen',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: _peach,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ] else if (!g.isPreview && offeneSchritte > 0) ...[
                     const SizedBox(width: 8),
                     Text(
-                        offeneSchritte == 1
-                            ? '1 Schritt offen'
-                            : '$offeneSchritte Schritte offen',
-                        style: const TextStyle(
-                            fontSize: 11,
-                            color: _peach,
-                            fontWeight: FontWeight.w600)),
+                      offeneSchritte == 1
+                          ? '1 Schritt offen'
+                          : '$offeneSchritte Schritte offen',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: _peach,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ],
                 ],
               ),
@@ -324,7 +342,10 @@ class _SeasonScreenState extends State<SeasonScreen> {
                 child: Text(
                   '$ort: ${_bloomText(stand.today, fenster)}',
                   style: const TextStyle(
-                      fontSize: 11, color: _green, height: 1.35),
+                    fontSize: 11,
+                    color: _green,
+                    height: 1.35,
+                  ),
                 ),
               ),
             ],
@@ -339,12 +360,15 @@ class _SeasonScreenState extends State<SeasonScreen> {
   /// geholt: Sonst stünde über einer Karte ein anderer Tag als in der
   /// Rechnung, die sie füllt.
   String _bloomText(YearDay heute, List<BloomWindow> fenster) => [
-        for (final f in fenster)
-          '${f.plant} ${f.statusOn(heute)?.label ?? ''}'.trim(),
-      ].join(' · ');
+    for (final f in fenster)
+      '${f.plant} ${f.statusOn(heute)?.label ?? ''}'.trim(),
+  ].join(' · ');
 
-  Widget _taskCard(SeasonTaskStatus s, SeasonOverview? stand,
-      {bool dimmed = false}) {
+  Widget _taskCard(
+    SeasonTaskStatus s,
+    SeasonOverview? stand, {
+    bool dimmed = false,
+  }) {
     final fertig = s.isComplete;
     final farbe = fertig ? _green : _peach;
 
@@ -358,29 +382,37 @@ class _SeasonScreenState extends State<SeasonScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Icon(
-                    fertig
-                        ? Icons.check_circle_outline
-                        : Icons.radio_button_unchecked,
-                    size: 18,
-                    color: dimmed ? _muted : farbe,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      s.task.title,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: dimmed ? _muted : null,
+              // Der Zeitraum rechts wird nicht gekürzt — „Mai bis Juli"
+              // halb dastehen zu lassen hilft niemandem. Bei großer
+              // Schrift steht er unter dem Namen der Arbeit.
+              ZeileMitAnhang(
+                engerAls: 300,
+                inhalt: Row(
+                  children: <Widget>[
+                    Icon(
+                      fertig
+                          ? Icons.check_circle_outline
+                          : Icons.radio_button_unchecked,
+                      size: 18,
+                      color: dimmed ? _muted : farbe,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        s.task.title,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: dimmed ? _muted : null,
+                        ),
                       ),
                     ),
-                  ),
-                  Text(_windowLabel(s.task),
-                      style: const TextStyle(fontSize: 10, color: _muted)),
-                ],
+                  ],
+                ),
+                anhang: Text(
+                  _windowLabel(s.task),
+                  style: const TextStyle(fontSize: 10, color: _muted),
+                ),
               ),
               const SizedBox(height: 8),
               ClipRRect(
@@ -389,8 +421,7 @@ class _SeasonScreenState extends State<SeasonScreen> {
                   value: s.progress,
                   minHeight: 6,
                   backgroundColor: const Color(0xFF26262c),
-                  valueColor: AlwaysStoppedAnimation(
-                      dimmed ? _muted : farbe),
+                  valueColor: AlwaysStoppedAnimation(dimmed ? _muted : farbe),
                 ),
               ),
               const SizedBox(height: 6),
@@ -411,11 +442,14 @@ class _SeasonScreenState extends State<SeasonScreen> {
                   ),
                   if (!fertig) ...[
                     const SizedBox(width: 8),
-                    Text('${s.openCount} offen',
-                        style: TextStyle(
-                            fontSize: 11,
-                            color: dimmed ? _muted : _peach,
-                            fontWeight: FontWeight.w600)),
+                    Text(
+                      '${s.openCount} offen',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: dimmed ? _muted : _peach,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ],
                 ],
               ),

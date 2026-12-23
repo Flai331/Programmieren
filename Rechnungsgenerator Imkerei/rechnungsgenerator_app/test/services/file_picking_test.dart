@@ -75,7 +75,7 @@ void main() {
     expect([for (final d in dateien) d.name], ['b.pdf']);
   });
 
-  test('eine Datei ohne Namen heißt „Datei"', () async {
+  test('eine Datei ohne Namen heißt „Datei“', () async {
     waehlerAntwortet((_) async => [
           {'path': '/c/x', 'name': '   ', 'size': 1},
         ]);

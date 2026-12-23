@@ -57,9 +57,9 @@ class PlaceMigration {
       if (s.ziel.isEmpty || s.flow == null) continue;
       final da = _finde(orte, s.ziel);
       if (da != null && da.flow != null && da.flow != s.flow) {
-        bericht.add('Schild „${s.value}" auf „${s.ziel}" wollte '
-            '„${PlaceFlows.label(s.flow)}", der Ort macht '
-            '„${PlaceFlows.label(da.flow)}". Nachsehen, welcher stimmt.');
+        bericht.add('Schild „${s.value}“ auf „${s.ziel}“ wollte '
+            '„${PlaceFlows.label(s.flow)}“, der Ort macht '
+            '„${PlaceFlows.label(da.flow)}“. Nachsehen, welcher stimmt.');
         continue;
       }
       _merke(orte, s.ziel, stores: PlaceFlows.canStore(s.flow), flow: s.flow);
@@ -139,8 +139,8 @@ class PlaceMigration {
         whereArgs: [e.id],
       );
       if (name == null) continue;
-      final zeile = '„${e.altOrt}"'
-          '${e.altPlatz.isEmpty ? '' : ' + „${e.altPlatz}"'} → „$name"'
+      final zeile = '„${e.altOrt}“'
+          '${e.altPlatz.isEmpty ? '' : ' + „${e.altPlatz}“'} → „$name“'
           '${e.teil.number == null ? ', keine Nummer' : ' · ${e.teil.number}'}';
       gezaehlt[zeile] = (gezaehlt[zeile] ?? 0) + 1;
     }
@@ -199,8 +199,8 @@ class PlaceMigration {
             where: 'value = ?', whereArgs: [s.value]);
       }
       if (s.flow != null && ort.flow == s.flow) {
-        bericht.add('Schild „${s.value}": Der Ablauf '
-            '„${PlaceFlows.label(s.flow)}" steht jetzt am Ort „${ort.name}".');
+        bericht.add('Schild „${s.value}“: Der Ablauf '
+            '„${PlaceFlows.label(s.flow)}“ steht jetzt am Ort „${ort.name}“.');
       }
     }
   }

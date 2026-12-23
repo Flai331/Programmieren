@@ -1088,7 +1088,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const SizedBox(height: 8),
             const Text(
               'Wieviel ein Volk im Herbst wiegen soll. Daneben steht am '
-              'Volk, was zuletzt gewogen wurde (Maßnahme „Wiegen") und was '
+              'Volk, was zuletzt gewogen wurde (Maßnahme „Wiegen“) und was '
               'noch fehlt. Was ein Volk braucht, hängt an Beute und '
               'Wabenmaß – darum wird die Zahl eingetragen und nicht '
               'gerechnet.',
@@ -1109,7 +1109,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const Text(
               'Wie lange ein Eimer im Wärmeschrank steht. Beim ersten Mal '
               'länger, danach genügt weniger – die Uhr am Eimer rechnet '
-              'damit. „Zu lange drin ab" ist die zweite Meldung: Bei 40 °C '
+              'damit. „Zu lange drin ab“ ist die zweite Meldung: Bei 40 °C '
               'über Tage steigt der HMF, und Diastase und Invertase gehen '
               'kaputt.',
               style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
@@ -1123,7 +1123,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Ist ein Tapo-Stecker eingerichtet, schaltet „Timer starten" '
+              'Ist ein Tapo-Stecker eingerichtet, schaltet „Timer starten“ '
               'den Schrank mit ein und schreibt die Abschaltzeit in den '
               'Stecker selbst: Der Schrank geht dann von allein aus – ohne '
               'Handy, ohne WLAN, ohne Cloud.',
@@ -1141,7 +1141,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'Wird der Eimer mitgewogen und bleibt eine Rückstellprobe '
               'zurück, kommen weniger Kilo heraus, als eingewogen wurden – '
               'leer ist er trotzdem. Bleibt beim Abfüllen höchstens diese '
-              'Menge übrig, ist der Haken „Eimer ist leer" schon gesetzt. '
+              'Menge übrig, ist der Haken „Eimer ist leer“ schon gesetzt. '
               'Gebucht wird der Rest nie als abgefüllt.',
               style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
             ),
@@ -1157,7 +1157,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const SizedBox(height: 8),
             const Text(
               'Eine ausgelieferte Bestellung bleibt offen, bis eine Rechnung '
-              'daraus wird – sie trägt dann die Marke „Rechnung fehlt". Nach '
+              'daraus wird – sie trägt dann die Marke „Rechnung fehlt“. Nach '
               'dieser Frist färbt sich der Hinweis rot.',
               style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
             ),

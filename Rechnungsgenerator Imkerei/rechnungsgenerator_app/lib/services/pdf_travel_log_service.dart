@@ -90,7 +90,7 @@ class PdfTravelLogService {
             ),
           pw.SizedBox(height: 6 * PdfPageFormat.mm),
           pw.Text(
-            'Ein Strich bei „Von" oder „Nach" heißt: Dieser Platz steht nicht '
+            'Ein Strich bei „Von“ oder „Nach“ heißt: Dieser Platz steht nicht '
             'in der App. Umzüge, die vor dem Wanderbuch eingetragen wurden, '
             'haben ihre Herkunft nur als Notiz am Volk.',
             style: pw.TextStyle(font: base, fontSize: 8, color: PdfColors.grey700),

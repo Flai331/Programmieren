@@ -12,7 +12,7 @@ import '../support/stl_lesen.dart';
 /// Bildschirm richtig aus und kommt am Drucker krumm heraus.
 void main() {
   group('Die Datei', () {
-    test('beginnt nicht mit „solid" und trägt die Zahl der Dreiecke', () {
+    test('beginnt nicht mit „solid“ und trägt die Zahl der Dreiecke', () {
       final mesh = StlMesh()..box(0, 0, 0, 10, 10, 2);
       final bytes = mesh.toBinary(header: 'Prüfung');
       expect(bytes.length, 84 + 12 * 50);

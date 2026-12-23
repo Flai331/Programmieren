@@ -1422,7 +1422,7 @@ class HoneyService {
         }
         if (HoneyStates.normalize(event.state ?? '') == HoneyStates.empty &&
             isEmptied) {
-          return nein('„Leer" setzt die App selbst, solange nichts im Eimer '
+          return nein('„Leer“ setzt die App selbst, solange nichts im Eimer '
               'ist. Nimm die Buchung zurück, die ihn geleert hat.');
         }
         final vorher = _vorherige(events, event);
@@ -1430,7 +1430,7 @@ class HoneyService {
           return nein('Das ist der erste Zustand dieses Eimers.');
         }
         return ja('Der Zustand geht zurück auf '
-            '„${HoneyStates.labelOf(vorher!.state!)}".');
+            '„${HoneyStates.labelOf(vorher!.state!)}“.');
 
       case HoneyEventKinds.location:
         if (!_istJuengste(events, event)) {
@@ -1443,7 +1443,7 @@ class HoneyService {
             : PlaceName.numbered(vorhin.location, vorhin.placeNumber);
         return ja(vorher.isEmpty
             ? 'Der Eimer hat danach keinen Platz mehr eingetragen.'
-            : 'Der Platz geht zurück auf „$vorher".');
+            : 'Der Platz geht zurück auf „$vorher“.');
 
       case HoneyEventKinds.crystallization:
         if (!_istJuengste(events, event)) {
@@ -1454,7 +1454,7 @@ class HoneyService {
         return ja(vorher == null
             ? 'Die Markierung ist danach weg.'
             : 'Die Markierung geht zurück auf '
-                '„${HoneyCrystallization.labelOf(vorher)}".');
+                '„${HoneyCrystallization.labelOf(vorher)}“.');
 
       case HoneyEventKinds.correction:
         // Ohne diesen Fall fiele die Berichtigung in den `default`-Zweig

@@ -66,7 +66,7 @@ void main() {
       );
 
       expect(zeile.total, isNull,
-          reason: 'null heißt „kein Preis angegeben" – eine 0 würde im Jahr '
+          reason: 'null heißt „kein Preis angegeben“ – eine 0 würde im Jahr '
               'als bezahlt zählen');
     });
 

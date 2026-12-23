@@ -358,7 +358,7 @@ class _ApiaryWalkScreenState extends State<ApiaryWalkScreen> {
         ),
         const SizedBox(height: 8),
         const Text(
-          'Nichts wird abgehakt: Weiter heißt nur „nächstes Volk".',
+          'Nichts wird abgehakt: Weiter heißt nur „nächstes Volk“.',
           style: TextStyle(fontSize: 11, color: _muted, height: 1.35),
         ),
       ],

@@ -35,7 +35,7 @@ void main() {
     final zeile = RegExp(r'gh release create [^\n]*').firstMatch(text);
 
     expect(zeile, isNotNull,
-        reason: 'Der Schritt „Fassung veröffentlichen" legt das Release mit '
+        reason: 'Der Schritt „Fassung veröffentlichen“ legt das Release mit '
             '`gh release create` an. Fehlt die Zeile, wurde der Workflow '
             'umgebaut und dieser Test muss mitziehen.');
 
@@ -62,7 +62,7 @@ void main() {
     expect(
       text.contains('beebrain-64bit-build'),
       isFalse,
-      reason: 'Ein Paket „BeeBrain-64bit-build-N.apk" neben dem universalen '
+      reason: 'Ein Paket „BeeBrain-64bit-build-N.apk“ neben dem universalen '
           'ist genau der Fall, den die installierten Fassungen nicht '
           'auflösen können.',
     );

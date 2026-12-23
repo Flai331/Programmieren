@@ -142,7 +142,7 @@ class PdfPackListService {
           pw.SizedBox(height: 6 * PdfPageFormat.mm),
           pw.Text(
             'Ein X steht für das, was in der App schon abgehakt war. Eine '
-            'leere Spalte „Im Lager" heißt: Der Posten wird im Lager nicht '
+            'leere Spalte „Im Lager“ heißt: Der Posten wird im Lager nicht '
             'geführt – das ist keine Fehlmenge.',
             style:
                 pw.TextStyle(font: base, fontSize: 8, color: PdfColors.grey700),

@@ -110,9 +110,9 @@ void main() {
       // eine Größe eintippen, die danach nirgends auftaucht.
       for (final text in ['10', '80', '1500', '25 kg']) {
         final gramm = JarSizes.parse(text);
-        expect(gramm, isNotNull, reason: '„$text" muss lesbar sein');
+        expect(gramm, isNotNull, reason: '„$text“ muss lesbar sein');
         expect(JarSizes.offered([gramm]), contains(gramm),
-            reason: '„$text" wird gelesen, muss also auch angeboten werden');
+            reason: '„$text“ wird gelesen, muss also auch angeboten werden');
       }
     });
   });

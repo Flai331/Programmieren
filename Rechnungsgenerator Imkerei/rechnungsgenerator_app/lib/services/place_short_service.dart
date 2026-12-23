@@ -48,7 +48,7 @@ class PlaceShortService {
       await db.insert('place_shorts', {'name': name, 'short': kurz});
     }
     FeedbackService.log(
-        '📝 Kürzel: „$name" ${kurz.isEmpty ? 'entfernt' : '→ „$kurz"'}');
+        '📝 Kürzel: „$name“ ${kurz.isEmpty ? 'entfernt' : '→ „$kurz“'}');
     await load();
   }
 

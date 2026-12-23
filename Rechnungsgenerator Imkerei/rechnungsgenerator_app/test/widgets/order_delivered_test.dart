@@ -140,7 +140,7 @@ void main() {
         warum: 'die geladene Liste');
   }
 
-  testWidgets('„ausgeliefert" hält die Lieferung fest, ohne aufzuräumen',
+  testWidgets('„ausgeliefert“ hält die Lieferung fest, ohne aufzuräumen',
       (tester) async {
     final db = await tester.runAsync(seede) as Database;
     await oeffne(tester);
@@ -165,7 +165,7 @@ void main() {
         reason: 'ein versehentlicher Griff muss zurückzunehmen sein');
   });
 
-  testWidgets('„nicht geliefert" nimmt es zurück', (tester) async {
+  testWidgets('„nicht geliefert“ nimmt es zurück', (tester) async {
     final db = await tester
         .runAsync(() => seede(geliefert: DateTime.now())) as Database;
     await oeffne(tester);
@@ -223,7 +223,7 @@ void main() {
         warum: 'die Marke an der Karte');
 
     expect(find.textContaining('fehlen'), findsNothing,
-        reason: 'nach der Lieferung wäre „8 fehlen" eine Falschaussage');
+        reason: 'nach der Lieferung wäre „8 fehlen“ eine Falschaussage');
   });
 
   testWidgets('die Rechnung daraus beendet das Nagen', (tester) async {

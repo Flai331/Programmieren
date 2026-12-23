@@ -253,7 +253,7 @@ void main() {
     expect(rechnung['total'], closeTo(204.0, 0.01));
   });
 
-  testWidgets('die abgerechnete Bestellung ist aus „offen" verschwunden',
+  testWidgets('die abgerechnete Bestellung ist aus „offen“ verschwunden',
       (tester) async {
     await tester.runAsync(seede);
     await oeffne(tester);
@@ -280,7 +280,7 @@ void main() {
         reason: 'zweimal abrechnen geht nicht');
   });
 
-  testWidgets('„ohne Rechnung erledigt" nimmt ihn aus der Liste',
+  testWidgets('„ohne Rechnung erledigt“ nimmt ihn aus der Liste',
       (tester) async {
     final db = await tester.runAsync(seede) as Database;
     await oeffne(tester);

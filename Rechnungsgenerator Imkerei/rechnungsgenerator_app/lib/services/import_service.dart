@@ -439,7 +439,7 @@ class ImportRunner {
     if (artikel > 0) {
       hinweise.add(
           '$artikel Artikel stehen in der Datei – übernommen wurden sie '
-          'nicht. Leg sie im Reiter „Artikel" an, oder schreib mir, wenn das '
+          'nicht. Leg sie im Reiter „Artikel“ an, oder schreib mir, wenn das '
           'der Import mitmachen soll.');
     }
 

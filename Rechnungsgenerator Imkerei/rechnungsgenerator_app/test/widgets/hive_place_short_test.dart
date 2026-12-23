@@ -139,7 +139,7 @@ void main() {
       warum: 'die Vorschläge für $feld',
     );
     final neu =
-        find.text(stand ? 'Stand „$name" anlegen' : '„$name" übernehmen');
+        find.text(stand ? 'Stand „$name“ anlegen' : '„$name“ übernehmen');
     if (neu.evaluate().isNotEmpty) {
       await tester.tap(neu);
     } else {
@@ -166,7 +166,7 @@ void main() {
     await tester.pump();
 
     expect(
-      find.textContaining('Heißt „1 WS Zuhause"'),
+      find.textContaining('Heißt „1 WS Zuhause“'),
       findsOneWidget,
       reason: 'die Vorschau zeigt den Namen, bevor gespeichert ist',
     );

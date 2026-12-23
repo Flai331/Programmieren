@@ -253,7 +253,7 @@ class ScreenRegistry {
       shortLabel: 'Orte',
       icon: Icons.place_outlined,
       selectedIcon: Icons.place,
-      hint: 'Wo etwas liegt („Keller Regal") und wo gearbeitet wird '
+      hint: 'Wo etwas liegt („Keller Regal“) und wo gearbeitet wird '
           '(Wärmeschrank, Melitherm, Abfüllplatz). Ein Aufkleber auf einem '
           'Ort führt in den Ablauf, der dort ansteht.',
       group: ScreenGroups.bees,

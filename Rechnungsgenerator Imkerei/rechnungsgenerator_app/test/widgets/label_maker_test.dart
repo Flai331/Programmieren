@@ -50,7 +50,7 @@ void main() {
     for (final c in codes) {
       final fehler = await ortDienst.create(
           name: c.ort, stores: PlaceFlows.canStore(c.ablauf), flow: c.ablauf);
-      expect(fehler, isNull, reason: 'der Ort „${c.ort}" ist angelegt');
+      expect(fehler, isNull, reason: 'der Ort „${c.ort}“ ist angelegt');
       await scan.learn(
         value: c.wert,
         source: ScanSources.qr,
@@ -82,7 +82,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
   }
 
-  testWidgets('A: ohne Aufkleber steht „Noch kein Aufkleber" und kein Druckknopf',
+  testWidgets('A: ohne Aufkleber steht „Noch kein Aufkleber“ und kein Druckknopf',
       (tester) async {
     await tester.runAsync(() => seede([]));
     await oeffne(tester);
@@ -111,7 +111,7 @@ void main() {
         findsOneWidget,
         reason: 'der Ablauf des Ortes steht im Klartext an der Zeile');
     expect(find.text('${PlaceFlows.label(null)} · ort-stand'), findsOneWidget,
-        reason: 'ein Ort ohne Ablauf steht als „nur Lagerort" an der Zeile');
+        reason: 'ein Ort ohne Ablauf steht als „nur Lagerort“ an der Zeile');
     expect(find.text(drucken), findsOneWidget);
     expect(find.text(teilen), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -143,7 +143,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('D: Drucken ohne Haken druckt nicht, sondern sagt „Hak erst an"',
+  testWidgets('D: Drucken ohne Haken druckt nicht, sondern sagt „Hak erst an“',
       (tester) async {
     await tester.runAsync(() => seede([
           (wert: 'ort-warm', ort: 'Wärmeschrank 1', ablauf: PlaceFlows.warmer),
@@ -161,7 +161,7 @@ void main() {
   });
 
   testWidgets('E: der Ablauf steht an der Zeile – Melitherm im Klartext, '
-      'ohne Ablauf „nur Lagerort"', (tester) async {
+      'ohne Ablauf „nur Lagerort“', (tester) async {
     await tester.runAsync(() => seede([
           (wert: 'ort-mel', ort: 'Keller Melitherm', ablauf: PlaceFlows.melitherm),
           (wert: 'ort-kel', ort: 'Regal B3', ablauf: null),
@@ -205,7 +205,7 @@ void main() {
     });
   });
 
-  testWidgets('F: der Knopf „Neuer Aufkleber" ist da', (tester) async {
+  testWidgets('F: der Knopf „Neuer Aufkleber“ ist da', (tester) async {
     await tester.runAsync(() => seede([]));
     await oeffne(tester);
 

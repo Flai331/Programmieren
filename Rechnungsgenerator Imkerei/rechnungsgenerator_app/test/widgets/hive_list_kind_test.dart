@@ -95,7 +95,7 @@ void main() {
         reason: 'eine Überschrift, die nichts trennt, ist nur Lärm');
   });
 
-  testWidgets('ein Volk ohne Art steht unter „ohne Art"', (tester) async {
+  testWidgets('ein Volk ohne Art steht unter „ohne Art“', (tester) async {
     await tester.runAsync(() async {
       await leer();
       await volk(1, ort: 'Zuhause', art: HiveKinds.production);

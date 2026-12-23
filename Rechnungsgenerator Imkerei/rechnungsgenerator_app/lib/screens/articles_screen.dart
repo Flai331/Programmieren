@@ -86,7 +86,7 @@ class _ArticlesScreenState extends State<ArticlesScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Artikel löschen'),
-        content: Text('„${article.description}" wirklich löschen?'),
+        content: Text('„${article.description}“ wirklich löschen?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),

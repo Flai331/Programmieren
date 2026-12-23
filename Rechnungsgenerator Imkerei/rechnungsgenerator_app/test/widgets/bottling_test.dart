@@ -204,7 +204,7 @@ void main() {
         reason: 'die übrigen Zeilen werden trotz der Lücke gebucht');
   });
 
-  testWidgets('„anlegen" öffnet den Posten mit genau dem, wonach gesucht '
+  testWidgets('„anlegen“ öffnet den Posten mit genau dem, wonach gesucht '
       'wurde', (tester) async {
     await tester.runAsync(() => seede(mitEtikett: false));
     await oeffne(tester);
@@ -231,7 +231,7 @@ void main() {
         reason: 'die Vorgabe sucht das Etikett ohne Sorte – ein Posten mit '
             'Sorte wäre eine Falle: er würde beim nächsten Honig nicht '
             'mehr gefunden. Wer Sortenetiketten führt, setzt den Haken '
-            '„Sorte aus dem Vorgang übernehmen", und dann steht die Sorte '
+            '„Sorte aus dem Vorgang übernehmen“, und dann steht die Sorte '
             'auch hier.');
   });
 }

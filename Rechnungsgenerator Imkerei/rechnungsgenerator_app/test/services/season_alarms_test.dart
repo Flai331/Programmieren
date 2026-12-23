@@ -143,7 +143,7 @@ void main() {
       }
     });
 
-    test('der Text sagt nicht „heute"', () {
+    test('der Text sagt nicht „heute“', () {
       // Die Meldung kommt ungenau (Doze); nach Mitternacht wäre „heute"
       // falsch, das Datum stimmt immer.
       final text =
@@ -182,7 +182,7 @@ void main() {
           reason: 'Die Kennung rechnet Kotlin aus Gang und Art');
       expect(argumente['kind'], 'stichtag');
       expect(argumente['channel'], 'saison',
-          reason: 'Sonst stünde über der Meldung „Wärmeschrank"');
+          reason: 'Sonst stünde über der Meldung „Wärmeschrank“');
       expect(argumente['dueAtMillis'],
           DateTime(2026, 3, 15, 8).millisecondsSinceEpoch);
       expect(argumente['title'], 'Frühjahrsvorbereitung: Stichtag');

@@ -216,7 +216,7 @@ class _SupplyScreenState extends State<SupplyScreen>
                 Expanded(
                   child: Text(
                     'Wieviel Futter das ist, steht erst da, wenn in den '
-                    'Einstellungen unter „Futterausbeute" eingetragen ist, '
+                    'Einstellungen unter „Futterausbeute“ eingetragen ist, '
                     'wieviel Gewicht ein Kilo deines Futters bringt.',
                     style: TextStyle(fontSize: 13, color: _muted),
                   ),

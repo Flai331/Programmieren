@@ -42,7 +42,7 @@ void main() {
   );
 
   group('DocumentService.withCashPaid', () {
-    test('Haken setzen setzt den Stand auf „paid"', () {
+    test('Haken setzen setzt den Stand auf „paid“', () {
       final ergebnis = DocumentService.withCashPaid(beleg(), true);
 
       expect(ergebnis.cashPaid, isTrue);
@@ -60,7 +60,7 @@ void main() {
     });
 
     test(
-      'Haken wegnehmen lässt den Stand, wie er war – „sent" bleibt „sent"',
+      'Haken wegnehmen lässt den Stand, wie er war – „sent“ bleibt „sent“',
       () {
         final ergebnis = DocumentService.withCashPaid(
           beleg(status: 'sent', cashPaid: true),
@@ -72,7 +72,7 @@ void main() {
       },
     );
 
-    test('Haken wegnehmen von „paid" lässt „paid" stehen', () {
+    test('Haken wegnehmen von „paid“ lässt „paid“ stehen', () {
       final ergebnis = DocumentService.withCashPaid(
         beleg(status: 'paid', cashPaid: true),
         false,
@@ -190,7 +190,7 @@ void main() {
       await db.close();
     });
 
-    test('updateInvoiceStatus auf „sent" nimmt den Barhaken weg', () async {
+    test('updateInvoiceStatus auf „sent“ nimmt den Barhaken weg', () async {
       await dienst.insertInvoice(DocumentService.withCashPaid(beleg(), true));
       expect((await dienst.getInvoice('r-1'))!.cashPaid, isTrue);
 
@@ -201,7 +201,7 @@ void main() {
       expect(nachher.cashPaid, isFalse);
     });
 
-    test('updateInvoiceStatus auf „paid" lässt den Barhaken stehen', () async {
+    test('updateInvoiceStatus auf „paid“ lässt den Barhaken stehen', () async {
       await dienst.insertInvoice(DocumentService.withCashPaid(beleg(), true));
 
       await dienst.updateInvoiceStatus('r-1', 'paid');

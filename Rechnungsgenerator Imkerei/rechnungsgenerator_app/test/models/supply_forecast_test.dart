@@ -206,7 +206,7 @@ void main() {
       expect(liste.single.consumed, 7);
     });
 
-    test('ein Zugang mit dem Grund „Schwund" zählt nicht', () {
+    test('ein Zugang mit dem Grund „Schwund“ zählt nicht', () {
       final glas = posten(id: 'p1', name: 'Glas');
       final bewegungen = [
         buchung(
@@ -535,13 +535,13 @@ void main() {
       expect(z.line, 'Brauchen 16 kg · 6 kg da · 10 kg kaufen');
     });
 
-    test('line sagt „reicht", wenn genug da ist', () {
+    test('line sagt „reicht“, wenn genug da ist', () {
       final z = zeile(posten(id: 'p1'), da: 30);
 
       expect(z.line, 'Brauchen 16 kg · 30 kg da · reicht');
     });
 
-    test('line nennt „in Reparatur" nur, wenn dort etwas liegt', () {
+    test('line nennt „in Reparatur“ nur, wenn dort etwas liegt', () {
       final z = zeile(posten(id: 'p1'), da: 10, inReparatur: 4);
 
       expect(
@@ -556,7 +556,7 @@ void main() {
       expect(z.line, 'Brauchen 16 kg · 14,5 kg da · 1,5 kg kaufen');
     });
 
-    test('line ohne Verbrauch je Volk steht „Verbrauch je Volk unbekannt"', () {
+    test('line ohne Verbrauch je Volk steht „Verbrauch je Volk unbekannt“', () {
       final z = zeile(posten(id: 'p1'), voelker: 0);
 
       expect(z.line, 'Verbrauch je Volk unbekannt');
