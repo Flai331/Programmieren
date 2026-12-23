@@ -87,6 +87,21 @@ void main() {
     fail('nicht aufgetaucht: ${warum ?? finder.toString()}');
   }
 
+  /// Lässt auslaufen, was im Hintergrund noch liest.
+  ///
+  /// Wer zum Start-Bildschirm zurückkehrt, stößt dort ein neues Laden an.
+  /// Endet der Test, während die Abfrage noch läuft, hängt in sqflite noch
+  /// der Zeitgeber für die Sperre (10 Sekunden) – und der Test fällt mit
+  /// „A Timer is still pending“ aus, obwohl nichts kaputt ist. Also erst
+  /// zu Ende lesen lassen, dann aufhören.
+  Future<void> auslaufenLassen(WidgetTester tester) async {
+    for (var i = 0; i < 80; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+  }
+
   OrderItemModel zeile(String id, String orderId, String sorte, int groesse,
           int anzahl) =>
       OrderItemModel(
@@ -340,6 +355,8 @@ void main() {
           warum: 'die Rechnung in der Liste');
       expect(find.text('offen (1)'), findsNothing,
           reason: 'die Leiste zeigt die Belege, nicht die Merkzettel');
+
+      await auslaufenLassen(tester);
     });
   });
 }

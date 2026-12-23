@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 101 · 23. Dezember 2026
+Stand: Build 102 · 23. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -57,14 +57,33 @@ allen dreien suchst du **überall**:
 * Codes und Beträge (`SO-042`, Rechnungssummen, Lagerwert) werden
   notfalls kleiner, aber nie abgeschnitten.
 
-Am Ende stellst du die Schrift zurück (Nr. 458).
+Am Ende stellst du die Schrift zurück (Nr. 459).
 
 ## Neu in dieser Fassung
 
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 101)** — **an der App ändert sich nichts.** Gebaut
+* **Ganz neu (Build 102)** — **an der App ändert sich nichts.** Geprüft
+  wird jetzt innen, was eine Maßnahme **nach sich zieht**: Sieben neue Tests
+  füllen am Volk eine Maßnahme aus und gehen die Rückfrage danach mit
+  durch. Eine **Fütterung** über 5 kg muss fragen „Ins Lager buchen?“, und
+  ein Ja bucht 5 kg mit Grund **Verbrauch** vom Futterposten ab — mit der
+  Maßnahme als Herkunft, damit sich die Buchung zurückdrehen lässt (Nr.
+  369). Ein **Nicht buchen** lässt das Lager in Ruhe, die Maßnahme bleibt
+  trotzdem stehen. Eine **Honigernte** über 12 kg muss „Eimer anlegen?“
+  fragen und die 12 kg in der Frage nennen; ein Nein legt keinen Eimer an
+  (Nr. 264). Ein **Zusetzen** mit neuem Jahrgang muss „Königin am Volk
+  nachziehen?“ fragen, dabei zeigen, was am Volk **heute** steht, und beim
+  Nachziehen nur den Jahrgang ändern — die Herkunft bleibt, wenn keine neue
+  dasteht (Nr. 242, 247). Neu zu prüfen am Gerät ist eine Stelle, nach der
+  bisher nie gefragt wurde: der Hinweis, wenn die Warengruppe im Lager noch
+  gar keinen Posten hat — **Nr. 458**. Eine siebte Prüfung hält fest, dass
+  die Frage nach der Königin **ausbleibt**, wenn am Volk schon derselbe
+  Jahrgang steht: Eine Rückfrage ohne Anlass tippt man beim dritten Mal weg,
+  ohne zu lesen. Mit behoben ist ein Test, der im vollen Lauf gelegentlich
+  ausfiel, weil der Start-Bildschirm beim Zurückkehren noch las.
+* **Neu in Build 101** — **an der App ändert sich nichts.** Gebaut
   wurde innen: neun neue Tests füllen jetzt bei jedem Bau drei Dialoge
   wirklich aus, statt sie nur aufzubauen. Am **Lagerposten** werden Zugang,
   Abgang und **Inventur** gebucht und nachgerechnet — das Vorzeichen, der
@@ -185,7 +204,7 @@ Absender und die Eimer ohne Ort da.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #101**, **Datenbankversion 43**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #102**, **Datenbankversion 43**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
@@ -886,7 +905,8 @@ Sicherung wirft alles weg, was du bis hierher eingetragen hast.
 | 455 | **Große Schrift: der Rechnungseditor** | Eine Rechnung zum Bearbeiten öffnen und ganz nach unten: **„+ Position hinzufügen“**, **„📄 PDF generieren“**, **„Speichern“** und **„Speichern & Senden“** — jede Beschriftung ist ganz zu lesen, notfalls auf zwei Zeilen umgebrochen und mittig. Kein Wort ist abgeschnitten, kein Knopf steht über den Rand hinaus. | |
 | 456 | **Große Schrift: der Saisonplan** | Noch mit der größten Schriftstufe: unten in der Leiste **Völker** → oben auf **Saison** umschalten → eine Karte unter „Jetzt dran“ oder „Als Nächstes“: Der Zeitraum rechts (z. B. „Mai – Juli“) steht **unter** dem Namen der Arbeit, ganz und ohne „…“ am Ende. Nichts läuft rechts aus dem Bild. | |
 | 457 | **Anführungszeichen in den Meldungen** | Irgendeinen Posten im Lager löschen (nicht bestätigen, nur die Rückfrage ansehen): In „〈Name〉 wirklich löschen?“ steht rechts das **geschwungene** schließende Zeichen, nicht ein gerades Zollzeichen. Dasselbe bei: Volk löschen, Blühzeit löschen, einen Code überschreiben. | |
-| 458 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build wieder mit großer Schrift. | |
+| 458 | **Noch kein Posten im Lager** | Das geht nur in einer App **ohne** Futterposten — also gleich nach Nr. 448 oder vor Nr. 43. Am Volk eine Maßnahme → Art **„Fütterung“** → Menge `5` → Speichern: Es muss kommen **„Noch kein Posten im Lager“** mit der Warengruppe **„Futter“** im Satz und den Knöpfen **„Später“** und **„Posten anlegen“**. „Später“ → es wird nichts gebucht, die Maßnahme steht trotzdem am Volk. Noch einmal dasselbe mit **„Posten anlegen“** → der neue Lagerposten öffnet mit **schon gewählter** Warengruppe; legst du ihn an, fragt die App **danach doch noch**, ob die 5 kg gebucht werden. | |
+| 459 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build wieder mit großer Schrift. | |
 
 ---
 
