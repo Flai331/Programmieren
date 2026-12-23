@@ -13,6 +13,7 @@ import '../services/revenue_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
 import '../widgets/name_picker.dart';
+import '../widgets/zeile_mit_anhang.dart';
 import 'harvest_screen.dart';
 import 'purchase_list_screen.dart';
 
@@ -71,7 +72,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     if (mounted) setState(() => _laedt = true);
     try {
       final belege = await FeedbackService.measure(
-          'Auswertung laden', () => _db.getAllInvoices());
+        'Auswertung laden',
+        () => _db.getAllInvoices(),
+      );
       final einnahmen = await _cash.loadAll();
       final kunden = await _db.getAllCustomers();
       final eimer = await _honey.loadBuckets();
@@ -97,8 +100,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
           ...PurchaseService.years(einkaeufe),
           ...HiveWeightYearService.years(massnahmen),
           ...HarvestYearService.years(massnahmen),
-        }.toList()
-          ..sort((a, b) => b.compareTo(a));
+        }.toList()..sort((a, b) => b.compareTo(a));
         // Ein Jahr, das es nicht mehr gibt, wäre eine leere Seite ohne
         // Erklärung: dann das jüngste.
         if (!_jahre.contains(_jahr)) _jahr = _jahre.first;
@@ -114,21 +116,20 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     }
   }
 
-  HoneyYear get _honigJahr =>
-      HoneyYearService.of(buckets: _eimer, year: _jahr);
+  HoneyYear get _honigJahr => HoneyYearService.of(buckets: _eimer, year: _jahr);
 
   HiveWeightYear get _gewichtsJahr => HiveWeightYearService.of(
-        hives: _voelker,
-        actions: _massnahmen,
-        year: _jahr,
-      );
+    hives: _voelker,
+    actions: _massnahmen,
+    year: _jahr,
+  );
 
   YearRevenue get _jahresZahlen => RevenueService.of(
-        year: _jahr,
-        invoices: _belege,
-        entries: _einnahmen,
-        customers: _kunden,
-      );
+    year: _jahr,
+    invoices: _belege,
+    entries: _einnahmen,
+    customers: _kunden,
+  );
 
   // ── Einnahmen eintragen und ändern ──────────────────────────────
 
@@ -177,8 +178,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
   void _sage(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(text)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   // ── Die Seite ───────────────────────────────────────────────────
@@ -201,7 +201,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 Text(_fehler!, textAlign: TextAlign.center),
                 const SizedBox(height: 12),
                 TextButton(
-                    onPressed: _laden, child: const Text('Nochmal laden')),
+                  onPressed: _laden,
+                  child: const Text('Nochmal laden'),
+                ),
               ],
             ),
           ),
@@ -244,100 +246,104 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   // Umbruch statt Seitwärtsscrollen: Bei großer Schrift blieben sonst die
   // hinteren Jahre außerhalb des Bildes und ließen sich nicht antippen.
   Widget _jahrZeile() => Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (final jahr in _jahre)
-            ChoiceChip(
-              label: Text('$jahr', style: const TextStyle(fontSize: 11)),
-              selected: jahr == _jahr,
-              selectedColor: _peach,
-              onSelected: (_) => setState(() => _jahr = jahr),
-              labelStyle: TextStyle(
-                color: jahr == _jahr ? Colors.white : null,
-                fontWeight: jahr == _jahr ? FontWeight.w600 : null,
-              ),
-            ),
-        ],
-      );
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      for (final jahr in _jahre)
+        ChoiceChip(
+          label: Text('$jahr', style: const TextStyle(fontSize: 11)),
+          selected: jahr == _jahr,
+          selectedColor: _peach,
+          onSelected: (_) => setState(() => _jahr = jahr),
+          labelStyle: TextStyle(
+            color: jahr == _jahr ? Colors.white : null,
+            fontWeight: jahr == _jahr ? FontWeight.w600 : null,
+          ),
+        ),
+    ],
+  );
 
   /// Drei Zahlen: Rechnungen, Kasse & PayPal, und beides zusammen.
   ///
   /// „Zusammen" steht oben und groß, weil es die Zahl ist, die „Umsatz"
   /// heißt – dieselbe, die auf der Kachel am Start-Bildschirm steht.
   Widget _summen(YearRevenue j) => Column(
-        children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-              child: Row(
-                children: [
-                  const Expanded(
-                    child: Text('Zusammen',
-                        style: TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.w600)),
-                  ),
-                  Text(j.totalLabel,
-                      style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                          color: _peach)),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          // Ohne `IntrinsicHeight` wären die beiden Karten zwei verschieden
-          // hohe Kästen; `CrossAxisAlignment.stretch` geht hier nicht, weil
-          // die Zeile in einer Liste ohne feste Höhe steht.
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                    child:
-                        _summenKarte('Rechnungen', j.invoicedLabel, _peach)),
-                const SizedBox(width: 8),
-                Expanded(
-                    child:
-                        _summenKarte('Kasse & PayPal', j.cashLabel, _gold)),
-              ],
-            ),
-          ),
-        ],
-      );
-
-  Widget _summenKarte(String titel, String wert, Color farbe) => Card(
+    children: [
+      Card(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  _punkt(farbe),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(titel,
-                        style: const TextStyle(fontSize: 11, color: _muted),
-                        overflow: TextOverflow.ellipsis),
-                  ),
-                ],
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          // Der Betrag steht groß da und wird nicht gekürzt. Bei
+          // großer Schrift passt er nicht mehr neben das Wort.
+          child: ZeileMitAnhang(
+            engerAls: 290,
+            inhalt: const Text(
+              'Zusammen',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
+            anhang: Text(
+              j.totalLabel,
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: _peach,
               ),
-              const SizedBox(height: 6),
-              Text(wert,
-                  style: const TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w700)),
-            ],
+            ),
           ),
         ),
-      );
+      ),
+      const SizedBox(height: 8),
+      // Ohne `IntrinsicHeight` wären die beiden Karten zwei verschieden
+      // hohe Kästen; `CrossAxisAlignment.stretch` geht hier nicht, weil
+      // die Zeile in einer Liste ohne feste Höhe steht.
+      IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: _summenKarte('Rechnungen', j.invoicedLabel, _peach),
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: _summenKarte('Kasse & PayPal', j.cashLabel, _gold)),
+          ],
+        ),
+      ),
+    ],
+  );
+
+  Widget _summenKarte(String titel, String wert, Color farbe) => Card(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              _punkt(farbe),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  titel,
+                  style: const TextStyle(fontSize: 11, color: _muted),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            wert,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    ),
+  );
 
   Widget _punkt(Color farbe) => Container(
-        width: 8,
-        height: 8,
-        decoration: BoxDecoration(color: farbe, shape: BoxShape.circle),
-      );
+    width: 8,
+    height: 8,
+    decoration: BoxDecoration(color: farbe, shape: BoxShape.circle),
+  );
 
   /// Je Monat ein Balken, zweigeteilt.
   ///
@@ -352,12 +358,16 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Je Monat',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            const Text(
+              'Je Monat',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            ),
             const SizedBox(height: 10),
             if (j.isEmpty)
-              const Text('In diesem Jahr ist noch nichts hereingekommen.',
-                  style: TextStyle(fontSize: 11.5, color: _muted))
+              const Text(
+                'In diesem Jahr ist noch nichts hereingekommen.',
+                style: TextStyle(fontSize: 11.5, color: _muted),
+              )
             else
               for (final m in j.months) _balken(m, hoch),
           ],
@@ -374,8 +384,10 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         children: [
           SizedBox(
             width: 34,
-            child: Text(m.label,
-                style: const TextStyle(fontSize: 10.5, color: _muted)),
+            child: Text(
+              m.label,
+              style: const TextStyle(fontSize: 10.5, color: _muted),
+            ),
           ),
           Expanded(
             child: ClipRRect(
@@ -390,12 +402,14 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                     children: [
                       if (m.invoiced > 0)
                         Expanded(
-                            flex: _flex(m.invoiced),
-                            child: const ColoredBox(color: _peach)),
+                          flex: _flex(m.invoiced),
+                          child: const ColoredBox(color: _peach),
+                        ),
                       if (m.cash > 0)
                         Expanded(
-                            flex: _flex(m.cash),
-                            child: const ColoredBox(color: _gold)),
+                          flex: _flex(m.cash),
+                          child: const ColoredBox(color: _gold),
+                        ),
                     ],
                   ),
                 ),
@@ -409,9 +423,10 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
               m.isEmpty ? '–' : AppUtils.formatCurrency(m.total),
               textAlign: TextAlign.right,
               style: TextStyle(
-                  fontSize: 10.5,
-                  color: m.isEmpty ? _muted : null,
-                  fontWeight: m.isEmpty ? null : FontWeight.w600),
+                fontSize: 10.5,
+                color: m.isEmpty ? _muted : null,
+                fontWeight: m.isEmpty ? null : FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -428,43 +443,47 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
   /// Bezahlt, offen – und wie viel von dem Offenen überfällig ist.
   Widget _rechnungen(YearRevenue j) => Card(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Rechnungen',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 10),
-              if (j.invoiced <= 0)
-                const Text('In diesem Jahr steht keine Rechnung.',
-                    style: TextStyle(fontSize: 11.5, color: _muted))
-              else ...[
-                _zahlZeile('bezahlt', AppUtils.formatCurrency(j.paid), _ok),
-                const SizedBox(height: 6),
-                _zahlZeile('offen', AppUtils.formatCurrency(j.open), _gold),
-                // Überfällig steckt **in** offen und steht darum darunter,
-                // nicht daneben: zwei Zahlen, von denen eine in der anderen
-                // liegt, ergeben nebeneinander mehr als das Ganze.
-                Padding(
-                  padding: const EdgeInsets.only(left: 12, top: 4),
-                  child: Text(
-                    j.overdue <= 0
-                        ? 'davon überfällig: nichts'
-                        : 'davon überfällig: '
-                            '${AppUtils.formatCurrency(j.overdue)}',
-                    style: TextStyle(
-                        fontSize: 11,
-                        color: j.overdue <= 0 ? _muted : _warn,
-                        fontWeight:
-                            j.overdue <= 0 ? null : FontWeight.w600),
-                  ),
-                ),
-              ],
-            ],
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Rechnungen',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
           ),
-        ),
-      );
+          const SizedBox(height: 10),
+          if (j.invoiced <= 0)
+            const Text(
+              'In diesem Jahr steht keine Rechnung.',
+              style: TextStyle(fontSize: 11.5, color: _muted),
+            )
+          else ...[
+            _zahlZeile('bezahlt', AppUtils.formatCurrency(j.paid), _ok),
+            const SizedBox(height: 6),
+            _zahlZeile('offen', AppUtils.formatCurrency(j.open), _gold),
+            // Überfällig steckt **in** offen und steht darum darunter,
+            // nicht daneben: zwei Zahlen, von denen eine in der anderen
+            // liegt, ergeben nebeneinander mehr als das Ganze.
+            Padding(
+              padding: const EdgeInsets.only(left: 12, top: 4),
+              child: Text(
+                j.overdue <= 0
+                    ? 'davon überfällig: nichts'
+                    : 'davon überfällig: '
+                          '${AppUtils.formatCurrency(j.overdue)}',
+                style: TextStyle(
+                  fontSize: 11,
+                  color: j.overdue <= 0 ? _muted : _warn,
+                  fontWeight: j.overdue <= 0 ? null : FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
 
   /// Wie oft eine Rechnung geschrieben wird – und was daraus für die
   /// nächsten zwölf Monate folgt.
@@ -486,38 +505,53 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Wie oft eine Rechnung kommt',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            const Text(
+              'Wie oft eine Rechnung kommt',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            ),
             const SizedBox(height: 4),
-            const Text('Aus den letzten zwölf Monaten – nicht aus dem Jahr '
-                'oben in der Leiste.',
-                style: TextStyle(fontSize: 10.5, color: _muted, height: 1.3)),
+            const Text(
+              'Aus den letzten zwölf Monaten – nicht aus dem Jahr '
+              'oben in der Leiste.',
+              style: TextStyle(fontSize: 10.5, color: _muted, height: 1.3),
+            ),
             const SizedBox(height: 10),
             if (!p.hasRate)
               Text(
                 p.recentCount == 0
                     ? 'In den letzten zwölf Monaten steht keine Rechnung.'
                     : 'Noch zu wenig, um etwas vorherzusagen: '
-                        '${p.recentCount == 1 ? 'eine Rechnung' : '${p.recentCount} Rechnungen'} '
-                        'über ${p.spanDays} Tage. Dafür braucht es drei '
-                        'Rechnungen über mindestens einen Monat.',
+                          '${p.recentCount == 1 ? 'eine Rechnung' : '${p.recentCount} Rechnungen'} '
+                          'über ${p.spanDays} Tage. Dafür braucht es drei '
+                          'Rechnungen über mindestens einen Monat.',
                 style: const TextStyle(
-                    fontSize: 11.5, color: _muted, height: 1.35),
+                  fontSize: 11.5,
+                  color: _muted,
+                  height: 1.35,
+                ),
               )
             else ...[
               _zahlZeile('Rechnungen', '${p.recentCount}', _peach),
               const SizedBox(height: 6),
-              _zahlZeile('etwa alle', '${p.everyDays!.round()} Tage eine',
-                  _gold),
+              _zahlZeile(
+                'etwa alle',
+                '${p.everyDays!.round()} Tage eine',
+                _gold,
+              ),
               const SizedBox(height: 6),
-              _zahlZeile('je Rechnung',
-                  AppUtils.formatCurrency(p.averageAmount!), _ok),
+              _zahlZeile(
+                'je Rechnung',
+                AppUtils.formatCurrency(p.averageAmount!),
+                _ok,
+              ),
             ],
             const SizedBox(height: 14),
             const Divider(height: 1),
             const SizedBox(height: 12),
-            const Text('Die nächsten zwölf Monate',
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+            const Text(
+              'Die nächsten zwölf Monate',
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+            ),
             const SizedBox(height: 4),
             const Text(
               'Je Monat aus denselben Monaten der Vorjahre – nicht aus dem '
@@ -530,15 +564,20 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
               const Text(
                 'Dafür fehlt ein Vorjahr. Nach einem vollen Jahr steht hier, '
                 'was in jedem Monat zu erwarten ist.',
-                style: TextStyle(
-                    fontSize: 11.5, color: _muted, height: 1.35),
+                style: TextStyle(fontSize: 11.5, color: _muted, height: 1.35),
               )
             else ...[
-              _zahlZeile('zu erwarten',
-                  '${p.expectedCount!.round()} Rechnungen', _peach),
+              _zahlZeile(
+                'zu erwarten',
+                '${p.expectedCount!.round()} Rechnungen',
+                _peach,
+              ),
               const SizedBox(height: 6),
-              _zahlZeile('zusammen',
-                  AppUtils.formatCurrency(p.expectedTotal!), _ok),
+              _zahlZeile(
+                'zusammen',
+                AppUtils.formatCurrency(p.expectedTotal!),
+                _ok,
+              ),
               if (p.monthsWithoutBasis > 0)
                 Padding(
                   padding: const EdgeInsets.only(left: 12, top: 4),
@@ -556,9 +595,10 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                     children: [
                       SizedBox(
                         width: 54,
-                        child: Text('${m.label} ${m.year}',
-                            style: const TextStyle(
-                                fontSize: 11, color: _muted)),
+                        child: Text(
+                          '${m.label} ${m.year}',
+                          style: const TextStyle(fontSize: 11, color: _muted),
+                        ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -566,19 +606,17 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                           !m.hasBasis
                               ? 'kein Vorjahr'
                               : '${m.count!.toStringAsFixed(1)} Rechnungen · '
-                                  '${AppUtils.formatCurrency(m.total!)}',
+                                    '${AppUtils.formatCurrency(m.total!)}',
                           style: TextStyle(
-                              fontSize: 11.5,
-                              color: m.hasBasis ? null : _muted),
+                            fontSize: 11.5,
+                            color: m.hasBasis ? null : _muted,
+                          ),
                         ),
                       ),
                       if (m.hasBasis)
                         Text(
-                          m.years == 1
-                              ? 'aus 1 Jahr'
-                              : 'aus ${m.years} Jahren',
-                          style:
-                              const TextStyle(fontSize: 10, color: _muted),
+                          m.years == 1 ? 'aus 1 Jahr' : 'aus ${m.years} Jahren',
+                          style: const TextStyle(fontSize: 10, color: _muted),
                         ),
                     ],
                   ),
@@ -591,16 +629,16 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   }
 
   Widget _zahlZeile(String titel, String wert, Color farbe) => Row(
-        children: [
-          _punkt(farbe),
-          const SizedBox(width: 8),
-          Expanded(
-              child: Text(titel, style: const TextStyle(fontSize: 12))),
-          Text(wert,
-              style: const TextStyle(
-                  fontSize: 13, fontWeight: FontWeight.w700)),
-        ],
-      );
+    children: [
+      _punkt(farbe),
+      const SizedBox(width: 8),
+      Expanded(child: Text(titel, style: const TextStyle(fontSize: 12))),
+      Text(
+        wert,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+      ),
+    ],
+  );
 
   /// Was im Jahr an Honig hereinkam – aus den Eimern, nicht aus Belegen.
   ///
@@ -608,133 +646,145 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   /// Das Jahr steht am Eimer: beim eigenen Honig das Schleuderdatum, beim
   /// gekauften das Kaufdatum.
   Widget _honig(HoneyYear h) => Card(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Honig',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 10),
-              if (h.isEmpty)
-                const Text('In diesem Jahr steht kein Eimer.',
-                    style: TextStyle(fontSize: 11.5, color: _muted))
-              else ...[
-                _zahlZeile(
-                    'zusammen', '${AppUtils.formatNumber(h.kg)} kg', _gold),
-                const SizedBox(height: 6),
-                for (final herkunft in h.origins) ...[
-                  Padding(
-                    padding: const EdgeInsets.only(left: 12, top: 2),
-                    child: Text(
-                      '${herkunft.label}: '
-                      '${AppUtils.formatNumber(herkunft.kg)} kg',
-                      style: const TextStyle(fontSize: 11, color: _muted),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 10),
-                _zahlZeile('abgefüllt',
-                    '${AppUtils.formatNumber(h.bottledKg)} kg', _ok),
-                const SizedBox(height: 6),
-                _zahlZeile('noch im Eimer',
-                    '${AppUtils.formatNumber(h.currentKg)} kg', _peach),
-                // Was neben den Gläsern wegging – Met, Fassware, Futter,
-                // Reste –, steht in keiner der beiden Zahlen. Ohne diese
-                // Zeile sähe die Rechnung nach einem Fehler aus.
-                if (h.kg - h.bottledKg - h.currentKg > 0.01)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 12, top: 4),
-                    child: Text(
-                      'neben den Gläsern weg: '
-                      '${AppUtils.formatNumber(h.kg - h.bottledKg - h.currentKg)} kg',
-                      style: const TextStyle(fontSize: 11, color: _muted),
-                    ),
-                  ),
-                const SizedBox(height: 12),
-                const Text('Je Sorte',
-                    style:
-                        TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 4),
-                for (final sorte in h.varieties)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(sorte.label,
-                              style: const TextStyle(fontSize: 12)),
-                        ),
-                        Text(
-                          '${AppUtils.formatNumber(sorte.kg)} kg · '
-                          'abgefüllt ${AppUtils.formatNumber(sorte.bottledKg)} · '
-                          'im Eimer ${AppUtils.formatNumber(sorte.currentKg)}',
-                          style: const TextStyle(fontSize: 11, color: _muted),
-                        ),
-                      ],
-                    ),
-                  ),
-                if (h.purchasedKg > 0) ...[
-                  const SizedBox(height: 12),
-                  const Text('Zukauf',
-                      style: TextStyle(
-                          fontSize: 11, fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 4),
-                  _zahlZeile(
-                    '${AppUtils.formatNumber(h.purchasedKg)} kg gekauft',
-                    AppUtils.formatCurrency(h.purchasedTotal),
-                    _warn,
-                  ),
-                  if (h.purchasedPerKg != null)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 12, top: 4),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Honig',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 10),
+          if (h.isEmpty)
+            const Text(
+              'In diesem Jahr steht kein Eimer.',
+              style: TextStyle(fontSize: 11.5, color: _muted),
+            )
+          else ...[
+            _zahlZeile('zusammen', '${AppUtils.formatNumber(h.kg)} kg', _gold),
+            const SizedBox(height: 6),
+            for (final herkunft in h.origins) ...[
+              Padding(
+                padding: const EdgeInsets.only(left: 12, top: 2),
+                child: Text(
+                  '${herkunft.label}: '
+                  '${AppUtils.formatNumber(herkunft.kg)} kg',
+                  style: const TextStyle(fontSize: 11, color: _muted),
+                ),
+              ),
+            ],
+            const SizedBox(height: 10),
+            _zahlZeile(
+              'abgefüllt',
+              '${AppUtils.formatNumber(h.bottledKg)} kg',
+              _ok,
+            ),
+            const SizedBox(height: 6),
+            _zahlZeile(
+              'noch im Eimer',
+              '${AppUtils.formatNumber(h.currentKg)} kg',
+              _peach,
+            ),
+            // Was neben den Gläsern wegging – Met, Fassware, Futter,
+            // Reste –, steht in keiner der beiden Zahlen. Ohne diese
+            // Zeile sähe die Rechnung nach einem Fehler aus.
+            if (h.kg - h.bottledKg - h.currentKg > 0.01)
+              Padding(
+                padding: const EdgeInsets.only(left: 12, top: 4),
+                child: Text(
+                  'neben den Gläsern weg: '
+                  '${AppUtils.formatNumber(h.kg - h.bottledKg - h.currentKg)} kg',
+                  style: const TextStyle(fontSize: 11, color: _muted),
+                ),
+              ),
+            const SizedBox(height: 12),
+            const Text(
+              'Je Sorte',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 4),
+            for (final sorte in h.varieties)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Row(
+                  children: [
+                    Expanded(
                       child: Text(
-                        'im Schnitt '
-                        '${AppUtils.formatCurrency(h.purchasedPerKg!)} je kg',
+                        sorte.label,
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                    Text(
+                      '${AppUtils.formatNumber(sorte.kg)} kg · '
+                      'abgefüllt ${AppUtils.formatNumber(sorte.bottledKg)} · '
+                      'im Eimer ${AppUtils.formatNumber(sorte.currentKg)}',
+                      style: const TextStyle(fontSize: 11, color: _muted),
+                    ),
+                  ],
+                ),
+              ),
+            if (h.purchasedKg > 0) ...[
+              const SizedBox(height: 12),
+              const Text(
+                'Zukauf',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 4),
+              _zahlZeile(
+                '${AppUtils.formatNumber(h.purchasedKg)} kg gekauft',
+                AppUtils.formatCurrency(h.purchasedTotal),
+                _warn,
+              ),
+              if (h.purchasedPerKg != null)
+                Padding(
+                  padding: const EdgeInsets.only(left: 12, top: 4),
+                  child: Text(
+                    'im Schnitt '
+                    '${AppUtils.formatCurrency(h.purchasedPerKg!)} je kg',
+                    style: const TextStyle(fontSize: 11, color: _muted),
+                  ),
+                ),
+              for (final imker in h.purchases)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          imker.beekeeper.isEmpty
+                              ? 'ohne Namen'
+                              : imker.beekeeper,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      Text(
+                        '${AppUtils.formatNumber(imker.kg)} kg · '
+                        '${AppUtils.formatCurrency(imker.total)}',
                         style: const TextStyle(fontSize: 11, color: _muted),
                       ),
-                    ),
-                  for (final imker in h.purchases)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              imker.beekeeper.isEmpty
-                                  ? 'ohne Namen'
-                                  : imker.beekeeper,
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                          ),
-                          Text(
-                            '${AppUtils.formatNumber(imker.kg)} kg · '
-                            '${AppUtils.formatCurrency(imker.total)}',
-                            style:
-                                const TextStyle(fontSize: 11, color: _muted),
-                          ),
-                        ],
-                      ),
-                    ),
-                  // Ein fehlender Preis wird nicht geschätzt – er steht da.
-                  if (h.withoutPrice > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                        h.withoutPrice == 1
-                            ? 'Bei 1 gekauften Eimer fehlt der Preis.'
-                            : 'Bei ${h.withoutPrice} gekauften Eimern fehlt '
-                                'der Preis.',
-                        style: const TextStyle(fontSize: 11, color: _gold),
-                      ),
-                    ),
-                ],
-              ],
-              _amVolkGeerntet(),
+                    ],
+                  ),
+                ),
+              // Ein fehlender Preis wird nicht geschätzt – er steht da.
+              if (h.withoutPrice > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    h.withoutPrice == 1
+                        ? 'Bei 1 gekauften Eimer fehlt der Preis.'
+                        : 'Bei ${h.withoutPrice} gekauften Eimern fehlt '
+                              'der Preis.',
+                    style: const TextStyle(fontSize: 11, color: _gold),
+                  ),
+                ),
             ],
-          ),
-        ),
-      );
+          ],
+          _amVolkGeerntet(),
+        ],
+      ),
+    ),
+  );
 
   /// Was am Volk notiert wurde – die Brücke zur Erntebilanz.
   ///
@@ -758,18 +808,23 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         if (e.isEmpty)
           // „in Kilo", nicht bloß „keine": Eine Ernte in Eimern steht da,
           // zählt hier aber nicht mit.
-          const Text('Am Volk steht in diesem Jahr keine Ernte in Kilo.',
-              style: TextStyle(fontSize: 11, color: _muted))
+          const Text(
+            'Am Volk steht in diesem Jahr keine Ernte in Kilo.',
+            style: TextStyle(fontSize: 11, color: _muted),
+          )
         else ...[
-          _zahlZeile('am Volk geerntet',
-              '${AppUtils.formatNumber(e.kg)} kg', _peach),
+          _zahlZeile(
+            'am Volk geerntet',
+            '${AppUtils.formatNumber(e.kg)} kg',
+            _peach,
+          ),
           Padding(
             padding: const EdgeInsets.only(left: 12, top: 4),
             child: Text(
               'aus ${e.harvestedCount} '
               '${e.harvestedCount == 1 ? 'Volk' : 'Völkern'}'
               '${e.previousKg == null ? '' : ' · Vorjahr '
-                  '${AppUtils.formatNumber(e.previousKg!)} kg'}',
+                        '${AppUtils.formatNumber(e.previousKg!)} kg'}',
               style: const TextStyle(fontSize: 11, color: _muted),
             ),
           ),
@@ -778,12 +833,14 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const HarvestScreen()),
-            ),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const HarvestScreen())),
             icon: const Icon(Icons.scale_outlined, size: 16),
-            label: const Text('Erntebilanz je Volk und Stand',
-                style: TextStyle(fontSize: 12)),
+            label: const Text(
+              'Erntebilanz je Volk und Stand',
+              style: TextStyle(fontSize: 12),
+            ),
           ),
         ),
       ],
@@ -796,97 +853,103 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   /// aussieht. Je Volk zählt die **jüngste Wiegung des Jahres** – in der
   /// Auswertung interessiert der Stand am Ende der Saison.
   Widget _stockgewicht(HiveWeightYear g) => Card(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Stockgewicht',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 10),
-              if (g.isEmpty)
-                const Text('In diesem Jahr ist kein Volk gewogen.',
-                    style: TextStyle(fontSize: 11.5, color: _muted))
-              else ...[
-                _zahlZeile(
-                  g.weighedCount == 1
-                      ? '1 Volk gewogen'
-                      : '${g.weighedCount} Völker gewogen',
-                  '${AppUtils.formatNumber(g.averageKg!)} kg im Schnitt',
-                  _gold,
-                ),
-                const SizedBox(height: 6),
-                Padding(
-                  padding: const EdgeInsets.only(left: 12),
-                  child: Text(
-                    'von ${AppUtils.formatNumber(g.lightestKg!)} kg bis '
-                    '${AppUtils.formatNumber(g.heaviestKg!)} kg',
-                    style: const TextStyle(fontSize: 11, color: _muted),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                _zahlZeile('am Ziel', '${g.reachedCount}', _ok),
-                const SizedBox(height: 6),
-                _zahlZeile('unter dem Ziel', '${g.belowCount}', _warn),
-                // Ohne Ziel ist kein verfehltes Ziel: Ohne diese Zeile
-                // sähe die Rechnung „am Ziel + darunter" nach einem Fehler
-                // aus, sobald für eine Art kein Ziel dasteht.
-                if (g.withoutTargetCount > 0)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 12, top: 4),
-                    child: Text(
-                      g.withoutTargetCount == 1
-                          ? 'Für 1 gewogenes Volk steht kein Ziel.'
-                          : 'Für ${g.withoutTargetCount} gewogene Völker '
-                              'steht kein Ziel.',
-                      style: const TextStyle(fontSize: 11, color: _gold),
-                    ),
-                  ),
-                if (g.notWeighedCount > 0)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 12, top: 4),
-                    child: Text(
-                      g.notWeighedCount == 1
-                          ? '1 Volk kam in diesem Jahr nicht auf die Waage.'
-                          : '${g.notWeighedCount} Völker kamen in diesem '
-                              'Jahr nicht auf die Waage.',
-                      style: const TextStyle(fontSize: 11, color: _muted),
-                    ),
-                  ),
-                const SizedBox(height: 12),
-                const Text('Je Volk',
-                    style:
-                        TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 4),
-                for (final zeile in g.rows)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(zeile.hive.displayLabel,
-                              style: const TextStyle(fontSize: 12),
-                              overflow: TextOverflow.ellipsis),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          _gewichtsWert(zeile),
-                          style: TextStyle(
-                            fontSize: 11,
-                            // Rot nur, wo wirklich etwas fehlt: ein
-                            // fehlendes Ziel ist kein verfehltes.
-                            color:
-                                zeile.reached == false ? _warn : _muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ],
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Stockgewicht',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
           ),
-        ),
-      );
+          const SizedBox(height: 10),
+          if (g.isEmpty)
+            const Text(
+              'In diesem Jahr ist kein Volk gewogen.',
+              style: TextStyle(fontSize: 11.5, color: _muted),
+            )
+          else ...[
+            _zahlZeile(
+              g.weighedCount == 1
+                  ? '1 Volk gewogen'
+                  : '${g.weighedCount} Völker gewogen',
+              '${AppUtils.formatNumber(g.averageKg!)} kg im Schnitt',
+              _gold,
+            ),
+            const SizedBox(height: 6),
+            Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: Text(
+                'von ${AppUtils.formatNumber(g.lightestKg!)} kg bis '
+                '${AppUtils.formatNumber(g.heaviestKg!)} kg',
+                style: const TextStyle(fontSize: 11, color: _muted),
+              ),
+            ),
+            const SizedBox(height: 10),
+            _zahlZeile('am Ziel', '${g.reachedCount}', _ok),
+            const SizedBox(height: 6),
+            _zahlZeile('unter dem Ziel', '${g.belowCount}', _warn),
+            // Ohne Ziel ist kein verfehltes Ziel: Ohne diese Zeile
+            // sähe die Rechnung „am Ziel + darunter" nach einem Fehler
+            // aus, sobald für eine Art kein Ziel dasteht.
+            if (g.withoutTargetCount > 0)
+              Padding(
+                padding: const EdgeInsets.only(left: 12, top: 4),
+                child: Text(
+                  g.withoutTargetCount == 1
+                      ? 'Für 1 gewogenes Volk steht kein Ziel.'
+                      : 'Für ${g.withoutTargetCount} gewogene Völker '
+                            'steht kein Ziel.',
+                  style: const TextStyle(fontSize: 11, color: _gold),
+                ),
+              ),
+            if (g.notWeighedCount > 0)
+              Padding(
+                padding: const EdgeInsets.only(left: 12, top: 4),
+                child: Text(
+                  g.notWeighedCount == 1
+                      ? '1 Volk kam in diesem Jahr nicht auf die Waage.'
+                      : '${g.notWeighedCount} Völker kamen in diesem '
+                            'Jahr nicht auf die Waage.',
+                  style: const TextStyle(fontSize: 11, color: _muted),
+                ),
+              ),
+            const SizedBox(height: 12),
+            const Text(
+              'Je Volk',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 4),
+            for (final zeile in g.rows)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        zeile.hive.displayLabel,
+                        style: const TextStyle(fontSize: 12),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      _gewichtsWert(zeile),
+                      style: TextStyle(
+                        fontSize: 11,
+                        // Rot nur, wo wirklich etwas fehlt: ein
+                        // fehlendes Ziel ist kein verfehltes.
+                        color: zeile.reached == false ? _warn : _muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ],
+      ),
+    ),
+  );
 
   /// Was rechts neben dem Volk steht: „19 kg · Ziel 20 kg · 1 kg fehlen".
   ///
@@ -898,9 +961,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     if (zeile.targetKg != null) {
       teile.add('Ziel ${AppUtils.formatNumber(zeile.targetKg!)} kg');
       final fehlt = HiveWeighing.missing(zeile.kg, zeile.targetKg);
-      teile.add(fehlt! <= 0
-          ? 'erreicht'
-          : '${AppUtils.formatNumber(fehlt)} kg fehlen');
+      teile.add(
+        fehlt! <= 0 ? 'erreicht' : '${AppUtils.formatNumber(fehlt)} kg fehlen',
+      );
     }
     return teile.join(' · ');
   }
@@ -932,15 +995,18 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             Row(
               children: [
                 const Expanded(
-                  child: Text('Ausgaben',
-                      style: TextStyle(
-                          fontSize: 13, fontWeight: FontWeight.w700)),
+                  child: Text(
+                    'Ausgaben',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                  ),
                 ),
                 TextButton(
                   onPressed: () async {
-                    await Navigator.of(context).push<bool>(MaterialPageRoute(
-                      builder: (_) => const PurchaseListScreen(),
-                    ));
+                    await Navigator.of(context).push<bool>(
+                      MaterialPageRoute(
+                        builder: (_) => const PurchaseListScreen(),
+                      ),
+                    );
                     // Dort kann eingetragen worden sein.
                     if (mounted) await _laden();
                   },
@@ -949,22 +1015,27 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
               ],
             ),
             if (lieferanten.isEmpty)
-              const Text('In diesem Jahr ist kein Einkauf eingetragen.',
-                  style: TextStyle(fontSize: 11.5, color: _muted))
+              const Text(
+                'In diesem Jahr ist kein Einkauf eingetragen.',
+                style: TextStyle(fontSize: 11.5, color: _muted),
+              )
             else ...[
-              _zahlZeile(
-                  'eingekauft', AppUtils.formatCurrency(summe), _peach),
+              _zahlZeile('eingekauft', AppUtils.formatCurrency(summe), _peach),
               const SizedBox(height: 6),
               _zahlZeile(
-                  'darin Vorsteuer', AppUtils.formatCurrency(vorsteuer), _ok),
+                'darin Vorsteuer',
+                AppUtils.formatCurrency(vorsteuer),
+                _ok,
+              ),
               if (offen > 0) ...[
                 const SizedBox(height: 6),
-                _zahlZeile(
-                    'noch offen', AppUtils.formatCurrency(offen), _warn),
+                _zahlZeile('noch offen', AppUtils.formatCurrency(offen), _warn),
               ],
               const SizedBox(height: 12),
-              const Text('Je Lieferant',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+              const Text(
+                'Je Lieferant',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+              ),
               const SizedBox(height: 4),
               for (final zeile in lieferanten)
                 Padding(
@@ -1014,53 +1085,64 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
   /// Die fünf größten Kunden des Jahres – aus den Rechnungen, nicht erfunden.
   Widget _topKunden(YearRevenue j) => Card(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Top Kunden',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 4),
-              const Text(
-                'Direktverkäufe stehen hier nicht: zu einer Einnahme aus '
-                'der Kasse gehört kein Kunde.',
-                style: TextStyle(fontSize: 10.5, color: _muted, height: 1.3),
-              ),
-              const SizedBox(height: 10),
-              if (j.top.isEmpty)
-                const Text('In diesem Jahr steht keine Rechnung.',
-                    style: TextStyle(fontSize: 11.5, color: _muted))
-              else
-                for (final k in j.top)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 7),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(k.name,
-                                  style: const TextStyle(fontSize: 12),
-                                  overflow: TextOverflow.ellipsis),
-                              Text(k.invoicesLabel,
-                                  style: const TextStyle(
-                                      fontSize: 10, color: _muted)),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(AppUtils.formatCurrency(k.total),
-                            style: const TextStyle(
-                                fontSize: 12.5, fontWeight: FontWeight.w700)),
-                      ],
-                    ),
-                  ),
-            ],
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Top Kunden',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
           ),
-        ),
-      );
+          const SizedBox(height: 4),
+          const Text(
+            'Direktverkäufe stehen hier nicht: zu einer Einnahme aus '
+            'der Kasse gehört kein Kunde.',
+            style: TextStyle(fontSize: 10.5, color: _muted, height: 1.3),
+          ),
+          const SizedBox(height: 10),
+          if (j.top.isEmpty)
+            const Text(
+              'In diesem Jahr steht keine Rechnung.',
+              style: TextStyle(fontSize: 11.5, color: _muted),
+            )
+          else
+            for (final k in j.top)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 7),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            k.name,
+                            style: const TextStyle(fontSize: 12),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            k.invoicesLabel,
+                            style: const TextStyle(fontSize: 10, color: _muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      AppUtils.formatCurrency(k.total),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+        ],
+      ),
+    ),
+  );
 
   /// Die Einnahmen des Jahres, der jüngste oben. Tippen ändert.
   Widget _einnahmenListe(YearRevenue j) {
@@ -1077,13 +1159,18 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             Row(
               children: [
                 const Expanded(
-                  child: Text('Kasse & PayPal',
-                      style:
-                          TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                  child: Text(
+                    'Kasse & PayPal',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                  ),
                 ),
-                Text(AppUtils.formatCurrency(j.cash),
-                    style: const TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w700)),
+                Text(
+                  AppUtils.formatCurrency(j.cash),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 4),
@@ -1094,8 +1181,10 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             ),
             const SizedBox(height: 8),
             if (desJahres.isEmpty)
-              const Text('Noch nichts eingetragen.',
-                  style: TextStyle(fontSize: 11.5, color: _muted))
+              const Text(
+                'Noch nichts eingetragen.',
+                style: TextStyle(fontSize: 11.5, color: _muted),
+              )
             else
               for (final e in desJahres) _einnahmeZeile(e),
             const SizedBox(height: 4),
@@ -1114,29 +1203,34 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   }
 
   Widget _einnahmeZeile(CashEntryModel e) => InkWell(
-        onTap: () => _einnahmeBlatt(e),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 7),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 76,
-                child: Text(AppUtils.formatDate(e.date),
-                    style: const TextStyle(fontSize: 11, color: _muted)),
-              ),
-              Expanded(
-                child: Text(e.label,
-                    style: const TextStyle(fontSize: 12),
-                    overflow: TextOverflow.ellipsis),
-              ),
-              const SizedBox(width: 8),
-              Text(AppUtils.formatCurrency(e.amount),
-                  style: const TextStyle(
-                      fontSize: 12.5, fontWeight: FontWeight.w700)),
-            ],
+    onTap: () => _einnahmeBlatt(e),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 76,
+            child: Text(
+              AppUtils.formatDate(e.date),
+              style: const TextStyle(fontSize: 11, color: _muted),
+            ),
           ),
-        ),
-      );
+          Expanded(
+            child: Text(
+              e.label,
+              style: const TextStyle(fontSize: 12),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            AppUtils.formatCurrency(e.amount),
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Was im Blatt eingetragen wurde.
@@ -1188,11 +1282,13 @@ class _CashSheetState extends State<_CashSheet> {
     super.initState();
     final e = widget.entry;
     _betrag = TextEditingController(
-        text: e == null ? '' : AppUtils.formatNumber(e.amount));
+      text: e == null ? '' : AppUtils.formatNumber(e.amount),
+    );
     _notiz = TextEditingController(text: e?.note ?? '');
     _quelle = e?.source ?? CashSources.cash;
     final heute = DateTime.now();
-    _datum = e?.date ??
+    _datum =
+        e?.date ??
         (heute.year == widget.year
             ? heute
             // Ein anderes Jahr: der 31.12., damit nicht der 1. Januar
@@ -1247,9 +1343,13 @@ class _CashSheetState extends State<_CashSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(aendern ? 'Einnahme ändern' : 'Einnahme eintragen',
-                  style: const TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.w700)),
+              Text(
+                aendern ? 'Einnahme ändern' : 'Einnahme eintragen',
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               const SizedBox(height: 4),
               const Text(
                 'Die Summe, die hereingekommen ist – brutto, wie sie in der '
@@ -1265,8 +1365,9 @@ class _CashSheetState extends State<_CashSheet> {
               const SizedBox(height: 12),
               TextField(
                 controller: _betrag,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: InputDecoration(
                   labelText: 'Betrag (€)',
                   errorText: _betragFehler,
@@ -1279,8 +1380,10 @@ class _CashSheetState extends State<_CashSheet> {
                 },
               ),
               const SizedBox(height: 12),
-              const Text('Woher',
-                  style: TextStyle(fontSize: 11, color: _muted)),
+              const Text(
+                'Woher',
+                style: TextStyle(fontSize: 11, color: _muted),
+              ),
               const SizedBox(height: 6),
               Wrap(
                 spacing: 8,
@@ -1288,15 +1391,16 @@ class _CashSheetState extends State<_CashSheet> {
                 children: [
                   for (final quelle in CashSources.all)
                     ChoiceChip(
-                      label: Text(CashSources.labelOf(quelle),
-                          style: const TextStyle(fontSize: 11)),
+                      label: Text(
+                        CashSources.labelOf(quelle),
+                        style: const TextStyle(fontSize: 11),
+                      ),
                       selected: quelle == _quelle,
                       selectedColor: _peach,
                       onSelected: (_) => setState(() => _quelle = quelle),
                       labelStyle: TextStyle(
                         color: quelle == _quelle ? Colors.white : null,
-                        fontWeight:
-                            quelle == _quelle ? FontWeight.w600 : null,
+                        fontWeight: quelle == _quelle ? FontWeight.w600 : null,
                       ),
                     ),
                 ],
@@ -1310,14 +1414,15 @@ class _CashSheetState extends State<_CashSheet> {
                   hintText: 'Markt Samstag, Hoftor Oktober …',
                   border: OutlineInputBorder(),
                 ),
-                onChanged: (wert) =>
-                    setState(() => _notiz.text = wert ?? ''),
+                onChanged: (wert) => setState(() => _notiz.text = wert ?? ''),
               ),
               const SizedBox(height: 18),
               ElevatedButton(
                 onPressed: _speichern,
                 style: ElevatedButton.styleFrom(
-                    backgroundColor: _peach, foregroundColor: Colors.white),
+                  backgroundColor: _peach,
+                  foregroundColor: Colors.white,
+                ),
                 child: Text(aendern ? 'Übernehmen' : 'Eintragen'),
               ),
               if (aendern)
@@ -1331,13 +1436,11 @@ class _CashSheetState extends State<_CashSheet> {
                       delete: true,
                     ),
                   ),
-                  child: const Text('Löschen',
-                      style: TextStyle(color: _warn)),
+                  child: const Text('Löschen', style: TextStyle(color: _warn)),
                 ),
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Abbrechen',
-                    style: TextStyle(color: _muted)),
+                child: const Text('Abbrechen', style: TextStyle(color: _muted)),
               ),
             ],
           ),

@@ -14,6 +14,7 @@ import '../services/stock_service.dart';
 import '../services/order_service.dart';
 import '../services/dunning_service.dart';
 import '../services/jar_availability_service.dart';
+import '../widgets/zeile_mit_anhang.dart';
 import 'db_issues_screen.dart';
 import 'honey_bucket_screen.dart';
 import 'hive_edit_screen.dart';
@@ -167,7 +168,7 @@ class DashboardScreen extends StatefulWidget {
   /// `ScreenRegistry`. Bis Build 94 stand hier die Nummer des Reiters;
   /// seit die Leiste frei belegbar ist, gibt es keine feste Nummer mehr.
   final void Function(String screenKey, {String? invoiceStatusFilter})?
-      onNavigate;
+  onNavigate;
   const DashboardScreen({super.key, this.onNavigate});
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -211,10 +212,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<_DashboardStats> _load() async {
-    final all       = await _dbService.getAllInvoices();
+    final all = await _dbService.getAllInvoices();
     // Angebote zählen NICHT als Umsatz/Rechnung
-    final invoices  = all.where((i) => i.documentType == 'invoice').toList();
-    final quotes    = all.where((i) => i.documentType == 'quote').toList();
+    final invoices = all.where((i) => i.documentType == 'invoice').toList();
+    final quotes = all.where((i) => i.documentType == 'quote').toList();
     final customers = await _dbService.getAllCustomers();
     final customerMap = {for (final c in customers) c.id: c.name};
 
@@ -226,11 +227,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final massnahmen = await _dbService.getAllHiveActions();
 
     // Saison: nur was jetzt ansteht und noch nicht überall erledigt ist.
-    final saison = SeasonService.due(SeasonService.buildStatuses(
-      hives: alleVoelker,
-      actions: massnahmen,
-      reference: jetzt,
-    )).where((s) => s.openCount > 0).toList(growable: false);
+    final saison = SeasonService.due(
+      SeasonService.buildStatuses(
+        hives: alleVoelker,
+        actions: massnahmen,
+        reference: jetzt,
+      ),
+    ).where((s) => s.openCount > 0).toList(growable: false);
 
     // Was ist zu tun: abgelaufene Takte und fehlende Einträge. Zeigt
     // bewusst nicht noch einmal, was oben schon als offen dasteht.
@@ -266,23 +269,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
       });
 
     // normalizedStatus: dieselbe Zählung wie in der Rechnungsliste.
-    final sent =
-        invoices.where((inv) => inv.normalizedStatus == 'sent').length;
+    final sent = invoices.where((inv) => inv.normalizedStatus == 'sent').length;
 
     // Dashboard-Listen: nur offene + abgearbeitete Angebote
     int byDate(InvoiceModel a, InvoiceModel b) => b.date.compareTo(a.date);
-    final openInvoices = invoices.where((i) => i.isOpen).toList()
-      ..sort(byDate);
-    final openQuotes = quotes
-        .where((q) =>
-            q.normalizedStatus == 'draft' || q.normalizedStatus == 'sent')
-        .toList()
-      ..sort(byDate);
-    final doneQuotes = quotes
-        .where((q) =>
-            q.normalizedStatus == 'accepted' || q.normalizedStatus == 'rejected')
-        .toList()
-      ..sort(byDate);
+    final openInvoices = invoices.where((i) => i.isOpen).toList()..sort(byDate);
+    final openQuotes =
+        quotes
+            .where(
+              (q) =>
+                  q.normalizedStatus == 'draft' || q.normalizedStatus == 'sent',
+            )
+            .toList()
+          ..sort(byDate);
+    final doneQuotes =
+        quotes
+            .where(
+              (q) =>
+                  q.normalizedStatus == 'accepted' ||
+                  q.normalizedStatus == 'rejected',
+            )
+            .toList()
+          ..sort(byDate);
     // Die Bestellungen: offen ist ein Merkzettel, solange keine Rechnung auf
     // ihn zeigt und niemand ihn von Hand abgehakt hat. Beides ist
     // abgeleitet, nicht gespeichert – siehe [OrderService.isSettled].
@@ -298,7 +306,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
           order: o,
           customer: customerMap[o.customerId] ?? 'Unbekannter Kunde',
           summary: OrderService.summaryOf(
-              zeilenJeZettel[o.id] ?? const <OrderItemModel>[]),
+            zeilenJeZettel[o.id] ?? const <OrderItemModel>[],
+          ),
           due: OrderService.dueOf(o, jetzt),
           // `open` hat die abgerechneten und abgehakten schon
           // herausgenommen – ausgeliefert heißt hier also „Rechnung fehlt".
@@ -307,33 +316,35 @@ class _DashboardScreenState extends State<DashboardScreen> {
     ];
 
     final stats = _DashboardStats(
-      sent:         sent,
-      overdue:      DunningService.overdue(
+      sent: sent,
+      overdue: DunningService.overdue(
         invoices: all,
         reminders: await _dbService.getAllReminders(),
         now: jetzt,
       ).length,
       openInvoices: openInvoices,
-      openQuotes:   openQuotes,
-      doneQuotes:   doneQuotes,
-      openOrders:   openOrders,
-      customerMap:  customerMap,
-      seasonOpen:   saison,
-      todo:         zuTun,
-      honeyRows:    HoneyOverview.rows(buckets: eimer, stock: bestaende),
-      hiveKinds:    artZeilen,
-      hivesActive:  voelker.length,
-      honeyOpen:    HoneyService.needingAttention(eimer),
-      warmerLine:   HoneyService.warmerLine(uhren),
-      stockLow:     StockService.belowMinimum(bestaende),
-      refill:       StockService.placesBelowMinimum(bestaende),
+      openQuotes: openQuotes,
+      doneQuotes: doneQuotes,
+      openOrders: openOrders,
+      customerMap: customerMap,
+      seasonOpen: saison,
+      todo: zuTun,
+      honeyRows: HoneyOverview.rows(buckets: eimer, stock: bestaende),
+      hiveKinds: artZeilen,
+      hivesActive: voelker.length,
+      honeyOpen: HoneyService.needingAttention(eimer),
+      warmerLine: HoneyService.warmerLine(uhren),
+      stockLow: StockService.belowMinimum(bestaende),
+      refill: StockService.placesBelowMinimum(bestaende),
       // Alle vier Listen liegen schon hier – keine zusätzliche Abfrage.
-      oversold:     JarAvailability.oversold(JarAvailability.pools(
-        orders: merkzettel,
-        items: bestellZeilen,
-        invoices: all,
-        stock: bestaende,
-      )),
+      oversold: JarAvailability.oversold(
+        JarAvailability.pools(
+          orders: merkzettel,
+          items: bestellZeilen,
+          invoices: all,
+          stock: bestaende,
+        ),
+      ),
     );
     return stats;
   }
@@ -347,8 +358,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('In Rechnung umwandeln'),
-        content: Text('${quote.documentLabel} ${quote.invoiceNumber} '
-            'als neue Rechnung übernehmen?'),
+        content: Text(
+          '${quote.documentLabel} ${quote.invoiceNumber} '
+          'als neue Rechnung übernehmen?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -363,12 +376,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
     if (ok != true) return;
     try {
-      final rechnung = await DocumentService(_dbService).convertToInvoice(quote);
+      final rechnung = await DocumentService(
+        _dbService,
+      ).convertToInvoice(quote);
       if (mounted) {
         _reload();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text('✓ Rechnung ${rechnung.invoiceNumber} erstellt')),
+            content: Text('✓ Rechnung ${rechnung.invoiceNumber} erstellt'),
+          ),
         );
       }
     } catch (e) {
@@ -382,27 +398,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   /// Die Rechnungsliste mit genau dem Stand öffnen, den die Zeile gezählt
   /// hat – sonst stünden dort andere Belege als die gezählten.
-  void _openSentInvoices() =>
-      widget.onNavigate?.call(ScreenRegistry.invoices,
-          invoiceStatusFilter: 'sent');
+  void _openSentInvoices() => widget.onNavigate?.call(
+    ScreenRegistry.invoices,
+    invoiceStatusFilter: 'sent',
+  );
 
   /// Die Völker öffnen (Index nach der Navigationsleiste).
   void _openHives() => widget.onNavigate?.call(ScreenRegistry.hives);
 
   /// Die Bestellungen öffnen – dieselbe Liste, die die Kachel zählt.
   Future<void> _openOrders() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const OrdersScreen()),
-    );
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const OrdersScreen()));
     _reload();
   }
 
   // Dokument öffnen/bearbeiten
   Future<void> _openInvoice(InvoiceModel doc) async {
     await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => InvoiceEditScreen(invoiceId: doc.id),
-      ),
+      MaterialPageRoute(builder: (_) => InvoiceEditScreen(invoiceId: doc.id)),
     );
     _reload();
   }
@@ -419,9 +434,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // Saison-Aufgabe öffnen, ohne den Tab zu wechseln.
   Future<void> _openSeasonTask(SeasonTaskStatus status) async {
     final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => SeasonTaskDetailScreen(status: status),
-      ),
+      MaterialPageRoute(builder: (_) => SeasonTaskDetailScreen(status: status)),
     );
     if (changed == true) _reload();
   }
@@ -448,8 +461,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       onTap: () async {
         await Navigator.push(
           context,
-          MaterialPageRoute(
-              builder: (_) => HiveEditScreen(hiveId: p.hive.id)),
+          MaterialPageRoute(builder: (_) => HiveEditScreen(hiveId: p.hive.id)),
         );
         _reload();
       },
@@ -470,13 +482,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${p.hive.effectiveName} · ${p.title}',
-                      style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w600),
-                      overflow: TextOverflow.ellipsis),
-                  Text(p.detail,
-                      style: const TextStyle(
-                          fontSize: 10, color: Color(0xFF8a8a94))),
+                  Text(
+                    '${p.hive.effectiveName} · ${p.title}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    p.detail,
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: Color(0xFF8a8a94),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -500,37 +520,50 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
         child: Row(
           children: [
-            const Icon(Icons.event_note_outlined,
-                size: 16, color: Color(0xFFfda085)),
+            const Icon(
+              Icons.event_note_outlined,
+              size: 16,
+              color: Color(0xFFfda085),
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(s.task.title,
-                      style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w600),
-                      overflow: TextOverflow.ellipsis),
-                  Text('${s.doneCount} von ${s.total} Völkern erledigt',
-                      style: const TextStyle(
-                          fontSize: 10, color: Color(0xFF8a8a94))),
+                  Text(
+                    s.task.title,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    '${s.doneCount} von ${s.total} Völkern erledigt',
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: Color(0xFF8a8a94),
+                    ),
+                  ),
                 ],
               ),
             ),
             const SizedBox(width: 8),
             Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
               decoration: BoxDecoration(
                 color: const Color(0xFFfda085).withAlpha(38),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: const Color(0xFFfda085), width: 1),
               ),
-              child: Text('${s.openCount} offen',
-                  style: const TextStyle(
-                      fontSize: 10,
-                      color: Color(0xFFfda085),
-                      fontWeight: FontWeight.w600)),
+              child: Text(
+                '${s.openCount} offen',
+                style: const TextStyle(
+                  fontSize: 10,
+                  color: Color(0xFFfda085),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ],
         ),
@@ -544,7 +577,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       // zurückgeht, landet auf dem Scan-Blatt — dort stehen Foto und
       // NFC.
       MaterialPageRoute(
-          builder: (_) => const ScanScreen(startInViewfinder: true)),
+        builder: (_) => const ScanScreen(startInViewfinder: true),
+      ),
     );
     // Ein Scan kann unterwegs etwas geändert haben – abgefüllt, umgestellt,
     // zugeordnet. Der Start-Bildschirm zeigt danach den neuen Stand.
@@ -552,30 +586,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _openHoneyStock() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const HoneyStockScreen()),
-    );
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const HoneyStockScreen()));
     _reload();
   }
 
   Future<void> _openStock() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const StockScreen()),
-    );
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const StockScreen()));
     _reload();
   }
 
   Future<void> _openBucket(String id) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => HoneyBucketScreen(bucketId: id)),
-    );
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => HoneyBucketScreen(bucketId: id)));
     _reload();
   }
 
   Future<void> _openStockItem(String id) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => StockItemScreen(itemId: id)),
-    );
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => StockItemScreen(itemId: id)));
     _reload();
   }
 
@@ -603,19 +637,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: const Color(0x14ffffff)),
         ),
-        child: Row(
-          children: [
-            Icon(Icons.inventory_2_outlined, size: 16, color: farbe),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('${s.bucket.code} · ${s.bucket.varietyLabel}',
+        // Der Griff rechts ist der Zustandsname und wird nicht gekürzt.
+        // Bei großer Schrift passt er nicht mehr neben Code und Sorte —
+        // dann steht er darunter.
+        child: ZeileMitAnhang(
+          engerAls: 300,
+          inhalt: Row(
+            children: <Widget>[
+              Icon(Icons.inventory_2_outlined, size: 16, color: farbe),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${s.bucket.code} · ${s.bucket.varietyLabel}',
                       style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w600),
-                      overflow: TextOverflow.ellipsis),
-                  Text(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
                       [
                         s.bucket.stateLabel,
                         if (markierung != null)
@@ -623,27 +666,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         s.currentLabel,
                       ].join(' · '),
                       style: const TextStyle(
-                          fontSize: 10, color: Color(0xFF8a8a94)),
-                      overflow: TextOverflow.ellipsis),
-                ],
+                        fontSize: 10,
+                        color: Color(0xFF8a8a94),
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          anhang: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+            decoration: BoxDecoration(
+              color: farbe.withAlpha(38),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: farbe, width: 1),
+            ),
+            child: Text(
+              griff,
+              style: TextStyle(
+                fontSize: 10,
+                color: farbe,
+                fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(width: 8),
-            Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-              decoration: BoxDecoration(
-                color: farbe.withAlpha(38),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: farbe, width: 1),
-              ),
-              child: Text(
-                griff,
-                style: TextStyle(
-                    fontSize: 10, color: farbe, fontWeight: FontWeight.w600),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -672,31 +720,41 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(b.item.displayName,
-                      style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w600),
-                      overflow: TextOverflow.ellipsis),
                   Text(
-                      '${b.quantityLabel} da · '
-                      'min. ${AppUtils.formatQuantity(b.item.minQuantity!, b.unit)}',
-                      style: const TextStyle(
-                          fontSize: 10, color: Color(0xFF8a8a94))),
+                    b.item.displayName,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    '${b.quantityLabel} da · '
+                    'min. ${AppUtils.formatQuantity(b.item.minQuantity!, b.unit)}',
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: Color(0xFF8a8a94),
+                    ),
+                  ),
                 ],
               ),
             ),
             const SizedBox(width: 8),
             Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
               decoration: BoxDecoration(
                 color: rot.withAlpha(38),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: rot, width: 1),
               ),
               child: Text(
-                  '${AppUtils.formatQuantity(b.shortfall, b.unit)} fehlen',
-                  style: const TextStyle(
-                      fontSize: 10, color: rot, fontWeight: FontWeight.w600)),
+                '${AppUtils.formatQuantity(b.shortfall, b.unit)} fehlen',
+                style: const TextStyle(
+                  fontSize: 10,
+                  color: rot,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ],
         ),
@@ -732,35 +790,43 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(eintrag.item.name,
-                      style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w600),
-                      overflow: TextOverflow.ellipsis),
                   Text(
-                      '${ort.label}: ${ort.quantityLabel} · '
-                      'min. ${AppUtils.formatQuantity(ort.row.minQuantity!, ort.unit)}',
-                      style: const TextStyle(
-                          fontSize: 10, color: Color(0xFF8a8a94)),
-                      overflow: TextOverflow.ellipsis),
+                    eintrag.item.name,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    '${ort.label}: ${ort.quantityLabel} · '
+                    'min. ${AppUtils.formatQuantity(ort.row.minQuantity!, ort.unit)}',
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: Color(0xFF8a8a94),
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ],
               ),
             ),
             const SizedBox(width: 8),
             Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
               decoration: BoxDecoration(
                 color: pfirsich.withAlpha(38),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: pfirsich, width: 1),
               ),
               child: Text(
-                  '${AppUtils.formatQuantity(ort.shortfall, ort.unit)} '
-                  'nachlegen',
-                  style: const TextStyle(
-                      fontSize: 10,
-                      color: pfirsich,
-                      fontWeight: FontWeight.w600)),
+                '${AppUtils.formatQuantity(ort.shortfall, ort.unit)} '
+                'nachlegen',
+                style: const TextStyle(
+                  fontSize: 10,
+                  color: pfirsich,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ],
         ),
@@ -794,31 +860,42 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(topf.label,
-                      style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w600),
-                      overflow: TextOverflow.ellipsis),
                   Text(
-                      '${topf.promisedLabel} versprochen · '
-                      '${topf.stockLabel}',
-                      style: const TextStyle(
-                          fontSize: 10, color: Color(0xFF8a8a94)),
-                      overflow: TextOverflow.ellipsis),
+                    topf.label,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    '${topf.promisedLabel} versprochen · '
+                    '${topf.stockLabel}',
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: Color(0xFF8a8a94),
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ],
               ),
             ),
             const SizedBox(width: 8),
             Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
               decoration: BoxDecoration(
                 color: rot.withAlpha(38),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: rot, width: 1),
               ),
-              child: Text(topf.freeLabel,
-                  style: const TextStyle(
-                      fontSize: 10, color: rot, fontWeight: FontWeight.w600)),
+              child: Text(
+                topf.freeLabel,
+                style: const TextStyle(
+                  fontSize: 10,
+                  color: rot,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ],
         ),
@@ -833,74 +910,85 @@ class _DashboardScreenState extends State<DashboardScreen> {
   /// kann auch auftreten, während dieser Bildschirm längst steht, und soll
   /// dann sofort dastehen und nicht erst beim nächsten Neuladen.
   Widget _leseFehlerStreifen() => ValueListenableBuilder<int>(
-        valueListenable: DbReadIssues.count,
-        builder: (context, anzahl, _) {
-          if (anzahl == 0) return const SizedBox.shrink();
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: InkWell(
+    valueListenable: DbReadIssues.count,
+    builder: (context, anzahl, _) {
+      if (anzahl == 0) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          // Danach wird **nicht** neu geladen: Die kaputte Zeile ist
+          // noch dieselbe, also würde das Lesen den Vermerk sofort
+          // wieder anlegen und der Streifen stünde gleich wieder da.
+          // Abgehakt heißt „gesehen"; beim nächsten Laden — Ziehen,
+          // Bildschirmwechsel — meldet er sich von selbst wieder.
+          onTap: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const DbIssuesScreen())),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0x22ff6b7a),
               borderRadius: BorderRadius.circular(8),
-              // Danach wird **nicht** neu geladen: Die kaputte Zeile ist
-              // noch dieselbe, also würde das Lesen den Vermerk sofort
-              // wieder anlegen und der Streifen stünde gleich wieder da.
-              // Abgehakt heißt „gesehen"; beim nächsten Laden — Ziehen,
-              // Bildschirmwechsel — meldet er sich von selbst wieder.
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => const DbIssuesScreen())),
-              child: Container(
-                width: double.infinity,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(
-                  color: const Color(0x22ff6b7a),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.warning_amber_rounded,
-                        size: 16, color: Color(0xFFff6b7a)),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        anzahl == 1
-                            ? 'Beim Lesen aus der Datenbank ist etwas '
-                                'schiefgegangen. Eine Liste ist darum '
-                                'vielleicht nicht vollständig.'
-                            : 'Beim Lesen aus der Datenbank ist $anzahl Mal '
-                                'etwas schiefgegangen. Listen sind darum '
-                                'vielleicht nicht vollständig.',
-                        style: const TextStyle(
-                            fontSize: 11, color: Color(0xFFff6b7a)),
-                      ),
-                    ),
-                    const Icon(Icons.chevron_right,
-                        size: 14, color: Color(0xFFff6b7a)),
-                  ],
-                ),
-              ),
             ),
-          );
-        },
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.warning_amber_rounded,
+                  size: 16,
+                  color: Color(0xFFff6b7a),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    anzahl == 1
+                        ? 'Beim Lesen aus der Datenbank ist etwas '
+                              'schiefgegangen. Eine Liste ist darum '
+                              'vielleicht nicht vollständig.'
+                        : 'Beim Lesen aus der Datenbank ist $anzahl Mal '
+                              'etwas schiefgegangen. Listen sind darum '
+                              'vielleicht nicht vollständig.',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Color(0xFFff6b7a),
+                    ),
+                  ),
+                ),
+                const Icon(
+                  Icons.chevron_right,
+                  size: 14,
+                  color: Color(0xFFff6b7a),
+                ),
+              ],
+            ),
+          ),
+        ),
       );
+    },
+  );
 
   Widget _sectionHeader(String title, int count) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
-      child: Text('$title ($count)',
-          style: Theme.of(context)
-              .textTheme
-              .titleSmall
-              ?.copyWith(color: const Color(0xFF8a8a94))),
+      child: Text(
+        '$title ($count)',
+        style: Theme.of(
+          context,
+        ).textTheme.titleSmall?.copyWith(color: const Color(0xFF8a8a94)),
+      ),
     );
   }
 
   Widget _emptyHint(String text) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Center(
-          child: Text(text,
-              style: const TextStyle(color: Color(0xFF8a8a94), fontSize: 12)),
-        ),
-      );
+    padding: const EdgeInsets.symmetric(vertical: 12),
+    child: Center(
+      child: Text(
+        text,
+        style: const TextStyle(color: Color(0xFF8a8a94), fontSize: 12),
+      ),
+    ),
+  );
 
   /// Eine offene Bestellung. Kein Betrag und kein Stand: auf dem Merkzettel
   /// steht kein Preis, und mehr als „offen" kennt er nicht.
@@ -932,59 +1020,63 @@ class _DashboardScreenState extends State<DashboardScreen> {
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: const Color(0x14ffffff)),
         ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(zettel.customer,
-                      style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w600),
-                      overflow: TextOverflow.ellipsis),
-                  Text(
-                      zettel.summary.isEmpty
-                          ? 'keine Zeilen'
-                          : zettel.summary,
-                      style: const TextStyle(
-                          fontSize: 10, color: Color(0xFF8a8a94)),
-                      overflow: TextOverflow.ellipsis),
-                  if (wartet != null)
-                    Text(
-                      OrderService.invoiceWaitLabel(wartet),
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: draengt ? warn : amber,
-                        fontWeight:
-                            draengt ? FontWeight.w700 : FontWeight.w600,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                ],
+        // Der Termin rechts wird nicht gekürzt: ein halbes Datum ist
+        // keins. Bei großer Schrift steht er unter dem Kunden.
+        child: ZeileMitAnhang(
+          engerAls: 300,
+          inhalt: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                zettel.customer,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              termin == null
-                  ? zettel.due.label
-                  : '${AppUtils.formatDate(termin)} · ${zettel.due.label}',
-              style: TextStyle(
-                fontSize: 10,
-                color: farbe,
-                fontWeight: zettel.due.isUrgent ? FontWeight.w700 : null,
+              Text(
+                zettel.summary.isEmpty ? 'keine Zeilen' : zettel.summary,
+                style: const TextStyle(fontSize: 10, color: Color(0xFF8a8a94)),
+                overflow: TextOverflow.ellipsis,
               ),
+              if (wartet != null)
+                Text(
+                  OrderService.invoiceWaitLabel(wartet),
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: draengt ? warn : amber,
+                    fontWeight: draengt ? FontWeight.w700 : FontWeight.w600,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+            ],
+          ),
+          anhang: Text(
+            termin == null
+                ? zettel.due.label
+                : '${AppUtils.formatDate(termin)} · ${zettel.due.label}',
+            style: TextStyle(
+              fontSize: 10,
+              color: farbe,
+              fontWeight: zettel.due.isUrgent ? FontWeight.w700 : null,
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _docRow(InvoiceModel doc, Map<String, String> customerMap,
-      {bool showConvert = false}) {
+  Widget _docRow(
+    InvoiceModel doc,
+    Map<String, String> customerMap, {
+    bool showConvert = false,
+  }) {
     final color = StatusStyle.color(doc.normalizedStatus);
-    final label =
-        InvoiceModel.statusLabel(doc.normalizedStatus, doc.documentType);
+    final label = InvoiceModel.statusLabel(
+      doc.normalizedStatus,
+      doc.documentType,
+    );
     final custName = customerMap[doc.customerId] ?? '–';
     // An der Bestellung zählt, wann die Ware beim Kunden sein soll – nicht,
     // wann sie aufgenommen wurde. Die Rechnung daraus trägt denselben
@@ -1014,14 +1106,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   // nicht „welche Nummer hat sie". Standen beide auf einer
                   // Zeile, war der Name der Teil, den die Kürzung
                   // wegschnitt.
-                  Text(custName,
-                      style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w600),
-                      overflow: TextOverflow.ellipsis),
-                  Text('${doc.invoiceNumber}  ·  $dateStr',
-                      style: const TextStyle(
-                          fontSize: 10, color: Color(0xFF8a8a94)),
-                      overflow: TextOverflow.ellipsis),
+                  Text(
+                    custName,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    '${doc.invoiceNumber}  ·  $dateStr',
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: Color(0xFF8a8a94),
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ],
               ),
             ),
@@ -1033,13 +1133,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerRight,
-                child: Text(AppUtils.formatCurrency(doc.total),
-                    maxLines: 1,
-                    softWrap: false,
-                    style: const TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFFfda085),
-                        fontWeight: FontWeight.w600)),
+                child: Text(
+                  AppUtils.formatCurrency(doc.total),
+                  maxLines: 1,
+                  softWrap: false,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFFfda085),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             ),
             if (showConvert) ...[
@@ -1049,8 +1152,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 constraints: const BoxConstraints(),
                 padding: const EdgeInsets.all(4),
                 tooltip: 'In Rechnung umwandeln',
-                icon: const Icon(Icons.receipt_long_outlined,
-                    size: 18, color: Color(0xFFfda085)),
+                icon: const Icon(
+                  Icons.receipt_long_outlined,
+                  size: 18,
+                  color: Color(0xFFfda085),
+                ),
                 onPressed: () => _convertToInvoice(doc),
               ),
             ],
@@ -1058,8 +1164,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             GestureDetector(
               onTap: () => _cycleStatus(doc),
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                 decoration: BoxDecoration(
                   color: color.withAlpha(38),
                   borderRadius: BorderRadius.circular(8),
@@ -1068,11 +1173,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(label,
-                        style: TextStyle(
-                            fontSize: 10,
-                            color: color,
-                            fontWeight: FontWeight.w600)),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: color,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     const SizedBox(width: 2),
                     Icon(Icons.swap_horiz, size: 11, color: color),
                   ],
@@ -1113,59 +1221,85 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _karte({required List<Widget> kinder}) => Container(
-        decoration: BoxDecoration(
-          color: _flaeche,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: _rand),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: kinder,
-        ),
-      );
+    decoration: BoxDecoration(
+      color: _flaeche,
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: _rand),
+    ),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: kinder,
+    ),
+  );
 
   Widget _arbeitUndHonig(_DashboardStats stats) {
     final honig = stats.honeyRows;
-    return _karte(kinder: [
-      _zaehlZeile('Bestellungen offen', stats.orders, _blau, _openOrders),
-      _zaehlZeile(
-          'Rechnungen gestellt', stats.sent, _orange, _openSentInvoices),
-      // Nur wenn es etwas zu sehen gibt: Eine Null in Rot sagt nichts und
-      // sieht nach einem Mangel aus.
-      if (stats.overdue > 0)
-        _zaehlZeile('Rechnungen überfällig', stats.overdue, _rot,
-            _openSentInvoices),
-      // Ohne Honig im Haus steht hier keine leere Tabelle.
-      if (honig.isNotEmpty) ...[
-        const Divider(height: 14, color: _rand),
-        Row(children: const [
-          Expanded(
-              child: Text('Honig',
+    return _karte(
+      kinder: [
+        _zaehlZeile('Bestellungen offen', stats.orders, _blau, _openOrders),
+        _zaehlZeile(
+          'Rechnungen gestellt',
+          stats.sent,
+          _orange,
+          _openSentInvoices,
+        ),
+        // Nur wenn es etwas zu sehen gibt: Eine Null in Rot sagt nichts und
+        // sieht nach einem Mangel aus.
+        if (stats.overdue > 0)
+          _zaehlZeile(
+            'Rechnungen überfällig',
+            stats.overdue,
+            _rot,
+            _openSentInvoices,
+          ),
+        // Ohne Honig im Haus steht hier keine leere Tabelle.
+        if (honig.isNotEmpty) ...[
+          const Divider(height: 14, color: _rand),
+          Row(
+            children: const [
+              Expanded(
+                child: Text(
+                  'Honig',
                   style: TextStyle(
-                      fontSize: 10,
-                      color: _grau,
-                      fontWeight: FontWeight.w600))),
-          SizedBox(
-              width: 58,
-              child: Text('Eimer',
+                    fontSize: 10,
+                    color: _grau,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 58,
+                child: Text(
+                  'Eimer',
                   textAlign: TextAlign.right,
-                  style: TextStyle(fontSize: 10, color: _grau))),
-          SizedBox(
-              width: 46,
-              child: Text('Gläser',
+                  style: TextStyle(fontSize: 10, color: _grau),
+                ),
+              ),
+              SizedBox(
+                width: 46,
+                child: Text(
+                  'Gläser',
                   textAlign: TextAlign.right,
-                  style: TextStyle(fontSize: 10, color: _grau))),
-        ]),
-        const SizedBox(height: 2),
-        ...honig.map(_honigZeile),
+                  style: TextStyle(fontSize: 10, color: _grau),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          ...honig.map(_honigZeile),
+        ],
       ],
-    ]);
+    );
   }
 
   /// Eine Zeile mit einer Zahl, die irgendwohin führt.
   Widget _zaehlZeile(
-      String titel, int wert, Color farbe, VoidCallback oeffnen) {
+    String titel,
+    int wert,
+    Color farbe,
+    VoidCallback oeffnen,
+  ) {
     return InkWell(
       onTap: oeffnen,
       borderRadius: BorderRadius.circular(6),
@@ -1174,15 +1308,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: Row(
           children: [
             Expanded(
-              child: Text(titel,
-                  style: const TextStyle(fontSize: 11, color: _grau),
-                  overflow: TextOverflow.ellipsis),
+              child: Text(
+                titel,
+                style: const TextStyle(fontSize: 11, color: _grau),
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-            Text('$wert',
-                style: TextStyle(
-                    fontSize: 13,
-                    color: farbe,
-                    fontWeight: FontWeight.w700)),
+            Text(
+              '$wert',
+              style: TextStyle(
+                fontSize: 13,
+                color: farbe,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
             const Icon(Icons.chevron_right, size: 14, color: _grau),
           ],
         ),
@@ -1200,31 +1339,35 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: Row(
         children: [
           Expanded(
-            child: Text(zeile.label,
-                style: const TextStyle(fontSize: 11),
-                overflow: TextOverflow.ellipsis),
+            child: Text(
+              zeile.label,
+              style: const TextStyle(fontSize: 11),
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
           SizedBox(
             width: 58,
             child: Text(
-                zeile.kg > 0
-                    ? '${AppUtils.formatNumber(zeile.kg)} kg'
-                    : '–',
-                textAlign: TextAlign.right,
-                style: TextStyle(
-                    fontSize: 11,
-                    color: zeile.kg > 0 ? _gelb : _grau,
-                    fontWeight: FontWeight.w600)),
+              zeile.kg > 0 ? '${AppUtils.formatNumber(zeile.kg)} kg' : '–',
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                fontSize: 11,
+                color: zeile.kg > 0 ? _gelb : _grau,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
           SizedBox(
             width: 46,
             child: Text(
-                zeile.jars != 0 ? AppUtils.formatNumber(zeile.jars) : '–',
-                textAlign: TextAlign.right,
-                style: TextStyle(
-                    fontSize: 11,
-                    color: zeile.jars != 0 ? Colors.white : _grau,
-                    fontWeight: FontWeight.w600)),
+              zeile.jars != 0 ? AppUtils.formatNumber(zeile.jars) : '–',
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                fontSize: 11,
+                color: zeile.jars != 0 ? Colors.white : _grau,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
         ],
       ),
@@ -1237,46 +1380,62 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return InkWell(
       onTap: _openHives,
       borderRadius: BorderRadius.circular(10),
-      child: _karte(kinder: [
-        Row(
-          children: [
-            const Expanded(
-              child: Text('Völker',
+      child: _karte(
+        kinder: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Völker',
                   style: TextStyle(
-                      fontSize: 10,
-                      color: _grau,
-                      fontWeight: FontWeight.w600)),
-            ),
-            Text('${stats.hivesActive}',
-                style: const TextStyle(
-                    fontSize: 13,
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700)),
-          ],
-        ),
-        const SizedBox(height: 4),
-        if (stats.hiveKinds.isEmpty)
-          const Text('noch keine',
-              style: TextStyle(fontSize: 11, color: _grau))
-        else
-          for (final art in stats.hiveKinds)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(HiveKinds.shortOf(art.key),
-                        style: const TextStyle(fontSize: 11, color: _grau),
-                        overflow: TextOverflow.ellipsis),
+                    fontSize: 10,
+                    color: _grau,
+                    fontWeight: FontWeight.w600,
                   ),
-                  const SizedBox(width: 4),
-                  Text('${art.value}',
-                      style: const TextStyle(
-                          fontSize: 11, fontWeight: FontWeight.w700)),
-                ],
+                ),
               ),
-            ),
-      ]),
+              Text(
+                '${stats.hivesActive}',
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          if (stats.hiveKinds.isEmpty)
+            const Text(
+              'noch keine',
+              style: TextStyle(fontSize: 11, color: _grau),
+            )
+          else
+            for (final art in stats.hiveKinds)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        HiveKinds.shortOf(art.key),
+                        style: const TextStyle(fontSize: 11, color: _grau),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${art.value}',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+        ],
+      ),
     );
   }
 
@@ -1307,8 +1466,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.error_outline,
-                          size: 40, color: Colors.red),
+                      const Icon(
+                        Icons.error_outline,
+                        size: 40,
+                        color: Colors.red,
+                      ),
                       const SizedBox(height: 12),
                       Text('${snapshot.error}'),
                       const SizedBox(height: 12),
@@ -1326,202 +1488,235 @@ class _DashboardScreenState extends State<DashboardScreen> {
             // Kacheln und Listen stammen aus demselben Ladevorgang – sie
             // können deshalb nicht mehr unterschiedliche Zahlen zeigen.
             final openInvoices = stats.openInvoices;
-            final openQuotes   = stats.openQuotes;
-            final openOrders   = stats.openOrders;
-            final doneQuotes   = stats.doneQuotes;
-            final customerMap  = stats.customerMap;
+            final openQuotes = stats.openQuotes;
+            final openOrders = stats.openOrders;
+            final doneQuotes = stats.doneQuotes;
+            final customerMap = stats.customerMap;
 
-            return LayoutBuilder(builder: (ctx, box) {
-              // Auf dem Handy bekommen die Völker ein Drittel, auf einem
-              // breiten Bild reicht ein Viertel.
-              final wide = box.maxWidth >= 600;
+            return LayoutBuilder(
+              builder: (ctx, box) {
+                // Auf dem Handy bekommen die Völker ein Drittel, auf einem
+                // breiten Bild reicht ein Viertel.
+                final wide = box.maxWidth >= 600;
 
-              return SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                // Das Polster unten wächst mit der Schrift: Der Schwebeknopf
-                // „Scannen" wird mit ihr größer und legte sich sonst auf die
-                // unterste Kachel.
-                padding: EdgeInsets.fromLTRB(12, 12, 12, fabPadding(context)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // In der Test-App steht das hier, damit niemand im
-                    // falschen Haus aufräumt: Zwei gleiche Symbole auf dem
-                    // Startbildschirm sind schnell verwechselt.
-                    if (kIstTestApp) ...[
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
-                        margin: const EdgeInsets.only(bottom: 10),
-                        decoration: BoxDecoration(
-                          color: const Color(0x22ff6b7a),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Text(
-                          'Test-App · eigene Daten, zum Ausprobieren',
-                          style: TextStyle(
-                              fontSize: 11, color: Color(0xFFff6b7a)),
-                        ),
-                      ),
-                    ],
-
-                    // Beim Lesen aus der Datenbank etwas schiefgegangen?
-                    // Dann stand hier bisher nur eine leere Liste, und das
-                    // sah aus wie „es ist nichts da". Der Streifen sagt den
-                    // Unterschied und führt zu den Einzelheiten.
-                    _leseFehlerStreifen(),
-
-                    _board(stats, wide: wide),
-
-                    if (stats.seasonOpen.isNotEmpty) ...[
-                      const SizedBox(height: 16),
-                      _sectionHeader(
-                          'Jetzt im Bienenjahr', stats.seasonOpen.length),
-                      ...stats.seasonOpen.map(_seasonRow),
-                    ],
-
-                    // Was ist zu tun: die einzelnen Völker, an denen etwas
-                    // ansteht. Steht unter dem Bienenjahr, weil es
-                    // feinkörniger ist – dort die Arbeit, hier das Volk.
-                    if (stats.todo.isNotEmpty) ...[
-                      const SizedBox(height: 16),
-                      _sectionHeader('Was ist zu tun', stats.todo.length),
-                      ...stats.todo.take(_todoMax).map(_todoRow),
-                      if (stats.todo.length > _todoMax)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(
-                            'und ${stats.todo.length - _todoMax} weitere – '
-                            'in der Völkerliste nachsehen',
-                            style: const TextStyle(
-                                fontSize: 11, color: Color(0xFF8a8a94)),
+                return SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  // Das Polster unten wächst mit der Schrift: Der Schwebeknopf
+                  // „Scannen" wird mit ihr größer und legte sich sonst auf die
+                  // unterste Kachel.
+                  padding: EdgeInsets.fromLTRB(12, 12, 12, fabPadding(context)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // In der Test-App steht das hier, damit niemand im
+                      // falschen Haus aufräumt: Zwei gleiche Symbole auf dem
+                      // Startbildschirm sind schnell verwechselt.
+                      if (kIstTestApp) ...[
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          margin: const EdgeInsets.only(bottom: 10),
+                          decoration: BoxDecoration(
+                            color: const Color(0x22ff6b7a),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Text(
+                            'Test-App · eigene Daten, zum Ausprobieren',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFFff6b7a),
+                            ),
                           ),
                         ),
-                    ],
+                      ],
 
-                    // Was im Wärmeschrank steht. Die Uhren meldeten sich
-                    // bisher nur als Benachrichtigung – wer die wegwischte,
-                    // hatte keine Stelle mehr, an der es stand.
-                    if (stats.warmerLine.isNotEmpty) ...[
-                      const SizedBox(height: 16),
-                      InkWell(
-                        onTap: _openHoneyStock,
-                        borderRadius: BorderRadius.circular(8),
-                        child: Padding(
-                          padding:
-                              const EdgeInsets.symmetric(vertical: 8),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.thermostat_outlined,
-                                  size: 16, color: _gelb),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                    'Wärmeschrank: ${stats.warmerLine}',
-                                    style: const TextStyle(fontSize: 12)),
+                      // Beim Lesen aus der Datenbank etwas schiefgegangen?
+                      // Dann stand hier bisher nur eine leere Liste, und das
+                      // sah aus wie „es ist nichts da". Der Streifen sagt den
+                      // Unterschied und führt zu den Einzelheiten.
+                      _leseFehlerStreifen(),
+
+                      _board(stats, wide: wide),
+
+                      if (stats.seasonOpen.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        _sectionHeader(
+                          'Jetzt im Bienenjahr',
+                          stats.seasonOpen.length,
+                        ),
+                        ...stats.seasonOpen.map(_seasonRow),
+                      ],
+
+                      // Was ist zu tun: die einzelnen Völker, an denen etwas
+                      // ansteht. Steht unter dem Bienenjahr, weil es
+                      // feinkörniger ist – dort die Arbeit, hier das Volk.
+                      if (stats.todo.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        _sectionHeader('Was ist zu tun', stats.todo.length),
+                        ...stats.todo.take(_todoMax).map(_todoRow),
+                        if (stats.todo.length > _todoMax)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              'und ${stats.todo.length - _todoMax} weitere – '
+                              'in der Völkerliste nachsehen',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: Color(0xFF8a8a94),
                               ),
-                              const Icon(Icons.chevron_right,
-                                  size: 14, color: _grau),
-                            ],
+                            ),
+                          ),
+                      ],
+
+                      // Was im Wärmeschrank steht. Die Uhren meldeten sich
+                      // bisher nur als Benachrichtigung – wer die wegwischte,
+                      // hatte keine Stelle mehr, an der es stand.
+                      if (stats.warmerLine.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        InkWell(
+                          onTap: _openHoneyStock,
+                          borderRadius: BorderRadius.circular(8),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.thermostat_outlined,
+                                  size: 16,
+                                  color: _gelb,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Wärmeschrank: ${stats.warmerLine}',
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                                const Icon(
+                                  Icons.chevron_right,
+                                  size: 14,
+                                  color: _grau,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
 
-                    // ── Lager: nur zeigen, wenn es etwas zu melden gibt ──
-                    if (stats.honeyOpen.isNotEmpty) ...[
-                      const SizedBox(height: 16),
-                      _sectionHeader('Eimer warten auf dich',
-                          stats.honeyOpen.length),
-                      ...stats.honeyOpen.map(_honeyRow),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton(
-                          onPressed: _openHoneyStock,
-                          child: const Text('Honiglager öffnen',
-                              style: TextStyle(fontSize: 11)),
+                      // ── Lager: nur zeigen, wenn es etwas zu melden gibt ──
+                      if (stats.honeyOpen.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        _sectionHeader(
+                          'Eimer warten auf dich',
+                          stats.honeyOpen.length,
                         ),
-                      ),
-                    ],
-
-                    if (stats.oversold.isNotEmpty) ...[
-                      const SizedBox(height: 16),
-                      _sectionHeader('Mehr versprochen als da',
-                          stats.oversold.length),
-                      ...stats.oversold.map(_oversoldRow),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton(
-                          onPressed: _openOrders,
-                          child: const Text('Bestellungen öffnen',
-                              style: TextStyle(fontSize: 11)),
+                        ...stats.honeyOpen.map(_honeyRow),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton(
+                            onPressed: _openHoneyStock,
+                            child: const Text(
+                              'Honiglager öffnen',
+                              style: TextStyle(fontSize: 11),
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
 
-                    if (stats.stockLow.isNotEmpty) ...[
+                      if (stats.oversold.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        _sectionHeader(
+                          'Mehr versprochen als da',
+                          stats.oversold.length,
+                        ),
+                        ...stats.oversold.map(_oversoldRow),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton(
+                            onPressed: _openOrders,
+                            child: const Text(
+                              'Bestellungen öffnen',
+                              style: TextStyle(fontSize: 11),
+                            ),
+                          ),
+                        ),
+                      ],
+
+                      if (stats.stockLow.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        _sectionHeader(
+                          'Unter Mindestbestand',
+                          stats.stockLow.length,
+                        ),
+                        ...stats.stockLow.map(_stockRow),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton(
+                            onPressed: _openStock,
+                            child: const Text(
+                              'Lager öffnen',
+                              style: TextStyle(fontSize: 11),
+                            ),
+                          ),
+                        ),
+                      ],
+
+                      if (stats.refill.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        _sectionHeader('Nachlegen', stats.refill.length),
+                        ...stats.refill.map(_refillRow),
+                      ],
+
                       const SizedBox(height: 16),
+
+                      // ── Offene Rechnungen ──
+                      _sectionHeader('Offene Rechnungen', openInvoices.length),
+                      if (openInvoices.isEmpty)
+                        _emptyHint('Keine offenen Rechnungen')
+                      else
+                        ...openInvoices.map((d) => _docRow(d, customerMap)),
+
+                      const SizedBox(height: 16),
+
+                      // ── Offene Bestellungen ──
+                      _sectionHeader('Offene Bestellungen', openOrders.length),
+                      if (openOrders.isEmpty)
+                        _emptyHint('Keine offenen Bestellungen')
+                      else
+                        ...openOrders.map(_orderRow),
+
+                      const SizedBox(height: 16),
+
+                      // ── Offene Angebote ──
+                      _sectionHeader('Offene Angebote', openQuotes.length),
+                      if (openQuotes.isEmpty)
+                        _emptyHint('Keine offenen Angebote')
+                      else
+                        ...openQuotes.map(
+                          (d) => _docRow(d, customerMap, showConvert: true),
+                        ),
+
+                      const SizedBox(height: 16),
+
+                      // ── Abgearbeitete Angebote ──
                       _sectionHeader(
-                          'Unter Mindestbestand', stats.stockLow.length),
-                      ...stats.stockLow.map(_stockRow),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton(
-                          onPressed: _openStock,
-                          child: const Text('Lager öffnen',
-                              style: TextStyle(fontSize: 11)),
-                        ),
+                        'Angebote abgearbeitet',
+                        doneQuotes.length,
                       ),
+                      if (doneQuotes.isEmpty)
+                        _emptyHint('Keine abgearbeiteten Angebote')
+                      else
+                        ...doneQuotes.map(
+                          (d) => _docRow(d, customerMap, showConvert: true),
+                        ),
                     ],
-
-                    if (stats.refill.isNotEmpty) ...[
-                      const SizedBox(height: 16),
-                      _sectionHeader('Nachlegen', stats.refill.length),
-                      ...stats.refill.map(_refillRow),
-                    ],
-
-                    const SizedBox(height: 16),
-
-                    // ── Offene Rechnungen ──
-                    _sectionHeader('Offene Rechnungen', openInvoices.length),
-                    if (openInvoices.isEmpty)
-                      _emptyHint('Keine offenen Rechnungen')
-                    else
-                      ...openInvoices.map((d) => _docRow(d, customerMap)),
-
-                    const SizedBox(height: 16),
-
-                    // ── Offene Bestellungen ──
-                    _sectionHeader('Offene Bestellungen', openOrders.length),
-                    if (openOrders.isEmpty)
-                      _emptyHint('Keine offenen Bestellungen')
-                    else
-                      ...openOrders.map(_orderRow),
-
-                    const SizedBox(height: 16),
-
-                    // ── Offene Angebote ──
-                    _sectionHeader('Offene Angebote', openQuotes.length),
-                    if (openQuotes.isEmpty)
-                      _emptyHint('Keine offenen Angebote')
-                    else
-                      ...openQuotes.map(
-                          (d) => _docRow(d, customerMap, showConvert: true)),
-
-                    const SizedBox(height: 16),
-
-                    // ── Abgearbeitete Angebote ──
-                    _sectionHeader('Angebote abgearbeitet', doneQuotes.length),
-                    if (doneQuotes.isEmpty)
-                      _emptyHint('Keine abgearbeiteten Angebote')
-                    else
-                      ...doneQuotes.map(
-                          (d) => _docRow(d, customerMap, showConvert: true)),
-                  ],
-                ),
-              );
-            });
+                  ),
+                );
+              },
+            );
           },
         ),
       ),

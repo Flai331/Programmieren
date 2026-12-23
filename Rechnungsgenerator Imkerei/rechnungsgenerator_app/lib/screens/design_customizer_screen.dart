@@ -13,10 +13,7 @@ import '../widgets/cached_picture.dart';
 class DesignCustomizerScreen extends StatefulWidget {
   final String companyId;
 
-  const DesignCustomizerScreen({
-    super.key,
-    required this.companyId,
-  });
+  const DesignCustomizerScreen({super.key, required this.companyId});
 
   @override
   State<DesignCustomizerScreen> createState() => _DesignCustomizerScreenState();
@@ -75,9 +72,9 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Fehler: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Fehler: $e')));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -144,9 +141,7 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
       );
       if (image == null) return null;
 
-      melder.showSnackBar(
-        const SnackBar(content: Text('Speichere Bild …')),
-      );
+      melder.showSnackBar(const SnackBar(content: Text('Speichere Bild …')));
 
       final bytes = await image.readAsBytes();
       final ext = image.name.contains('.')
@@ -166,9 +161,7 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
       return file.path;
     } catch (e) {
       FeedbackService.logError('Bild speichern: $e', context: 'storage');
-      melder.showSnackBar(
-        SnackBar(content: Text('Fehler beim Speichern: $e')),
-      );
+      melder.showSnackBar(SnackBar(content: Text('Fehler beim Speichern: $e')));
       return null;
     }
   }
@@ -183,9 +176,9 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
     await _dbService.updateDesignSettings(updated);
     if (!mounted) return;
     setState(() => _designSettings = updated);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('✓ Logo gespeichert')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('✓ Logo gespeichert')));
   }
 
   Future<void> _pickHeaderImage() async {
@@ -198,9 +191,9 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
     await _dbService.updateDesignSettings(updated);
     if (!mounted) return;
     setState(() => _designSettings = updated);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('✓ Header gespeichert')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('✓ Header gespeichert')));
   }
 
   Future<void> _resetLayout() async {
@@ -211,14 +204,17 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Layout zurücksetzen?'),
         content: const Text(
-            'Alle Element-Positionen werden auf Standardwerte zurückgesetzt.'),
+          'Alle Element-Positionen werden auf Standardwerte zurückgesetzt.',
+        ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Abbrechen')),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Abbrechen'),
+          ),
           ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Zurücksetzen')),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Zurücksetzen'),
+          ),
         ],
       ),
     );
@@ -253,9 +249,9 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
       await _dbService.updateDesignSettings(reset);
       setState(() => _designSettings = reset);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Layout zurückgesetzt')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Layout zurückgesetzt')));
       }
     } catch (e) {
       if (mounted) {
@@ -305,25 +301,10 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Design & Vorlagen'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: Center(
-              child: ElevatedButton.icon(
-                onPressed: _isSaving ? null : _saveDesignSettings,
-                icon: _isSaving
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.save),
-                label: const Text('Speichern'),
-              ),
-            ),
-          ),
-          const FeedbackActions(),
-        ],
+        // „Design speichern" steht unten am Ende des Blattes. Bis Build
+        // 98 stand derselbe Knopf zusätzlich hier oben, und bei großer
+        // Schrift lief die Kopfzeile 21 Pixel über den Rand hinaus.
+        actions: const [FeedbackActions()],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -398,7 +379,8 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
                               height: 32,
                               decoration: BoxDecoration(
                                 color: _parseColor(
-                                    _headerTextColorController.text),
+                                  _headerTextColorController.text,
+                                ),
                                 borderRadius: BorderRadius.circular(4),
                                 border: Border.all(color: Colors.grey),
                               ),
@@ -459,10 +441,7 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
             _buildSectionHeader('Tabellenbalken-Farbe'),
             const SizedBox(height: 12),
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 8,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 border: Border.all(color: Colors.grey),
                 borderRadius: BorderRadius.circular(8),
@@ -502,7 +481,16 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
               style: TextStyle(fontSize: 11, color: Colors.grey),
             ),
             const SizedBox(height: 12),
-            _buildPreviewCanvas(),
+            // Die Leinwand zeigt das **gedruckte** A4-Blatt. Gedruckt
+            // wird es immer gleich, egal wie groß die Schrift am Handy
+            // steht — darum wächst sie nicht mit. Bis Build 98 tat sie
+            // das doch, und die Tabellenköpfe darin liefen über.
+            MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.noScaling),
+              child: _buildPreviewCanvas(),
+            ),
             const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
@@ -549,12 +537,12 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
     final companyName = c?.name ?? 'Meine Firma';
     final companyAddrDefault = c != null
         ? '${c.name}\n${c.street} · ${c.zipcode} ${c.city}'
-            '${c.phone.isNotEmpty ? '\nTel: ${c.phone}' : ''}'
-            '${c.email.isNotEmpty ? ' · ${c.email}' : ''}'
+              '${c.phone.isNotEmpty ? '\nTel: ${c.phone}' : ''}'
+              '${c.email.isNotEmpty ? ' · ${c.email}' : ''}'
         : 'Meine Firma\nMusterstraße 1 · 12345 Musterstadt';
     final bankDefault = c != null && c.iban != null
         ? 'Bankverbindung: ${c.accountHolder ?? c.name} · ${c.iban}'
-            '${c.bic != null ? ' · ${c.bic}' : ''}'
+              '${c.bic != null ? ' · ${c.bic}' : ''}'
         : 'Bankverbindung: Inhaber · DE00 0000 0000 0000 0000 00 · BIC';
 
     final elements = <LayoutElement>[
@@ -563,28 +551,32 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
           id: 'header_image',
           label: 'Header-Bild',
           isImage: true,
-          builder: (_) => CachedPicture(ds.topHeaderUrl!,
-              fit: BoxFit.fill,
-              width: double.infinity,
-              height: double.infinity,
-              error: Container(color: Colors.red.shade100)),
+          builder: (_) => CachedPicture(
+            ds.topHeaderUrl!,
+            fit: BoxFit.fill,
+            width: double.infinity,
+            height: double.infinity,
+            error: Container(color: Colors.red.shade100),
+          ),
         ),
       if (ds.logoUrl != null && ds.logoUrl!.isNotEmpty)
         LayoutElement(
           id: 'logo',
           label: 'Logo',
           isImage: true,
-          builder: (_) => CachedPicture(ds.logoUrl!,
-              fit: BoxFit.fill,
-              width: double.infinity,
-              height: double.infinity,
-              error: Container(color: Colors.red.shade100)),
+          builder: (_) => CachedPicture(
+            ds.logoUrl!,
+            fit: BoxFit.fill,
+            width: double.infinity,
+            height: double.infinity,
+            error: Container(color: Colors.red.shade100),
+          ),
         ),
       LayoutElement(
         id: 'company_header',
         label: 'Firmenname',
-        onDoubleTap: () => _editText(
-            'company_header', _text('company_header', companyName)),
+        onDoubleTap: () =>
+            _editText('company_header', _text('company_header', companyName)),
         builder: (_) => _previewText(
           _text('company_header', companyName),
           color: headerColor,
@@ -596,32 +588,45 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
         id: 'company_address',
         label: 'Absender',
         onDoubleTap: () => _editText(
-            'company_address', _text('company_address', companyAddrDefault)),
-        builder: (_) => _previewText(
+          'company_address',
           _text('company_address', companyAddrDefault),
-          size: 7,
         ),
+        builder: (_) =>
+            _previewText(_text('company_address', companyAddrDefault), size: 7),
       ),
       LayoutElement(
         id: 'customer_address',
         label: 'Empfänger',
-        onDoubleTap: () => _editText('customer_address',
-            _text('customer_address', 'Musterkunde GmbH\nMusterstraße 1\n12345 Musterstadt')),
+        onDoubleTap: () => _editText(
+          'customer_address',
+          _text(
+            'customer_address',
+            'Musterkunde GmbH\nMusterstraße 1\n12345 Musterstadt',
+          ),
+        ),
         builder: (_) => _previewText(
-          _text('customer_address',
-              'Musterkunde GmbH\nMusterstraße 1\n12345 Musterstadt'),
+          _text(
+            'customer_address',
+            'Musterkunde GmbH\nMusterstraße 1\n12345 Musterstadt',
+          ),
           size: 10,
         ),
       ),
       LayoutElement(
         id: 'invoice_meta',
         label: 'Rechnungs-Info',
-        onDoubleTap: () => _editText('invoice_meta',
-            _text('invoice_meta',
-                'Rechnungsnummer:  RE-2026-001\nRechnungsdatum:   05.05.2026\nZahlbar bis:      19.05.2026')),
+        onDoubleTap: () => _editText(
+          'invoice_meta',
+          _text(
+            'invoice_meta',
+            'Rechnungsnummer:  RE-2026-001\nRechnungsdatum:   05.05.2026\nZahlbar bis:      19.05.2026',
+          ),
+        ),
         builder: (_) => _previewText(
-          _text('invoice_meta',
-              'Rechnungsnummer:  RE-2026-001\nRechnungsdatum:   05.05.2026\nZahlbar bis:      19.05.2026'),
+          _text(
+            'invoice_meta',
+            'Rechnungsnummer:  RE-2026-001\nRechnungsdatum:   05.05.2026\nZahlbar bis:      19.05.2026',
+          ),
           size: 10,
         ),
       ),
@@ -633,12 +638,18 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
       LayoutElement(
         id: 'summary',
         label: 'Summe',
-        onDoubleTap: () => _editText('summary',
-            _text('summary',
-                'Netto:        50.42 €\nMwSt. (19%):   9.58 €\n_______________________\nGesamt:       60.00 €')),
+        onDoubleTap: () => _editText(
+          'summary',
+          _text(
+            'summary',
+            'Netto:        50.42 €\nMwSt. (19%):   9.58 €\n_______________________\nGesamt:       60.00 €',
+          ),
+        ),
         builder: (_) => _previewText(
-          _text('summary',
-              'Netto:        50.42 €\nMwSt. (19%):   9.58 €\n_______________________\nGesamt:       60.00 €'),
+          _text(
+            'summary',
+            'Netto:        50.42 €\nMwSt. (19%):   9.58 €\n_______________________\nGesamt:       60.00 €',
+          ),
           size: 10,
           bold: true,
         ),
@@ -648,17 +659,15 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
         label: 'Bankdaten',
         onDoubleTap: () =>
             _editText('bank_info', _text('bank_info', bankDefault)),
-        builder: (_) => _previewText(
-          _text('bank_info', bankDefault),
-          size: 9,
-        ),
+        builder: (_) => _previewText(_text('bank_info', bankDefault), size: 9),
       ),
       LayoutElement(
         id: 'footer',
         label: 'Fußzeile',
         onDoubleTap: () => _editText(
-            'footer',
-            _text('footer', 'Vielen Dank für Ihren Auftrag!')),
+          'footer',
+          _text('footer', 'Vielen Dank für Ihren Auftrag!'),
+        ),
         builder: (_) => _previewText(
           _text('footer', 'Vielen Dank für Ihren Auftrag!'),
           size: 9,
@@ -715,45 +724,94 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
         children: [
           Container(
             color: tableColor,
-            padding: const EdgeInsets.symmetric(
-                horizontal: 4, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
             child: const Row(
               children: [
                 Expanded(
-                    flex: 1, child: Text('Pos.', style: TextStyle(fontSize: 8, color: Colors.white, fontWeight: FontWeight.bold))),
+                  flex: 1,
+                  child: Text(
+                    'Pos.',
+                    style: TextStyle(
+                      fontSize: 8,
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
                 Expanded(
-                    flex: 4,
-                    child:
-                        Text('Beschreibung', style: TextStyle(fontSize: 8, color: Colors.white, fontWeight: FontWeight.bold))),
+                  flex: 4,
+                  child: Text(
+                    'Beschreibung',
+                    style: TextStyle(
+                      fontSize: 8,
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
                 Expanded(
-                    flex: 1, child: Text('Menge', style: TextStyle(fontSize: 8, color: Colors.white, fontWeight: FontWeight.bold))),
+                  flex: 1,
+                  child: Text(
+                    'Menge',
+                    style: TextStyle(
+                      fontSize: 8,
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
                 Expanded(
-                    flex: 2,
-                    child: Text('Preis', style: TextStyle(fontSize: 8, color: Colors.white, fontWeight: FontWeight.bold))),
+                  flex: 2,
+                  child: Text(
+                    'Preis',
+                    style: TextStyle(
+                      fontSize: 8,
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
                 Expanded(
-                    flex: 2,
-                    child: Text('Gesamt', style: TextStyle(fontSize: 8, color: Colors.white, fontWeight: FontWeight.bold))),
+                  flex: 2,
+                  child: Text(
+                    'Gesamt',
+                    style: TextStyle(
+                      fontSize: 8,
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
           const Padding(
-            padding:
-                EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
             child: Row(
               children: [
-                Expanded(flex: 1, child: Text('1', style: TextStyle(fontSize: 8))),
                 Expanded(
-                    flex: 4,
-                    child: Text('Blütenhonig 500g',
-                        style: TextStyle(fontSize: 8))),
+                  flex: 1,
+                  child: Text('1', style: TextStyle(fontSize: 8)),
+                ),
                 Expanded(
-                    flex: 1, child: Text('2', style: TextStyle(fontSize: 8))),
+                  flex: 4,
+                  child: Text(
+                    'Blütenhonig 500g',
+                    style: TextStyle(fontSize: 8),
+                  ),
+                ),
                 Expanded(
-                    flex: 2,
-                    child: Text('8.50 €', style: TextStyle(fontSize: 8))),
+                  flex: 1,
+                  child: Text('2', style: TextStyle(fontSize: 8)),
+                ),
                 Expanded(
-                    flex: 2,
-                    child: Text('17.00 €', style: TextStyle(fontSize: 8))),
+                  flex: 2,
+                  child: Text('8.50 €', style: TextStyle(fontSize: 8)),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text('17.00 €', style: TextStyle(fontSize: 8)),
+                ),
               ],
             ),
           ),
@@ -805,9 +863,9 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
           child: ElevatedButton.icon(
             onPressed: onPressed,
             icon: const Icon(Icons.image),
-            label: Text(imageUrl != null && imageUrl.isNotEmpty
-                ? '$label ändern'
-                : label),
+            label: Text(
+              imageUrl != null && imageUrl.isNotEmpty ? '$label ändern' : label,
+            ),
           ),
         ),
       ],
@@ -830,4 +888,3 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
     super.dispose();
   }
 }
-

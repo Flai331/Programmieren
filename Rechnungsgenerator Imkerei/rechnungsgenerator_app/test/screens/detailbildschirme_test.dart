@@ -8,10 +8,14 @@ import 'package:beebrain/screens/apiary_walk_screen.dart';
 import 'package:beebrain/screens/booking_rules_screen.dart';
 import 'package:beebrain/screens/design_customizer_screen.dart';
 import 'package:beebrain/screens/hive_action_edit_screen.dart';
+import 'package:beebrain/screens/hive_edit_screen.dart';
 import 'package:beebrain/screens/honey_bucket_new_screen.dart';
+import 'package:beebrain/screens/honey_bucket_screen.dart';
+import 'package:beebrain/screens/invoice_edit_screen.dart';
 import 'package:beebrain/screens/pdf_preview_screen.dart';
 import 'package:beebrain/screens/run_action_screen.dart';
 import 'package:beebrain/screens/season_task_detail_screen.dart';
+import 'package:beebrain/screens/stock_item_screen.dart';
 import 'package:beebrain/services/apiary_service.dart';
 import 'package:beebrain/services/database_service.dart';
 import 'package:beebrain/services/personalization_service.dart';
@@ -23,6 +27,7 @@ import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../support/betrieb_saat.dart';
+import '../support/schriftstufen.dart';
 
 /// Die Bildschirme, die man aus einer Liste heraus öffnet.
 ///
@@ -53,6 +58,8 @@ void main() {
   late String standName;
   late List<HiveModel> standVoelker;
   late SeasonTaskStatus aufgabe;
+  late String postenId;
+  late String eimerId;
 
   // Alles, was die PDF-Vorschau fertig mitgebracht bekommt.
   late InvoiceModel rechnung;
@@ -100,6 +107,14 @@ void main() {
       isNotEmpty,
       reason: 'Auf dem ersten Stand steht kein Volk',
     );
+
+    final posten0 = await datenbank.getAllStockItems();
+    expect(posten0, isNotEmpty, reason: 'Die Saat hat keinen Lagerposten');
+    postenId = posten0.first.id;
+
+    final eimer = await datenbank.getAllHoneyBuckets();
+    expect(eimer, isNotEmpty, reason: 'Die Saat hat keinen Honigeimer');
+    eimerId = eimer.first.id;
 
     final aufgaben = await SeasonService().loadAll();
     expect(
@@ -150,8 +165,8 @@ void main() {
     double schriftstufe = 1.0,
   }) async {
     await tester.pumpWidget(
-      ChangeNotifierProvider<ConnectivityService>(
-        create: (_) => ConnectivityService(),
+      ChangeNotifierProvider<ConnectivityService>.value(
+        value: ConnectivityService(),
         child: MaterialApp(
           theme: BeeBrainTheme.dunkel(),
           home: MediaQuery(
@@ -200,133 +215,82 @@ void main() {
     });
   }
 
-  testWidgets('Maßnahme erfassen baut auf einem echten Volk auf', (
-    tester,
-  ) async {
-    handy(tester);
-    await baueAuf(
-      tester,
-      HiveActionEditScreen(hiveId: volkId, hiveLabel: volkName),
-    );
-    stehtDa(tester, 'Maßnahme erfassen');
-  });
+  // Die Bildschirme, die wie alle anderen geprüft werden: aufbauen,
+  // nichts fliegt, etwas steht da. Als Funktionen, weil die Kennungen
+  // erst in `setUpAll` aus der Datenbank kommen.
+  final bildschirme = <String, Widget Function()>{
+    'Maßnahme erfassen': () =>
+        HiveActionEditScreen(hiveId: volkId, hiveLabel: volkName),
+    'Stand': () => ApiaryScreen(apiaryId: standId),
+    'Design und Vorlagen': () => DesignCustomizerScreen(companyId: firmaId),
+    'Buchungsregeln': () => const BookingRulesScreen(),
+    'Handlung ausführen': () => const RunActionScreen(),
+    'Neuer Eimer': () => const HoneyBucketNewScreen(),
+    'Saison-Aufgabe': () => SeasonTaskDetailScreen(status: aufgabe),
+    'Standrundgang': () =>
+        ApiaryWalkScreen(title: standName, hives: standVoelker),
+    // Die vier größten Lücken: zusammen 1281 Zeilen, die bis Build 98 in
+    // keinem Test liefen. Der Rechnungseditor ist dabei der Bildschirm,
+    // auf dem die meiste Arbeit anfällt.
+    'Rechnung bearbeiten': () => InvoiceEditScreen(invoiceId: rechnung.id),
+    'Lagerposten': () => StockItemScreen(itemId: postenId),
+    'Honigeimer': () => HoneyBucketScreen(bucketId: eimerId),
+    'Volk bearbeiten': () => HiveEditScreen(hiveId: volkId),
+  };
 
-  testWidgets('Stand baut mit seinen Völkern auf', (tester) async {
-    handy(tester);
-    await baueAuf(tester, ApiaryScreen(apiaryId: standId));
-    stehtDa(tester, 'Stand');
-  });
-
-  testWidgets('Design und Vorlagen baut zur Firma auf', (tester) async {
-    handy(tester);
-    await baueAuf(tester, DesignCustomizerScreen(companyId: firmaId));
-    stehtDa(tester, 'Design und Vorlagen');
-  });
-
-  testWidgets('Buchungsregeln bauen ohne Vorauswahl auf', (tester) async {
-    handy(tester);
-    await baueAuf(tester, const BookingRulesScreen());
-    stehtDa(tester, 'Buchungsregeln');
-  });
-
-  testWidgets('Handlung ausführen baut ohne Vorauswahl auf', (tester) async {
-    handy(tester);
-    await baueAuf(tester, const RunActionScreen());
-    stehtDa(tester, 'Handlung ausführen');
-  });
-
-  testWidgets('Neuer Eimer baut auf', (tester) async {
-    handy(tester);
-    await baueAuf(tester, const HoneyBucketNewScreen());
-    stehtDa(tester, 'Neuer Eimer');
-  });
-
-  testWidgets('Saison-Aufgabe baut mit ihren Völkern auf', (tester) async {
-    handy(tester);
-    await baueAuf(tester, SeasonTaskDetailScreen(status: aufgabe));
-    stehtDa(tester, 'Saison-Aufgabe');
-  });
-
-  testWidgets('Standrundgang baut mit den Völkern des Standes auf', (
-    tester,
-  ) async {
-    handy(tester);
-    await baueAuf(
-      tester,
-      ApiaryWalkScreen(title: standName, hives: standVoelker),
-    );
-    stehtDa(tester, 'Standrundgang');
-  });
-
-  testWidgets('PDF-Vorschau baut zu einer echten Rechnung auf', (tester) async {
-    handy(tester);
-    await baueAuf(
-      tester,
-      PdfPreviewScreen(
-        invoice: rechnung,
-        company: firma,
-        customer: kunde,
-        items: posten,
-        designSettings: design,
-      ),
-    );
-    // Dieser eine Bildschirm wird anders geprüft als die anderen.
-    //
-    // Die Seitenvorschau rastert das PDF über das Paket `printing`, und
-    // das geht nur mit seinem Android-Teil. Im Test gibt es den nicht
-    // („MissingPluginException … printingInfo“), also malt die Vorschau
-    // an die Stelle der Seiten ihren Kasten „Unable to display the
-    // document“. Das ist kein Mangel der App – am Gerät liegt das Plugin
-    // vor. Geprüft wird darum, was ohne Plugin stehen muss: die
-    // Kopfzeile mit der Belegnummer und die drei Knöpfe darunter.
-    expect(
-      tester.takeException(),
-      isNull,
-      reason: 'Die PDF-Vorschau ist beim Aufbauen geflogen',
-    );
-    expect(find.text('Rechnung ${rechnung.invoiceNumber}'), findsOneWidget);
-    for (final knopf in ['Speichern', 'Senden', 'Drucken']) {
-      expect(
-        find.text(knopf),
-        findsOneWidget,
-        reason: 'Der Knopf „$knopf“ fehlt unter der Vorschau',
-      );
+  for (final stufe in schriftstufen) {
+    for (final eintrag in bildschirme.entries) {
+      testWidgets('${eintrag.key} baut auf${beiSchrift(stufe)}', (
+        tester,
+      ) async {
+        handy(tester);
+        await baueAuf(tester, eintrag.value(), schriftstufe: stufe);
+        stehtDa(tester, eintrag.key);
+      });
     }
-  });
 
-  testWidgets('die Knöpfe unter der Vorschau passen auch bei großer Schrift', (
-    tester,
-  ) async {
-    handy(tester);
-
-    // Die größte Stufe, die Android anbietet. Bei ihr passt kein Knopf
-    // mehr neben einen zweiten – sie müssen untereinander rutschen.
-    await baueAuf(
-      tester,
-      PdfPreviewScreen(
-        invoice: rechnung,
-        company: firma,
-        customer: kunde,
-        items: posten,
-        designSettings: design,
-      ),
-      schriftstufe: 2.0,
-    );
-
-    // Kein Überlauf: Liefe die Leiste über den Rand, stünde hier der
-    // RenderFlex-Fehler. Genau so war es bis Build 97, schon bei
-    // Normalschrift – 150 Pixel nach rechts hinaus.
-    expect(
-      tester.takeException(),
-      isNull,
-      reason: 'Bei großer Schrift läuft die Knopfleiste über den Rand',
-    );
-    for (final knopf in ['Speichern', 'Senden', 'Drucken']) {
-      expect(
-        find.text(knopf),
-        findsOneWidget,
-        reason: 'Bei großer Schrift fehlt der Knopf „$knopf“',
+    testWidgets('PDF-Vorschau baut zu einer echten Rechnung auf'
+        '${beiSchrift(stufe)}', (tester) async {
+      handy(tester);
+      await baueAuf(
+        tester,
+        PdfPreviewScreen(
+          invoice: rechnung,
+          company: firma,
+          customer: kunde,
+          items: posten,
+          designSettings: design,
+        ),
+        schriftstufe: stufe,
       );
-    }
-  });
+      // Dieser eine Bildschirm wird anders geprüft als die anderen.
+      //
+      // Die Seitenvorschau rastert das PDF über das Paket `printing`, und
+      // das geht nur mit seinem Android-Teil. Im Test gibt es den nicht
+      // („MissingPluginException … printingInfo“), also malt die Vorschau
+      // an die Stelle der Seiten ihren Kasten „Unable to display the
+      // document“. Das ist kein Mangel der App – am Gerät liegt das
+      // Plugin vor. Geprüft wird darum, was ohne Plugin stehen muss: die
+      // Kopfzeile mit der Belegnummer und die drei Knöpfe darunter.
+      //
+      // Bei der größten Schriftstufe passt kein Knopf mehr neben einen
+      // zweiten – sie müssen untereinander rutschen. Liefe die Leiste
+      // über den Rand, stünde der RenderFlex-Fehler in `takeException`.
+      // Genau so war es bis Build 97, schon bei Normalschrift: 150 Pixel
+      // nach rechts hinaus.
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: 'Die PDF-Vorschau ist beim Aufbauen geflogen',
+      );
+      expect(find.text('Rechnung ${rechnung.invoiceNumber}'), findsOneWidget);
+      for (final knopf in ['Speichern', 'Senden', 'Drucken']) {
+        expect(
+          find.text(knopf),
+          findsOneWidget,
+          reason: 'Der Knopf „$knopf“ fehlt unter der Vorschau',
+        );
+      }
+    });
+  }
 }

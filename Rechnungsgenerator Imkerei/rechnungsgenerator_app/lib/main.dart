@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:provider/provider.dart';
+import 'package:provider/single_child_widget.dart';
 import 'app_theme.dart';
 import 'build_info.dart';
 import 'services/services.dart';
@@ -100,6 +101,23 @@ void main() async {
   runApp(const MyApp());
 }
 
+/// Die Dienste, die der ganzen App zur Verfügung stehen.
+///
+/// Steht hier als eigene Liste, damit ein Test sie zweimal aufbauen und
+/// wieder abbauen kann — genau daran fiel der Fehler auf, der unten
+/// beschrieben ist.
+List<SingleChildWidget> appProviders() => <SingleChildWidget>[
+      // `.value`, nicht `create`: Der Dienst ist ein Singleton und wurde
+      // in `main()` schon angelegt und gestartet. Mit `create` würde der
+      // Provider ihn beim Abbau **entsorgen** — und weil es nur diesen
+      // einen gibt, wirft danach jeder Zugriff auf ihn „was used after
+      // being disposed". Bemerkt an drei Tests, die den Bildschirm „Mehr"
+      // zweimal aufbauten.
+      ChangeNotifierProvider<ConnectivityService>.value(
+        value: ConnectivityService(),
+      ),
+    ];
+
 class MyApp extends StatefulWidget {
   static final _repaintKey = GlobalKey();
   static final _navigatorKey = GlobalKey<NavigatorState>();
@@ -126,11 +144,7 @@ class _MyAppState extends State<MyApp> {
     return RepaintBoundary(
       key: MyApp._repaintKey,
       child: MultiProvider(
-        providers: [
-          ChangeNotifierProvider<ConnectivityService>(
-            create: (_) => ConnectivityService(),
-          ),
-        ],
+        providers: appProviders(),
         child: MaterialApp(
           navigatorKey: MyApp._navigatorKey,
           // Was Android im Fenster-Wechsler zeigt. Die Test-App soll

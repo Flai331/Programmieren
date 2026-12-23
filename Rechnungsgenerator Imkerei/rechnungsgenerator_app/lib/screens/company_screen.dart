@@ -70,9 +70,9 @@ class _CompanyScreenState extends State<CompanyScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Fehler beim Laden: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Fehler beim Laden: $e')));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -116,7 +116,9 @@ class _CompanyScreenState extends State<CompanyScreen> {
         zipcode: _zipcodeController.text,
         phone: _phoneController.text,
         taxId: _taxIdController.text.isEmpty ? null : _taxIdController.text,
-        website: _websiteController.text.isEmpty ? null : _websiteController.text,
+        website: _websiteController.text.isEmpty
+            ? null
+            : _websiteController.text,
         accountHolder: _accountHolderController.text.isEmpty
             ? null
             : _accountHolderController.text,
@@ -128,7 +130,8 @@ class _CompanyScreenState extends State<CompanyScreen> {
         // Mitnehmen statt überschreiben. Die Spalte wird seit v8 nicht mehr
         // gelesen — das Format steht in den App-Einstellungen —, aber eine
         // Datenbank, deren Migration noch aussteht, soll ihr Format behalten.
-        invoiceNumberPattern: _company?.invoiceNumberPattern ??
+        invoiceNumberPattern:
+            _company?.invoiceNumberPattern ??
             InvoiceNumberGenerator.defaultPattern,
       );
 
@@ -156,10 +159,7 @@ class _CompanyScreenState extends State<CompanyScreen> {
       );
     } catch (e) {
       melder.showSnackBar(
-        SnackBar(
-          content: Text('Fehler: $e'),
-          backgroundColor: Colors.red,
-        ),
+        SnackBar(content: Text('Fehler: $e'), backgroundColor: Colors.red),
       );
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -204,25 +204,11 @@ class _CompanyScreenState extends State<CompanyScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Firmendaten'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: Center(
-              child: ElevatedButton.icon(
-                onPressed: _isSaving ? null : _saveCompany,
-                icon: _isSaving
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.save),
-                label: const Text('Speichern'),
-              ),
-            ),
-          ),
-          const FeedbackActions(),
-        ],
+        // „Firmendaten speichern" steht unten am Ende des Blattes, wo
+        // man nach dem Ausfüllen ohnehin ankommt. Bis Build 98 stand
+        // derselbe Knopf zusätzlich hier oben, und bei großer Schrift
+        // lief die Kopfzeile 21 Pixel über den Rand hinaus.
+        actions: const [FeedbackActions()],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -233,14 +219,23 @@ class _CompanyScreenState extends State<CompanyScreen> {
             _buildSectionHeader('Grundinformationen'),
             _buildTextField('Firmenname *', _nameController),
             const SizedBox(height: 12),
-            _buildTextField('Email *', _emailController,
-                keyboardType: TextInputType.emailAddress),
+            _buildTextField(
+              'Email *',
+              _emailController,
+              keyboardType: TextInputType.emailAddress,
+            ),
             const SizedBox(height: 12),
-            _buildTextField('Telefon *', _phoneController,
-                keyboardType: TextInputType.phone),
+            _buildTextField(
+              'Telefon *',
+              _phoneController,
+              keyboardType: TextInputType.phone,
+            ),
             const SizedBox(height: 12),
-            _buildTextField('Website', _websiteController,
-                keyboardType: TextInputType.url),
+            _buildTextField(
+              'Website',
+              _websiteController,
+              keyboardType: TextInputType.url,
+            ),
             const SizedBox(height: 24),
 
             // Address section
@@ -280,8 +275,11 @@ class _CompanyScreenState extends State<CompanyScreen> {
 
             // Payment section
             _buildSectionHeader('Zahlungsmethoden'),
-            _buildTextField('PayPal Email', _paypalController,
-                keyboardType: TextInputType.emailAddress),
+            _buildTextField(
+              'PayPal Email',
+              _paypalController,
+              keyboardType: TextInputType.emailAddress,
+            ),
             const SizedBox(height: 32),
 
             // Save button at bottom
@@ -329,10 +327,11 @@ class _CompanyScreenState extends State<CompanyScreen> {
       keyboardType: keyboardType,
       decoration: InputDecoration(
         labelText: label,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 16,
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
       ),
     );
   }

@@ -82,10 +82,16 @@ void main() {
   /// Welt ankommt. Speichern macht mehrere Abfragen hintereinander, also
   /// mehrere Runden.
   Future<void> speichern(WidgetTester tester) async {
-    final knopf = find.widgetWithText(ElevatedButton, 'Speichern');
+    // Seit Build 99 steht der Knopf nur noch unten unter dem Formular —
+    // der doppelte oben in der Kopfzeile lief bei großer Schrift über.
+    final knopf =
+        find.widgetWithText(ElevatedButton, 'Firmendaten speichern');
     expect(tester.widget<ElevatedButton>(knopf).onPressed, isNotNull,
         reason: 'der Knopf war noch abgeschaltet — ein Druck darauf wäre '
             'wirkungslos und der Test wertlos');
+    // Der Knopf steht unten unter dem ganzen Formular, also erst hinscrollen.
+    await tester.ensureVisible(knopf);
+    await tester.pump();
     await tester.tap(knopf);
     await tester.pump();
     for (var i = 0; i < 30; i++) {

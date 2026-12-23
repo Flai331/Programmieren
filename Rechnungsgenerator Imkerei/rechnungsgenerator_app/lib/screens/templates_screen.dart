@@ -27,8 +27,15 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
 
   Future<void> _load() async {
     final list = await FeedbackService.measure(
-        'Vorlagen laden', DesignTemplateService().loadAll);
-    if (mounted) setState(() { _saved = list; _loading = false; });
+      'Vorlagen laden',
+      DesignTemplateService().loadAll,
+    );
+    if (mounted) {
+      setState(() {
+        _saved = list;
+        _loading = false;
+      });
+    }
     FeedbackService.logScreenReady('Vorlagen');
   }
 
@@ -37,19 +44,21 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
     final confirmed = await _confirmDialog(
       'DIN 5008 Standard anwenden?',
       'Design-Einstellungen werden zurückgesetzt:\n'
-      '• Keine Bilder / kein Logo\n'
-      '• Schwarze Tabellenüberschrift\n'
-      '• Standard-Layout',
+          '• Keine Bilder / kein Logo\n'
+          '• Schwarze Tabellenüberschrift\n'
+          '• Standard-Layout',
     );
     if (confirmed != true) return;
-    await _applyToDb(DesignTemplateModel(
-      id: 'din5008',
-      name: 'DIN 5008 Standard',
-      tableHeaderColor: '#000000',
-      headerTextColor: '#000000',
-      headerTextSize: 20,
-      createdAt: DateTime.now(),
-    ));
+    await _applyToDb(
+      DesignTemplateModel(
+        id: 'din5008',
+        name: 'DIN 5008 Standard',
+        tableHeaderColor: '#000000',
+        headerTextColor: '#000000',
+        headerTextSize: 20,
+        createdAt: DateTime.now(),
+      ),
+    );
   }
 
   // ── Gespeicherte Vorlage anwenden ──────────────────────────────
@@ -126,12 +135,19 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
   Future<void> _saveCurrentAsTemplate() async {
     final companies = await DatabaseService().getAllCompanies();
     if (!mounted) return;
-    if (companies.isEmpty) { _snack('Kein Unternehmen gefunden.'); return; }
+    if (companies.isEmpty) {
+      _snack('Kein Unternehmen gefunden.');
+      return;
+    }
 
-    final existing =
-        await DatabaseService().getDesignSettings(companies.first.id);
+    final existing = await DatabaseService().getDesignSettings(
+      companies.first.id,
+    );
     if (!mounted) return;
-    if (existing == null) { _snack('Noch keine Design-Einstellungen vorhanden.'); return; }
+    if (existing == null) {
+      _snack('Noch keine Design-Einstellungen vorhanden.');
+      return;
+    }
 
     final nameController = TextEditingController();
     final confirmed = await showDialog<bool>(
@@ -160,7 +176,10 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
     );
     if (confirmed != true) return;
     final name = nameController.text.trim();
-    if (name.isEmpty) { _snack('Kein Name eingegeben.'); return; }
+    if (name.isEmpty) {
+      _snack('Kein Name eingegeben.');
+      return;
+    }
 
     final template = DesignTemplateModel(
       id: const Uuid().v4(),
@@ -183,24 +202,23 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  Future<bool?> _confirmDialog(String title, String body) =>
-      showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(title),
-          content: Text(body),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Abbrechen'),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('OK'),
-            ),
-          ],
+  Future<bool?> _confirmDialog(String title, String body) => showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(title),
+      content: Text(body),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('Abbrechen'),
         ),
-      );
+        ElevatedButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: const Text('OK'),
+        ),
+      ],
+    ),
+  );
 
   // ── Build ──────────────────────────────────────────────────────
   @override
@@ -251,49 +269,72 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Mini-Vorschau
-          Container(
-            height: 140,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border(bottom: BorderSide(color: Colors.grey.shade300)),
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(12)),
-            ),
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Muster GmbH',
+          //
+          // Das kleine Blatt zeigt, wie der Beleg **gedruckt** aussieht.
+          // Gedruckt wird er immer gleich, egal wie groß die Schrift am
+          // Handy steht — darum wächst es nicht mit. Bis Build 98 tat es
+          // das doch: Bei der größten Stufe wurde aus Schriftgröße 7
+          // eine 14, und das Blatt lief 917 Pixel nach unten und 16 nach
+          // rechts aus seinem Rahmen heraus.
+          MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.noScaling),
+            child: Container(
+              height: 140,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: Border(bottom: BorderSide(color: Colors.grey.shade300)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(12),
+                ),
+              ),
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Muster GmbH',
                     style: const TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 3),
-                Text('Muster GmbH · Musterstr. 1 · 12345 Musterstadt',
-                    style: TextStyle(fontSize: 7, color: Colors.grey.shade600)),
-                Divider(color: Colors.grey.shade400, height: 8, thickness: 0.5),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Muster GmbH · Musterstr. 1 · 12345 Musterstadt',
+                    style: TextStyle(fontSize: 7, color: Colors.grey.shade600),
+                  ),
+                  Divider(
+                    color: Colors.grey.shade400,
+                    height: 8,
+                    thickness: 0.5,
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _pt('Empfänger GmbH'),
+                            _pt('Musterstraße 1'),
+                            _pt('12345 Stadt'),
+                          ],
+                        ),
+                      ),
+                      Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _pt('Empfänger GmbH'),
-                          _pt('Musterstraße 1'),
-                          _pt('12345 Stadt'),
+                          _plv('Rechnungsnr.:', '20260001'),
+                          _plv('Datum:', '11.05.2026'),
+                          _plv('Zahlbar bis:', '25.05.2026'),
                         ],
                       ),
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _plv('Rechnungsnr.:', '20260001'),
-                        _plv('Datum:', '11.05.2026'),
-                        _plv('Zahlbar bis:', '25.05.2026'),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
           Padding(
@@ -301,14 +342,18 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(children: [
-                  const Icon(Icons.verified_outlined, size: 18),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text('DIN 5008 Standard',
-                        style: Theme.of(context).textTheme.titleMedium),
-                  ),
-                ]),
+                Row(
+                  children: [
+                    const Icon(Icons.verified_outlined, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'DIN 5008 Standard',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 4),
                 Text(
                   'Schlichte Rechnung nach DIN 5008 Form B. '
@@ -340,8 +385,10 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
           backgroundColor: _hexColor(t.tableHeaderColor),
           child: const Icon(Icons.palette, color: Colors.white, size: 18),
         ),
-        title: Text(t.name,
-            style: const TextStyle(fontWeight: FontWeight.w600)),
+        title: Text(
+          t.name,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
         subtitle: Text(
           'Tabelle: ${t.tableHeaderColor}  '
           '${t.logoUrl != null ? '• Logo' : ''}  '
@@ -375,14 +422,18 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(children: [
-              const Icon(Icons.palette_outlined, size: 22),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text('Eigene Vorlage erstellen',
-                    style: Theme.of(context).textTheme.titleMedium),
-              ),
-            ]),
+            Row(
+              children: [
+                const Icon(Icons.palette_outlined, size: 22),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Eigene Vorlage erstellen',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 6),
             Text(
               'Logo, Header-Bild, Farben und Layout-Positionen anpassen. '
@@ -409,17 +460,23 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
       Text(t, style: const TextStyle(fontSize: 9, color: Colors.black87));
 
   Widget _plv(String l, String v) => Padding(
-        padding: const EdgeInsets.only(bottom: 2),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Text(l, style: const TextStyle(fontSize: 8, color: Colors.black54)),
-          const SizedBox(width: 4),
-          Text(v,
-              style: const TextStyle(
-                  fontSize: 8,
-                  color: Colors.black87,
-                  fontWeight: FontWeight.bold)),
-        ]),
-      );
+    padding: const EdgeInsets.only(bottom: 2),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(l, style: const TextStyle(fontSize: 8, color: Colors.black54)),
+        const SizedBox(width: 4),
+        Text(
+          v,
+          style: const TextStyle(
+            fontSize: 8,
+            color: Colors.black87,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ],
+    ),
+  );
 
   Color _hexColor(String hex) {
     try {

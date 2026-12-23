@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 98 · 23. Dezember 2026
+Stand: Build 99 · 23. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -64,7 +64,26 @@ Am Ende stellst du die Schrift zurück (Nr. 451).
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 98)** — **die Vorschau einer Rechnung hat wieder
+* **Ganz neu (Build 99)** — **bei großer Schrift läuft nichts mehr über
+  den Rand.** Stellst du Android auf die größte Schriftstufe, schob sich
+  auf neun Bildschirmen etwas aus dem Bild: am Start die Eimerzeile (269
+  Pixel) und die Bestellzeile, in der Auswertung „Zusammen“ mit dem
+  Betrag, an der Bestellung der geplante Termin, im Blühkalender das
+  Datum „Heute, …“, am Stand die Volkszeile, und im Rechnungseditor
+  liefen die Knöpfe schon bei **normaler** Schrift 63 Pixel hinaus.
+  Jetzt rutscht der rechte Teil jeweils darunter, statt angeschnitten zu
+  werden. Bei **Firmendaten** und **Design und Vorlagen** stand
+  „Speichern“ doppelt — oben in der Kopfzeile und unten unter dem
+  Formular; der obere ist weg, weil die Kopfzeile sonst überlief. Die
+  **Mini-Vorschauen des Belegs** (unter „Vorlagen“ und im Design)
+  wachsen nicht mehr mit der Systemschrift mit: Sie zeigen das
+  gedruckte A4-Blatt, und das wird immer gleich gedruckt. Zu prüfen:
+  Nr. 451–455. Innen dazu: alle 29 Bildschirme und die dreizehn
+  Detailbildschirme werden jetzt bei **jedem** Bau zweimal aufgebaut —
+  einmal bei normaler, einmal bei größter Schrift —, und ein Fehler, bei
+  dem der Dienst für die Netzverbindung nach dem zweiten Öffnen von
+  „Mehr“ nicht mehr antwortete, ist mit behoben.
+* **Neu in Build 98** — **die Vorschau einer Rechnung hat wieder
   ganze Knöpfe.** Unten standen „Speichern“, „Senden“ und „Drucken“ fest
   nebeneinander, und auf einem Handy lief die Leiste 150 Pixel nach rechts
   aus dem Bild: „Drucken“ war angeschnitten, bei großer Schrift fehlte es
@@ -138,7 +157,7 @@ Absender und die Eimer ohne Ort da.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #98**, **Datenbankversion 43**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #99**, **Datenbankversion 43**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
@@ -832,7 +851,12 @@ Sicherung wirft alles weg, was du bis hierher eingetragen hast.
 | 448 | **Alles löschen räumt deine Daten weg** | Mehr → **Alles löschen** → danach: Lager, Futterbedarf und Einkaufsliste stehen leer da, **mit dem Satz** „Noch kein Verbrauch“ bzw. „Noch keine Völker“, nicht mit einer leeren Seite. Die **eigenen Schritte** am Saisongang sind weg (sie gehören zu deinen Daten) — mitsamt ihrem **Material** und den **Haken an der Packliste** —, die **Gänge selbst** stehen wieder da. Der **Mahnverlauf** ist weg: Rechnung neu anlegen, überfällig machen → „noch nichts verschickt“. Der Stichtag ist weg — und mit ihm die Weckzeit: Am 15. März kommt **keine** Meldung mehr. Die **Erntebilanz** steht leer da, mit dem Satz, dass am Volk eine Maßnahme „Honigernte“ mit der Menge in kg zu erfassen ist, und mit grauem Druck-Symbol. **Hol jetzt Nr. 304 und Nr. 320 nach** — beide brauchen eine leere App. | |
 | 449 | **Zurücklesen** | Mehr → Zurücklesen → die Datei aus Nr. 447: Es muss **vorher fragen**, dass der Bestand ersetzt wird. Danach ist alles wieder da — Völker, Stände, Rechnungen, Eimer, und der **Blühkalender** mit Zeiträumen **und** Beobachtungen. Geh in den Frühjahrsgang: Auch die **Haken an der Packliste** und das **Material der eigenen Schritte** sind wieder da. Das ist die Probe, dass die Sicherung trägt. | |
 | 450 | **Die Sicherung aus Teil A** | Dann noch einmal zurücklesen, diesmal die Datei aus **Nr. 53**: Die App steht wieder im Stand von Teil A — leer bis auf den eingerichteten Betrieb. So fängt der nächste Durchgang an. | |
-| 451 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build wieder mit großer Schrift. | |
+| 451 | **Große Schrift: Start und Auswertung** | Noch mit der **größten** Schriftstufe: Start-Bildschirm → die Zeile eines **Honigeimers** und die Zeile einer **Bestellung** ansehen. Name links, Zustand bzw. Termin rechts — passt beides nicht nebeneinander, steht der rechte Teil **darunter**, ganz lesbar. Nichts ist am rechten Rand angeschnitten, nichts hängt heraus. Dasselbe in Mehr → **Auswertung** bei der Zeile **„Zusammen“** mit dem Betrag. | |
+| 452 | **Große Schrift: Bestellung, Blühkalender, Stand** | Mehr → **Bestellungen** → eine Bestellung mit abweichendem geplantem Termin: „geplant: 〈Datum〉“ steht ganz da, notfalls unter dem Wunschtermin. Mehr → **Blühkalender**: Die Karte **„Heute, 〈Datum〉“** ist vollständig zu lesen. Stände → einen **Stand** öffnen: In „Wer hier steht“ stehen Nummer, Name und Art ganz da — auch bei einer **zweistelligen** Volksnummer. | |
+| 453 | **Große Schrift: „Speichern“ steht nur noch unten** | Mehr → **Firmendaten**: Oben in der Kopfzeile ist **kein** Speichern-Knopf mehr, nur noch das Zeichen für den Fehlerbericht. Gespeichert wird mit **„Firmendaten speichern“** ganz unten unter dem Formular — tipp drauf, die Meldung muss kommen. Dasselbe bei **Design und Vorlagen**: oben kein Knopf, unten **„Design speichern“**. | |
+| 454 | **Große Schrift: die Vorschau des Belegs bleibt klein** | Rechnung → Reiter **Vorlagen**: Die kleinen A4-Blätter zur Auswahl sehen **genauso aus wie bei normaler Schrift** — sie wachsen nicht mit, und keins läuft aus seinem Rahmen heraus. Dasselbe im Reiter **Design** bei der großen Vorschau: Die Tabellenköpfe darin bleiben klein. Das ist Absicht: Gedruckt wird der Beleg immer gleich, egal wie groß die Schrift am Handy steht. | |
+| 455 | **Große Schrift: der Rechnungseditor** | Eine Rechnung zum Bearbeiten öffnen und ganz nach unten: **„+ Position hinzufügen“**, **„📄 PDF generieren“**, **„Speichern“** und **„Speichern & Senden“** — jede Beschriftung ist ganz zu lesen, notfalls auf zwei Zeilen umgebrochen und mittig. Kein Wort ist abgeschnitten, kein Knopf steht über den Rand hinaus. | |
+| 456 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build wieder mit großer Schrift. | |
 
 ---
 

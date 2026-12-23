@@ -7,6 +7,7 @@ class GradientButton extends StatelessWidget {
   final String label;
   final IconData? icon;
   final VoidCallback? onPressed;
+
   /// Welche der drei Spielarten – privat, weil der Typ privat ist und
   /// niemand von außen danach fragt.
   final _ButtonVariant _variant;
@@ -20,7 +21,7 @@ class GradientButton extends StatelessWidget {
     this.onPressed,
     this.fullWidth = true,
     this.fontSize = 15,
-  })  : _variant = _ButtonVariant.primary;
+  }) : _variant = _ButtonVariant.primary;
 
   const GradientButton.success({
     super.key,
@@ -29,7 +30,7 @@ class GradientButton extends StatelessWidget {
     this.onPressed,
     this.fullWidth = true,
     this.fontSize = 15,
-  })  : _variant = _ButtonVariant.success;
+  }) : _variant = _ButtonVariant.success;
 
   const GradientButton.danger({
     super.key,
@@ -38,7 +39,7 @@ class GradientButton extends StatelessWidget {
     this.onPressed,
     this.fullWidth = true,
     this.fontSize = 15,
-  })  : _variant = _ButtonVariant.danger;
+  }) : _variant = _ButtonVariant.danger;
 
   @override
   Widget build(BuildContext context) {
@@ -52,12 +53,18 @@ class GradientButton extends StatelessWidget {
           Icon(icon, color: Colors.white, size: 18),
           const SizedBox(width: 8),
         ],
-        Text(
-          label,
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: fontSize,
-            fontWeight: FontWeight.w600,
+        // Nachgiebig, nicht starr: Bei langer Beschriftung oder großer
+        // Systemschrift würde ein festes `Text` die Zeile über den Rand
+        // schieben. So bricht die Beschriftung um, statt überzulaufen.
+        Flexible(
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: fontSize,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],
@@ -138,10 +145,6 @@ class NextTabButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GradientButton(
-      label: '$label →',
-      icon: null,
-      onPressed: onPressed,
-    );
+    return GradientButton(label: '$label →', icon: null, onPressed: onPressed);
   }
 }

@@ -10,6 +10,7 @@ import '../services/stock_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
 import '../utils/status_style.dart';
+import '../widgets/zeile_mit_anhang.dart';
 import 'invoice_edit_screen.dart';
 import 'order_edit_screen.dart';
 
@@ -829,39 +830,47 @@ class _OrdersScreenState extends State<OrdersScreen> {
               style: const TextStyle(fontSize: 12, height: 1.35),
             ),
             const SizedBox(height: 6),
-            Row(
-              children: [
-                Icon(
-                  k.order.isDelivered
-                      ? Icons.local_shipping_outlined
-                      : Icons.event_outlined,
-                  size: 13,
-                  color: _dueColor(k.due),
-                ),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    termin == null
-                        ? k.due.label
-                        : '${AppUtils.formatDate(termin)} · ${k.due.label}',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: _dueColor(k.due),
-                      fontWeight: k.due.isUrgent ? FontWeight.w700 : null,
+            // Der geplante Termin rechts wird nicht gekürzt. Bei großer
+            // Schrift steht er unter dem Wunschtermin.
+            ZeileMitAnhang(
+              engerAls: 300,
+              abstand: 4,
+              inhalt: Row(
+                children: <Widget>[
+                  Icon(
+                    k.order.isDelivered
+                        ? Icons.local_shipping_outlined
+                        : Icons.event_outlined,
+                    size: 13,
+                    color: _dueColor(k.due),
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      termin == null
+                          ? k.due.label
+                          : '${AppUtils.formatDate(termin)} · ${k.due.label}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: _dueColor(k.due),
+                        fontWeight: k.due.isUrgent ? FontWeight.w700 : null,
+                      ),
                     ),
                   ),
-                ),
-                // Der geplante Termin nur, wenn er vom Wunsch abweicht –
-                // sonst stünde zweimal dasselbe Datum da.
-                if (k.order.plannedDate != null &&
-                    k.order.wantedBy != null &&
-                    k.order.plannedDate != k.order.wantedBy)
-                  Text(
-                    'geplant: '
-                    '${AppUtils.formatDate(k.order.plannedDate!)}',
-                    style: const TextStyle(fontSize: 10, color: _muted),
-                  ),
-              ],
+                ],
+              ),
+              // Der geplante Termin nur, wenn er vom Wunsch abweicht –
+              // sonst stünde zweimal dasselbe Datum da.
+              anhang:
+                  k.order.plannedDate != null &&
+                      k.order.wantedBy != null &&
+                      k.order.plannedDate != k.order.wantedBy
+                  ? Text(
+                      'geplant: '
+                      '${AppUtils.formatDate(k.order.plannedDate!)}',
+                      style: const TextStyle(fontSize: 10, color: _muted),
+                    )
+                  : const SizedBox.shrink(),
             ),
             if (wartet != null) ...[
               const SizedBox(height: 4),

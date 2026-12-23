@@ -129,25 +129,25 @@ class _BloomCalendarScreenState extends State<BloomCalendarScreen> {
   /// Die Standfilter. `Wrap` und keine seitwärts geschobene Leiste: Bei
   /// großer Systemschrift läge ihr Ende sonst außerhalb des Bildes.
   Widget _filterLeiste(BloomOverview stand) => Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          _chip('alle Stände', _filter == null, () {
-            setState(() => _filter = null);
-          }),
-          for (final ort in stand.locations)
-            _chip(ort, _filter == ort, () {
-              setState(() => _filter = ort);
-            }),
-        ],
-      );
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      _chip('alle Stände', _filter == null, () {
+        setState(() => _filter = null);
+      }),
+      for (final ort in stand.locations)
+        _chip(ort, _filter == ort, () {
+          setState(() => _filter = ort);
+        }),
+    ],
+  );
 
   Widget _chip(String text, bool aktiv, VoidCallback onTap) => ChoiceChip(
-        label: Text(text),
-        selected: aktiv,
-        onSelected: (_) => onTap(),
-        selectedColor: _peach.withValues(alpha: 0.25),
-      );
+    label: Text(text),
+    selected: aktiv,
+    onSelected: (_) => onTap(),
+    selectedColor: _peach.withValues(alpha: 0.25),
+  );
 
   /// Was heute blüht — die Auskunft, für die er den Kalender aufmacht.
   Widget _jetztKarte(BloomOverview stand) {
@@ -167,12 +167,23 @@ class _BloomCalendarScreenState extends State<BloomCalendarScreen> {
         children: [
           Row(
             children: [
-              Icon(Icons.local_florist,
-                  size: 16, color: jetzt.isEmpty ? _muted : _green),
+              Icon(
+                Icons.local_florist,
+                size: 16,
+                color: jetzt.isEmpty ? _muted : _green,
+              ),
               const SizedBox(width: 8),
-              Text('Heute, ${stand.today.label}',
+              // Das Datum steht ganz da: Bei großer Schrift bricht die
+              // Zeile um, statt über den Rand hinauszulaufen.
+              Expanded(
+                child: Text(
+                  'Heute, ${stand.today.label}',
                   style: const TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.w700)),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -198,29 +209,31 @@ class _BloomCalendarScreenState extends State<BloomCalendarScreen> {
 
   /// Die Monatsbuchstaben über den Balken.
   Widget _monatsKopf() => Row(
-        children: [
-          const SizedBox(width: 86),
-          for (final m in const [
-            'J',
-            'F',
-            'M',
-            'A',
-            'M',
-            'J',
-            'J',
-            'A',
-            'S',
-            'O',
-            'N',
-            'D'
-          ])
-            Expanded(
-              child: Text(m,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 9, color: _muted)),
-            ),
-        ],
-      );
+    children: [
+      const SizedBox(width: 86),
+      for (final m in const [
+        'J',
+        'F',
+        'M',
+        'A',
+        'M',
+        'J',
+        'J',
+        'A',
+        'S',
+        'O',
+        'N',
+        'D',
+      ])
+        Expanded(
+          child: Text(
+            m,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 9, color: _muted),
+          ),
+        ),
+    ],
+  );
 
   Widget _zeile(BloomOverview stand, BloomWindow fenster) {
     final status = fenster.statusOn(stand.today);
@@ -236,24 +249,24 @@ class _BloomCalendarScreenState extends State<BloomCalendarScreen> {
           children: [
             SizedBox(
               width: 86,
-              child: Text(beschriftung,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: (status?.isBlooming ?? false)
-                        ? _green
-                        : Colors.white,
-                  )),
+              child: Text(
+                beschriftung,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: (status?.isBlooming ?? false) ? _green : Colors.white,
+                ),
+              ),
             ),
-            Expanded(
-              child: _balken(stand, fenster),
-            ),
+            Expanded(child: _balken(stand, fenster)),
             const SizedBox(width: 8),
             SizedBox(
               width: 92,
-              child: Text(status?.label ?? 'kein Zeitraum',
-                  textAlign: TextAlign.right,
-                  style: const TextStyle(fontSize: 10, color: _muted)),
+              child: Text(
+                status?.label ?? 'kein Zeitraum',
+                textAlign: TextAlign.right,
+                style: const TextStyle(fontSize: 10, color: _muted),
+              ),
             ),
           ],
         ),
@@ -443,15 +456,20 @@ class _SpanSheetState extends State<_SpanSheet> {
         (_pflanze ?? '').trim().isNotEmpty && _von != null && _bis != null;
     return Padding(
       padding: EdgeInsets.fromLTRB(
-          16, 16, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
+        16,
+        16,
+        16,
+        16 + MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(fest ? 'Zeitraum ändern' : 'Pflanze aufnehmen',
-                style: const TextStyle(
-                    fontSize: 16, fontWeight: FontWeight.w700)),
+            Text(
+              fest ? 'Zeitraum ändern' : 'Pflanze aufnehmen',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
             const SizedBox(height: 4),
             const Text(
               'Was du hier einträgst, ist die Grundlage. Beobachtungen '
@@ -460,9 +478,13 @@ class _SpanSheetState extends State<_SpanSheet> {
             ),
             const SizedBox(height: 14),
             if (fest)
-              Text(_pflanze ?? '',
-                  style: const TextStyle(
-                      fontSize: 14, fontWeight: FontWeight.w600))
+              Text(
+                _pflanze ?? '',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              )
             else
               NamePickerField(
                 feld: NameFields.plant,
@@ -480,7 +502,8 @@ class _SpanSheetState extends State<_SpanSheet> {
               decoration: const InputDecoration(
                 labelText: 'Stand (darf leer bleiben)',
                 border: OutlineInputBorder(),
-                helperText: 'Leer heißt: gilt überall, wo nichts anderes '
+                helperText:
+                    'Leer heißt: gilt überall, wo nichts anderes '
                     'eingetragen ist.',
                 helperMaxLines: 2,
               ),
@@ -570,28 +593,39 @@ class _PlantSheetState extends State<_PlantSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(f.plant,
-                style: const TextStyle(
-                    fontSize: 17, fontWeight: FontWeight.w700)),
+            Text(
+              f.plant,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            ),
             if (f.location != null)
-              Text(f.location!,
-                  style: const TextStyle(fontSize: 12, color: _muted)),
+              Text(
+                f.location!,
+                style: const TextStyle(fontSize: 12, color: _muted),
+              ),
             const SizedBox(height: 10),
             if (f.hasSpan)
-              Text('${f.from!.label} bis ${f.to!.label}'
-                  '${status == null ? '' : ' · ${status.label}'}',
-                  style: const TextStyle(fontSize: 13, height: 1.4))
+              Text(
+                '${f.from!.label} bis ${f.to!.label}'
+                '${status == null ? '' : ' · ${status.label}'}',
+                style: const TextStyle(fontSize: 13, height: 1.4),
+              )
             else
-              const Text('Noch kein Zeitraum.',
-                  style: TextStyle(fontSize: 13, color: _muted)),
+              const Text(
+                'Noch kein Zeitraum.',
+                style: TextStyle(fontSize: 13, color: _muted),
+              ),
             const SizedBox(height: 4),
-            Text(f.source,
-                style: const TextStyle(fontSize: 11, color: _muted)),
+            Text(f.source, style: const TextStyle(fontSize: 11, color: _muted)),
             if (f.sightingCount > 0) ...[
               const SizedBox(height: 4),
-              Text(_streuungSatz(f),
-                  style: const TextStyle(
-                      fontSize: 11, color: _muted, height: 1.35)),
+              Text(
+                _streuungSatz(f),
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: _muted,
+                  height: 1.35,
+                ),
+              ),
             ],
             const SizedBox(height: 14),
             Row(
@@ -615,8 +649,10 @@ class _PlantSheetState extends State<_PlantSheet> {
               ],
             ),
             const SizedBox(height: 16),
-            const Text('Beobachtungen',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            const Text(
+              'Beobachtungen',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            ),
             const SizedBox(height: 6),
             if (widget.beobachtungen.isEmpty)
               const Text(
@@ -656,43 +692,50 @@ class _PlantSheetState extends State<_PlantSheet> {
   String _streuungSatz(BloomWindow f) {
     final teile = <String>[];
     if (f.beginCount > 0) {
-      teile.add('Beginn aus ${f.beginCount} '
-          '${f.beginCount == 1 ? 'Beobachtung' : 'Beobachtungen'}'
-          '${(f.beginSpread ?? 0) > 0 ? ', ${f.beginSpread} Tage Streuung' : ''}');
+      teile.add(
+        'Beginn aus ${f.beginCount} '
+        '${f.beginCount == 1 ? 'Beobachtung' : 'Beobachtungen'}'
+        '${(f.beginSpread ?? 0) > 0 ? ', ${f.beginSpread} Tage Streuung' : ''}',
+      );
     }
     if (f.endCount > 0) {
-      teile.add('Ende aus ${f.endCount} '
-          '${f.endCount == 1 ? 'Beobachtung' : 'Beobachtungen'}'
-          '${(f.endSpread ?? 0) > 0 ? ', ${f.endSpread} Tage Streuung' : ''}');
+      teile.add(
+        'Ende aus ${f.endCount} '
+        '${f.endCount == 1 ? 'Beobachtung' : 'Beobachtungen'}'
+        '${(f.endSpread ?? 0) > 0 ? ', ${f.endSpread} Tage Streuung' : ''}',
+      );
     }
     return teile.join(' · ');
   }
 
   Widget _beobachtungsZeile(BloomSighting b) => Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child: Row(
-          children: [
-            Icon(b.isBegin ? Icons.play_arrow : Icons.stop,
-                size: 14, color: b.isBegin ? _green : _muted),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                '${BloomSighting.kindLabel(b.kind)} am '
-                '${b.seenOn.day}.${b.seenOn.month}.${b.seenOn.year}'
-                ' · ${b.location}'
-                '${b.note == null ? '' : ' — ${b.note}'}',
-                style: const TextStyle(fontSize: 11, height: 1.35),
-              ),
-            ),
-            IconButton(
-              onPressed: () => _beobachtungLoeschen(b),
-              icon: const Icon(Icons.close, size: 14, color: _muted),
-              visualDensity: VisualDensity.compact,
-              tooltip: 'Beobachtung löschen',
-            ),
-          ],
+    padding: const EdgeInsets.only(bottom: 6),
+    child: Row(
+      children: [
+        Icon(
+          b.isBegin ? Icons.play_arrow : Icons.stop,
+          size: 14,
+          color: b.isBegin ? _green : _muted,
         ),
-      );
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            '${BloomSighting.kindLabel(b.kind)} am '
+            '${b.seenOn.day}.${b.seenOn.month}.${b.seenOn.year}'
+            ' · ${b.location}'
+            '${b.note == null ? '' : ' — ${b.note}'}',
+            style: const TextStyle(fontSize: 11, height: 1.35),
+          ),
+        ),
+        IconButton(
+          onPressed: () => _beobachtungLoeschen(b),
+          icon: const Icon(Icons.close, size: 14, color: _muted),
+          visualDensity: VisualDensity.compact,
+          tooltip: 'Beobachtung löschen',
+        ),
+      ],
+    ),
+  );
 
   Future<void> _zeitraum() async {
     final fertig = await showModalBottomSheet<bool>(
@@ -829,15 +872,20 @@ class _SightingSheetState extends State<_SightingSheet> {
     final bereit = (_stand ?? '').trim().isNotEmpty && !_speichert;
     return Padding(
       padding: EdgeInsets.fromLTRB(
-          16, 16, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
+        16,
+        16,
+        16,
+        16 + MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('${widget.plant} – gesehen',
-                style: const TextStyle(
-                    fontSize: 16, fontWeight: FontWeight.w700)),
+            Text(
+              '${widget.plant} – gesehen',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
             const SizedBox(height: 4),
             const Text(
               'Zwei Jahre reichen schon, damit der Kalender mit deinen Tagen '
