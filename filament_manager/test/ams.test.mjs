@@ -96,3 +96,14 @@ test('AMS: externe Spule als Lagerplatz', () => {
   spools[1].location = ext;
   assert.equal(L.suggestSpool({ type: 'PLA', colorHex: '#ff0000', amsSlot: 254 }, spools, []).id, 'b');
 });
+
+test('AMS: externe Spule – alte Doppelbelegung, Handarbeit, anderes Format', () => {
+  const ext = { kind: 'printer' };
+  assert.deepEqual(L.bambuToSpool({ id: 1, imDrucker: true, ams: 0, slot: '254' }).ams, ext);
+  const spools = [roll('a', ext, { homeLocation: box(1) }), roll('b', ext, { homeLocation: box(2) }), roll('c', box(3))];
+  L.applyAms(spools, set, [{ spoolId: 'c', loc: ext }]);
+  assert.deepEqual(spools.map((s) => s.location), [box(1), box(2), ext]);
+  spools[2].cloudId = '10';
+  const p = L.planAmsSync([cloud('10', null)], spools, set, {});
+  assert.deepEqual([p.removals, L.amsDiff(p, spools).removals], [[], []]);
+});

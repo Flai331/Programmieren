@@ -35,7 +35,7 @@ Rollen.
 ## Externe Spule
 
 Die externe Spule ist ein eigener Lagerplatz unter *Boxen & AMS*. Meldet die Bambu-Bibliothek dort eine Rolle, wird sie wie
-beim AMS übernommen; Drucke von der externen Spule schlagen diese Rolle vor.
+beim AMS übernommen. Die App liest diese Zuordnung nur, sie schreibt sie nicht nach Bambu.
 
 ## Drucke auf mehreren Geräten
 

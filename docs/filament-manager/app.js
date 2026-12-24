@@ -1175,7 +1175,8 @@ function viewBoxes() {
     html += '</div></div>';
   }
   html += `<h2>🧵 Externe Spule</h2><div class="card"><div class="slots">${slotHtml(L.occupant({ kind: 'printer' }, state.spools), 'printer', 0, 1)}</div></div>`;
-  const elsewhere = state.spools.filter((s) => !s.archived && (!s.location || !['box', 'ams', 'printer'].includes(s.location.kind)));
+  const shown = L.occupant({ kind: 'printer' }, state.spools);
+  const elsewhere = state.spools.filter((s) => !s.archived && s !== shown && (!s.location || !['box', 'ams'].includes(s.location.kind)));
   if (elsewhere.length) {
     html += `<h2>Ohne Box</h2><div class="list">${elsewhere.map(spoolCard).join('')}</div>`;
   }

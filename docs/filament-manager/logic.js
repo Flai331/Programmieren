@@ -1022,7 +1022,7 @@ export function bambuToSpool(c, settings = {}) {
   const num = (v) => (v === null || v === undefined || v === '' ? NaN : Number(v));
   const a = num(c.ams), sl = num(c.slot);
   // externe Spule: Bambu meldet Fach 254/255 (ältere Einträge nur als slotId)
-  if (c.imDrucker && (isExtTray(a) || (!(a >= 0) && isExtTray(sl)))) ams = { kind: 'printer' };
+  if (c.imDrucker && (isExtTray(a) || isExtTray(sl))) ams = { kind: 'printer' };
   else if (c.imDrucker && Number.isInteger(a) && a >= 0 && a < 16 && Number.isInteger(sl) && sl >= 0 && sl < 4) ams = { kind: 'ams', unit: a + 1, slot: sl + 1 };
   return {
     brand: String(c.marke || '').trim(),
@@ -1329,7 +1329,8 @@ export function planAmsSync(cloud, spools, settings, snapshot = {}) {
 export function amsDiff({ seen = [], out = [] }, spools) {
   const get = (id) => spools.find((s) => s.id === id && !s.archived);
   const moves = seen.filter((m) => get(m.spoolId) && !sameLocation(get(m.spoolId).location, m.loc));
-  const removals = out.filter((id) => get(id) && inPrinterLoc(get(id)));
+  // die externe Spule hat keinen Chip-Leser: dass Bambu nichts meldet, beweist nichts
+  const removals = out.filter((id) => get(id) && get(id).location && get(id).location.kind === 'ams');
   return { moves, removals };
 }
 
@@ -1357,8 +1358,8 @@ export function applyAms(spools, settings, moves, removals = []) {
   for (const m of todo) lift(m.s);
   const pushed = [];
   for (const m of todo) {
-    const occ = occupant(m.loc, spools, m.s.id);
-    if (occ) { lift(occ); pushed.push([occ, before.get(m.s.id)]); }
+    // früher konnten mehrere Rollen „am Drucker“ liegen: alle räumen
+    for (let occ = occupant(m.loc, spools, m.s.id); occ; occ = occupant(m.loc, spools, m.s.id)) { lift(occ); pushed.push([occ, before.get(m.s.id)]); }
     m.s.location = { ...m.loc };
     m.s.inventoryMissing = false;
   }
