@@ -391,7 +391,11 @@ export function rankSpools(filament, spools, prints) {
 export function suggestSpool(filament, spools, prints) {
   const ranked = rankSpools(filament, spools, prints);
   // Die Rolle im genutzten AMS-Slot zählt, auch wenn die Farbe etwas abweicht (aber nicht ganz anders ist)
-  const inSlot = ranked.find((x) => x.slotHit && x.materialMatch && (!Number.isFinite(x.distance) || x.distance <= 60));
+  const near = (x) => {
+    const d = filament.trayColor ? colorDistance(x.spool.colorHex, filament.trayColor) : x.distance;
+    return !Number.isFinite(d) || d <= 25;
+  };
+  const inSlot = ranked.find((x) => x.slotHit && x.materialMatch && near(x));
   if (inSlot) return inSlot.spool;
   const top = ranked[0];
   if (!top) return null;
@@ -578,6 +582,7 @@ export function parseCloudTasks(json) {
         slot: i + 1,
         type: m.filamentType || m.targetFilamentType || '',
         colorHex: normHex(m.sourceColor || m.targetColor || ''),
+        trayColor: normHex(m.targetColor || ''),
         grams: round(Number(m.weight), 2),
         meters: 0,
         bambuId: m.filamentId || '',
@@ -1290,6 +1295,10 @@ export function planAmsSync(cloud, spools, settings, snapshot = {}) {
     const s = find(r);
     if (!s) unknown.push({ cloudId: r.b.cloudId, loc: r.b.ams, title: spoolTitle(r.b), colorHex: r.b.colorHex });
     if (snapshot[key] === r.b.cloudId) continue;
+    // der Slot ist neu belegt: die vorher gemeldete Rolle ist raus, auch wenn die neue unbekannt ist
+    const before = snapshot[key] && rows.find((x) => x.b.cloudId === snapshot[key]);
+    const old = before && find(before);
+    if (old && old !== s && old.location && old.location.kind === 'ams' && slotKey(old.location) === key) removals.push(old.id);
     next[key] = r.b.cloudId;
     if (s) moves.push({ spoolId: s.id, loc: r.b.ams, cloudId: r.b.cloudId, rfid: r.b.rfid });
   }
@@ -1338,27 +1347,46 @@ export function applyAms(spools, settings, moves, removals = []) {
   for (const [s, from] of [...out.map((s) => [s, null]), ...pushed]) {
     if (!todo.some((m) => m.s === s)) goHome(s, from);
   }
-  return spools.filter((s) => JSON.stringify(before.get(s.id)) !== JSON.stringify(s.location));
+  const changed = spools.filter((s) => JSON.stringify(before.get(s.id)) !== JSON.stringify(s.location));
+  // gelernte Plätze gelten ab dem Druck, nicht ab jetzt
+  const at = moves.map((m) => m.at).filter(Boolean).sort().pop();
+  if (at) for (const s of changed) { s.locKey = JSON.stringify(s.location); s.locAt = at; }
+  return changed;
+}
+
+/** Merkt je Rolle, seit wann sie an ihrem Platz liegt (vor jedem Speichern aufrufen). */
+export function stampLocations(spools, at) {
+  for (const s of spools) {
+    const key = JSON.stringify(s.location || null);
+    if (s.locKey !== key) { s.locKey = key; s.locAt = at; }
+  }
 }
 
 /**
  * Aus gebuchten Drucken lernen, welche Rolle in welchem Slot steckt (nur Handy, ohne Bambu-Bibliothek).
- * Zählt nur, wenn der Druck neuer ist als die letzte bekannte Änderung an diesem Slot.
+ * Ein Druck zählt nicht, wenn die Rolle oder der Slot seitdem verändert wurde.
  */
-export function learnAms(prints, settings) {
-  const at = { ...(settings.amsAt || {}) };
+export function learnAms(prints, spools, settings) {
   const moves = new Map();
   for (const p of [...prints].sort((a, b) => String(a.date).localeCompare(String(b.date)))) {
+    const date = String(p.date);
     for (const f of p.filaments || []) {
       const n = f.amsSlot;
       if (n === null || n === undefined || !f.spoolId || n >= (Number(settings.amsUnits) || 0) * 4) continue;
+      const roll = spools.find((s) => s.id === f.spoolId && !s.archived);
+      if (!roll || String(roll.locAt || '') > date) continue;
       const loc = { kind: 'ams', unit: Math.floor(n / 4) + 1, slot: (n % 4) + 1 };
-      const key = slotKey(loc);
-      if (String(p.date) <= String(at[key] || '')) continue;
-      at[key] = p.date;
-      for (const [k, m] of moves) if (m.spoolId === f.spoolId) moves.delete(k);
-      moves.set(key, { spoolId: f.spoolId, loc });
+      const occ = occupant(loc, spools, roll.id);
+      if (occ && String(occ.locAt || '') > date) continue;
+      for (const [k, m] of moves) if (m.spoolId === roll.id) moves.delete(k);
+      moves.set(slotKey(loc), { spoolId: roll.id, loc, at: date });
     }
   }
-  return { moves: [...moves.values()], at };
+  return [...moves.values()];
+}
+
+/** Braucht die vorgeschlagene Rolle eine Bestätigung? (kein Treffer im AMS-Slot, aber mehrere passen) */
+export function unsureSpool(filament, spools, prints) {
+  const fits = rankSpools(filament, spools, prints).filter((x) => x.materialMatch && x.distance <= 25);
+  return fits.length >= 2 && !fits.some((x) => x.slotHit);
 }

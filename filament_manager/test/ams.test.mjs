@@ -43,11 +43,30 @@ test('AMS: fehlender Eintrag, Doppelte und Unbekannte', () => {
   assert.deepEqual(L.planAmsSync([cloud('20', 1), cloud('21', 1)], spools, set, {}).unknown, []);
 });
 
-test('AMS: aus Drucken lernen und Rolle im Slot vorschlagen', () => {
+test('AMS: unbekannte Rolle ersetzt die bekannte', () => {
+  const spools = [roll('a', ams(3), { cloudId: '10', homeLocation: box(1) })];
+  const p = L.planAmsSync([cloud('10', null), cloud('99', 2)], spools, set, { '1:3': '10' });
+  L.applyAms(spools, set, p.moves, p.removals);
+  assert.deepEqual(spools[0].location, box(1));
+  assert.deepEqual(p.unknown.map((x) => x.cloudId), ['99']);
+});
+
+test('AMS: aus Drucken lernen, aber nie gegen neuere Änderungen', () => {
   const prints = [{ date: '2026-02-02', filaments: [{ spoolId: 'b', amsSlot: 0 }] }, { date: '2026-01-01', filaments: [{ spoolId: 'a', amsSlot: 0 }] }];
-  const r = L.learnAms(prints, set);
-  assert.deepEqual(r.moves, [{ spoolId: 'b', loc: ams(1) }]);
-  assert.deepEqual(L.learnAms(prints, { ...set, amsAt: r.at }).moves, []);
+  const spools = [roll('a', box(1)), roll('b', box(2))];
+  const moves = L.learnAms(prints, spools, set);
+  assert.deepEqual(moves.map((m) => [m.spoolId, m.loc]), [['b', ams(1)]]);
+  L.applyAms(spools, set, moves);
+  assert.equal(spools[1].locAt, '2026-02-02');
+  spools[1].location = box(2); // zurückgelegt
+  L.stampLocations(spools, '2026-03-01');
+  assert.deepEqual(L.learnAms(prints, spools, set).filter((m) => m.spoolId === 'b'), []);
+});
+
+test('AMS: Slot-Vorschlag nur bei passender Farbe', () => {
   const spools = [roll('x', box(1)), roll('y', ams(2), { colorHex: '#e02020' })];
   assert.equal(L.suggestSpool({ type: 'PLA', colorHex: '#ff0000', amsSlot: 1 }, spools, []).id, 'y');
+  spools[1].colorHex = '#a00060';
+  assert.equal(L.suggestSpool({ type: 'PLA', colorHex: '#ff0000', amsSlot: 1 }, spools, []).id, 'x');
+  assert.equal(L.unsureSpool({ type: 'PLA', colorHex: '#ff0000', amsSlot: null }, [roll('1', box(1)), roll('2', box(2))], []), true);
 });

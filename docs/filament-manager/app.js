@@ -49,6 +49,7 @@ const num = (v, def = 0) => {
 };
 
 async function save() {
+  L.stampLocations(state.spools, new Date().toISOString());
   try {
     await saveState(state);
     if (meta.url && S.stamp(state, meta)) {
@@ -981,7 +982,6 @@ async function moveSpool(s, loc) {
   if (s.location && s.location.kind === 'box') s.homeLocation = s.location;
   s.location = loc;
   s.inventoryMissing = false; // wer eine Rolle wegräumt, hat sie wiedergefunden
-  if (loc && loc.kind === 'ams') state.settings.amsAt = { ...(state.settings.amsAt || {}), [`${loc.unit || 1}:${loc.slot}`]: new Date().toISOString() };
   await save();
   render();
   spoolDetail(s.id);
@@ -1044,12 +1044,9 @@ async function readAms({ manual = false } = {}) {
       s.cloudId = m.cloudId;
       if (m.rfid) s.rfid = m.rfid;
     }
-    const at = { ...(state.settings.amsAt || {}) };
-    for (const m of plan.moves) at[`${m.loc.unit}:${m.loc.slot}`] = new Date().toISOString();
     const snapNew = JSON.stringify(plan.snapshot) !== JSON.stringify(state.settings.amsSnap || {});
     if (changed.length || snapNew) {
       state.settings.amsSnap = plan.snapshot;
-      state.settings.amsAt = at;
       await save();
     }
     const unknownNew = JSON.stringify(plan.unknown) !== JSON.stringify(amsRead.unknown);
@@ -1286,6 +1283,7 @@ function printFields(p, i) {
       <div class="filrow">
         <span class="lbl">${sw(f.colorHex, 's')} ${esc(f.type || 'Filament')}
           <input name="${k('g' + j)}" inputmode="decimal" value="${esc(f.grams)}" style="width:80px;padding:4px 6px"> g</span>
+        ${f.unsure && f.spoolId ? '<span class="badge warn">Rolle prüfen</span>' : ''}
         ${spoolSelect(k('s' + j), f.spoolId, f)}
       </div>`).join('')}
     <div class="row">
@@ -1357,7 +1355,7 @@ function prepareDrafts(drafts) {
     d.progress = d.progress ?? 100;
     d.pieces = d.objects && d.objects.length ? d.objects.length : 1;
     d.orderId = printing.length === 1 ? printing[0].id : '';
-    d.filaments = d.filaments.map((f) => ({ ...f, spoolId: (L.suggestSpool(f, state.spools, state.prints) || {}).id || '' }));
+    d.filaments = d.filaments.map((f) => ({ ...f, spoolId: (L.suggestSpool(f, state.spools, state.prints) || {}).id || '', unsure: L.unsureSpool(f, state.spools, state.prints) }));
   }
   return drafts;
 }
@@ -1412,10 +1410,12 @@ function importDialog(drafts, errors, opts = {}) {
       if (!m) return;
       e.target.dataset.hand = '1';
       const f = drafts[m[1]].filaments[m[2]];
+      const confirm = (el, g) => { g.unsure = false; const badge = el.closest('.filrow').querySelector('.badge'); if (badge) badge.remove(); };
+      confirm(e.target, f);
       if (f.amsSlot === null || f.amsSlot === undefined) return;
       drafts.forEach((d, i) => (d.filaments || []).forEach((g, j) => {
         const other = form.elements[`d${i}_s${j}`];
-        if (other && other !== e.target && !other.dataset.hand && g.amsSlot === f.amsSlot && g.colorHex === f.colorHex && g.type === f.type) other.value = e.target.value;
+        if (other && other !== e.target && !other.dataset.hand && g.amsSlot === f.amsSlot && g.colorHex === f.colorHex && g.type === f.type) { other.value = e.target.value; confirm(other, g); }
       }));
     });
     form.addEventListener('submit', async (e) => {
@@ -1445,9 +1445,10 @@ function importDialog(drafts, errors, opts = {}) {
         n++;
       }
       thumbUrls.forEach((u) => u && URL.revokeObjectURL(u));
-      const learned = L.learnAms(booked, state.settings);
-      L.applyAms(state.spools, state.settings, learned.moves);
-      state.settings.amsAt = learned.at;
+      // nur lernen, was sicher ist: Slot-Treffer, eindeutig oder von Hand gewählt
+      const sure = booked.map((p) => ({ ...p, filaments: p.filaments.map((f) => (f.unsure ? { ...f, amsSlot: null } : f)) }));
+      for (const m of L.learnAms(sure, state.spools, state.settings)) L.applyAms(state.spools, state.settings, [m]);
+      for (const p of booked) for (const f of p.filaments) delete f.unsure;
       if (opts.inbox) await markInboxDone(drafts.map((d) => d.taskId).filter(Boolean));
       const low = await afterBooking(orderIds);
       await save();
@@ -2836,7 +2837,8 @@ async function bambuLibraryDialog(only = null) {
         const v = fd.get('act' + i);
         if (!v || v === 'skip') continue;
         if (v === 'new') {
-          let loc = b.ams && !L.occupant(b.ams, state.spools) ? b.ams : L.firstFreeSlot(state.spools, state.settings) || { kind: 'none' };
+          const inAms = b.ams && b.ams.unit <= state.settings.amsUnits && amsRead.unknown.some((x) => x.cloudId === b.cloudId);
+          let loc = inAms ? { kind: 'none' } : b.ams && !L.occupant(b.ams, state.spools) ? b.ams : L.firstFreeSlot(state.spools, state.settings) || { kind: 'none' };
           const sp = {
             id: L.uid('s'), brand: b.brand, material: b.material, colorName: b.colorName, colorHex: b.colorHex,
             netWeight: b.netWeight, emptyWeight: (L.guessSpoolType(b.brand, b.material) || { weight: state.settings.defaultEmpty }).weight,
@@ -2846,6 +2848,7 @@ async function bambuLibraryDialog(only = null) {
           };
           if (b.remaining !== null && b.remaining < b.netWeight) sp.weighings.push({ date: now, remaining: b.remaining, source: 'bambu' });
           state.spools.push(sp);
+          if (inAms) L.applyAms(state.spools, state.settings, [{ spoolId: sp.id, loc: b.ams }]);
           neu++;
           continue;
         }
@@ -2857,7 +2860,7 @@ async function bambuLibraryDialog(only = null) {
         if (!sp.bambuId && b.bambuId) sp.bambuId = b.bambuId;
         if (!sp.colorHex && b.colorHex) sp.colorHex = b.colorHex;
         verk++;
-        if (b.ams && b.ams.unit <= state.settings.amsUnits) L.applyAms(state.spools, state.settings, [{ spoolId: sp.id, loc: b.ams }]);
+        if (b.ams && b.ams.unit <= state.settings.amsUnits && amsRead.unknown.some((x) => x.cloudId === b.cloudId)) L.applyAms(state.spools, state.settings, [{ spoolId: sp.id, loc: b.ams }]);
         if (fd.get('take' + i) === 'on' && b.remaining !== null) {
           sp.weighings = sp.weighings || [];
           sp.weighings.push({ date: now, remaining: b.remaining, source: 'bambu' });
@@ -3865,6 +3868,7 @@ async function openExternal(blob, name) {
 
 (async function start() {
   state = await loadState();
+  L.stampLocations(state.spools, new Date().toISOString());
   meta = { ...S.emptyMeta(), ...((await loadMeta()) || {}) };
   try { ui.tab = localStorage.getItem('fm-tab') || 'filament'; } catch { /* egal */ }
   if (!TITLES[ui.tab]) ui.tab = 'filament';
