@@ -70,3 +70,13 @@ test('AMS: Slot-Vorschlag nur bei passender Farbe', () => {
   assert.equal(L.suggestSpool({ type: 'PLA', colorHex: '#ff0000', amsSlot: 1 }, spools, []).id, 'x');
   assert.equal(L.unsureSpool({ type: 'PLA', colorHex: '#ff0000', amsSlot: null }, [roll('1', box(1)), roll('2', box(2))], []), true);
 });
+
+test('AMS: Abweichungen anzeigen und übernehmen', () => {
+  const spools = [roll('a', box(1), { cloudId: '10' }), roll('b', ams(2), { cloudId: '11' })];
+  const p = L.planAmsSync([cloud('10', 0), cloud('11', null)], spools, set, { '1:1': '10' });
+  assert.deepEqual(p.moves, []);
+  const d = L.amsDiff(p, spools);
+  L.applyAms(spools, set, d.moves, d.removals);
+  assert.deepEqual([spools[0].location, spools[1].location.kind], [ams(1), 'box']);
+  assert.deepEqual(L.amsDiff(p, spools), { moves: [], removals: [] });
+});

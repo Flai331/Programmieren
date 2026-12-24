@@ -235,6 +235,7 @@ const head = (title) => `<div class="mhead"><h2>${esc(title)}</h2><button type="
 const TITLES = { filament: 'Filament', boxen: 'Boxen & AMS', drucke: 'Druckhistorie', auftraege: 'Aufträge', mehr: 'Mehr' };
 
 function setTab(tab) {
+  if (tab === 'boxen' && tab !== ui.tab) readAms({ fresh: true });
   ui.tab = tab;
   try { localStorage.setItem('fm-tab', tab); } catch { /* egal */ }
   render();
@@ -1019,18 +1020,24 @@ async function pickAms(id, unit, slot) {
 // ---------- AMS automatisch lesen ----------
 
 const AMS_PAUSE = 3 * 60_000;
-const amsRead = { at: 0, busy: false, unknown: [] };
+const AMS_FRISCH = 15_000; // beim Öffnen und vor dem Buchen: fast immer neu lesen
+const amsRead = { at: 0, busy: null, unknown: [], seen: [], out: [] };
 
 const amsBusyUi = () => modal().open || typingInForm() || !!state.settings.inventory;
 
 /** AMS-Belegung aus der Bambu-Cloud holen. Automatische Läufe stören nie und melden keine Fehler. */
-async function readAms({ manual = false } = {}) {
+function readAms(opts = {}) {
+  if (amsRead.busy) return amsRead.busy;
+  amsRead.busy = readAmsNow(opts).finally(() => { amsRead.busy = null; });
+  return amsRead.busy;
+}
+
+async function readAmsNow({ manual = false, fresh = false } = {}) {
   if (!meta.url || !meta.bambu || !meta.bambu.angemeldet || !navigator.onLine || !state.settings.amsUnits) {
     if (manual) toast('Dafür Google-Abgleich und Bambu-Anmeldung unter „Mehr“ einrichten');
     return;
   }
-  if (amsRead.busy || (!manual && (Date.now() - amsRead.at < AMS_PAUSE || amsBusyUi()))) return;
-  amsRead.busy = true;
+  if (!manual && (Date.now() - amsRead.at < (fresh ? AMS_FRISCH : AMS_PAUSE) || amsBusyUi())) return;
   amsRead.at = Date.now();
   try {
     if (manual) toast('Lese AMS …');
@@ -1049,22 +1056,28 @@ async function readAms({ manual = false } = {}) {
       state.settings.amsSnap = plan.snapshot;
       await save();
     }
-    const unknownNew = JSON.stringify(plan.unknown) !== JSON.stringify(amsRead.unknown);
-    amsRead.unknown = plan.unknown;
+    const shown = () => JSON.stringify([amsRead.unknown, amsRead.seen, amsRead.out]);
+    const old = shown();
+    Object.assign(amsRead, { unknown: plan.unknown, seen: plan.seen, out: plan.out });
+    const unknownNew = shown() !== old;
     if ((changed.length || unknownNew) && !amsBusyUi()) render();
     if (changed.length) toast('AMS aktualisiert: ' + changed.map((s) => `${L.spoolTitle(s)} → ${L.locationLabel(s.location)}`).join(' · '), 5000);
     else if (manual) toast('AMS gelesen – nichts Neues');
   } catch (e) {
     if (manual) toast('AMS lesen fehlgeschlagen: ' + e.message);
-  } finally {
-    amsRead.busy = false;
   }
 }
 
 function amsBar() {
   if (!meta.url || !meta.bambu || !meta.bambu.angemeldet || !state.settings.amsUnits) return '';
   const u = amsRead.unknown;
-  return `<p style="margin:0 0 10px"><button data-act="ams-read">🔄 AMS neu lesen</button></p>
+  const d = L.amsDiff(amsRead, state.spools);
+  const name = (id) => esc(L.spoolTitle(spoolById(id)));
+  return `<p style="margin:0 0 10px"><button data-act="ams-read">🔄 AMS neu lesen</button>${amsRead.at && !d.moves.length && !d.removals.length && !u.length && amsRead.seen.length ? ' <span class="badge ok">stimmt mit Bambu überein</span>' : ''}</p>
+    ${d.moves.length || d.removals.length ? `<div class="card"><b>Bambu meldet etwas anderes</b>
+      ${d.moves.map((m) => `<div>${esc(L.locationLabel(m.loc))}: ${name(m.spoolId)} <span class="muted">(App: ${esc(L.locationLabel(spoolById(m.spoolId).location))})</span></div>`).join('')}
+      ${d.removals.map((id) => `<div>Nicht mehr im AMS: ${name(id)}</div>`).join('')}
+      <p style="margin:8px 0 0"><button class="primary" data-act="ams-take">Von Bambu übernehmen</button></p></div>` : ''}
     ${u.length ? `<div class="card"><b>Unbekannte Rolle im AMS</b>${u.map((x) => `<div>${sw(x.colorHex, 's')} ${esc(x.title)} · ${esc(L.locationLabel(x.loc))}</div>`).join('')}
       <p style="margin:8px 0 0"><button class="primary" data-act="ams-unknown">Zuordnen</button></p></div>` : ''}`;
 }
@@ -1376,7 +1389,13 @@ async function markInboxDone(ids) {
   scheduleSync(1000);
 }
 
-function openInbox() {
+async function openInbox() {
+  if (meta.bambu && meta.bambu.angemeldet && navigator.onLine) {
+    toast('Gleiche AMS ab …');
+    // nicht hängen bleiben, wenn Bambu langsam ist
+    await Promise.race([readAms({ fresh: true }), new Promise((res) => setTimeout(res, 8000))]);
+    if (modal().open) return;
+  }
   const drafts = prepareDrafts(inboxDrafts());
   if (!drafts.length) { toast('Keine neuen Drucke'); return; }
   importDialog(drafts, [], { inbox: true });
@@ -3238,6 +3257,14 @@ document.addEventListener('click', async (e) => {
     case 'bambu-login': bambuLoginDialog(); break;
     case 'bambu-lib': bambuLibraryDialog(); break;
     case 'ams-read': await readAms({ manual: true }); break;
+    case 'ams-take': {
+      const d = L.amsDiff(amsRead, state.spools);
+      L.applyAms(state.spools, state.settings, d.moves, d.removals);
+      await save();
+      render();
+      toast('AMS abgeglichen');
+      break;
+    }
     case 'ams-unknown': bambuLibraryDialog(new Set(amsRead.unknown.map((x) => x.cloudId))); break;
     case 'bambu-push': bambuPushDialog(); break;
     case 'spools-clear': spoolsClearDialog(); break;
@@ -3878,7 +3905,7 @@ async function openExternal(blob, name) {
     syncNow();
     setInterval(() => { if (document.visibilityState === 'visible') syncNow(); }, 90_000);
   }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') scheduleSync(300); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { scheduleSync(300); readAms({ fresh: true }); } });
   window.addEventListener('online', () => scheduleSync(300));
   // In der Android-/Windows-App kommen die Dateien aus der App selbst – kein Service Worker (sonst alte Stände nach Updates)
   if (!nativeBridge && 'serviceWorker' in navigator && location.protocol !== 'file:') {

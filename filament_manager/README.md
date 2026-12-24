@@ -25,9 +25,9 @@ von Bambu). Geslict und gedruckt wird dort.
 
 ## AMS automatisch
 
-Die App liest beim Öffnen und alle paar Minuten die AMS-Plätze aus der Bambu-Filament-Bibliothek („🔄 AMS neu lesen“ unter
+Die App liest bei jedem Öffnen, beim Wechsel auf *Boxen & AMS*, vor dem Buchen neuer Drucke und alle paar Minuten die AMS-Plätze aus der Bambu-Filament-Bibliothek („🔄 AMS neu lesen“ unter
 *Boxen & AMS* geht sofort). Erkannt werden verknüpfte Rollen und Rollen mit RFID-Chip, alle anderen stehen als
-„Unbekannte Rolle“ zum Zuordnen da. Wie aktuell Bambus Liste ist, bestimmt Bambu (Bambu Studio trägt die Plätze ein).
+„Unbekannte Rolle“ zum Zuordnen da. Weicht die App von Bambu ab, steht das dort mit „Von Bambu übernehmen“. Wie aktuell Bambus Liste ist, bestimmt Bambu (Bambu Studio trägt die Plätze ein).
 Zusätzlich lernt die App beim Buchen eines Drucks, welche Rolle in welchem Slot steckt (bei „Rolle prüfen“ erst, wenn du
 sie ausgewählt hast). Im Auftrag stehen die benutzten
 Rollen.

@@ -1284,7 +1284,7 @@ export function planAmsSync(cloud, spools, settings, snapshot = {}) {
     return same.length === 1 ? same[0] : null;
   };
   const next = { ...snapshot };
-  const moves = [], removals = [], unknown = [];
+  const moves = [], removals = [], unknown = [], seen = [];
   const claimed = new Set();
   for (const [key, list] of claims) {
     list.sort((a, b) => changedAt(b.c) - changedAt(a.c));
@@ -1294,6 +1294,7 @@ export function planAmsSync(cloud, spools, settings, snapshot = {}) {
     claimed.add(r.b.cloudId);
     const s = find(r);
     if (!s) unknown.push({ cloudId: r.b.cloudId, loc: r.b.ams, title: spoolTitle(r.b), colorHex: r.b.colorHex });
+    else seen.push({ spoolId: s.id, loc: r.b.ams });
     if (snapshot[key] === r.b.cloudId) continue;
     // der Slot ist neu belegt: die vorher gemeldete Rolle ist raus, auch wenn die neue unbekannt ist
     const before = snapshot[key] && rows.find((x) => x.b.cloudId === snapshot[key]);
@@ -1311,7 +1312,17 @@ export function planAmsSync(cloud, spools, settings, snapshot = {}) {
     const s = find(r);
     if (s && s.location && s.location.kind === 'ams' && slotKey(s.location) === key) removals.push(s.id);
   }
-  return { moves, removals, unknown, snapshot: next };
+  // verknüpfte Rollen, die laut Bambu nicht im Drucker sind
+  const out = rows.filter((r) => !r.b.ams).map(find).filter((s) => s && !seen.some((x) => x.spoolId === s.id)).map((s) => s.id);
+  return { moves, removals, unknown, seen, out, snapshot: next };
+}
+
+/** Wo weicht die App (noch) von dem ab, was Bambu meldet? */
+export function amsDiff({ seen = [], out = [] }, spools) {
+  const get = (id) => spools.find((s) => s.id === id && !s.archived);
+  const moves = seen.filter((m) => get(m.spoolId) && !sameLocation(get(m.spoolId).location, m.loc));
+  const removals = out.filter((id) => get(id) && get(id).location && get(id).location.kind === 'ams');
+  return { moves, removals };
 }
 
 /**
