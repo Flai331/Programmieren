@@ -1407,26 +1407,39 @@ export function unsureSpool(filament, spools, prints) {
 const printGrams = (p) => (p.filaments || []).reduce((t, f) => t + (Number(f.grams) || 0), 0);
 
 /**
- * Derselbe Cloud-Druck auf zwei Geräten gebucht (gleiche Druck-Nummer): Gibt die überzähligen Einträge zurück.
- * Behalten wird der mit Auftrag/Rollen; bei Gleichstand auf allen Geräten derselbe.
+ * Derselbe Cloud-Druck auf zwei Geräten gebucht (gleiche Druck-Nummer).
+ * Behalten wird immer die kleinste id (auf allen Geräten dieselbe); Auftrag und Rollen, die nur an der
+ * Kopie hängen, werden übernommen. Verändert die Behaltenen und gibt die überzähligen Einträge zurück.
  */
-export function duplicateCloudPrints(prints) {
+export function mergeDuplicatePrints(prints) {
   const groups = new Map();
   for (const p of prints) {
-    if (!String(p.fingerprint || '').startsWith('cloud:')) continue;
+    if (!/^cloud:\d+$/.test(String(p.fingerprint || ''))) continue;
     groups.set(p.fingerprint, [...(groups.get(p.fingerprint) || []), p]);
   }
-  const worth = (p) => (p.orderId ? 100 : 0) + (p.filaments || []).filter((f) => f.spoolId).length;
-  return [...groups.values()].flatMap((list) => list.sort((a, b) => worth(b) - worth(a) || String(a.id).localeCompare(String(b.id))).slice(1));
+  const out = [];
+  for (const list of groups.values()) {
+    const [keep, ...rest] = list.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    for (const p of rest) {
+      if (!keep.orderId && p.orderId) { keep.orderId = p.orderId; keep.pieces = p.pieces; }
+      (keep.filaments || []).forEach((f, i) => { if (!f.spoolId && p.filaments && p.filaments[i]) f.spoolId = p.filaments[i].spoolId || ''; });
+      out.push(p);
+    }
+  }
+  return out;
 }
 
 /**
  * Wurde dieser Cloud-Druck vermutlich schon von Hand oder per Datei eingetragen?
- * Gleiche Gramm und höchstens 3 Tage Abstand. Andere Cloud-Drucke zählen nicht (Serien sind normal).
+ * Gleiches Material, fast gleiche Gramm, höchstens 3 Tage Abstand. Andere Cloud-Drucke zählen nicht
+ * (Serien sind normal), und jeder Eintrag kann nur für einen Cloud-Druck stehen (cloudRef).
  */
 export function likelyBooked(draft, prints, used = new Set()) {
   const g = printGrams(draft), t = Date.parse(draft.date);
   if (!(g > 0)) return null;
-  return prints.find((p) => !used.has(p.id) && !String(p.fingerprint || '').startsWith('cloud:')
-    && Math.abs(printGrams(p) - g) <= Math.max(1, g * 0.03) && Math.abs(Date.parse(p.date) - t) <= 3 * 86400000) || null;
+  const mats = (p) => (p.filaments || []).map((f) => materialBase(f.type)).filter(Boolean).sort().join();
+  const gap = (p) => Math.abs(printGrams(p) - g) * 1e12 + Math.abs(Date.parse(p.date) - t);
+  return prints.filter((p) => !used.has(p.id) && !p.cloudRef && !String(p.fingerprint || '').startsWith('cloud:')
+    && Math.abs(printGrams(p) - g) <= Math.max(0.6, g * 0.03) && Math.abs(Date.parse(p.date) - t) <= 3 * 86400000
+    && (!mats(p) || !mats(draft) || mats(p) === mats(draft))).sort((a, b) => gap(a) - gap(b))[0] || null;
 }

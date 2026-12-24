@@ -115,9 +115,13 @@ async function syncRun({ manual = false } = {}) {
     const before = inbox();
     const r = await S.runSync(state, meta, call, blobAdapter);
     await saveMeta(meta);
-    const dups = L.duplicateCloudPrints(state.prints);
+    const orders = () => state.orders.map((o) => [o, L.orderProgress(o, state.prints).open]);
+    const open = orders();
+    const dups = L.mergeDuplicatePrints(state.prints);
     if (dups.length) {
       state.prints = state.prints.filter((p) => !dups.includes(p));
+      // wurde ein Auftrag nur durch die Doppelbuchung „fertig“, läuft er wieder
+      for (const [o, was] of open) if (o.status === 'fertig' && was === 0 && L.orderProgress(o, state.prints).open > 0) o.status = 'druck';
       await save();
       toast(`${dups.length} doppelt gebuchte${dups.length === 1 ? 'n Druck' : ' Drucke'} entfernt`);
     }
@@ -1376,7 +1380,7 @@ function prepareDrafts(drafts) {
   const printing = state.orders.filter((o) => o.status === 'druck');
   const used = new Set();
   for (const d of drafts) {
-    d.duplicate = state.prints.some((p) => p.fingerprint === d.fingerprint);
+    d.duplicate = state.prints.some((p) => p.fingerprint === d.fingerprint || p.cloudRef === d.fingerprint);
     d.like = !d.duplicate && d.source === 'cloud' ? L.likelyBooked(d, state.prints, used) : null;
     if (d.like) used.add(d.like.id);
     d.include = !d.duplicate && !d.like;
@@ -1394,7 +1398,7 @@ function prepareDrafts(drafts) {
 function inboxDrafts() {
   const items = (meta.inbox || []).filter((t) => !(meta.inboxDone || []).includes(String(t.id)));
   const drafts = L.parseCloudTasks({ hits: items });
-  const known = new Set(state.prints.map((p) => p.fingerprint));
+  const known = new Set(state.prints.flatMap((p) => [p.fingerprint, p.cloudRef]));
   return drafts.filter((d) => !known.has(d.fingerprint));
 }
 
@@ -1407,7 +1411,7 @@ async function markInboxDone(ids) {
 
 async function openInbox() {
   if (meta.url && navigator.onLine) {
-    toast('Gleiche ab …');
+    toast('Gleiche ab …', 20000);
     await Promise.race([syncNow(), new Promise((res) => setTimeout(res, 10000))]);
     if (modal().open) return;
   }
@@ -1435,7 +1439,7 @@ function importDialog(drafts, errors, opts = {}) {
           <div class="row" style="align-items:center">
             <label class="check shrink"><input type="checkbox" name="d${i}_inc" ${d.include ? 'checked' : ''}> übernehmen</label>
             ${thumbUrls[i] ? `<img class="thumb shrink" src="${thumbUrls[i]}" alt="">` : d.thumbId ? `<img class="thumb shrink" data-blob="${esc(d.thumbId)}" alt="">` : ''}
-            <div>${d.duplicate ? '<span class="badge warn">schon importiert</span> ' : ''}${d.like ? `<span class="badge warn">schon gebucht? ${esc(d.like.name)}, ${fmtDateTime(d.like.date)}</span> ` : ''}${d.statusUnsure ? '<span class="badge warn">Ergebnis prüfen</span> ' : ''}<small>${esc(d.source)} · ${L.formatDuration(d.durationS)}${d.device ? ' · ' + esc(d.device) : ''}</small></div>
+            <div>${d.duplicate ? '<span class="badge warn">schon importiert</span> ' : ''}${d.like ? `<span class="badge warn">schon gebucht? ${esc(d.like.name)}, ${fmtDateTime(d.like.date)} – anhaken, falls es ein weiterer Druck ist</span> ` : ''}${d.statusUnsure ? '<span class="badge warn">Ergebnis prüfen</span> ' : ''}<small>${esc(d.source)} · ${L.formatDuration(d.durationS)}${d.device ? ' · ' + esc(d.device) : ''}</small></div>
           </div>
           ${printFields(d, i)}
         </div>`).join('')}
@@ -1465,8 +1469,12 @@ function importDialog(drafts, errors, opts = {}) {
       const orderIds = [];
       const booked = [];
       for (let i = 0; i < drafts.length; i++) {
-        if (fd.get(`d${i}_inc`) !== 'on') continue;
         const d = drafts[i];
+        if (fd.get(`d${i}_inc`) !== 'on') {
+          // als schon gebucht bestätigt: am Eintrag merken (gilt dann auch auf den anderen Geräten)
+          if (opts.inbox && d.like) { const had = state.prints.find((p) => p.id === d.like.id); if (had) had.cloudRef = d.fingerprint; }
+          continue;
+        }
         // inzwischen auf einem anderen Gerät gebucht
         if (opts.inbox && state.prints.some((p) => p.fingerprint === d.fingerprint)) continue;
         const p = {
