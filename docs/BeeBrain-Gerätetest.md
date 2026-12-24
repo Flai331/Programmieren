@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 116 · 24. Dezember 2026
+Stand: Build 117 · 24. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -64,7 +64,31 @@ Am Ende stellst du die Schrift zurück (Nr. 465).
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 116)** — **drei Bilder lassen sich jetzt groß
+* **Ganz neu (Build 117)** — **an der App ändert sich nichts.** Dieser
+  Build bringt Prüfungen für das **Wanderbuch** — ein Bildschirm, von dem
+  bisher nur ein Drittel geprüft war, obwohl er das Einzige ist, was man
+  bei einer Kontrolle vorzeigt. Jetzt steht geprüft, dass die Chip-Reihe
+  **Jahr** erst ab **zwei** Jahren dasteht und die Reihe **Stand** erst ab
+  zwei Ständen — eine Leiste mit einem einzigen Knopf grenzt nichts ein;
+  dass ein angetippter Jahr-Chip nur dessen Umzüge stehen lässt; dass ein
+  Stand-Chip die Umzüge stehen lässt, die ihn **berühren** — als Herkunft
+  **oder** als Ziel, nicht nur als Herkunft; dass **„Alle“** den Filter
+  wieder wegnimmt; dass die beiden Leersätze **verschieden** sind —
+  **„Noch kein Umzug eingetragen“** nur, wenn wirklich keiner da ist, sonst
+  **„Kein Umzug, auf den die Auswahl passt“** (vertauscht hieße es: wer
+  falsch filtert, hält sein Buch für leer); dass die Zahl darüber bei genau
+  einem Umzug **„1 Umzug“** heißt und nicht „1 Umzüge“; dass eine Zeile
+  Volksnamen, Datum und den Weg zeigt; dass bei fehlender Herkunft ein
+  **Fragezeichen** steht und **kein geratener Stand**; dass die eigene
+  Notiz darunter steht und ohne Notiz dort auch nichts; dass eine Zeile
+  antippen das **Volk** aufmacht; und dass die **Zeile im Kopf des
+  Ausdrucks** beim Speichern wirklich geschrieben wird und bei Abbrechen
+  **nicht**. **Achtzehn** neue Prüfungen. **Was weiter Handarbeit
+  bleibt:** das **Drucken** selbst — es gibt das Blatt an Android weiter,
+  und das läuft im Prüfumfeld nicht; die Zeilen **Nr. 108** bis **Nr. 110**
+  prüfst du also nach wie vor am Gerät. Neu zu prüfen am Gerät:
+  **Nr. 4451** und **Nr. 4452**.
+* **Neu in Build 116** — **drei Bilder lassen sich jetzt groß
   ansehen.** Seit Build 111 geht ein Bild im Fehlerbericht und in Dateien
   bildschirmfüllend auf. An **drei** Stellen stand es weiter nur als
   Daumennagel: das **Etikett am Eimer** (160 Punkte hoch), die **Bilder an
@@ -80,34 +104,6 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
   weiterhin ein Bild weg, es liegt über dem Bild und greift zuerst. Sechs
   neue Prüfungen. Neu zu prüfen am Gerät: **Nr. 1571**, **Nr. 1671** und
   **Nr. 2691**.
-* **Neu in Build 115** — **an der App ändert sich nichts.** Dieser
-  Build bringt Prüfungen für die **Belegliste** und die **Artikel** — zwei
-  Bildschirme, von denen bisher nur ein Drittel geprüft war. An der
-  Belegliste steht jetzt geprüft, dass jeder **Filter-Chip seinen eigenen
-  Stand zählt** und nicht das, was gerade zu sehen ist; dass ein
-  angetippter Chip nur seinen Stand stehen lässt; dass bei einem leeren
-  Stand **dasteht, welcher** leer ist; dass der Umschalter auf „Angebote“
-  den Filter **zurücknimmt** (sonst stünde dort „Bezahlt“ — ein Stand, den
-  ein Angebot nicht kennt — und die Liste wäre leer, obwohl Angebote da
-  sind); dass der Start-Bildschirm seinen Filter **hereinreicht**, damit
-  dort dieselben Belege stehen, die die Kachel gezählt hat; dass der
-  **Stand am Antippen** wirklich geschrieben wird und nach dem letzten
-  wieder von vorn anfängt; dass **Löschen** erst nach der Rückfrage
-  geschieht und die Rückfrage beim Angebot vom **Angebot** spricht; und
-  dass die **Mahnzeile** nur an einer gestellten, überfälligen Rechnung
-  steht, der Knopf immer die **nächste** Stufe nennt und nach der 2.
-  Mahnung **gar kein** Knopf mehr dasteht. Bei den Artikeln steht geprüft,
-  dass die Zeile **Einzelpreis, Menge und Summe** zeigt (die Summe
-  gerechnet, nicht gespeichert); dass die Suche **große Buchstaben nicht
-  beachtet**; dass ohne Treffer **kein Anlegen-Knopf** dasteht; dass eine
-  leere **Beschreibung** und Buchstaben im **Preis** nicht durchkommen;
-  dass das **Komma** im Preis gelesen wird; dass eine leere Menge zu
-  **einem Stück** wird; und dass **Ändern** denselben Artikel trifft und
-  keinen zweiten anlegt. **Fünfunddreißig** neue Prüfungen. Dazu sind zwei
-  Prüfungen an den **Orten** repariert worden: Sie fragten nach dem
-  Speichern eine feste Zeit lang nach und gingen auf dem langsameren
-  Prüfrechner ins Leere — jetzt wird gefragt, **bis** es stimmt. Neu zu
-  prüfen am Gerät: **Nr. 421**, **Nr. 422** und **Nr. 2981**.
 
 ## Die App auf den neuesten Stand bringen
 
@@ -118,7 +114,7 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #116**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #117**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
@@ -805,6 +801,8 @@ nächsten Jahres** (Android → Einstellungen → System → Datum und Uhrzeit,
 | 443 | **Ein zweiter Ablegerjahrgang** | Im Mai des zweiten Jahres noch einen Ableger bilden, diesmal aus einem Volk, das selbst ein **Ableger** aus Jahr 1 ist: Unter seiner Abstammung steht sein eigener Spender nach oben und der neue Ableger nach unten — zwei Stufen, beide lesbar. | |
 | 444 | **Alte Ableger bleiben lesbar** | Ein Ableger, den du gebildet hattest, **bevor es die Ablegerarten gab** (falls du solche Daten noch hast): Unter Abstammung steht weiter „aus 〈Volk〉“ wie bisher. Die App trägt **keine Art nach** und erfindet keine Spenderliste — nachtragen hieße raten. | |
 | 445 | **Der Jahr-Filter im Wanderbuch** | Setz im neuen Jahr ein Volk um (Völker → auswählen → Umsetzen) → Mehr → Bienenstände → **Wanderbuch**: Jetzt steht über der Liste die Chip-Reihe **Jahr** mit **Alle** und beiden Jahreszahlen, **das neue zuerst**. Auf das Vorjahr stellen → nur die Umzüge von damals. Drucken → im Kopf steht **„Auszug: 〈Jahr〉“**. | |
+| 4451 | **Eine Auswahl, auf die nichts passt, sagt das anders** | Jetzt stehen beide Chip-Reihen da. Wähle ein **Jahr** und dazu einen **Stand**, in dem in diesem Jahr nichts gefahren wurde — etwa das **neue Jahr** und einen Stand, den du nur im Vorjahr angefahren hast. Dastehen muss **„Kein Umzug, auf den die Auswahl passt.“** und **nicht** der Satz „Noch kein Umzug eingetragen“ — der gehört in eine App, in der wirklich keiner steht. Stehen die beiden Sätze vertauscht da, hält man sein Buch beim Filtern für leer: **schreib es mir.** Danach beide Reihen auf **Alle** → alle Umzüge wieder da. | |
+| 4452 | **Ein einziger Umzug heißt „1 Umzug“** | Wähle ein Jahr, in dem genau **ein** Umzug steht (im neuen Jahr hast du bei Nr. 445 genau einen gefahren). Über der Liste steht **„1 Umzug“** — nicht „1 Umzüge“. Dann auf **Alle** → **„N Umzüge“** mit der richtigen Zahl. | |
 | 446 | **Die Erntebilanz im zweiten Jahr** | Trag am Volk aus Nr. 415 — dem, das jetzt am **Heidkamp** steht — eine Ernte im neuen Jahr ein (`9` kg) → Mehr → **Erntebilanz**: Die 9 kg stehen beim **Heidkamp**; der Umzug liegt vor dem Erntetag, also zählt der neue Stand. Unter der großen Zahl steht der Vergleich, **„Vorjahr 〈x〉 kg“** und der Unterschied in Rot oder Grün. In „Je Stand“ bekommt auch ein Stand mit **0 kg** im neuen Jahr seine Vorjahreszahl, damit du siehst, was weggefallen ist. Völker, die es im Vorjahr **nicht gab** (die Ableger), haben dort **keine** Vorjahreszahl. | |
 
 ---
