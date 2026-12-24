@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 112 · 24. Dezember 2026
+Stand: Build 113 · 24. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -64,7 +64,29 @@ Am Ende stellst du die Schrift zurück (Nr. 465).
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 112)** — **an der App ändert sich nichts.** Dieser Build
+* **Ganz neu (Build 113)** — **an der App ändert sich fast nichts.** Dieser
+  Build bringt Prüfungen für drei Listen, an denen bisher **gar keine**
+  standen: die **Orte**, die **Absenderanschriften** und das
+  **Adressbuch**. An den Orten steht jetzt geprüft, dass die Zeile unter
+  dem Namen sagt, was der Ort kann („hier liegt was“, der Ablauf) und ob
+  er benutzt ist; dass ein Ort, an dem ein Eimer steht, sich **nicht
+  löschen** lässt und die Rückfrage sagt, was dort noch liegt; dass ein
+  **gezogener** Ort seine neue Reihenfolge behält; dass ein Ablauf ohne
+  Lagerung den Haken „Hier liegt was“ selbst wegnimmt; und dass ein neuer
+  Name **an den Eimern mitzieht**. An den Absendern steht geprüft, dass
+  **alle vier** Felder dastehen müssen, dass die Zählung „auf 1 Beleg“ und
+  „auf 2 Belegen“ auseinanderhält und dass die Löschfrage die Belege
+  nennt. Im Adressbuch steht geprüft, dass die **Kundennummer**
+  weiterzählt, eine selbst getippte aber stehen bleibt, und dass die
+  Löschfrage den Namen nennt. **Einundvierzig** neue Prüfungen, die bei
+  jedem künftigen Build mitlaufen.
+  Beim Schreiben fielen im Adressbuch drei Mängel auf, die jetzt behoben
+  sind: Ein Name aus lauter **Leerzeichen** wurde angelegt und stand in
+  der Liste als leere Zeile; eine **Straße** aus Leerzeichen machte unter
+  dem Namen eine leere Zeile auf; und die Löschfrage benutzte gerade
+  Anführungszeichen statt der deutschen. Neu zu prüfen am Gerät:
+  **Nr. 473**.
+* **Neu in Build 112** — **an der App ändert sich nichts.** Dieser Build
   bringt keine neue Funktion, sondern Prüfungen für zwei Bildschirme, an
   denen bisher **gar keine** standen: die **Erntebilanz** und die Liste der
   **Bienenstände**. An der Erntebilanz steht jetzt geprüft, dass die große
@@ -370,7 +392,7 @@ Absender und die Eimer ohne Ort da.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #112**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #113**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
@@ -1085,6 +1107,7 @@ Sicherung wirft alles weg, was du bis hierher eingetragen hast.
 | 470 | **Ein Bild in Dateien groß ansehen** | Gehört zu Nr. 120. Mehr → **Dateien** → eine Karte mit einem **Bild** (JPG oder PNG; hast du keins, hinterleg eines über **„+ Datei“**) → die **Karte antippen** (nicht „Öffnen / Teilen“). Es geht derselbe Betrachter auf wie in Nr. 469 — nur steht oben **der Dateiname** statt einer Zählung. Aufziehen muss gehen, das **Kreuz** bringt dich zurück in die Liste. Dasselbe bei einer **PDF**-Karte: Dort muss weiterhin die **PDF-Ansicht** aufgehen, nicht der Bildbetrachter. | |
 | 471 | **Ein Volk, das nichts brachte, steht in den Kopfzahlen** | Gehört zu Nr. 411 und 413. Mehr → **Erntebilanz**: Unter „von … bis“ steht eine graue Zeile **„〈n〉 Völker brachten in diesem Jahr nichts.“** (bei einem einzigen: **„1 Volk brachte in diesem Jahr nichts.“**) — die Zahl muss zu den Völkern passen, die unten mit **„nicht geerntet“** stehen. Trag an einem davon eine Ernte ein (`4` kg) → die Zahl geht um eins herunter; trag an allen eine ein → die Zeile verschwindet ganz. Eine **0 kg** darf dort nirgends stehen. |  |
 | 472 | **Gleich viel ist auch eine Auskunft** | Gehört zu Nr. 446. Sieh in der Erntebilanz nach, wie viel im **Vorjahr** zusammenkam, und trag im neuen Jahr an einem Volk genau **dieselbe** Summe ein. Dann steht neben **„Vorjahr 〈x〉 kg“** nicht ein Strich und keine 0, sondern **„gleich viel“** — in **Grau**, nicht in Rot oder Grün. Ändere die Ernte danach auf **ein Kilo weniger** → **„1 kg weniger“** in Rot, dann auf **ein Kilo mehr** als im Vorjahr → **„1 kg mehr“** in Grün. |  |
+| 473 | **Ein Kundenname aus Leerzeichen** | Gehört zu Nr. 47. Reiter **Kunden** → **+** → ins Feld „Firma / Name“ nur **drei Leerzeichen** tippen → **Anlegen**: Unten muss **„Name erforderlich“** kommen und die Liste **unverändert** bleiben — keine neue Zeile ohne Namen. **Das war bis zu diesem Build falsch:** Der Kunde wurde angelegt und stand als leere Zeile da. Dann denselben Weg mit `  Hofladen Degen  ` (je zwei Leerzeichen davor und dahinter) → **Anlegen**: In der Liste steht **„Hofladen Degen“** ohne Lücke davor, und der Kreis links trägt das **H**, nicht ein leeres Feld. Zum Schluss bei diesem Kunden das **⋮** → **Löschen**: In der Frage steht der Name in den **deutschen** Anführungszeichen — **„Hofladen Degen“ wirklich löschen?** —, nicht in geraden Zollzeichen. → **Abbrechen**, der Kunde bleibt. |  |
 | 465 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build wieder mit großer Schrift. | |
 
 ---

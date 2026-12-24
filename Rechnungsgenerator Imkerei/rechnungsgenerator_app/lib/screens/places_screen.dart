@@ -310,7 +310,10 @@ class _OrtDialogState extends State<_OrtDialog> {
   }
 
   Future<void> _speichern() async {
-    final name = _name.text.trim();
+    // Ungetrimmt weitergegeben: Die Rand-Leerzeichen schneiden
+    // `PlaceService.create` und `rename` ab. Hier noch einmal zu
+    // trimmen hieße, dieselbe Regel an zwei Stellen zu haben.
+    final name = _name.text;
     setState(() {
       _problem = null;
       _laeuft = true;

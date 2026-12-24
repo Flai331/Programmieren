@@ -77,9 +77,12 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
                   ),
                   title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: Text(
+                    // Was leer ist, faellt am Ende weg — darum hier kein
+                    // zweites `isNotEmpty` je Zeile. Getrimmt wird jede,
+                    // sonst stuende eine Zeile aus Leerzeichen da.
                     [
                       if (c.customerNumber != null) 'Kd.-Nr. ${c.customerNumber}',
-                      if (c.street.isNotEmpty) c.street,
+                      c.street.trim(),
                       '${c.zipcode} ${c.city}'.trim(),
                     ].where((s) => s.isNotEmpty).join('\n'),
                   ),
@@ -215,7 +218,11 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: _peach),
             onPressed: () async {
-              if (nameCtrl.text.isEmpty) {
+              // Getrimmt geprueft und getrimmt gespeichert: Ein Name aus
+              // Leerzeichen stuende in der Liste als leere Zeile und auf der
+              // Rechnung als leerer Empfaenger.
+              final name = nameCtrl.text.trim();
+              if (name.isEmpty) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Name erforderlich')),
                 );
@@ -229,7 +236,7 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
               final updated = CustomerModel(
                 id: customer?.id ?? const Uuid().v4(),
                 customerNumber: int.tryParse(numberCtrl.text),
-                name: nameCtrl.text,
+                name: name,
                 street: streetCtrl.text,
                 zipcode: zipCtrl.text,
                 city: cityCtrl.text,
@@ -265,7 +272,7 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Kunde löschen'),
-        content: Text('"${customer.name}" wirklich löschen?'),
+        content: Text('„${customer.name}“ wirklich löschen?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
