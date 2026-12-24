@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 113 · 24. Dezember 2026
+Stand: Build 114 · 24. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -64,7 +64,31 @@ Am Ende stellst du die Schrift zurück (Nr. 465).
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 113)** — **an der App ändert sich fast nichts.** Dieser
+* **Ganz neu (Build 114)** — **an der App ändert sich nichts.** Dieser
+  Build bringt Prüfungen für die zwei Bögen, an denen bisher **gar keine**
+  standen: den **Mahn-Bogen** (der Text, bevor er hinausgeht) und den
+  **Umsetz-Bogen** (Völker auf einen anderen Stand). Am Mahn-Bogen steht
+  jetzt geprüft, dass der Text der richtigen **Stufe** fertig dasteht;
+  dass ein Text aus lauter **Leerzeichen** so wenig hinausgeht wie gar
+  keiner; dass ein selbst geschriebener Text und die Notiz **getrimmt**
+  zurückkommen; dass **„Von Hand“** nur vermerkt, der Knopf dann
+  **„Vermerken“** heißt und keine Mail versprochen wird; und dass ohne
+  E-Mail-Adresse beim Kunden — auch bei einer Adresse aus Leerzeichen —
+  das **Teilen-Blatt** angesagt wird statt einer Mail. Am **Verlauf**
+  steht geprüft, dass der Fälligkeitstag und nicht das Rechnungsdatum
+  dasteht, dass jede Stufe mit **Tag und Weg** erscheint, dass ihre Notiz
+  darunter steht, dass **Zurücknehmen** wirklich die angetippte Stufe
+  zurückgibt und dass nach der **2. Mahnung** der Satz vom Mahnverfahren
+  kommt statt eines nächsten Termins. Am Umsetz-Bogen steht geprüft, dass
+  der Stand **nur dann** vorbelegt wird, wenn alle Völker am selben
+  stehen; dass die Nummern **schon beim Aufmachen** vorgeschlagen sind;
+  dass **dieselbe Nummer zweimal** den Knopf sperrt; dass ein Umzug, der
+  nichts verschiebt, nicht geht; dass ins Nummernfeld nur **Ziffern**
+  kommen; und dass das Umsetzen Stand, Platz und Nummer schreibt und die
+  **Spur** mit dem alten Platz samt Notiz hinterlässt. **Einundvierzig**
+  neue Prüfungen, die bei jedem künftigen Build mitlaufen. Neu zu prüfen
+  am Gerät: **Nr. 901** und **Nr. 3401**.
+* **Neu in Build 113** — **an der App ändert sich fast nichts.** Dieser
   Build bringt Prüfungen für drei Listen, an denen bisher **gar keine**
   standen: die **Orte**, die **Absenderanschriften** und das
   **Adressbuch**. An den Orten steht jetzt geprüft, dass die Zeile unter
@@ -392,7 +416,7 @@ Absender und die Eimer ohne Ort da.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #113**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #114**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
@@ -522,6 +546,7 @@ stehen im Mai die eigenen Ableger.
 | 88 | **Quer über Stände auswählen** | Kreuz **„1 WS Zuhause“** und **„1 Heidkamp“** an — zwei Völker von **zwei verschiedenen Ständen** → oben steht **„2 ausgewählt“**. Das muss gehen: Beim Wandern kommen die Völker von mehreren Ständen auf einen Anhänger. | |
 | 89 | **Der Umsetzen-Dialog** | **Umsetzen** antippen → **„2 Völker umsetzen“** mit: **Neuer Standort** (Auswahl), **Aufstellungsort** (Auswahl), darunter je Volk eine Zeile mit Name, einem Satz dazu, was passiert, und einem kleinen **Nummernfeld**; dann ein Feld **„Notiz zum Umzug“** und unten der Satz „Der Umzug kommt bei 2 Völkern als Maßnahme in den Verlauf.“ | |
 | 90 | **Die Nummern schlägt die App vor** | Als Ziel **Erlenbruch / Reihe 1** wählen (dort stehen die drei Ableger 1, 2, 3) → in den Nummernfeldern stehen **4** und **5**: die nächsten freien **an diesem Platz**, fortlaufend. Ziel auf **Moorrand** wechseln → die Vorschläge **rechnen sich neu**. Eine selbst getippte Zahl wird dabei **überschrieben** — nach einem Zielwechsel wäre die alte falsch, ohne dass man es sieht. | |
+| 901 | **Die Nummer steht schon beim Aufmachen da** | Ein **einzelnes** Volk auswählen, das **Zuhause** steht, und **Umsetzen** antippen, ohne am Ziel etwas zu ändern → im Nummernfeld steht **schon** eine Zahl, nämlich die, die das Volk jetzt hat. Du musst den Stand nicht erst wechseln, damit dort etwas erscheint. | |
 | 91 | **Dieselbe Nummer zweimal ist gesperrt** | Beiden Völkern **dieselbe** Nummer geben → unter beiden Feldern steht **„doppelt“** und der Knopf **„Umsetzen“** ist **grau**. Eine Zahl ändern → er wird wieder nutzbar. | |
 | 92 | **Nummer leer lassen** | Ein Nummernfeld **leeren** → unter der Zeile steht die bisherige Nummer weiter, und darunter der Satz **„Leer lassen heißt: die bisherige Nummer bleibt stehen.“** Nach dem Umsetzen steht am Volk wirklich noch die alte Nummer — nur der Stand ist neu. | |
 | 93 | **Nichts ändert sich, nichts passiert** | Ein Volk auswählen und als Ziel genau den Stand und Aufstellungsort wählen, an dem es **schon steht**, Nummer unverändert → unten steht **„Es ändert sich nichts – die Völker stehen schon so.“** und **„Umsetzen“** ist **grau**. Kein leerer Eintrag im Verlauf. | |
@@ -918,6 +943,7 @@ weicht der zuletzt wirklich verkaufte davon ab, steht er klein darunter.
 | 338 | **Rot am Start-Bildschirm** | Unter „Rechnungen gestellt“ eine **rote Zeile „Rechnungen überfällig 1“**. Antippen führt in die Rechnungsliste. Steht keine Rechnung überfällig, ist die Zeile **gar nicht da** — keine rote Null. | |
 | 339 | **Der Verlauf** | Die rote Zeile antippen → ein Fenster: **„Fällig war sie am 〈Datum〉 – überfällig seit 7 Tagen.“**, darunter **„Noch nichts verschickt.“** und unten **„Zahlungserinnerung steht ab 〈Fälligkeit + 7 Tage〉 an.“** | |
 | 340 | **Der Text steht schon da** | Knopf **„Zahlungserinnerung“** → der Text steht da, **mit eingesetzten Werten**: Rechnungsnummer, Rechnungsdatum, Betrag, Fälligkeitstag und `7` als Tageszahl — keine geschweiften Klammern mehr. Darunter die Wahl **„Verschicken“ / „Von Hand“** und ein Feld **„Notiz (kommt nicht mit hinaus)“**. | |
+| 3401 | **Ein leerer Mahntext geht nicht hinaus** | Im Mahn-Fenster den ganzen Text **löschen** → der Knopf unten wird **grau**. Nur **Leerzeichen** hineinschreiben → er bleibt grau. Wieder einen Satz tippen → er ist sofort wieder nutzbar. Eine leere Mahnung wäre eine leere Mail. | |
 | 341 | **Von Hand vermerken** | Auf **„Von Hand“** stellen → der Satz wechselt zu **„Angerufen, am Stand angesprochen – die Stufe wird nur vermerkt, es geht nichts hinaus.“**, der Knopf heißt **„Vermerken“**. Notiz `am Telefon zugesagt für Freitag` → **Vermerken** → Meldung **„Zahlungserinnerung vermerkt“**. Die rote Zeile heißt jetzt **„… · Zahlungserinnerung verschickt“**, der Knopf unten **„1. Mahnung“**. | |
 | 342 | **Im Verlauf** | Die rote Zeile wieder antippen: **„Zahlungserinnerung · 〈heute〉 · von Hand“** und darunter deine Notiz. Unten: **„1. Mahnung steht ab 〈heute + 10 Tage〉 an.“** | |
 | 343 | **Zurücknehmen** | Im Verlauf den **Rückgängig-Pfeil** → Rückfrage **„Zahlungserinnerung zurücknehmen“** mit dem Datum und dem Satz, dass eine verschickte Mail dadurch nicht zurückkommt. **Zurücknehmen** → die Karte steht wieder auf **„noch nichts verschickt“**, der Knopf wieder auf „Zahlungserinnerung“. | |
