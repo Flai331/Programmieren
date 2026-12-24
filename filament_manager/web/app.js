@@ -376,7 +376,7 @@ function spoolDetail(id) {
         ${s.location && s.location.kind === 'box' ? `<button class="small" data-act="show-box" data-box="${s.location.box}" data-id="${s.id}">In Boxen zeigen</button>` : ''}
       </div>
       <div class="row" style="margin-top:8px">
-        ${!s.archived ? `<button class="small" data-act="to-ams" data-id="${s.id}">Ins AMS legen</button>` : ''}
+        ${!s.archived ? `<button class="small" data-act="to-ams" data-id="${s.id}">Ins AMS / extern</button>` : ''}
         ${home ? `<button class="small" data-act="to-home" data-id="${s.id}" ${homeFree ? '' : 'disabled'}>Zurück in ${esc(L.locationLabel(home))}${homeFree ? '' : ' (belegt)'}</button>` : ''}
         ${!s.archived && (!s.location || s.location.kind !== 'box') ? `<button class="small" data-act="to-free-box" data-id="${s.id}">In freie Box</button>` : ''}
       </div>
@@ -430,7 +430,8 @@ function locationOptions(current, exceptId) {
     }
     html += '</optgroup>';
   }
-  html += opt('printer', 'Am Drucker (externe Halterung)');
+  const ext = L.occupant({ kind: 'printer' }, state.spools, exceptId);
+  html += opt('printer', `Externe Spule — ${ext ? 'belegt: ' + L.spoolTitle(ext) : 'frei'}`);
   html += opt('other', 'Sonstiger Ort …');
   return html;
 }
@@ -707,7 +708,7 @@ function weighDialog(id) {
 
 // Stand wird an jeder Rolle gespeichert (inventoryAt/…Missing), eine unterbrochene Inventur geht weiter.
 const inventorySpools = () => {
-  const rank = (l) => (!l ? 9 : l.kind === 'box' ? 0 : l.kind === 'ams' ? 1 : l.kind === 'other' ? 2 : 3);
+  const rank = (l) => (!l ? 9 : l.kind === 'box' ? 0 : l.kind === 'ams' || l.kind === 'printer' ? 1 : l.kind === 'other' ? 2 : 3);
   return state.spools.filter((s) => !s.archived).sort((a, b) => rank(a.location) - rank(b.location)
     || L.locationLabel(a.location).localeCompare(L.locationLabel(b.location), 'de', { numeric: true }) || L.spoolTitle(a).localeCompare(L.spoolTitle(b), 'de'));
 };
@@ -1017,12 +1018,15 @@ function amsDialog(id) {
     }
     html += '</div>';
   }
-  openModal(`${head('In welchen AMS-Slot?')}<div class="mbody">${html}</div>`);
+  const ext = L.occupant({ kind: 'printer' }, state.spools, s.id);
+  html += `<h3>Externe Spule</h3><div class="slots"><button class="slot ${ext ? 'full' : ''}" data-act="pick-ext" data-id="${s.id}">
+    ${ext ? sw(ext.colorHex) : ''}<span><span class="n">Extern</span><br><span class="r">${ext ? esc(L.spoolTitle(ext)) + ' → kommt zurück in seine Box' : 'frei'}</span></span></button></div>`;
+  openModal(`${head('In den Drucker legen')}<div class="mbody">${html}</div>`);
 }
 
 async function pickAms(id, unit, slot) {
   const s = spoolById(id);
-  const loc = { kind: 'ams', unit, slot };
+  const loc = unit ? { kind: 'ams', unit, slot } : { kind: 'printer' };
   const occ = L.occupant(loc, state.spools, s.id);
   if (occ) {
     const back = occ.homeLocation && !L.occupant(occ.homeLocation, state.spools, occ.id) && !L.sameLocation(occ.homeLocation, s.location)
@@ -1050,7 +1054,7 @@ function readAms(opts = {}) {
 }
 
 async function readAmsNow({ manual = false, fresh = false } = {}) {
-  if (!meta.url || !meta.bambu || !meta.bambu.angemeldet || !navigator.onLine || !state.settings.amsUnits) {
+  if (!meta.url || !meta.bambu || !meta.bambu.angemeldet || !navigator.onLine) {
     if (manual) toast('Dafür Google-Abgleich und Bambu-Anmeldung unter „Mehr“ einrichten');
     return;
   }
@@ -1086,7 +1090,7 @@ async function readAmsNow({ manual = false, fresh = false } = {}) {
 }
 
 function amsBar() {
-  if (!meta.url || !meta.bambu || !meta.bambu.angemeldet || !state.settings.amsUnits) return '';
+  if (!meta.url || !meta.bambu || !meta.bambu.angemeldet) return '';
   const u = amsRead.unknown;
   const d = L.amsDiff(amsRead, state.spools);
   const name = (id) => esc(L.spoolTitle(spoolById(id)));
@@ -1170,7 +1174,8 @@ function viewBoxes() {
     }
     html += '</div></div>';
   }
-  const elsewhere = state.spools.filter((s) => !s.archived && (!s.location || !['box', 'ams'].includes(s.location.kind)));
+  html += `<h2>🧵 Externe Spule</h2><div class="card"><div class="slots">${slotHtml(L.occupant({ kind: 'printer' }, state.spools), 'printer', 0, 1)}</div></div>`;
+  const elsewhere = state.spools.filter((s) => !s.archived && (!s.location || !['box', 'ams', 'printer'].includes(s.location.kind)));
   if (elsewhere.length) {
     html += `<h2>Ohne Box</h2><div class="list">${elsewhere.map(spoolCard).join('')}</div>`;
   }
@@ -1178,7 +1183,7 @@ function viewBoxes() {
 }
 
 function slotHtml(s, kind, a, p) {
-  const label = kind === 'box' ? `Platz ${p}` : `Slot ${p}`;
+  const label = kind === 'box' ? `Platz ${p}` : kind === 'printer' ? 'Extern' : `Slot ${p}`;
   if (!s) return `<button class="slot" data-act="slot-empty" data-kind="${kind}" data-a="${a}" data-p="${p}"><span class="no">${label}<br>frei – ＋</span></button>`;
   const r = rem(s);
   return `<button class="slot full ${ui.highlightSpool === s.id ? 'hl' : ''}" data-act="spool" data-id="${s.id}">
@@ -1211,9 +1216,9 @@ function boxEdit(b) {
 }
 
 function slotEmptyDialog(kind, a, p) {
-  const loc = kind === 'box' ? { kind, box: a, slot: p } : { kind, unit: a, slot: p };
+  const loc = kind === 'box' ? { kind, box: a, slot: p } : kind === 'printer' ? { kind } : { kind, unit: a, slot: p };
   const movable = state.spools.filter((s) => !s.archived && !L.sameLocation(s.location, loc))
-    .sort((x, y) => (x.location && ['box', 'ams'].includes(x.location.kind) ? 1 : 0) - (y.location && ['box', 'ams'].includes(y.location.kind) ? 1 : 0));
+    .sort((x, y) => (x.location && ['box', 'ams', 'printer'].includes(x.location.kind) ? 1 : 0) - (y.location && ['box', 'ams', 'printer'].includes(y.location.kind) ? 1 : 0));
   openModal(`${head(L.locationLabel(loc))}
     <div class="mbody">
       <p><button class="primary" data-act="new-spool-at" data-loc='${esc(JSON.stringify(loc))}'>＋ Neue Rolle hier anlegen</button></p>
@@ -2887,7 +2892,7 @@ async function bambuLibraryDialog(only = null) {
         const v = fd.get('act' + i);
         if (!v || v === 'skip') continue;
         if (v === 'new') {
-          const inAms = b.ams && b.ams.unit <= state.settings.amsUnits && amsRead.unknown.some((x) => x.cloudId === b.cloudId);
+          const inAms = b.ams && !(b.ams.unit > state.settings.amsUnits) && amsRead.unknown.some((x) => x.cloudId === b.cloudId);
           let loc = inAms ? { kind: 'none' } : b.ams && !L.occupant(b.ams, state.spools) ? b.ams : L.firstFreeSlot(state.spools, state.settings) || { kind: 'none' };
           const sp = {
             id: L.uid('s'), brand: b.brand, material: b.material, colorName: b.colorName, colorHex: b.colorHex,
@@ -2910,7 +2915,7 @@ async function bambuLibraryDialog(only = null) {
         if (!sp.bambuId && b.bambuId) sp.bambuId = b.bambuId;
         if (!sp.colorHex && b.colorHex) sp.colorHex = b.colorHex;
         verk++;
-        if (b.ams && b.ams.unit <= state.settings.amsUnits && amsRead.unknown.some((x) => x.cloudId === b.cloudId)) L.applyAms(state.spools, state.settings, [{ spoolId: sp.id, loc: b.ams }]);
+        if (b.ams && !(b.ams.unit > state.settings.amsUnits) && amsRead.unknown.some((x) => x.cloudId === b.cloudId)) L.applyAms(state.spools, state.settings, [{ spoolId: sp.id, loc: b.ams }]);
         if (fd.get('take' + i) === 'on' && b.remaining !== null) {
           sp.weighings = sp.weighings || [];
           sp.weighings.push({ date: now, remaining: b.remaining, source: 'bambu' });
@@ -3186,7 +3191,8 @@ document.addEventListener('click', async (e) => {
       await save(); closeModal(); render(); break;
     }
     case 'show-box': ui.highlightBox = Number(el.dataset.box); ui.highlightSpool = id; closeModal(); setTab('boxen'); break;
-    case 'to-ams': if (state.settings.amsUnits > 0) amsDialog(id); else toast('Keine AMS-Einheit eingestellt (Mehr → Einstellungen)'); break;
+    case 'to-ams': amsDialog(id); break;
+    case 'pick-ext': await pickAms(id, 0, 0); break;
     case 'pick-ams': await pickAms(id, Number(el.dataset.u), Number(el.dataset.p)); break;
     case 'to-home': { const s = spoolById(id); const h = s.homeLocation; s.homeLocation = null; s.location = h; await save(); render(); spoolDetail(id); break; }
     case 'to-free-box': {

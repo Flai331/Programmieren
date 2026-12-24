@@ -32,6 +32,11 @@ Zusätzlich lernt die App beim Buchen eines Drucks, welche Rolle in welchem Slot
 sie ausgewählt hast). Im Auftrag stehen die benutzten
 Rollen.
 
+## Externe Spule
+
+Die externe Spule ist ein eigener Lagerplatz unter *Boxen & AMS*. Meldet die Bambu-Bibliothek dort eine Rolle, wird sie wie
+beim AMS übernommen; Drucke von der externen Spule schlagen diese Rolle vor.
+
 ## Drucke auf mehreren Geräten
 
 Vor dem Buchen gleicht die App mit den anderen Geräten ab. Ein Cloud-Druck wird nur einmal gezählt; doppelt gebuchte

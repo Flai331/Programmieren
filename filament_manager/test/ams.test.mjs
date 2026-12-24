@@ -80,3 +80,19 @@ test('AMS: Abweichungen anzeigen und übernehmen', () => {
   assert.deepEqual([spools[0].location, spools[1].location.kind], [ams(1), 'box']);
   assert.deepEqual(L.amsDiff(p, spools), { moves: [], removals: [] });
 });
+
+test('AMS: externe Spule als Lagerplatz', () => {
+  const ext = { kind: 'printer' };
+  assert.deepEqual(L.bambuToSpool({ id: 1, imDrucker: true, ams: 255, slot: 0 }).ams, ext);
+  assert.deepEqual(L.bambuToSpool({ id: 1, imDrucker: true, ams: null, slot: '254' }).ams, ext);
+  assert.equal(L.bambuToSpool({ id: 1, imDrucker: false, ams: 255, slot: 0 }).ams, null);
+  const spools = [roll('a', box(1), { cloudId: '10' }), roll('b', ext, { homeLocation: box(2) })];
+  const p = L.planAmsSync([cloud('10', 0, { ams: 255 })], spools, { ...set, amsUnits: 0 }, {});
+  L.applyAms(spools, set, p.moves, p.removals);
+  assert.deepEqual([spools[0].location, spools[1].location], [ext, box(2)]);
+  const out = L.planAmsSync([cloud('10', null)], spools, set, p.snapshot);
+  L.applyAms(spools, set, out.moves, out.removals);
+  assert.deepEqual(spools[0].location, box(1));
+  spools[1].location = ext;
+  assert.equal(L.suggestSpool({ type: 'PLA', colorHex: '#ff0000', amsSlot: 254 }, spools, []).id, 'b');
+});

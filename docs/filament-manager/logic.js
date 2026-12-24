@@ -276,7 +276,7 @@ export function locationLabel(loc) {
   switch (loc.kind) {
     case 'box': return `Box ${loc.box} · Platz ${loc.slot}`;
     case 'ams': return `AMS ${loc.unit || 1} · Slot ${loc.slot}`;
-    case 'printer': return 'Am Drucker (extern)';
+    case 'printer': return 'Externe Spule';
     case 'other': return loc.text || 'Sonstiger Ort';
     case 'empty': return 'Aufgebraucht';
     default: return 'Ohne Platz';
@@ -287,7 +287,7 @@ export function sameLocation(a, b) {
   if (!a || !b || a.kind !== b.kind) return false;
   if (a.kind === 'box') return Number(a.box) === Number(b.box) && Number(a.slot) === Number(b.slot);
   if (a.kind === 'ams') return Number(a.unit || 1) === Number(b.unit || 1) && Number(a.slot) === Number(b.slot);
-  return false;
+  return a.kind === 'printer'; // die externe Spule ist ein einzelner Platz
 }
 
 /** Belegung einer Box: Array der Länge slotsPerBox mit Rolle oder null. */
@@ -317,7 +317,7 @@ export function firstFreeSlot(spools, settings, exceptId) {
 
 /** Wer belegt diesen Platz schon (außer der Rolle selbst)? */
 export function occupant(loc, spools, exceptId) {
-  if (!loc || (loc.kind !== 'box' && loc.kind !== 'ams')) return null;
+  if (!loc || !['box', 'ams', 'printer'].includes(loc.kind)) return null;
   return spools.find((s) => !s.archived && s.id !== exceptId && sameLocation(s.location, loc)) || null;
 }
 
@@ -372,7 +372,10 @@ export function rankSpools(filament, spools, prints) {
     if (fMat && sMat) score += fMat === sMat ? 40 : -40;
     if (Number.isFinite(d)) score += Math.max(-30, 40 - d * 2);
     let slotHit = false;
-    if (filament.amsSlot != null && s.location && s.location.kind === 'ams') {
+    if (isExtTray(filament.amsSlot) && s.location && s.location.kind === 'printer') {
+      slotHit = true;
+      score += 30;
+    } else if (filament.amsSlot != null && s.location && s.location.kind === 'ams') {
       const global = (Number(s.location.unit || 1) - 1) * 4 + Number(s.location.slot) - 1;
       slotHit = global === Number(filament.amsSlot);
       if (slotHit) score += 30;
@@ -586,7 +589,7 @@ export function parseCloudTasks(json) {
         grams: round(Number(m.weight), 2),
         meters: 0,
         bambuId: m.filamentId || '',
-        amsSlot: Number.isFinite(Number(m.ams)) && Number(m.ams) >= 0 && Number(m.ams) < 64 ? Number(m.ams) : null,
+        amsSlot: Number.isFinite(Number(m.ams)) && Number(m.ams) >= 0 && (Number(m.ams) < 64 || isExtTray(m.ams)) ? Number(m.ams) : null,
       }));
     if (!filaments.length && Number(t.weight) > 0) {
       filaments = [{ slot: 1, type: '', colorHex: '', grams: round(Number(t.weight), 2), meters: 0, bambuId: '', amsSlot: null }];
@@ -1004,6 +1007,8 @@ export function validRfid(r) {
   return x.length >= 8 && !/^0+$/.test(x) ? x.toUpperCase() : '';
 }
 
+const isExtTray = (n) => Number(n) === 254 || Number(n) === 255;
+
 /** Bambu-Rolle (vom Google-Script, Felder id/typ/name/marke/fid/rfid/farbe/rest/gesamt …) → Felder einer App-Rolle */
 export function bambuToSpool(c, settings = {}) {
   const colorHex = normHex(c.farbe || (Array.isArray(c.farben) && c.farben[0]) || '');
@@ -1016,7 +1021,9 @@ export function bambuToSpool(c, settings = {}) {
   // leer/null darf nicht als 0 (= AMS 1 Slot 1) gelten
   const num = (v) => (v === null || v === undefined || v === '' ? NaN : Number(v));
   const a = num(c.ams), sl = num(c.slot);
-  if (c.imDrucker && Number.isInteger(a) && a >= 0 && a < 16 && Number.isInteger(sl) && sl >= 0 && sl < 4) ams = { kind: 'ams', unit: a + 1, slot: sl + 1 };
+  // externe Spule: Bambu meldet Fach 254/255 (ältere Einträge nur als slotId)
+  if (c.imDrucker && (isExtTray(a) || (!(a >= 0) && isExtTray(sl)))) ams = { kind: 'printer' };
+  else if (c.imDrucker && Number.isInteger(a) && a >= 0 && a < 16 && Number.isInteger(sl) && sl >= 0 && sl < 4) ams = { kind: 'ams', unit: a + 1, slot: sl + 1 };
   return {
     brand: String(c.marke || '').trim(),
     material,
@@ -1257,7 +1264,8 @@ export function applyBoxSort(plan) {
 
 // ---------- AMS automatisch übernehmen ----------
 
-const slotKey = (loc) => `${loc.unit || 1}:${loc.slot}`;
+const slotKey = (loc) => (loc.kind === 'printer' ? 'ext' : `${loc.unit || 1}:${loc.slot}`);
+const inPrinterLoc = (s) => !!s.location && (s.location.kind === 'ams' || s.location.kind === 'printer');
 const changedAt = (c) => Number(c.geaendert) || Date.parse(c.geaendert) || 0;
 
 /**
@@ -1273,7 +1281,7 @@ export function planAmsSync(cloud, spools, settings, snapshot = {}) {
   const links = cloudLinks([...byId.values()], live);
   const claims = new Map();
   for (const r of rows) {
-    if (!r.b.ams || r.b.ams.unit > (Number(settings.amsUnits) || 0)) continue;
+    if (!r.b.ams || (r.b.ams.kind === 'ams' && r.b.ams.unit > (Number(settings.amsUnits) || 0))) continue;
     const key = slotKey(r.b.ams);
     claims.set(key, [...(claims.get(key) || []), r]);
   }
@@ -1299,7 +1307,7 @@ export function planAmsSync(cloud, spools, settings, snapshot = {}) {
     // der Slot ist neu belegt: die vorher gemeldete Rolle ist raus, auch wenn die neue unbekannt ist
     const before = snapshot[key] && rows.find((x) => x.b.cloudId === snapshot[key]);
     const old = before && find(before);
-    if (old && old !== s && old.location && old.location.kind === 'ams' && slotKey(old.location) === key) removals.push(old.id);
+    if (old && old !== s && inPrinterLoc(old) && slotKey(old.location) === key) removals.push(old.id);
     next[key] = r.b.cloudId;
     if (s) moves.push({ spoolId: s.id, loc: r.b.ams, cloudId: r.b.cloudId, rfid: r.b.rfid });
   }
@@ -1310,7 +1318,7 @@ export function planAmsSync(cloud, spools, settings, snapshot = {}) {
     delete next[key];
     if (claimed.has(id) || r.b.ams) continue;
     const s = find(r);
-    if (s && s.location && s.location.kind === 'ams' && slotKey(s.location) === key) removals.push(s.id);
+    if (s && inPrinterLoc(s) && slotKey(s.location) === key) removals.push(s.id);
   }
   // verknüpfte Rollen, die laut Bambu nicht im Drucker sind
   const out = rows.filter((r) => !r.b.ams).map(find).filter((s) => s && !seen.some((x) => x.spoolId === s.id)).map((s) => s.id);
@@ -1321,7 +1329,7 @@ export function planAmsSync(cloud, spools, settings, snapshot = {}) {
 export function amsDiff({ seen = [], out = [] }, spools) {
   const get = (id) => spools.find((s) => s.id === id && !s.archived);
   const moves = seen.filter((m) => get(m.spoolId) && !sameLocation(get(m.spoolId).location, m.loc));
-  const removals = out.filter((id) => get(id) && get(id).location && get(id).location.kind === 'ams');
+  const removals = out.filter((id) => get(id) && inPrinterLoc(get(id)));
   return { moves, removals };
 }
 
@@ -1383,10 +1391,10 @@ export function learnAms(prints, spools, settings) {
     const date = String(p.date);
     for (const f of p.filaments || []) {
       const n = f.amsSlot;
-      if (n === null || n === undefined || !f.spoolId || n >= (Number(settings.amsUnits) || 0) * 4) continue;
+      if (n === null || n === undefined || !f.spoolId || (!isExtTray(n) && n >= (Number(settings.amsUnits) || 0) * 4)) continue;
       const roll = spools.find((s) => s.id === f.spoolId && !s.archived);
       if (!roll || String(roll.locAt || '') > date) continue;
-      const loc = { kind: 'ams', unit: Math.floor(n / 4) + 1, slot: (n % 4) + 1 };
+      const loc = isExtTray(n) ? { kind: 'printer' } : { kind: 'ams', unit: Math.floor(n / 4) + 1, slot: (n % 4) + 1 };
       const occ = occupant(loc, spools, roll.id);
       if (occ && String(occ.locAt || '') > date) continue;
       for (const [k, m] of moves) if (m.spoolId === roll.id) moves.delete(k);
