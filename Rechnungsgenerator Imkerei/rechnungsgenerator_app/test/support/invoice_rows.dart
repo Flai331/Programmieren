@@ -24,14 +24,21 @@ Map<String, Object?> dokumentZeile({
 
   /// Der Barhaken: 1 heißt bar bezahlt.
   int barBezahlt = 0,
+
+  /// Das Belegdatum als ISO-Datum. Fest in der Vergangenheit, damit eine
+  /// gestellte Rechnung in jedem Jahr überfällig bleibt.
+  String datum = '2026-11-20T00:00:00.000',
+
+  /// Das Zahlungsziel in Tagen – daraus rechnet sich die Fälligkeit.
+  int zahlungsziel = 14,
 }) =>
     {
       'id': id,
       'invoice_number': nummer,
       'company_id': 'firma-1',
       'customer_id': kunde,
-      'date': '2026-11-20T00:00:00.000',
-      'payment_terms': 14,
+      'date': datum,
+      'payment_terms': zahlungsziel,
       'tax_rate': 7.0,
       'subtotal': summe,
       'vat': 0.0,

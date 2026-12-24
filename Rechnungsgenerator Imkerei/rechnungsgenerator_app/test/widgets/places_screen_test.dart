@@ -120,6 +120,52 @@ void main() {
     return alle;
   }
 
+  Future<List<HoneyBucketModel>> eimer(WidgetTester tester) async {
+    var alle = const <HoneyBucketModel>[];
+    await tester.runAsync(
+      () async => alle = await datenbank.getAllHoneyBuckets(),
+    );
+    return alle;
+  }
+
+  /// Wartet, bis etwas auf dem Bildschirm steht — für Rückfragen, die erst
+  /// aufklappen müssen.
+  Future<void> bisDaSteht(
+    WidgetTester tester,
+    Finder finder, {
+    required String warum,
+  }) async {
+    for (var i = 0; i < 100; i++) {
+      if (finder.evaluate().isNotEmpty) return;
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 40)),
+      );
+      await tester.pump();
+    }
+    fail('nicht aufgetaucht: $warum');
+  }
+
+  /// Wartet, bis in der Datenbank steht, was dort stehen soll.
+  ///
+  /// Eine feste Zahl von Runden reicht nicht: Speichern schreibt den Ort und
+  /// zieht den Namen danach über Eimer, Schilder und Verlaufszeilen — auf
+  /// einem langsamen Läufer dauert das länger als auf diesem Rechner. Gefragt
+  /// wird, bis es stimmt, statt eine Weile zu warten und zu hoffen.
+  Future<void> bisDieDatenbank(
+    WidgetTester tester,
+    Future<bool> Function() stimmt, {
+    required String warum,
+  }) async {
+    for (var i = 0; i < 100; i++) {
+      if (await stimmt()) return;
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 40)),
+      );
+      await tester.pump();
+    }
+    fail('nicht eingetreten: $warum');
+  }
+
   group('Die leere Liste', () {
     testWidgets('sagt, wofür ein Ort gut ist', (tester) async {
       await aufbauen(tester);
@@ -318,12 +364,14 @@ void main() {
       );
       await tippen(tester, find.widgetWithText(ElevatedButton, 'Speichern'));
 
-      expect((await orte(tester)).single.name, 'Keller Regal');
-      var eimer = const <HoneyBucketModel>[];
-      await tester.runAsync(
-        () async => eimer = await datenbank.getAllHoneyBuckets(),
-      );
-      expect(eimer.single.location, 'Keller Regal');
+      await bisDieDatenbank(tester, () async {
+        final alle = await orte(tester);
+        return alle.length == 1 && alle.single.name == 'Keller Regal';
+      }, warum: 'der neue Name am Ort');
+      await bisDieDatenbank(tester, () async {
+        final alle = await eimer(tester);
+        return alle.length == 1 && alle.single.location == 'Keller Regal';
+      }, warum: 'der neue Name am Eimer');
       await nachlaufen(tester);
     });
 
@@ -368,16 +416,27 @@ void main() {
       await bogen(tester, 'Scheune');
 
       await tippen(tester, find.widgetWithText(TextButton, 'Löschen'));
+      await bisDaSteht(
+        tester,
+        find.textContaining('Die Schilder, die darauf zeigen'),
+        warum: 'die Rückfrage vor dem Löschen',
+      );
 
-      expect(find.textContaining('Die Schilder, die darauf zeigen'),
-          findsOneWidget);
+      expect(
+        find.textContaining('Die Schilder, die darauf zeigen'),
+        findsOneWidget,
+      );
       // Der Verlauf bleibt: Dass dort etwas stand, bleibt wahr.
       expect(find.textContaining('bleibt stehen'), findsOneWidget);
       // Zwei: der des Bogens und der in der Rückfrage.
       expect(find.widgetWithText(TextButton, 'Löschen'), findsNWidgets(2));
 
       await tippen(tester, find.widgetWithText(TextButton, 'Löschen').last);
-      expect(await orte(tester), isEmpty);
+      await bisDieDatenbank(
+        tester,
+        () async => (await orte(tester)).isEmpty,
+        warum: 'der gelöschte Ort ist weg',
+      );
     });
 
     testWidgets('der Lagerhaken geht nicht weg, solange etwas daliegt', (

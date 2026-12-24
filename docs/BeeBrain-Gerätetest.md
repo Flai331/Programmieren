@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 114 · 24. Dezember 2026
+Stand: Build 115 · 24. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -64,7 +64,35 @@ Am Ende stellst du die Schrift zurück (Nr. 465).
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 114)** — **an der App ändert sich nichts.** Dieser
+* **Ganz neu (Build 115)** — **an der App ändert sich nichts.** Dieser
+  Build bringt Prüfungen für die **Belegliste** und die **Artikel** — zwei
+  Bildschirme, von denen bisher nur ein Drittel geprüft war. An der
+  Belegliste steht jetzt geprüft, dass jeder **Filter-Chip seinen eigenen
+  Stand zählt** und nicht das, was gerade zu sehen ist; dass ein
+  angetippter Chip nur seinen Stand stehen lässt; dass bei einem leeren
+  Stand **dasteht, welcher** leer ist; dass der Umschalter auf „Angebote“
+  den Filter **zurücknimmt** (sonst stünde dort „Bezahlt“ — ein Stand, den
+  ein Angebot nicht kennt — und die Liste wäre leer, obwohl Angebote da
+  sind); dass der Start-Bildschirm seinen Filter **hereinreicht**, damit
+  dort dieselben Belege stehen, die die Kachel gezählt hat; dass der
+  **Stand am Antippen** wirklich geschrieben wird und nach dem letzten
+  wieder von vorn anfängt; dass **Löschen** erst nach der Rückfrage
+  geschieht und die Rückfrage beim Angebot vom **Angebot** spricht; und
+  dass die **Mahnzeile** nur an einer gestellten, überfälligen Rechnung
+  steht, der Knopf immer die **nächste** Stufe nennt und nach der 2.
+  Mahnung **gar kein** Knopf mehr dasteht. Bei den Artikeln steht geprüft,
+  dass die Zeile **Einzelpreis, Menge und Summe** zeigt (die Summe
+  gerechnet, nicht gespeichert); dass die Suche **große Buchstaben nicht
+  beachtet**; dass ohne Treffer **kein Anlegen-Knopf** dasteht; dass eine
+  leere **Beschreibung** und Buchstaben im **Preis** nicht durchkommen;
+  dass das **Komma** im Preis gelesen wird; dass eine leere Menge zu
+  **einem Stück** wird; und dass **Ändern** denselben Artikel trifft und
+  keinen zweiten anlegt. **Fünfunddreißig** neue Prüfungen. Dazu sind zwei
+  Prüfungen an den **Orten** repariert worden: Sie fragten nach dem
+  Speichern eine feste Zeit lang nach und gingen auf dem langsameren
+  Prüfrechner ins Leere — jetzt wird gefragt, **bis** es stimmt. Neu zu
+  prüfen am Gerät: **Nr. 421**, **Nr. 422** und **Nr. 2981**.
+* **Neu in Build 114** — **an der App ändert sich nichts.** Dieser
   Build bringt Prüfungen für die zwei Bögen, an denen bisher **gar keine**
   standen: den **Mahn-Bogen** (der Text, bevor er hinausgeht) und den
   **Umsetz-Bogen** (Völker auf einen anderen Stand). Am Mahn-Bogen steht
@@ -88,324 +116,6 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
   **Spur** mit dem alten Platz samt Notiz hinterlässt. **Einundvierzig**
   neue Prüfungen, die bei jedem künftigen Build mitlaufen. Neu zu prüfen
   am Gerät: **Nr. 901** und **Nr. 3401**.
-* **Neu in Build 113** — **an der App ändert sich fast nichts.** Dieser
-  Build bringt Prüfungen für drei Listen, an denen bisher **gar keine**
-  standen: die **Orte**, die **Absenderanschriften** und das
-  **Adressbuch**. An den Orten steht jetzt geprüft, dass die Zeile unter
-  dem Namen sagt, was der Ort kann („hier liegt was“, der Ablauf) und ob
-  er benutzt ist; dass ein Ort, an dem ein Eimer steht, sich **nicht
-  löschen** lässt und die Rückfrage sagt, was dort noch liegt; dass ein
-  **gezogener** Ort seine neue Reihenfolge behält; dass ein Ablauf ohne
-  Lagerung den Haken „Hier liegt was“ selbst wegnimmt; und dass ein neuer
-  Name **an den Eimern mitzieht**. An den Absendern steht geprüft, dass
-  **alle vier** Felder dastehen müssen, dass die Zählung „auf 1 Beleg“ und
-  „auf 2 Belegen“ auseinanderhält und dass die Löschfrage die Belege
-  nennt. Im Adressbuch steht geprüft, dass die **Kundennummer**
-  weiterzählt, eine selbst getippte aber stehen bleibt, und dass die
-  Löschfrage den Namen nennt. **Einundvierzig** neue Prüfungen, die bei
-  jedem künftigen Build mitlaufen.
-  Beim Schreiben fielen im Adressbuch drei Mängel auf, die jetzt behoben
-  sind: Ein Name aus lauter **Leerzeichen** wurde angelegt und stand in
-  der Liste als leere Zeile; eine **Straße** aus Leerzeichen machte unter
-  dem Namen eine leere Zeile auf; und die Löschfrage benutzte gerade
-  Anführungszeichen statt der deutschen. Neu zu prüfen am Gerät:
-  **Nr. 473**.
-* **Neu in Build 112** — **an der App ändert sich nichts.** Dieser Build
-  bringt keine neue Funktion, sondern Prüfungen für zwei Bildschirme, an
-  denen bisher **gar keine** standen: die **Erntebilanz** und die Liste der
-  **Bienenstände**. An der Erntebilanz steht jetzt geprüft, dass die große
-  Zahl, der Schnitt, „von … bis“ und die Zahl der Schleudergänge
-  auseinandergehalten werden; dass ein Volk ohne Ernte mit **„nicht
-  geerntet“** dasteht statt mit einer Null; dass eine Ernte in **Eimern**
-  oder **ohne Menge** genannt und nicht umgerechnet wird — auch dann, wenn
-  sie das Einzige im Jahr ist und die Seite sonst leer wäre; dass Kilo ohne
-  ablesbaren Stand in die Jahressumme, aber zu **keinem** Stand gehen; und
-  dass der Vorjahresvergleich **„gleich viel“** sagt, wenn es gleich viel
-  war. An den Ständen steht geprüft, dass **„unbenutzt“** nur dasteht, wenn
-  wirklich nichts darauf steht, dass **„in der Karte“** nur mit Koordinaten
-  erscheint, dass ein **gezogener** Stand seine neue Reihenfolge behält,
-  dass ein zweiter Stand gleichen Namens abgewiesen wird und dass ein
-  belegter Stand sich nicht löschen lässt. **Dreißig** neue Prüfungen, die
-  bei jedem künftigen Build mitlaufen. Beim Schreiben kamen zwei Sätze
-  heraus, die im Blatt noch fehlten: Neu zu prüfen am Gerät sind
-  **Nr. 471** und **Nr. 472**.
-* **Neu in Build 111** — **ein Bild im Fehlerbericht lässt sich jetzt
-  groß ansehen.** Bis Build 110 standen die Bilder eines Berichts nur als
-  Daumennagel von 120 × 160 Punkten im Blatt — groß genug, um zu sehen,
-  *dass* ein Bild da ist, zu klein, um zu erkennen, *was* darauf steht.
-  Genau dafür ist es aber da. Tipp das Bild jetzt an: Es geht
-  bildschirmfüllend auf, lässt sich mit zwei Fingern **aufziehen** und bei
-  mehreren Bildern **weiterwischen**; oben steht, das wievielte von wie
-  vielen du ansiehst. Derselbe Betrachter steht jetzt auch hinter einem Bild
-  in **Dateien** — dort stand vorher ein zweiter, eigener, der weder zählte
-  noch sagte, wenn eine Bilddatei kaputt ist. Neu zu prüfen am Gerät:
-  **Nr. 469** und **Nr. 470**.
-* **Neu in Build 110** — **an der App ändert sich nichts.** Dieser Build
-  bringt keine neue Funktion, sondern Prüfungen für die zwei Bildschirme, an
-  denen am meisten schiefgehen kann, ohne dass man es merkt: den
-  **Wärmeschrank** und **„Handlung ausführen“**. Am Wärmeschrank steht jetzt
-  geprüft, dass ein Abbruch wirklich ein Abbruch ist — wer die Ortsfrage oder
-  die Frage „Und danach?“ wegtippt, dessen Eimer bleibt drin und seine Uhr
-  läuft weiter; dass eine unbrauchbare Stundenzahl nicht geraten, sondern
-  durch die eigene Regel ersetzt wird; dass ein leerer Eimer nicht als
-  einstellbar gilt; und dass die Uhr auch dann läuft, wenn Android keine
-  Meldungen erlaubt. Bei „Handlung ausführen“ steht geprüft, dass gebucht
-  wird, was in der Liste steht — nicht mehr und nicht weniger —, dass bei
-  mehreren passenden Posten gefragt und nicht geraten wird, und dass ohne
-  buchbare Zeile gar nichts gebucht wird. Achtundzwanzig neue Prüfungen,
-  die bei jedem künftigen Build mitlaufen.
-  Beim Prüfen kam heraus, dass die Grenze für die Stundenzahl (unter 1 h und
-  über 500 h ist keine Dauer, sondern ein Tippfehler) an **drei** Stellen
-  geschrieben stand; sie steht jetzt an einer. Am Gerät verhält sich alles
-  wie vorher — nur ist es jetzt eine Stelle, die stimmen muss, statt drei.
-  **Am Gerät gibt es dafür nichts Neues zu tun** — die Zeilen **272** und
-  **405** sind dafür erweitert worden und prüfen jetzt den ganzen Weg statt
-  nur den Anfang.
-* **Neu in Build 109** — **an der App ändert sich nichts.** Dieser Build
-  bringt keine neue Funktion, sondern Prüfungen für die **Fehlerliste**: Was
-  die vier Knöpfe unter jedem Bericht tun (Kopieren, Mail, Teilen, Löschen),
-  dass ein Bericht erst nach einer Rückfrage verschwindet, dass „Alle
-  löschen“ vorher sagt, dass es nicht rückgängig geht, und dass ein Bericht
-  erst dann den grünen Haken bekommt, wenn er wirklich weggegeben wurde —
-  nicht schon dann, wenn das Kopieren oder die Mail misslungen ist. Fünfzehn
-  neue Prüfungen, die bei jedem künftigen Build mitlaufen.
-  **Am Gerät gibt es dafür nichts Neues zu tun** — die Zeilen 467 und 468
-  prüfen weiterhin, was man dort sehen kann.
-* **Neu in Build 108** — **auch ein Fehler, den die App selbst
-  bemerkt, bekommt jetzt ein Bild.** Bis Build 107 legte die App einen
-  selbst bemerkten Fehler still ab — Protokoll, Seite, System, aber kein
-  Bild. Gerade dort fehlte es am meisten: Bei einem Fehler, den niemand
-  gemeldet hat, steht hinterher auch niemand da, der sagen könnte, was auf
-  dem Bildschirm stand. Dazu zwei Dinge: **(a)** Die Bilder eines Berichts
-  sind jetzt **im Bericht selbst zu sehen** — tipp ihn in der Fehlerliste
-  an, dann stehen sie oben im Blatt; vorher stand dort nur „1 Bild(er)“
-  als Text, und ansehen ließ sich nichts. **(b)** Die Bilder räumen sich
-  nach einer Weile selbst weg: Die **20 jüngsten** Berichte behalten ihr
-  Bild, bei älteren bleibt nur der Text — ein Bildschirmabzug wiegt ein
-  paar hundert Kilobyte, der Text ein paar hundert Byte. Mit dem Bild
-  verschwindet auch der Hinweis darauf, damit nicht „1 Bild(er)“ an einer
-  Stelle steht, an der nichts mehr liegt (neu zu prüfen am Gerät:
-  **Nr. 468**).
-  **Was der Build noch nicht kann:** Die Bilder öffnen sich nicht groß —
-  sie stehen in Vorschaugröße im Blatt. Zum genauen Hinsehen musst du den
-  Bericht teilen und das Bild in der Galerie ansehen.
-* **Neu in Build 107** — **der Fehlerbericht schickt jetzt wirklich
-  den Bildschirm mit.** Bisher versprach er den Bildschirminhalt und
-  schickte nur den Bildschirm*namen*: Das Bild wurde erst aufgenommen,
-  **nachdem** der Melde-Dialog schon stand — zu sehen war darauf also der
-  Dialog über einer abgedunkelten Seite, nicht die Seite, um die es ging.
-  Jetzt wird aufgenommen, **bevor** der Dialog erscheint. Dazu drei
-  Berichtigungen: **(a)** Der Berichtstext nennt die Bilder jetzt mit
-  Namen und sagt dazu, dass sie beim **Kopieren** nicht mitgehen — über
-  „Teilen“ schon; vorher sah man dem kopierten Text nicht an, dass es
-  Bilder gab. **(b)** Die Bilder im Dialog **brechen um**, statt seitwärts
-  zu scrollen: Eine seitwärts scrollende Reihe kann ihre Breite nicht
-  nennen, und der Dialog fragt genau danach. **(c)** Der Berichtstext
-  stand zweimal fast gleich im Quelltext — einmal zum Kopieren, einmal
-  zum Teilen; jetzt steht er an einer Stelle (neu zu prüfen am Gerät:
-  **Nr. 467**).
-* **Neu in Build 106** — **an der App ändert sich nichts, in der
-  Datenbank schon.** Die Tabelle `address_templates` wurde seit Build 1
-  mitangelegt und **nie beschrieben**: Es gab nie eine Oberfläche für
-  Adressvorlagen, und das Modell dazu ist in Build 93 weggefallen. Eine
-  Tabelle, die niemand füllt, steht trotzdem in jeder Sicherung, in jeder
-  Firmen-Zusammenlegung und in jedem Schema-Test mit — und erzählt dabei
-  von einer Funktion, die es nicht gibt. Sie ist jetzt weg. Darum steht
-  unter App-Information **Datenbankversion 44** (Nr. 6), und eine
-  **Sicherung aus einem älteren Build** lässt sich trotzdem noch
-  einspielen: Die Tabelle wird beim Zurücklesen übersprungen und im
-  Bericht als **„unbekannt“** gezählt (neu zu prüfen am Gerät:
-  **Nr. 466**). Adressvorlagen sind damit **nicht gebaut**, sondern
-  weggeräumt — wenn du sie willst, wird das ein eigener Plan.
-* **Neu in Build 105** — **drei Knöpfe, die es noch nicht gab.**
-  **(a) Eine eingetragene Blütezeit wieder wegnehmen:** Im Blühkalender gab
-  es bisher nur „Pflanze aus dem Kalender nehmen“ — und das nahm die
-  Beobachtungen mit. Jetzt steht im Blatt zur Pflanze darüber
-  **„Eingetragenen Zeitraum wegnehmen“**: Der im Winter getippte Zeitraum
-  geht weg, **was du draußen gesehen hast, bleibt**. Die Rückfrage sagt
-  vorher, was danach im Kalender steht — die Beobachtungen allein, der
-  Eintrag für alle Stände, oder gar nichts mehr (neu zu prüfen am Gerät:
-  **Nr. 462**). An einem Stand, der nur auf den Eintrag für alle Stände
-  zurückfällt, steht der Knopf **nicht** — von dort nähme er ihn allen
-  Ständen weg.
-  **(b) Logo und Kopfbild wieder abnehmen:** In „Eigene Vorlage erstellen“
-  ließ sich ein Bild nur durch ein anderes ersetzen. Neben dem Haken
-  **„✓ Logo hochgeladen“** steht jetzt **„Abnehmen“** — und daneben beim
-  Kopfbild dasselbe. Das andere Bild bleibt dabei stehen, und **die
-  Bilddatei bleibt auf dem Gerät**: Sie kann in einer Vorlage stecken
-  (**Nr. 463**).
-  **(c) Die Belegnummer noch einmal holen:** Im Nummernfeld eines **neuen**
-  Belegs steht rechts ein kleiner **Kreispfeil**. Wer die Nummer von Hand
-  überschrieben hat, kommt damit zurück zur nächsten freien — ohne den
-  Editor zu verlassen. **An einem gespeicherten Beleg gibt es ihn nicht**:
-  Die Nummer ist hinausgegangen, und zwei Belege mit derselben wären einer
-  zu viel in der Buchführung (**Nr. 464**; das beantwortet die Frage aus
-  Nr. 300). Aufgeräumt wurde dabei die Nummernerzeugung, die im
-  Rechnungseditor **dreimal** fast gleich dastand; sie steht jetzt an einer
-  Stelle.
-* **Neu in Build 104** — **an der App ändert sich nichts.** Geprüft
-  wird jetzt innen, was am Lagerposten mit den **Orten** geschieht. Sieben
-  neue Tests tippen das Umlagern wirklich an. **Umlagern heißt tragen:** es
-  entstehen **zwei** Buchungen über dieselbe Menge mit derselben Kennung —
-  ein Abgang hier, ein Zugang dort —, und der Gesamtbestand bleibt gleich.
-  Ginge eine der beiden Hälften verloren, verschwände Material, das noch im
-  Regal liegt (Nr. 403, jetzt mit Zahlen zum Nachrechnen). **Mehr
-  wegtragen, als am Ort liegt, wird abgewiesen**, und dann wird auch die
-  Hälfte nicht gebucht, die ginge; **ohne Ziel bleibt der Knopf grau**, denn
-  ein geratenes Ziel schriebe Material an einen Ort, an dem es nicht liegt
-  (neu zu prüfen am Gerät: **Nr. 460**). **Verorten** ist dasselbe von
-  *nirgends* an einen Ort — der Weg für den Bestand aus der Zeit vor Build
-  64 —, und die Herkunft steht dabei als „kein Ort“ da, nicht als leerer
-  Name. Einen **Ort wegnehmen** geht erst, wenn dort nichts mehr liegt, und
-  der **Mindestbestand am Ort** sagt, wie viel fehlt (**Nr. 461**).
-  Aufgeräumt wurde dabei eine Stelle, an der dieselbe Regel zweimal stand:
-  dass ein leerer Ortsname „ohne Ort“ heißt, entscheidet jetzt nur noch eine
-  Zeile. Kaputt war sonst nichts.
-* **Neu in Build 103** — **an der App ändert sich nichts.** Geprüft
-  wird jetzt innen der **Rechnungseditor**, die größte Stelle der App:
-  Sechs neue Tests füllen die Positionen einer Rechnung wirklich aus. Ein
-  **Artikel aus dem Wähler** behält seinen eigenen Steuersatz — die Kerze
-  mit 19 % wird nicht auf den Standardsatz des Belegs heruntergezogen
-  (neu zu prüfen am Gerät: **Nr. 459**). Eine **leere Position** bekommt
-  dagegen genau den Standardsatz aus dem Feld, nicht fest 19 %. Die
-  Zusammenfassung unten weist **je Steuersatz** eine eigene Zeile aus und
-  rechnet beide richtig (Nr. 292). Der Umschalter **Brutto/Netto** ändert,
-  was der eingetippte Preis bedeutet: bei Brutto heißt die Zeile „Netto
-  (berechnet)“ und 27,50 € bleiben 27,50 €, bei Netto heißt sie „Netto
-  (eingegeben)“ und es werden 29,43 € (Nr. 290, 292). Eine **gelöschte
-  Position** zählt nicht mehr mit — auch ihre MwSt-Zeile verschwindet.
-  Und ohne Position wird **nicht gespeichert**, sondern nachgefragt.
-  Kaputt war dabei nichts.
-* **Neu in Build 102** — **an der App ändert sich nichts.** Geprüft
-  wird jetzt innen, was eine Maßnahme **nach sich zieht**: Sieben neue Tests
-  füllen am Volk eine Maßnahme aus und gehen die Rückfrage danach mit
-  durch. Eine **Fütterung** über 5 kg muss fragen „Ins Lager buchen?“, und
-  ein Ja bucht 5 kg mit Grund **Verbrauch** vom Futterposten ab — mit der
-  Maßnahme als Herkunft, damit sich die Buchung zurückdrehen lässt (Nr.
-  369). Ein **Nicht buchen** lässt das Lager in Ruhe, die Maßnahme bleibt
-  trotzdem stehen. Eine **Honigernte** über 12 kg muss „Eimer anlegen?“
-  fragen und die 12 kg in der Frage nennen; ein Nein legt keinen Eimer an
-  (Nr. 264). Ein **Zusetzen** mit neuem Jahrgang muss „Königin am Volk
-  nachziehen?“ fragen, dabei zeigen, was am Volk **heute** steht, und beim
-  Nachziehen nur den Jahrgang ändern — die Herkunft bleibt, wenn keine neue
-  dasteht (Nr. 242, 247). Neu zu prüfen am Gerät ist eine Stelle, nach der
-  bisher nie gefragt wurde: der Hinweis, wenn die Warengruppe im Lager noch
-  gar keinen Posten hat — **Nr. 458**. Eine siebte Prüfung hält fest, dass
-  die Frage nach der Königin **ausbleibt**, wenn am Volk schon derselbe
-  Jahrgang steht: Eine Rückfrage ohne Anlass tippt man beim dritten Mal weg,
-  ohne zu lesen. Mit behoben ist ein Test, der im vollen Lauf gelegentlich
-  ausfiel, weil der Start-Bildschirm beim Zurückkehren noch las.
-* **Neu in Build 101** — **an der App ändert sich nichts.** Gebaut
-  wurde innen: neun neue Tests füllen jetzt bei jedem Bau drei Dialoge
-  wirklich aus, statt sie nur aufzubauen. Am **Lagerposten** werden Zugang,
-  Abgang und **Inventur** gebucht und nachgerechnet — das Vorzeichen, der
-  Grund (Zugang, Verbrauch, Korrektur) und bei der Inventur die Differenz
-  zum gezählten Bestand müssen stimmen, und eine Buchung ohne Menge wird
-  abgewiesen, ohne dass der Dialog zugeht: Nr. 44, 401. Bei den
-  **Auswahllisten** wird ein eigener Eintrag angelegt: das Kürzel einer
-  Honigsorte wird großgeschrieben, ein einzelner Buchstabe und ein schon
-  vergebenes Kürzel werden abgewiesen, und **Ausblenden** nimmt den Eintrag
-  nur aus der Auswahl, löscht ihn nicht: Nr. 19, 81. Im **Blühkalender**
-  wird eine eigene Trachtpflanze mit Blühtagen aufgenommen, und ohne
-  Blühtage bleibt **Speichern** grau: Nr. 186, 187. Kaputt war dabei
-  nichts — die Tests halten von jetzt an fest, dass es so bleibt.
-* **Neu in Build 100** — **die Anführungszeichen stehen jetzt
-  überall paarweise.** In Meldungen und Rückfragen der App stand links das
-  öffnende deutsche Zeichen und rechts ein gerades Zollzeichen — in 173
-  Sätzen quer durch die ganze App, vom Löschen-Dialog bis zur
-  Lagerbuchung. Jetzt steht rechts das schließende deutsche Zeichen. Zu
-  sehen ist das überall dort, wo die App einen Namen zitiert: Nr. 457.
-  Unter **Völker → Saison** lief außerdem bei größter Schrift der
-  Zeitraum einer Arbeit („Mai – Juli“) 24 Pixel aus dem Bild; er steht
-  jetzt unter dem Namen der Arbeit: Nr. 456. Innen dazu: die fünf
-  letzten Bildschirme, die in keinem Test liefen (Bienenjahr-Gang,
-  Wärmeschrank, Melitherm, Ort, Saisongang-Paket), werden jetzt bei jedem
-  Bau zweimal aufgebaut, und **Maßnahme erfassen** wird zum ersten Mal
-  wirklich ausgefüllt und gespeichert: Art, Sanftmut, Haken und Notiz
-  müssen danach so in der Datenbank stehen, wie sie eingetippt wurden.
-* **Neu in Build 99** — **bei großer Schrift läuft nichts mehr über
-  den Rand.** Stellst du Android auf die größte Schriftstufe, schob sich
-  auf neun Bildschirmen etwas aus dem Bild: am Start die Eimerzeile (269
-  Pixel) und die Bestellzeile, in der Auswertung „Zusammen“ mit dem
-  Betrag, an der Bestellung der geplante Termin, im Blühkalender das
-  Datum „Heute, …“, am Stand die Volkszeile, und im Rechnungseditor
-  liefen die Knöpfe schon bei **normaler** Schrift 63 Pixel hinaus.
-  Jetzt rutscht der rechte Teil jeweils darunter, statt angeschnitten zu
-  werden. Bei **Firmendaten** und **Design und Vorlagen** stand
-  „Speichern“ doppelt — oben in der Kopfzeile und unten unter dem
-  Formular; der obere ist weg, weil die Kopfzeile sonst überlief. Die
-  **Mini-Vorschauen des Belegs** (unter „Vorlagen“ und im Design)
-  wachsen nicht mehr mit der Systemschrift mit: Sie zeigen das
-  gedruckte A4-Blatt, und das wird immer gleich gedruckt. Zu prüfen:
-  Nr. 451–455. Innen dazu: alle 29 Bildschirme und die dreizehn
-  Detailbildschirme werden jetzt bei **jedem** Bau zweimal aufgebaut —
-  einmal bei normaler, einmal bei größter Schrift —, und ein Fehler, bei
-  dem der Dienst für die Netzverbindung nach dem zweiten Öffnen von
-  „Mehr“ nicht mehr antwortete, ist mit behoben.
-* **Neu in Build 98** — **die Vorschau einer Rechnung hat wieder
-  ganze Knöpfe.** Unten standen „Speichern“, „Senden“ und „Drucken“ fest
-  nebeneinander, und auf einem Handy lief die Leiste 150 Pixel nach rechts
-  aus dem Bild: „Drucken“ war angeschnitten, bei großer Schrift fehlte es
-  ganz. Jetzt brechen die drei um. Oben in der Kopfzeile standen dieselben
-  Befehle zusätzlich als vier bloße Zeichen — darunter zwei, die dasselbe
-  taten, aber Verschiedenes versprachen („Per Mail senden“ und „Teilen“).
-  Die sind weg: Nr. 284. Innen kamen zehn Tests dazu, die neun
-  Bildschirme aufbauen, auf die man nur aus einer Liste heraus kommt
-  (Maßnahme erfassen, Stand, Standrundgang, Design und Vorlagen,
-  Buchungsregeln, Handlung ausführen, Neuer Eimer, Saison-Aufgabe,
-  PDF-Vorschau) — die liefen bis Build 97 in keinem Test mit.
-* **Neu in Build 97** — **an der App ändert sich fast nichts.**
-  Aufgeräumt wurde innen: 54 neue Tests prüfen jetzt bei jedem Bau, dass
-  sich alle 29 Bildschirme überhaupt noch aufbauen lassen und dass das
-  Fehlerprotokoll stimmt. Das Einzige, was du siehst: im Fehlerbericht
-  steht die Seite jetzt verlässlich mit ihrem Namen, nie mehr als „/“ —
-  Nr. 433.
-* **Neu in Build 96** — **an der App ändert sich nichts.** Das
-  Aussehen (Farben, Knöpfe, Schriftgrößen) ist im Code nur an eine andere
-  Stelle gezogen, damit ein Werkzeug Bilder aller Bildschirme malen kann.
-  Zu prüfen ist darum nur, dass alles aussieht wie vorher: Nr. 7. Die
-  Bilder selbst gibt es **am PC**, nicht am Gerät.
-* **Neu in Build 95** — die Völkerliste geht ab Werk **nach Stand**
-  auf und darin **nach Art**, und die Arten sind jetzt eine eigene
-  Auswahlliste zum Umbenennen und Umsortieren: Nr. 56, 75, 77–86
-* **Neu in Build 94** — **du bestimmst, wo was steht**: die Leiste
-  unten, die Überschriften in „Mehr“ und eigene Gruppen, alles mit dem
-  Finger: Nr. 8–19
-* **Neu in Build 93** — beim Übernehmen aus dem Rechnungsgenerator
-  steht jetzt da, was in der Datei liegt und **nicht** mitkommt: Nr. 50–51
-* **Neu in Build 92** — beim bloßen **Speichern** bleiben jetzt der
-  Barhaken und die abweichende Absenderanschrift stehen, und ohne Nummer
-  wird nichts mehr gespeichert: Nr. 289, 299–300
-* **Neu in Build 91** (eine Rechnungszeile ohne Text zieht nichts mehr aus
-  dem Lager ab, der Fehlerbericht kommt wörtlich an): Nr. 294, 433
-* **Neu in Build 90** (die Beträge auf Deutsch, Ziehen landet, wo du
-  loslässt): Nr. 33, 38, 290–293
-* **Neu in Build 89** (Reparaturen mit Termin und Meldung, Lagerwert ohne
-  Kaputtes): Nr. 394–400
-* **Neu in Build 88** (Packliste: Haken bleiben stehen, ein Zettel zum
-  Ausdrucken, Material an den eigenen Schritten): Nr. 132, 142–146,
-  151–153
-* **Neu in Build 87** (Meldung zum Stichtag): Nr. 133–137, 435
-* **Neu in Build 86** (Erntebilanz je Volk und Stand): Nr. 411–419, 446
-* **Neu in Build 85** (Wanderbuch): Nr. 101–111, 445
-* **Neu in Build 84** (umsetzen mit Spur, Liste nach Stand, „Was ist zu tun“):
-  Nr. 67–73, 75–77, 87–100, 253–262
-* **Neu in Build 83** (Ablegerarten, mehrere Spendervölker): Nr. 209–238, 444
-* **Neu in Build 82** (Bienenstände als eigene Liste): Nr. 22–32, 34–36,
-  63–66, 118–119, 382–385
-* **Neu in Build 81** (Widget): Nr. 351–365
-* **Neu in Build 79** (Blühkalender): Nr. 185–206, 440
-* **Neu in Build 78** (Diktieren): Nr. 158–162
-* **Neu in Build 77** (eigene Schritte, Stichtag): Nr. 133, 138–141, 147,
-  426–427
-* **Neu in Build 76** (Aktualisieren geht wieder): Nr. 1–6
-
----
-
-# Teil A — Bevor die Bienen kommen
-
-Der Winter vor dem ersten Jahr. Ohne das stehen später die Rechnungen ohne
-Absender und die Eimer ohne Ort da.
 
 ## Die App auf den neuesten Stand bringen
 
@@ -416,7 +126,7 @@ Absender und die Eimer ohne Ort da.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #114**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #115**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
@@ -482,6 +192,8 @@ Volk.
 | 40 | **Ort umbenennen zieht überall mit** | An „Keller Regal“ den Stift → „Keller Regal links“: Der Satz muss **vorher sagen**, was es trifft. Danach nachsehen, ob der Eimer und das Material am neuen Namen stehen. | |
 | 41 | **Löschen ist gesperrt, solange etwas darauf steht** | Der Mülleimer an einem Ort, an dem ein Eimer oder Material steht → er muss **stehenbleiben** und sagen, wo der Name noch steht. (Prüf das, sobald in Nr. 44 etwas eingebucht ist.) | |
 | 42 | **Artikel anlegen** | Reiter Artikel → vier anlegen: **„Glas 500 g“** (Menge `1`, Einheit `Stk`, Preis `5,50`, Steuer `7`), **„Glas 250 g“** (`3,20`, 7 %), **„Karton Honig“** (Menge `12`, Einheit `Stk`, Preis `60,00`, Steuer `7`) und **„Kerze“** (19 %). Die Karton-Zeile braucht die Schnellrechnung in Nr. 309. | |
+| 421 | **Suchen in den Artikeln** | Ins Suchfeld oben `glas` tippen (klein geschrieben) → **beide** Glas-Artikel stehen da, die Kerze nicht. Dann `wachs` → **„Keine Treffer“**, und darunter steht **kein** Knopf „Artikel anlegen“ — sonst legt man beim Suchen aus Versehen einen an. Das **Kreuz** rechts im Suchfeld antippen → alle vier stehen wieder da. | |
+| 422 | **Was der Artikel-Bogen nicht durchlässt** | „Artikel anlegen“ → nur einen Preis eintragen, die **Beschreibung leer** lassen → „Anlegen“: Es steht **„Pflichtfeld“** und es wird nichts angelegt. Dann eine Beschreibung eintragen und in den Preis **`drei Euro`** schreiben → „Anlegen“: **„Zahl“**, wieder nichts angelegt. Jetzt `0,80` eintippen und **Menge und Einheit leer lassen** → anlegen: In der Liste steht **„0,80 € · 1 Stk.“** — aus nichts wird ein Stück, nicht null. | |
 | 43 | **Lagerposten anlegen** | Mehr → Lager → anlegen: ein Glas-Posten mit **Füllgewicht 500 g**, Sorte, Etikett, Verschluss (daran hängt später das Leergut beim Abfüllen), einer mit **250 g**, dazu „Mittelwände“, „Futtersirup“, „Ameisensäure 60 %“, „Oxalsäure“, „Beuten“. Mindestbestand setzen. | |
 | 44 | **Bestand auf einen Ort buchen** | Am 500-g-Glas-Posten → Zugang 200 Stück, Grund, **Ort „Keller Regal“** → der Bestand muss **am Ort** stehen, nicht nur als Gesamtzahl. Bei „Beuten“ 10 Stück buchen, Mindestbestand `8` — die braucht Nr. 386. | |
 | 45 | **Kartonposten** | Neuer Posten → Warengruppe **„Kartons“** → die Abschnittsüberschrift muss **„Für welche Gläser?“** heißen (nicht „Welches Glas?“) und der Satz darunter von Kartons sprechen. Füllgewicht `500 g`, Einheit Stk, Name „Karton 500 g“ → speichern, dann **10 Stück** zugehen lassen. | |
@@ -880,6 +592,7 @@ Sorten auseinanderhält.
 | 296 | **Löschen nimmt keinen Beleg mit** | `Hofladen Degen` antippen → löschen: Die Frage muss **die 2 Belege nennen** und sagen, dass sie wieder mit der Betriebsanschrift kommen. Löschen → die Rechnung aufmachen: Reiter „Absender“ steht wieder auf **Betriebsanschrift**, und das PDF zeigt den Betrieb. Die Rechnung selbst ist **unverändert** da. | |
 | 297 | **Bar bezahlt** | Neue Rechnung, Kunde und ein Posten über `48,00` → Reiter „Absender“ → Schalter **„Bar bezahlt“** an → speichern. In der Liste steht die Rechnung auf **bezahlt**, nicht auf Entwurf. Im PDF rechts oben **„Bezahlt: bar“** statt „Zahlbar bis: …“, und unten statt der Bankverbindung ein Kasten **„Bar bezahlt — Der Betrag ist bar beglichen. Vielen Dank.“** Keine IBAN, kein Zahlungsziel. In der Vorschau (Reiter „Design“) steht unten **„Bar bezahlt. Vielen Dank.“** | |
 | 298 | **Zurücknehmen geht in beide Richtungen** | In der Liste die Rechnung auf **„offen“** stellen → wieder aufmachen: Der Schalter **„Bar bezahlt“ ist aus**. Umgekehrt: anmachen und speichern → der Stand springt auf **bezahlt**. | |
+| 2981 | **Ein leerer Filter sagt, welcher leer ist** | Reiter Rechng. → in der Filterleiste **„Bezahlt (0)“** antippen, solange keine Rechnung bezahlt ist: Es steht **„Keine Bezahlt-Rechnungen“** — nicht bloß „Keine Treffer“. Dann oben auf **„Angebote“** umschalten: Der Filter springt auf **„Alle“** zurück und die Angebote stehen da. Bliebe „Bezahlt“ stehen, wäre die Liste leer, obwohl Angebote da sind — ein Angebot kennt diesen Stand nicht. | |
 | 299 | **Der Barhaken übersteht das Bearbeiten** | Die bar bezahlte Rechnung noch einmal aufmachen, **nichts ändern**, nur **speichern**. In der Liste steht sie weiter auf **bezahlt**, der Schalter ist beim nächsten Aufmachen weiter **an**, und im PDF steht unten weiter der Kasten **„Bar bezahlt“** — **keine** IBAN. **Das war bis zu diesem Build falsch:** Speichern verlor den Haken, der Stand fiel zurück, und auf dem nächsten Ausdruck stand wieder die Bankverbindung, obwohl das Geld längst da war. | |
 | 300 | **Ohne Nummer wird nichts gespeichert** | In derselben Rechnung die **Nummer löschen** (Reiter „Rechnung“, oberstes Feld) → speichern: Eine Meldung sagt **„Rechnungsnummer erforderlich“**, und die App springt auf diesen Reiter. In der Liste ist **nichts** verändert. Die Nummer wieder eintippen → speichern geht. (Einen Knopf zum **neu Erzeugen** gibt es an einer schon angelegten Rechnung nicht — die Nummer ist hinausgegangen. **Am neuen Beleg** steht er seit Build 105 als Kreispfeil im Nummernfeld: Nr. 464.) **Das war bis zu diesem Build falsch:** Bei leerem Feld schrieb die App **`RE-2024-001`** auf den Beleg — eine Nummer, die sie sich ausgedacht hat und die zweimal vergeben sein kann. | |
 | 301 | **E-Mail beim Kunden** | Neue Rechnung → Reiter „Empfänger“: Unter Ort das Feld **„E-Mail“** mit dem Hinweis, dass die Adresse beim Verschicken im Empfängerfeld steht. Eine Adresse eintragen, speichern. Mehr → Kunden → denselben Kunden aufmachen: Die E-Mail steht da. Und falls dort früher eine **Telefonnummer** stand: Sie muss **noch da** sein. | |
