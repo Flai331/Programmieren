@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 111 · 24. Dezember 2026
+Stand: Build 112 · 24. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -64,7 +64,26 @@ Am Ende stellst du die Schrift zurück (Nr. 465).
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 111)** — **ein Bild im Fehlerbericht lässt sich jetzt
+* **Ganz neu (Build 112)** — **an der App ändert sich nichts.** Dieser Build
+  bringt keine neue Funktion, sondern Prüfungen für zwei Bildschirme, an
+  denen bisher **gar keine** standen: die **Erntebilanz** und die Liste der
+  **Bienenstände**. An der Erntebilanz steht jetzt geprüft, dass die große
+  Zahl, der Schnitt, „von … bis“ und die Zahl der Schleudergänge
+  auseinandergehalten werden; dass ein Volk ohne Ernte mit **„nicht
+  geerntet“** dasteht statt mit einer Null; dass eine Ernte in **Eimern**
+  oder **ohne Menge** genannt und nicht umgerechnet wird — auch dann, wenn
+  sie das Einzige im Jahr ist und die Seite sonst leer wäre; dass Kilo ohne
+  ablesbaren Stand in die Jahressumme, aber zu **keinem** Stand gehen; und
+  dass der Vorjahresvergleich **„gleich viel“** sagt, wenn es gleich viel
+  war. An den Ständen steht geprüft, dass **„unbenutzt“** nur dasteht, wenn
+  wirklich nichts darauf steht, dass **„in der Karte“** nur mit Koordinaten
+  erscheint, dass ein **gezogener** Stand seine neue Reihenfolge behält,
+  dass ein zweiter Stand gleichen Namens abgewiesen wird und dass ein
+  belegter Stand sich nicht löschen lässt. **Dreißig** neue Prüfungen, die
+  bei jedem künftigen Build mitlaufen. Beim Schreiben kamen zwei Sätze
+  heraus, die im Blatt noch fehlten: Neu zu prüfen am Gerät sind
+  **Nr. 471** und **Nr. 472**.
+* **Neu in Build 111** — **ein Bild im Fehlerbericht lässt sich jetzt
   groß ansehen.** Bis Build 110 standen die Bilder eines Berichts nur als
   Daumennagel von 120 × 160 Punkten im Blatt — groß genug, um zu sehen,
   *dass* ein Bild da ist, zu klein, um zu erkennen, *was* darauf steht.
@@ -351,7 +370,7 @@ Absender und die Eimer ohne Ort da.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #111**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #112**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
@@ -402,7 +421,7 @@ Volk.
 | 30 | Auf der Standseite **„Kopieren“** | Kurze Rückmeldung, und in einer Nachricht eingefügt stehen die **Koordinaten als Text** — zum Weiterschicken. | |
 | 31 | Die vier anderen Stände anlegen: **Heidkamp** (Eigentümer *Forstamt*, Absprache „mündlich, jährlich“), **Erlenbruch**, **Moorrand**, **Garten** | Fünf Stände in der Liste. Bei Heidkamp steht der Eigentümer und die Absprache auf der Standseite. | |
 | 32 | In der Liste einen Stand mit dem Griff rechts **ziehen** | Die Reihenfolge bleibt, auch nach dem Schließen und Neuöffnen — die Auswahl beim Volk kommt später in derselben Reihenfolge. Sortier sie so, wie du hinfährst. | |
-| 33 | Noch einmal ziehen und dabei **genau hinsehen, wo du loslässt** | Der Stand steht **an der Stelle, an der du losgelassen hast** — nicht eine Zeile daneben. Zieh **Garten** von ganz unten auf Platz 2: danach steht die Liste *Zuhause · Garten · Heidkamp · Erlenbruch · Moorrand*. Dann zieh **Zuhause** nach ganz unten: *Garten · Heidkamp · Erlenbruch · Moorrand · Zuhause*. **Das hat sich in diesem Build geändert** — stimmt eine der beiden Reihenfolgen nicht, schreib mir, welche. | |
+| 33 | Noch einmal ziehen und dabei **genau hinsehen, wo du loslässt** | Der Stand steht **an der Stelle, an der du losgelassen hast** — nicht eine Zeile daneben. Zieh **Garten** von ganz unten auf Platz 2: danach steht die Liste *Zuhause · Garten · Heidkamp · Erlenbruch · Moorrand*. Dann zieh **Zuhause** nach ganz unten: *Garten · Heidkamp · Erlenbruch · Moorrand · Zuhause*. Stimmt eine der beiden Reihenfolgen nicht, schreib mir, welche. | |
 | 34 | Mehr → **Auswahllisten anpassen** aufmachen | **„Standort“ steht dort nicht.** Die Stände werden auf ihrem eigenen Bildschirm gepflegt — ein Feld, eine Stelle. **„Aufstellungsort“** steht dort (das ist „Reihe 1“, „WS“, „Begattungsstand“ und so). | |
 | 35 | Mehr → **Orte** aufmachen und unten nachsehen | Dort steht **„Bienenstände stehen nicht hier: die haben ihre eigene Liste unter „Mehr → Bienenstände“.“** — die beiden Listen verweisen aufeinander, keine Namen doppelt. | |
 | 36 | Einen sechsten Stand **Probestand** anlegen und gleich wieder **löschen** | Löschen geht glatt, solange nichts darauf steht. (Mit Völkern darauf geht es nicht — das prüfst du in Nr. 384.) | |
@@ -412,7 +431,7 @@ Volk.
 | Nr. | Was tun | Was dastehen muss | ✓ |
 |---|---|---|---|
 | 37 | **Orte anlegen** | Mehr → Orte → anlegen: **„Keller Regal“** (hier liegt was), **„Wärmeschrank“** (hier wird gearbeitet → Wärmeschrank), **„Abfüllplatz“** (hier wird gearbeitet → abfüllen). Je Ort eine Notiz. **Keinen Bienenstand** — die stehen in ihrer eigenen Liste. | |
-| 38 | **Die Orte umsortieren** | In der Ortsliste **„Abfüllplatz“** mit dem Griff rechts nach ganz oben ziehen: Er steht **ganz oben**, nicht auf Platz 2. Schließen und neu öffnen → die Reihenfolge steht noch. **Auch das hat sich in diesem Build geändert.** | |
+| 38 | **Die Orte umsortieren** | In der Ortsliste **„Abfüllplatz“** mit dem Griff rechts nach ganz oben ziehen: Er steht **ganz oben**, nicht auf Platz 2. Schließen und neu öffnen → die Reihenfolge steht noch. | |
 | 39 | **Jede Auswahl zeigt nur ihre eigenen Orte** | Am Volk darf unter „Standort“ **kein** Lagerort („Keller Regal“) auftauchen; am Eimer unter „Ort“ **kein** Bienenstand. | |
 | 40 | **Ort umbenennen zieht überall mit** | An „Keller Regal“ den Stift → „Keller Regal links“: Der Satz muss **vorher sagen**, was es trifft. Danach nachsehen, ob der Eimer und das Material am neuen Namen stehen. | |
 | 41 | **Löschen ist gesperrt, solange etwas darauf steht** | Der Mülleimer an einem Ort, an dem ein Eimer oder Material steht → er muss **stehenbleiben** und sagen, wo der Name noch steht. (Prüf das, sobald in Nr. 44 etwas eingebucht ist.) | |
@@ -1064,6 +1083,8 @@ Sicherung wirft alles weg, was du bis hierher eingetragen hast.
 | 468 | **Ein Fehler, den die App selbst bemerkt, bringt sein Bild mit** | Gehört zu Nr. 467. Einen Fehler **auslösen, ohne ihn zu melden** — am einfachsten: Mehr → **Zurücklesen** und eine Datei wählen, die keine Sicherung ist (irgendein Foto oder PDF). Die App meldet den Fehler selbst. Dann Mehr → **Fehlerberichte**: Oben steht ein neuer Eintrag mit **orangem Warndreieck** und darunter **„· 1 Bild(er)“**. Tipp ihn an → im Blatt steht **oben ein Bild**, darunter der Text mit `📋 PROTOKOLL`. Auf dem Bild muss die Seite zu sehen sein, auf der du warst — **nicht** ein leerer oder schwarzer Rahmen. Ist der Eintrag ohne Bild (steht kein „Bild(er)“ dabei), schreib mir, auf welcher Seite du warst. | |
 | 469 | **Ein Bild im Fehlerbericht groß ansehen** | Gehört zu Nr. 467 und 468. Mehr → **Fehlerberichte** → einen Eintrag antippen, bei dem **„· 1 Bild(er)“** oder mehr dabeisteht. Oben im Blatt steht der Daumennagel → **tipp ihn an**. Das Bild geht **bildschirmfüllend auf**, schwarzer Hintergrund, oben links ein **Kreuz** zum Schließen. Steht nur **ein** Bild im Bericht, heißt die Überschrift schlicht **„Bild“**; bei mehreren steht dort **„Bild 1 von 2“**. Jetzt drei Dinge: **(a)** mit zwei Fingern **aufziehen** — das Bild muss sich vergrößern lassen und schieben, bis du die Schrift auf dem Bildschirmabzug lesen kannst; **(b)** bei mehreren Bildern nach links **wischen** — das nächste kommt, und die Überschrift springt auf **„Bild 2 von 2“** (beim letzten geht es nicht weiter, das ist richtig); **(c)** das **Kreuz** → du bist wieder im Blatt des Berichts, und der Text darunter steht noch da. Tipp dann das **zweite** Vorschaubild an: Es muss **mit dem zweiten aufgehen**, nicht wieder mit dem ersten. | |
 | 470 | **Ein Bild in Dateien groß ansehen** | Gehört zu Nr. 120. Mehr → **Dateien** → eine Karte mit einem **Bild** (JPG oder PNG; hast du keins, hinterleg eines über **„+ Datei“**) → die **Karte antippen** (nicht „Öffnen / Teilen“). Es geht derselbe Betrachter auf wie in Nr. 469 — nur steht oben **der Dateiname** statt einer Zählung. Aufziehen muss gehen, das **Kreuz** bringt dich zurück in die Liste. Dasselbe bei einer **PDF**-Karte: Dort muss weiterhin die **PDF-Ansicht** aufgehen, nicht der Bildbetrachter. | |
+| 471 | **Ein Volk, das nichts brachte, steht in den Kopfzahlen** | Gehört zu Nr. 411 und 413. Mehr → **Erntebilanz**: Unter „von … bis“ steht eine graue Zeile **„〈n〉 Völker brachten in diesem Jahr nichts.“** (bei einem einzigen: **„1 Volk brachte in diesem Jahr nichts.“**) — die Zahl muss zu den Völkern passen, die unten mit **„nicht geerntet“** stehen. Trag an einem davon eine Ernte ein (`4` kg) → die Zahl geht um eins herunter; trag an allen eine ein → die Zeile verschwindet ganz. Eine **0 kg** darf dort nirgends stehen. |  |
+| 472 | **Gleich viel ist auch eine Auskunft** | Gehört zu Nr. 446. Sieh in der Erntebilanz nach, wie viel im **Vorjahr** zusammenkam, und trag im neuen Jahr an einem Volk genau **dieselbe** Summe ein. Dann steht neben **„Vorjahr 〈x〉 kg“** nicht ein Strich und keine 0, sondern **„gleich viel“** — in **Grau**, nicht in Rot oder Grün. Ändere die Ernte danach auf **ein Kilo weniger** → **„1 kg weniger“** in Rot, dann auf **ein Kilo mehr** als im Vorjahr → **„1 kg mehr“** in Grün. |  |
 | 465 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build wieder mit großer Schrift. | |
 
 ---
