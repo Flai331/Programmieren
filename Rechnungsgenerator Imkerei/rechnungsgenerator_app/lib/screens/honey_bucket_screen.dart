@@ -23,6 +23,7 @@ import '../widgets/bottling_prompt.dart';
 import '../widgets/origin_fields.dart';
 import '../widgets/chip_write_button.dart';
 import '../widgets/place_prompt.dart';
+import '../widgets/photo_viewer.dart';
 import '../widgets/scan_codes_card.dart';
 import 'purchase_edit_screen.dart';
 
@@ -2057,25 +2058,45 @@ class _HoneyBucketScreenState extends State<HoneyBucketScreen> {
             ),
           );
         }
-        return InkWell(
-          onTap: _photoSourceChooser,
-          borderRadius: BorderRadius.circular(8),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: Image.file(
-              File(pfad),
-              height: 160,
-              width: double.infinity,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stack) => Container(
-                height: 160,
-                color: const Color(0xFF18181c),
-                alignment: Alignment.center,
-                child: const Text('Foto nicht gefunden',
-                    style: TextStyle(fontSize: 11, color: _muted)),
+        // Antippen heißt ansehen: Ein Etikett, das man auf 160 Punkten
+        // Höhe nicht lesen kann, ist kein Beleg. Das Ersetzen steht
+        // darunter als eigener Knopf – vorher nahm das Antippen die
+        // Kamera auf und es gab keinen Weg, das Bild groß zu sehen.
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            InkWell(
+              onTap: () =>
+                  showPhotos(context, [pfad], title: 'Etikett'),
+              borderRadius: BorderRadius.circular(8),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Image.file(
+                  File(pfad),
+                  height: 160,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stack) => Container(
+                    height: 160,
+                    color: const Color(0xFF18181c),
+                    alignment: Alignment.center,
+                    child: const Text('Foto nicht gefunden',
+                        style: TextStyle(fontSize: 11, color: _muted)),
+                  ),
+                ),
               ),
             ),
-          ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: _photoSourceChooser,
+                icon: const Icon(Icons.refresh, size: 15),
+                label: const Text('Anderes Foto',
+                    style: TextStyle(fontSize: 12)),
+                style: TextButton.styleFrom(foregroundColor: _peach),
+              ),
+            ),
+          ],
         );
       },
     );

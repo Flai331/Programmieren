@@ -16,6 +16,7 @@ import '../utils/feedback_service.dart';
 import '../utils/photo_storage.dart';
 import '../widgets/dictate_button.dart';
 import '../widgets/name_picker.dart';
+import '../widgets/photo_viewer.dart';
 
 /// Eine Lieferung eintragen: was gekommen ist, was es gekostet hat, der
 /// Beleg dazu.
@@ -727,12 +728,21 @@ class _PurchaseEditScreenState extends State<PurchaseEditScreen> {
                       return const Text('Das Bild ist nicht mehr da.',
                           style: TextStyle(fontSize: 11, color: _muted));
                     }
-                    return ClipRRect(
+                    // Antippen macht den Beleg groß auf. Auf einer
+                    // Lieferscheinkopie in 160 Punkten Höhe ist keine
+                    // Zeile zu lesen; das Ersetzen steht als eigener
+                    // Knopf schon darunter.
+                    return InkWell(
+                      onTap: () =>
+                          showPhotos(context, [pfad], title: 'Beleg'),
                       borderRadius: BorderRadius.circular(8),
-                      child: Image.file(File(pfad),
-                          height: 160,
-                          width: double.infinity,
-                          fit: BoxFit.cover),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.file(File(pfad),
+                            height: 160,
+                            width: double.infinity,
+                            fit: BoxFit.cover),
+                      ),
                     );
                   },
                 ),

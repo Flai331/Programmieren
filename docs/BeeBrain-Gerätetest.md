@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 115 · 24. Dezember 2026
+Stand: Build 116 · 24. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -64,7 +64,23 @@ Am Ende stellst du die Schrift zurück (Nr. 465).
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 115)** — **an der App ändert sich nichts.** Dieser
+* **Ganz neu (Build 116)** — **drei Bilder lassen sich jetzt groß
+  ansehen.** Seit Build 111 geht ein Bild im Fehlerbericht und in Dateien
+  bildschirmfüllend auf. An **drei** Stellen stand es weiter nur als
+  Daumennagel: das **Etikett am Eimer** (160 Punkte hoch), die **Bilder an
+  einer Maßnahme** (88 × 88 Punkte) und der **Beleg an einer Lieferung**.
+  Gerade dort gehört das Hinsehen hin — ein Etikett, dessen Sorte man nicht
+  lesen kann, und eine Lieferscheinkopie, auf der keine Zeile zu erkennen
+  ist, sind keine Belege. Jetzt macht **Antippen** sie groß auf: aufziehen,
+  bei mehreren weiterwischen, oben steht, was man ansieht (**„Etikett“**,
+  **„Beleg“**) oder bei den Maßnahmenbildern das wievielte von wie vielen.
+  Am Eimer war das Antippen bisher mit **Ersetzen** belegt — wer hinsehen
+  wollte, bekam die Kamera. Das Ersetzen steht dort jetzt als eigener Knopf
+  **„Anderes Foto“** unter dem Bild; an der Maßnahme nimmt das **Kreuz**
+  weiterhin ein Bild weg, es liegt über dem Bild und greift zuerst. Sechs
+  neue Prüfungen. Neu zu prüfen am Gerät: **Nr. 1571**, **Nr. 1671** und
+  **Nr. 2691**.
+* **Neu in Build 115** — **an der App ändert sich nichts.** Dieser
   Build bringt Prüfungen für die **Belegliste** und die **Artikel** — zwei
   Bildschirme, von denen bisher nur ein Drittel geprüft war. An der
   Belegliste steht jetzt geprüft, dass jeder **Filter-Chip seinen eigenen
@@ -92,30 +108,6 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
   Speichern eine feste Zeit lang nach und gingen auf dem langsameren
   Prüfrechner ins Leere — jetzt wird gefragt, **bis** es stimmt. Neu zu
   prüfen am Gerät: **Nr. 421**, **Nr. 422** und **Nr. 2981**.
-* **Neu in Build 114** — **an der App ändert sich nichts.** Dieser
-  Build bringt Prüfungen für die zwei Bögen, an denen bisher **gar keine**
-  standen: den **Mahn-Bogen** (der Text, bevor er hinausgeht) und den
-  **Umsetz-Bogen** (Völker auf einen anderen Stand). Am Mahn-Bogen steht
-  jetzt geprüft, dass der Text der richtigen **Stufe** fertig dasteht;
-  dass ein Text aus lauter **Leerzeichen** so wenig hinausgeht wie gar
-  keiner; dass ein selbst geschriebener Text und die Notiz **getrimmt**
-  zurückkommen; dass **„Von Hand“** nur vermerkt, der Knopf dann
-  **„Vermerken“** heißt und keine Mail versprochen wird; und dass ohne
-  E-Mail-Adresse beim Kunden — auch bei einer Adresse aus Leerzeichen —
-  das **Teilen-Blatt** angesagt wird statt einer Mail. Am **Verlauf**
-  steht geprüft, dass der Fälligkeitstag und nicht das Rechnungsdatum
-  dasteht, dass jede Stufe mit **Tag und Weg** erscheint, dass ihre Notiz
-  darunter steht, dass **Zurücknehmen** wirklich die angetippte Stufe
-  zurückgibt und dass nach der **2. Mahnung** der Satz vom Mahnverfahren
-  kommt statt eines nächsten Termins. Am Umsetz-Bogen steht geprüft, dass
-  der Stand **nur dann** vorbelegt wird, wenn alle Völker am selben
-  stehen; dass die Nummern **schon beim Aufmachen** vorgeschlagen sind;
-  dass **dieselbe Nummer zweimal** den Knopf sperrt; dass ein Umzug, der
-  nichts verschiebt, nicht geht; dass ins Nummernfeld nur **Ziffern**
-  kommen; und dass das Umsetzen Stand, Platz und Nummer schreibt und die
-  **Spur** mit dem alten Platz samt Notiz hinterlässt. **Einundvierzig**
-  neue Prüfungen, die bei jedem künftigen Build mitlaufen. Neu zu prüfen
-  am Gerät: **Nr. 901** und **Nr. 3401**.
 
 ## Die App auf den neuesten Stand bringen
 
@@ -126,7 +118,7 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #115**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #116**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
@@ -367,6 +359,7 @@ zurückstellst.
 | Nr. | Was tun | Was dastehen muss | ✓ |
 |---|---|---|---|
 | 157 | **Durchsicht eintragen** | An „1 WS Zuhause“ → Maßnahme → Art **„Durchsicht“** → Brutwaben `4`, besetzte Waben `7`, Sanftmut `4`, Königin gesehen ✓, Schwarmzellen aus, Foto anhängen, Notiz → speichern. Im Verlauf muss die Zeile mit allen Zahlen dastehen. | |
+| 1571 | **Die Bilder an der Maßnahme groß ansehen** | Gehört zu Nr. 157. Häng an dieselbe Durchsicht ein **zweites** Foto an, dann stehen zwei Daumennägel von 88 × 88 Punkten nebeneinander. Tipp den **zweiten** an: Das Bild geht **bildschirmfüllend** auf, und oben steht **„Bild 2 von 2“** — nicht „Bild 1 von 2“, also nicht wieder das erste. Mit zwei Fingern **aufziehen**, nach rechts **wischen** → das erste kommt und die Überschrift springt auf **„Bild 1 von 2“**. Das **Kreuz** oben links → du bist wieder im Bogen, beide Daumennägel stehen noch da. Jetzt das kleine **Kreuz auf dem Bild** antippen (oben rechts in der Ecke des Daumennagels): Es nimmt das Bild **weg** und macht es **nicht** groß auf — sonst käme man an das Wegnehmen nicht mehr heran. | |
 | 158 | **Diktieren** | Bei derselben Maßnahme unter **Notiz** der Knopf mit Mikrofon und dem Wort **Diktieren**. Antippen → Androids Spracheingabe-Fenster, oben steht **„Beobachtungen zur Maßnahme“**. Sagen: „Zwei Waben Brut, Königin gesehen“ → das Fenster geht zu, der Satz steht im Feld. | |
 | 159 | **Diktat ersetzt nichts** | **Noch einmal** diktieren: „Keine Schwarmzellen“ → der zweite Satz kommt **hinten dazu**, der erste bleibt: „Zwei Waben Brut, Königin gesehen. Keine Schwarmzellen“. Auch erst Getipptes bleibt stehen, wenn du danach diktierst. | |
 | 160 | **Abbrechen ist kein Fehler** | **Diktieren** antippen und das Fenster mit Zurück **abbrechen** → das Feld bleibt genau wie es war, und es kommt **keine** Meldung. | |
@@ -382,6 +375,7 @@ zurückstellst.
 |---|---|---|---|
 | 166 | **Die Lieferung** | Mehr → Lager → oben der Lastwagen → neue Lieferung. Oben im **Kopf** das Feld **„Wohin geliefert“** mit dem Satz „Ein Ort für die ganze Lieferung – Posten wie Eimer.“ → **Keller Regal**. Zwischen „Beleg“ und „Posten“ die Karte **„Honig zugekauft“** mit dem Satz „Aus jeder Zeile werden Eimer im Honiglager, jeder mit eigenem Code. Imker und Kaufdatum kommen von oben.“ | |
 | 167 | **Honig mit Beleg eintragen** | Lieferant `Imkerei Degen`, Datum heute, Betrag brutto `340`, 7 %, **Beleg fotografieren** → **„Honig zugekauft“**: Sorte **Sommerblüte**, Eimer `4`, kg je Eimer `24,8`, Preis je Eimer `85`. Unter der Zeile erscheint **„4 Eimer, zusammen 99,2 kg · 340,00 €“**. | |
+| 1671 | **Den Beleg groß ansehen** | Gehört zu Nr. 167, geht aber erst, wenn der Beleg fotografiert ist. Im Bogen der Lieferung steht der Beleg 160 Punkte hoch — **tipp ihn an**: Er geht bildschirmfüllend auf, oben steht **„Beleg“**, und mit zwei Fingern lässt er sich **aufziehen**, bis du die Zeilen auf dem Lieferschein lesen kannst. **Kreuz** → zurück im Bogen. Darunter stehen weiterhin **„Anderes Foto“** und der Knopf zum Wegnehmen; beide müssen noch tun, was sie sagen. | |
 | 168 | **Die Zeilensumme zählt den Honig mit** | Unten bei den Posten steht **„Zeilen 340,00 € · Rechnung 340,00 €“**. Trag noch einen Lagerposten mit Preis dazu — die Zeilensumme muss um dessen Betrag wachsen. **Kein Gleichzwang:** der Unterschied darf stehenbleiben (Versand, Rabatt). | |
 | 169 | **Speichern macht Eimer** | Speichern → Mehr → Honiglager: **vier** Eimer, Sorte Sommerblüte, jeder **24,8 kg**, jeder mit **eigenem Code**, Herkunft **„Gekauft“**, Imker **Imkerei Degen**, Lagerplatz **Keller Regal**. | |
 | 170 | **Der Preis steht je Eimer** | Einen aufmachen: Unter „Honig“ steht **85,00 €** — nicht 340 €. Vier mal 85 ist die Lieferung, 85 ist der Eimer. Der Zustand ist **„Geschleudert“**, also der Anfang der Kette: Was der Kollege schon gemacht hat, weiß die App nicht und rät sie nicht. | |
@@ -553,6 +547,7 @@ Sorten auseinanderhält.
 | 267 | **Code lesen statt tippen** | Honiglager → Code eingeben: alle Wege einmal — **tippen**, **aus dem Kamerabild lesen** (die App erkennt die Handschrift auf dem Deckel), **abfotografieren**. | |
 | 268 | **Etiketten drucken** | Honiglager → Etiketten drucken: zehn auf einen Bogen, Code groß im Klartext. | |
 | 269 | **Zustand abhaken** | Am Eimer: geschleudert → Melitherm durch → Wärmeschrank ein → aus → zurück in die Kette. Jeder Haken muss sich **zurücknehmen** lassen. Im Verlauf steht jeder Schritt mit Datum. | |
+| 2691 | **Das Etikett am Eimer groß ansehen** | Am Eimer → Abschnitt **„Foto vom Etikett“** → **„Etikett fotografieren“**, ein Glas mit Etikett ablichten. Danach steht das Bild 160 Punkte hoch da und darunter rechts der Knopf **„Anderes Foto“**. **Tipp das Bild an:** Es geht bildschirmfüllend auf, oben steht **„Etikett“**, und aufziehen muss gehen, bis du Sorte und Füllmenge auf dem Etikett lesen kannst. **Das war bis zu diesem Build anders:** Antippen nahm die Kamera auf, und es gab keinen Weg, das Bild groß zu sehen. Darum jetzt beides prüfen — **Kreuz** → zurück am Eimer, dann **„Anderes Foto“** → die Kamerafrage kommt, und ein neues Bild ersetzt das alte. | |
 | 270 | **Die Zustände sind deine Liste** | Mehr → Verzeichnisse → **Zustände** und **Honigsorten**: umbenennen, umsortieren, Farbe, eigener Eintrag, ausblenden, **auf Werk zurücksetzen**. | |
 | 271 | **Der Stecker am Wärmeschrank** | Mehr → Stecker am Wärmeschrank: Adresse und Konto eintragen, **Verbindung prüfen**. Das Passwort wird **nicht** auf dem Handy gespeichert — prüf, dass nach dem Verlassen des Bildschirms nichts davon dasteht. Ohne Stecker kommt **keine** Meldung; andere Meldungen gibt es in der App nur noch für Zahlungen. | |
 | 272 | **Wärmeschrank** | Am Aufkleber „Wärmeschrank“: **Eimer hineinstellen** → steht nur einer frei, ist er schon angehakt und seine Stundenzahl steht im Feld (beim ersten Mal 48 h, danach 24 h — oder was du unter Nr. 278 eingestellt hast). Trag unter **Maßnahmen zwischendurch** eine ein („Eimer drehen“, nach 6 h) → sie steht mit Weckersymbol in der Liste und lässt sich mit dem × wieder wegnehmen. **Hineinstellen** → die Karte zeigt die Restzeit, der Eimer steht jetzt am Ort „Wärmeschrank“. Dann **Start-Bildschirm**: Zeile „Wärmeschrank: 1 Eimer drin, um 14:30 durch“, antippen führt ins Honiglager. | |

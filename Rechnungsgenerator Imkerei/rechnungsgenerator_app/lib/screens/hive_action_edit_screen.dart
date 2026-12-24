@@ -10,6 +10,7 @@ import '../utils/feedback_service.dart';
 import '../utils/photo_storage.dart';
 import '../widgets/dictate_button.dart';
 import '../widgets/name_picker.dart';
+import '../widgets/photo_viewer.dart';
 import 'honey_bucket_new_screen.dart';
 import 'stock_item_screen.dart';
 
@@ -973,19 +974,28 @@ class _HiveActionEditScreenState extends State<HiveActionEditScreen> {
                   padding: const EdgeInsets.only(right: 8),
                   child: Stack(
                     children: [
-                      ClipRRect(
+                      // Antippen macht das Bild groß auf – auf 88
+                      // Punkten sieht man, *dass* etwas da ist, nicht
+                      // *was*. Das Kreuz liegt darüber und greift
+                      // zuerst, so bleibt das Wegnehmen erreichbar.
+                      InkWell(
+                        onTap: () => showPhotos(context, paths,
+                            startIndex: i),
                         borderRadius: BorderRadius.circular(8),
-                        child: Image.file(
-                          File(paths[i]),
-                          width: 88,
-                          height: 88,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => Container(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.file(
+                            File(paths[i]),
                             width: 88,
                             height: 88,
-                            color: const Color(0xFF18181c),
-                            child: const Icon(Icons.broken_image_outlined,
-                                color: _muted),
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => Container(
+                              width: 88,
+                              height: 88,
+                              color: const Color(0xFF18181c),
+                              child: const Icon(Icons.broken_image_outlined,
+                                  color: _muted),
+                            ),
                           ),
                         ),
                       ),
