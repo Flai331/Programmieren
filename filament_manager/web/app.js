@@ -98,17 +98,30 @@ function scheduleSync(ms = 3000) {
   syncUi.timer = setTimeout(() => syncNow(), ms);
 }
 
-async function syncNow({ manual = false } = {}) {
+function syncNow(opts = {}) {
+  if (syncUi.busy) { syncUi.pending = true; return syncUi.run; }
+  syncUi.run = syncRun(opts);
+  return syncUi.run;
+}
+
+async function syncRun({ manual = false } = {}) {
   if (!meta.url) return;
-  if (syncUi.busy) { syncUi.pending = true; return; }
   if (!navigator.onLine) { if (manual) toast('Offline – Abgleich später'); return; }
   syncUi.busy = true;
   renderSyncBadge();
   try {
     const call = S.makeCaller(meta.url, meta.key);
+    const inbox = () => (meta.inbox || []).map((t) => t.id).join();
+    const before = inbox();
     const r = await S.runSync(state, meta, call, blobAdapter);
     await saveMeta(meta);
-    if (r.changed || r.downloaded) {
+    const dups = L.duplicateCloudPrints(state.prints);
+    if (dups.length) {
+      state.prints = state.prints.filter((p) => !dups.includes(p));
+      await save();
+      toast(`${dups.length} doppelt gebuchte${dups.length === 1 ? 'n Druck' : ' Drucke'} entfernt`);
+    }
+    if (r.changed || r.downloaded || dups.length || before !== inbox()) {
       await saveState(state);
       for (const [k, v] of urlCache) if (!v) urlCache.delete(k);
       if (!typingInForm()) render();
@@ -1361,9 +1374,12 @@ async function handleFiles(files) {
 
 function prepareDrafts(drafts) {
   const printing = state.orders.filter((o) => o.status === 'druck');
+  const used = new Set();
   for (const d of drafts) {
     d.duplicate = state.prints.some((p) => p.fingerprint === d.fingerprint);
-    d.include = !d.duplicate;
+    d.like = !d.duplicate && d.source === 'cloud' ? L.likelyBooked(d, state.prints, used) : null;
+    if (d.like) used.add(d.like.id);
+    d.include = !d.duplicate && !d.like;
     d.status = d.status || 'ok';
     d.progress = d.progress ?? 100;
     d.pieces = d.objects && d.objects.length ? d.objects.length : 1;
@@ -1390,6 +1406,11 @@ async function markInboxDone(ids) {
 }
 
 async function openInbox() {
+  if (meta.url && navigator.onLine) {
+    toast('Gleiche ab …');
+    await Promise.race([syncNow(), new Promise((res) => setTimeout(res, 10000))]);
+    if (modal().open) return;
+  }
   if (meta.bambu && meta.bambu.angemeldet && navigator.onLine) {
     toast('Gleiche AMS ab …');
     // nicht hängen bleiben, wenn Bambu langsam ist
@@ -1414,7 +1435,7 @@ function importDialog(drafts, errors, opts = {}) {
           <div class="row" style="align-items:center">
             <label class="check shrink"><input type="checkbox" name="d${i}_inc" ${d.include ? 'checked' : ''}> übernehmen</label>
             ${thumbUrls[i] ? `<img class="thumb shrink" src="${thumbUrls[i]}" alt="">` : d.thumbId ? `<img class="thumb shrink" data-blob="${esc(d.thumbId)}" alt="">` : ''}
-            <div>${d.duplicate ? '<span class="badge warn">schon importiert</span> ' : ''}${d.statusUnsure ? '<span class="badge warn">Ergebnis prüfen</span> ' : ''}<small>${esc(d.source)} · ${L.formatDuration(d.durationS)}${d.device ? ' · ' + esc(d.device) : ''}</small></div>
+            <div>${d.duplicate ? '<span class="badge warn">schon importiert</span> ' : ''}${d.like ? `<span class="badge warn">schon gebucht? ${esc(d.like.name)}, ${fmtDateTime(d.like.date)}</span> ` : ''}${d.statusUnsure ? '<span class="badge warn">Ergebnis prüfen</span> ' : ''}<small>${esc(d.source)} · ${L.formatDuration(d.durationS)}${d.device ? ' · ' + esc(d.device) : ''}</small></div>
           </div>
           ${printFields(d, i)}
         </div>`).join('')}
@@ -1446,6 +1467,8 @@ function importDialog(drafts, errors, opts = {}) {
       for (let i = 0; i < drafts.length; i++) {
         if (fd.get(`d${i}_inc`) !== 'on') continue;
         const d = drafts[i];
+        // inzwischen auf einem anderen Gerät gebucht
+        if (opts.inbox && state.prints.some((p) => p.fingerprint === d.fingerprint)) continue;
         const p = {
           id: L.uid('p'), name: d.name, date: d.date, source: d.source, plate: d.plate, durationS: d.durationS,
           fingerprint: d.fingerprint, filaments: d.filaments.map((f) => ({ ...f })), objects: d.objects || [],

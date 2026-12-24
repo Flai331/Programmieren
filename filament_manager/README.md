@@ -32,6 +32,12 @@ Zusätzlich lernt die App beim Buchen eines Drucks, welche Rolle in welchem Slot
 sie ausgewählt hast). Im Auftrag stehen die benutzten
 Rollen.
 
+## Drucke auf mehreren Geräten
+
+Vor dem Buchen gleicht die App mit den anderen Geräten ab. Ein Cloud-Druck wird nur einmal gezählt; doppelt gebuchte
+werden beim Abgleich entfernt. Ähnelt ein Cloud-Druck einem von Hand oder per Datei eingetragenen (gleiche Gramm, höchstens
+3 Tage Abstand), ist er als „schon gebucht?“ markiert und nicht angehakt.
+
 ## Boxen sortieren
 
 Nach der Inventur (oder über **🗂 Boxen sortieren**) schlägt die App eine neue Ordnung vor: nach Material, dann Farbe,

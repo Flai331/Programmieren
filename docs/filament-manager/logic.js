@@ -1401,3 +1401,32 @@ export function unsureSpool(filament, spools, prints) {
   const fits = rankSpools(filament, spools, prints).filter((x) => x.materialMatch && x.distance <= 25);
   return fits.length >= 2 && !fits.some((x) => x.slotHit);
 }
+
+// ---------- Doppelt gebuchte Drucke ----------
+
+const printGrams = (p) => (p.filaments || []).reduce((t, f) => t + (Number(f.grams) || 0), 0);
+
+/**
+ * Derselbe Cloud-Druck auf zwei Geräten gebucht (gleiche Druck-Nummer): Gibt die überzähligen Einträge zurück.
+ * Behalten wird der mit Auftrag/Rollen; bei Gleichstand auf allen Geräten derselbe.
+ */
+export function duplicateCloudPrints(prints) {
+  const groups = new Map();
+  for (const p of prints) {
+    if (!String(p.fingerprint || '').startsWith('cloud:')) continue;
+    groups.set(p.fingerprint, [...(groups.get(p.fingerprint) || []), p]);
+  }
+  const worth = (p) => (p.orderId ? 100 : 0) + (p.filaments || []).filter((f) => f.spoolId).length;
+  return [...groups.values()].flatMap((list) => list.sort((a, b) => worth(b) - worth(a) || String(a.id).localeCompare(String(b.id))).slice(1));
+}
+
+/**
+ * Wurde dieser Cloud-Druck vermutlich schon von Hand oder per Datei eingetragen?
+ * Gleiche Gramm und höchstens 3 Tage Abstand. Andere Cloud-Drucke zählen nicht (Serien sind normal).
+ */
+export function likelyBooked(draft, prints, used = new Set()) {
+  const g = printGrams(draft), t = Date.parse(draft.date);
+  if (!(g > 0)) return null;
+  return prints.find((p) => !used.has(p.id) && !String(p.fingerprint || '').startsWith('cloud:')
+    && Math.abs(printGrams(p) - g) <= Math.max(1, g * 0.03) && Math.abs(Date.parse(p.date) - t) <= 3 * 86400000) || null;
+}
