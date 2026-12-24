@@ -146,4 +146,13 @@ class AppTexts {
   /// nicht erfunden. Ein freies Feld ist ehrlicher als eine Pflichtangabe,
   /// die die App sich ausdenkt.
   static const String travelLogHeader = 'wanderbuch_kopf';
+
+  /// Mit welcher Linse die Lupe aufgeht – die Kamera-Kennung, die Android
+  /// meldet.
+  ///
+  /// Gemerkt wird die Kennung und nicht die Stelle in der Liste: Android
+  /// darf die Reihenfolge ändern. Welche der Rückkameras am nächsten
+  /// scharf stellt, sagt die Kamera-Bibliothek nicht – darum probiert der
+  /// Imker einmal durch, und seine Wahl steht hier.
+  static const String magnifierCamera = 'lupe_linse';
 }

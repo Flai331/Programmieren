@@ -342,6 +342,16 @@ class ScreenRegistry {
       group: ScreenGroups.tools,
     ),
     ScreenInfo(
+      key: 'lupe',
+      label: 'Lupe',
+      icon: Icons.search,
+      selectedIcon: Icons.search,
+      hint: 'Mit der Handykamera etwas Kleines groß ansehen – eine Milbe '
+          'auf der Windel, ein Stift in der Zelle. Zoom, Fokus '
+          'festhalten, Bild einfrieren. Es wird nichts gespeichert.',
+      group: ScreenGroups.tools,
+    ),
+    ScreenInfo(
       key: 'aufkleber',
       label: 'Aufkleber machen',
       shortLabel: 'Aufkleber',

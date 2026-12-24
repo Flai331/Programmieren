@@ -51,6 +51,7 @@ export 'run_action_screen.dart';
 export 'camera_scan_screen.dart';
 export 'scan_screen.dart';
 export 'label_maker_screen.dart';
+export 'magnifier_screen.dart';
 export 'db_issues_screen.dart';
 export 'place_screen.dart';
 export 'warmer_screen.dart';

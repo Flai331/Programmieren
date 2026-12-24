@@ -45,6 +45,7 @@ class ScreenBuilders {
     'dateien': (_) => const FilesScreen(),
     'berichte': (_) => const ReportListScreen(),
     'scannen': (_) => const ScanScreen(),
+    'lupe': (_) => const MagnifierScreen(),
     'aufkleber': (_) => const LabelMakerScreen(),
     'schild': (_) => const StlMakerScreen(),
     'verzeichnisse': (_) => const CatalogScreen(),

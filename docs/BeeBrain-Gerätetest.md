@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 118 · 24. Dezember 2026
+Stand: Build 119 · 24. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -64,7 +64,26 @@ Am Ende stellst du die Schrift zurück (Nr. 465).
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 118)** — **an der App ändert sich nichts.** Dieser
+* **Ganz neu (Build 119)** — **die Lupe.** Unter **Mehr → Werkzeug**
+  steht ein neuer Bildschirm **„Lupe“**: das Kamerabild groß auf dem
+  ganzen Schirm, zum Ansehen von etwas Kleinem — eine Milbe auf der
+  Windel, ein Stift in der Zelle, ein Flügel, der nicht stimmt. Zoom,
+  Fokus festhalten, Bild anhalten, und das Licht als **Dauerlampe**: es
+  bleibt an, bis du es ausmachst, auch wenn du die Linse wechselst.
+  **Sie speichert nichts** — kein Foto, keine Ablage; was dokumentiert
+  werden soll, geht weiter über das Foto an der Maßnahme.
+  **Und was sie nicht kann:** Es gibt **keinen Knopf „Makro“**, und das
+  ist Absicht. Android sagt Flutter nicht, welche der Rückkameras die
+  Makro-Linse ist — weder die Brennweite noch die kürzeste Entfernung,
+  auf die sie scharf stellt, kommen durch. Darum stehen die Rückkameras
+  schlicht als **„Linse 1“, „Linse 2“, „Linse 3“** zur Wahl: einmal
+  durchprobieren, welche am nächsten scharf wird, und die App merkt sich
+  deine. Oft ist es die Ultraweit-Linse, nicht die Hauptkamera. Ein
+  Knopf, hinter dem eine geratene Linse steckt, wäre ein falsches
+  Versprechen. Hat dein Handy nur **eine** Rückkamera, steht die Wahl
+  gar nicht da. **Achtundzwanzig** neue Prüfungen im Code. Neu zu prüfen
+  am Gerät: **Nr. 2801** bis **Nr. 2804**.
+* **Neu in Build 118** — **an der App ändert sich nichts.** Dieser
   Build bringt Prüfungen für die **Buchungsregeln** — der Bildschirm mit
   der größten Lücke der ganzen App: **335 Zeilen** waren ungeprüft.
   Was dort steht, entscheidet bei jedem Abfüllen und jeder Handlung, was
@@ -100,30 +119,6 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
   **sagt**. **Neunundzwanzig** neue
   Prüfungen. Neu zu prüfen am Gerät: **Nr. 4051**, **Nr. 4052** und
   **Nr. 4053**.
-* **Neu in Build 117** — **an der App ändert sich nichts.** Dieser
-  Build bringt Prüfungen für das **Wanderbuch** — ein Bildschirm, von dem
-  bisher nur ein Drittel geprüft war, obwohl er das Einzige ist, was man
-  bei einer Kontrolle vorzeigt. Jetzt steht geprüft, dass die Chip-Reihe
-  **Jahr** erst ab **zwei** Jahren dasteht und die Reihe **Stand** erst ab
-  zwei Ständen — eine Leiste mit einem einzigen Knopf grenzt nichts ein;
-  dass ein angetippter Jahr-Chip nur dessen Umzüge stehen lässt; dass ein
-  Stand-Chip die Umzüge stehen lässt, die ihn **berühren** — als Herkunft
-  **oder** als Ziel, nicht nur als Herkunft; dass **„Alle“** den Filter
-  wieder wegnimmt; dass die beiden Leersätze **verschieden** sind —
-  **„Noch kein Umzug eingetragen“** nur, wenn wirklich keiner da ist, sonst
-  **„Kein Umzug, auf den die Auswahl passt“** (vertauscht hieße es: wer
-  falsch filtert, hält sein Buch für leer); dass die Zahl darüber bei genau
-  einem Umzug **„1 Umzug“** heißt und nicht „1 Umzüge“; dass eine Zeile
-  Volksnamen, Datum und den Weg zeigt; dass bei fehlender Herkunft ein
-  **Fragezeichen** steht und **kein geratener Stand**; dass die eigene
-  Notiz darunter steht und ohne Notiz dort auch nichts; dass eine Zeile
-  antippen das **Volk** aufmacht; und dass die **Zeile im Kopf des
-  Ausdrucks** beim Speichern wirklich geschrieben wird und bei Abbrechen
-  **nicht**. **Achtzehn** neue Prüfungen. **Was weiter Handarbeit
-  bleibt:** das **Drucken** selbst — es gibt das Blatt an Android weiter,
-  und das läuft im Prüfumfeld nicht; die Zeilen **Nr. 108** bis **Nr. 110**
-  prüfst du also nach wie vor am Gerät. Neu zu prüfen am Gerät:
-  **Nr. 4451** und **Nr. 4452**.
 
 ## Die App auf den neuesten Stand bringen
 
@@ -134,7 +129,7 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #118**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #119**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
@@ -581,6 +576,10 @@ Sorten auseinanderhält.
 |---|---|---|---|
 | 280 | **Varroabehandlung** | Saison-Liste → **„Varroabehandlung (Sommer)“** → Packliste (Ameisensäure 200 ml je Volk, Schwammtuch, Schutzbrille, Bodenschieber). Dann am Volk Maßnahme → Art **„Varroabehandlung“** → Mittel „Ameisensäure 60 %“, Menge `200`, Einheit ml → speichern → die App muss fragen, ob sie das Mittel **abbuchen** soll. | |
 | 281 | **Die zweite Ernte** | Am Volk → Maßnahme → **„Honigernte“** → Menge `12` kg → Eimer anlegen lassen → Sorte **Sommerblüte** (nicht Raps). Jetzt liegen zwei Sorten im Keller, und Nr. 409 prüft, ob die Auswertung sie trennt. | |
+| 2801 | **Die Lupe aufmachen** | Mehr → ganz nach unten → **Werkzeug** → **Lupe**. Das Kamerabild steht groß da. Unten eine Leiste mit einem **Zoom-Schieber** (links ein kleines, rechts ein großes Lupenzeichen, rechts daneben die Zahl, etwa **1.0×**) und zwei Knöpfen: **„Fokus halten“** und **„Einfrieren“**. Meldet dein Handy keinen Zoombereich, steht statt des Schiebers der Satz **„Dieses Gerät meldet keinen Zoombereich.“** — dann ist das richtig so und kein Fehler. Den Schieber aufziehen: Die Zahl läuft mit, und das Bild zieht näher heran. Mitten ins Bild tippen: Oben erscheint kurz **„Scharf gestellt“**. **„Fokus halten“** antippen → der Knopf heißt jetzt **„Fokus frei“**, oben steht **„Fokus festgehalten“**, und das Bild pumpt nicht mehr. **„Einfrieren“** antippen → der Knopf heißt **„Weiter“**, oben steht **„Bild steht still“**, das Bild steht. Nochmal → es läuft wieder. | |
+| 2802 | **Die Linsen durchprobieren** | Oben über dem Bild — **nur wenn dein Handy mehrere Rückkameras hat** — eine Reihe **„Linse 1“**, **„Linse 2“**, … und darunter der Satz **„Welche Linse am nächsten scharf wird, sagt Android nicht – probier einmal durch. Die App merkt sich deine.“** Halte etwas Kleines (einen Bleistiftstrich, eine Milbe auf der Windel) **drei bis vier Zentimeter** vor die Kamera und tippe die Linsen der Reihe nach durch: Bei einer wird es scharf, bei den anderen bleibt es matschig. **Schreib mir, welche es war** — Linse 1, 2 oder 3. Jetzt zurück (Pfeil oben links) und die Lupe **nochmal aufmachen**: Es muss **dieselbe Linse** ausgewählt dastehen, die du zuletzt getippt hast. Steht wieder Linse 1 da, obwohl du 2 gewählt hattest, schreib es mir. Hat dein Handy nur eine Rückkamera, steht diese Reihe gar nicht da — auch das ist richtig. | |
+| 2803 | **Das Licht bleibt an** | Oben rechts in der Leiste das **Taschenlampen-Zeichen** antippen: Die Lampe geht an und **bleibt an** — kein Blitz, der einmal aufleuchtet. Das Zeichen ist jetzt die eingeschaltete Lampe. Mit brennender Lampe auf eine **andere Linse** umschalten: Die Lampe muss **weiterbrennen**, nicht ausgehen (dafür wird die Kamera im Hintergrund neu aufgebaut — es kann einen Augenblick flackern, aber am Ende brennt sie). Nochmal antippen → aus. Hat deine gewählte Linse gar keine Lampe, **verschwindet das Zeichen** und einmal steht **„Dieses Gerät hat kein Licht“** da — kein toter Knopf. | |
+| 2804 | **Die Lupe speichert nichts** | Mit der Lupe etwas ansehen, einfrieren, zumachen. Dann in der **Galerie** deines Handys nachsehen und am zuletzt bearbeiteten Volk unter **Fotos**: Es darf **nirgends** ein Bild aus der Lupe liegen. Sie ist zum Hinsehen da. Was aufs Volk soll, fotografierst du weiter an der **Maßnahme** (Nr. 157). | |
 
 ### Verkaufen
 
