@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_report.dart';
 import '../utils/feedback_service.dart';
+import '../widgets/photo_viewer.dart';
 
 /// Abgelegte Fehlerberichte: ansehen, erneut teilen, kopieren, löschen.
 ///
@@ -195,17 +196,23 @@ class _ReportListScreenState extends State<ReportListScreen> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final pfad in pfade)
-                ClipRRect(
+              for (var i = 0; i < pfade.length; i++)
+                // Antippen macht es groß: auf dem Daumennagel ist nicht zu
+                // erkennen, was im Bericht eigentlich zu sehen sein soll.
+                InkWell(
+                  onTap: () => showPhotos(context, pfade, startIndex: i),
                   borderRadius: BorderRadius.circular(8),
-                  child: Image.file(
-                    File(pfad),
-                    width: 120,
-                    height: 160,
-                    fit: BoxFit.cover,
-                    // Ein Bild, das sich nicht lesen lässt, darf das Blatt
-                    // nicht zerreißen — dann steht eben keins da.
-                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.file(
+                      File(pfade[i]),
+                      width: 120,
+                      height: 160,
+                      fit: BoxFit.cover,
+                      // Ein Bild, das sich nicht lesen lässt, darf das Blatt
+                      // nicht zerreißen — dann steht eben keins da.
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
                   ),
                 ),
             ],

@@ -6,6 +6,7 @@ import 'package:beebrain/services/database_service.dart';
 import 'package:beebrain/services/file_picking.dart';
 import 'package:beebrain/services/file_service.dart';
 import 'package:beebrain/utils/file_storage.dart';
+import 'package:beebrain/widgets/photo_viewer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -334,6 +335,27 @@ void main() {
 
       expect(await tester.runAsync(ablage.loadAll), hasLength(1));
       expect(await tester.runAsync(aufDerPlatte), hasLength(1));
+    });
+
+    testWidgets('ein Bild wird groß aufgemacht, mit seinem Namen darüber',
+        (tester) async {
+      await tester.runAsync(() => eineAnlegen('Bescheinigung.jpg'));
+      await oeffne(tester);
+      await wartenAuf(tester, find.text('Bescheinigung.jpg'),
+          warum: 'die Karte');
+
+      // Angetippt wird die Karte selbst: Ein Bild gehört groß, nicht in
+      // eine fremde App. Gewartet wird in Runden – nie mit
+      // pumpAndSettle: Das Bild wird hier nie fertig gelesen, und ein
+      // Warten auf Ruhe liefe in den Zeitablauf.
+      await tester.tap(find.text('Bescheinigung.jpg'));
+      await wartenAuf(tester, find.byType(PhotoViewer),
+          warum: 'der Bildbetrachter');
+
+      expect(find.widgetWithText(AppBar, 'Bescheinigung.jpg'), findsOneWidget,
+          reason: 'oben steht, welche Datei man ansieht');
+      expect(find.text('Bild'), findsNothing,
+          reason: 'mit Dateinamen braucht es keine Zählung');
     });
 
     testWidgets('umbenennen behält die Endung', (tester) async {

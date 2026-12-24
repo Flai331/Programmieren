@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 110 · 23. Dezember 2026
+Stand: Build 111 · 24. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -64,7 +64,18 @@ Am Ende stellst du die Schrift zurück (Nr. 465).
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 110)** — **an der App ändert sich nichts.** Dieser Build
+* **Ganz neu (Build 111)** — **ein Bild im Fehlerbericht lässt sich jetzt
+  groß ansehen.** Bis Build 110 standen die Bilder eines Berichts nur als
+  Daumennagel von 120 × 160 Punkten im Blatt — groß genug, um zu sehen,
+  *dass* ein Bild da ist, zu klein, um zu erkennen, *was* darauf steht.
+  Genau dafür ist es aber da. Tipp das Bild jetzt an: Es geht
+  bildschirmfüllend auf, lässt sich mit zwei Fingern **aufziehen** und bei
+  mehreren Bildern **weiterwischen**; oben steht, das wievielte von wie
+  vielen du ansiehst. Derselbe Betrachter steht jetzt auch hinter einem Bild
+  in **Dateien** — dort stand vorher ein zweiter, eigener, der weder zählte
+  noch sagte, wenn eine Bilddatei kaputt ist. Neu zu prüfen am Gerät:
+  **Nr. 469** und **Nr. 470**.
+* **Neu in Build 110** — **an der App ändert sich nichts.** Dieser Build
   bringt keine neue Funktion, sondern Prüfungen für die zwei Bildschirme, an
   denen am meisten schiefgehen kann, ohne dass man es merkt: den
   **Wärmeschrank** und **„Handlung ausführen“**. Am Wärmeschrank steht jetzt
@@ -340,7 +351,7 @@ Absender und die Eimer ohne Ort da.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #110**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #111**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
@@ -1051,6 +1062,8 @@ Sicherung wirft alles weg, was du bis hierher eingetragen hast.
 | 466 | **Eine alte Sicherung geht noch** | Nur wenn du noch eine Sicherungsdatei aus einem **älteren Build** (vor 106) auf dem Handy oder in der Cloud hast. Mehr → **Zurücklesen** → diese alte Datei: Sie muss **genauso durchlaufen** wie eine neue. Im Bericht danach darf bei **„unbekannt“** eine Tabelle mitgezählt sein (`address_templates`) — das ist richtig so, die gibt es nicht mehr. Alles andere — Völker, Stände, Rechnungen, Eimer, Blühkalender — muss vollständig dastehen. Hast du keine alte Datei mehr, **lass die Zeile aus**. | |
 | 467 | **Der Fehlerbericht zeigt die Seite** | Irgendeine Seite mit Inhalt öffnen (z.B. Völker → ein Volk) → oben das **Käfer-Symbol** antippen. Im Dialog steht unter „Screenshots“ **ein Bild**: Darauf muss **die Seite** zu sehen sein, die du gerade offen hattest — **nicht** der Melde-Dialog über einem dunklen Hintergrund. Tipp das Bild groß oder sieh genau hin. Dann eine Zeile schreiben, auf **„Kopieren“** tippen und den Text irgendwo einfügen: Darin steht ein Block **„📷 BILDER“** mit **„1 Bild gehört zum Bericht: …“** und dem Satz, dass es beim Kopieren nicht mitgeht. Noch einmal mit **zwei** Bildern (eins über das Galerie-Symbol dazu): Beide liegen nebeneinander, bei großer Schrift notfalls **untereinander**, und keins läuft rechts heraus. Zum Schluss über **„Teilen“** weitergeben — dort müssen **beide Bilder** mitgehen. | |
 | 468 | **Ein Fehler, den die App selbst bemerkt, bringt sein Bild mit** | Gehört zu Nr. 467. Einen Fehler **auslösen, ohne ihn zu melden** — am einfachsten: Mehr → **Zurücklesen** und eine Datei wählen, die keine Sicherung ist (irgendein Foto oder PDF). Die App meldet den Fehler selbst. Dann Mehr → **Fehlerberichte**: Oben steht ein neuer Eintrag mit **orangem Warndreieck** und darunter **„· 1 Bild(er)“**. Tipp ihn an → im Blatt steht **oben ein Bild**, darunter der Text mit `📋 PROTOKOLL`. Auf dem Bild muss die Seite zu sehen sein, auf der du warst — **nicht** ein leerer oder schwarzer Rahmen. Ist der Eintrag ohne Bild (steht kein „Bild(er)“ dabei), schreib mir, auf welcher Seite du warst. | |
+| 469 | **Ein Bild im Fehlerbericht groß ansehen** | Gehört zu Nr. 467 und 468. Mehr → **Fehlerberichte** → einen Eintrag antippen, bei dem **„· 1 Bild(er)“** oder mehr dabeisteht. Oben im Blatt steht der Daumennagel → **tipp ihn an**. Das Bild geht **bildschirmfüllend auf**, schwarzer Hintergrund, oben links ein **Kreuz** zum Schließen. Steht nur **ein** Bild im Bericht, heißt die Überschrift schlicht **„Bild“**; bei mehreren steht dort **„Bild 1 von 2“**. Jetzt drei Dinge: **(a)** mit zwei Fingern **aufziehen** — das Bild muss sich vergrößern lassen und schieben, bis du die Schrift auf dem Bildschirmabzug lesen kannst; **(b)** bei mehreren Bildern nach links **wischen** — das nächste kommt, und die Überschrift springt auf **„Bild 2 von 2“** (beim letzten geht es nicht weiter, das ist richtig); **(c)** das **Kreuz** → du bist wieder im Blatt des Berichts, und der Text darunter steht noch da. Tipp dann das **zweite** Vorschaubild an: Es muss **mit dem zweiten aufgehen**, nicht wieder mit dem ersten. | |
+| 470 | **Ein Bild in Dateien groß ansehen** | Gehört zu Nr. 120. Mehr → **Dateien** → eine Karte mit einem **Bild** (JPG oder PNG; hast du keins, hinterleg eines über **„+ Datei“**) → die **Karte antippen** (nicht „Öffnen / Teilen“). Es geht derselbe Betrachter auf wie in Nr. 469 — nur steht oben **der Dateiname** statt einer Zählung. Aufziehen muss gehen, das **Kreuz** bringt dich zurück in die Liste. Dasselbe bei einer **PDF**-Karte: Dort muss weiterhin die **PDF-Ansicht** aufgehen, nicht der Bildbetrachter. | |
 | 465 | **Schrift zurückstellen** | Android → Einstellungen → Anzeige → Schriftgröße zurück auf normal. Sonst prüfst du den nächsten Build wieder mit großer Schrift. | |
 
 ---

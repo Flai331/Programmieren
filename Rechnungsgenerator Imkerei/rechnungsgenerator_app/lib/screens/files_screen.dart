@@ -13,6 +13,7 @@ import '../services/print_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/file_storage.dart';
 import '../widgets/name_picker.dart';
+import '../widgets/photo_viewer.dart';
 import '../widgets/text_prompt.dart';
 
 const _peach = Color(0xFFfda085);
@@ -178,9 +179,7 @@ class _FilesScreenState extends State<FilesScreen> {
           return;
         }
         if (!mounted) return;
-        await Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => _BildAnsicht(datei: datei, pfad: pfad),
-        ));
+        await showPhotos(context, [pfad], title: datei.name);
       case Printable.none:
         // Anzeigen kann die App sie nicht. Statt eines leeren Blatts geht
         // sie an eine App, die mehr kann.
@@ -644,26 +643,6 @@ class _PdfAnsicht extends StatelessWidget {
           canChangeOrientation: false,
           canDebug: false,
           pdfFileName: datei.name,
-        ),
-      );
-}
-
-/// Ein hinterlegtes Bild ansehen — zum Schieben und Zoomen.
-class _BildAnsicht extends StatelessWidget {
-  final StoredFileModel datei;
-  final String pfad;
-
-  const _BildAnsicht({required this.datei, required this.pfad});
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(datei.name)),
-        backgroundColor: Colors.black,
-        body: Center(
-          child: InteractiveViewer(
-            maxScale: 6,
-            child: Image.file(File(pfad)),
-          ),
         ),
       );
 }

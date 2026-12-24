@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:beebrain/screens/report_list_screen.dart';
 import 'package:beebrain/utils/feedback_report.dart';
 import 'package:beebrain/utils/report_store.dart';
+import 'package:beebrain/widgets/photo_viewer.dart';
 
 /// Was man in der Fehlerliste mit einem Bericht tun kann.
 ///
@@ -158,6 +159,83 @@ void main() {
     await tester.runAsync(() async => alle = await ReportStore.list());
     return alle;
   }
+
+  group('Ein Bild groß ansehen', () {
+    /// Legt einen Bericht mit Bildern ab.
+    ///
+    /// Die Dateien müssen nur dasein, nicht lesbar sein: Die Liste prüft
+    /// mit `exists()`, und `flutter_test` dekodiert ohnehin kein Bild von
+    /// der Platte.
+    Future<void> legeAnMitBildern(String id, String titel,
+        List<String> namen) async {
+      for (final name in namen) {
+        await File('${ablage.path}/$name').writeAsString('x');
+      }
+      await ReportStore.save(FeedbackReport(
+        id: id,
+        createdAt: DateTime(2026, 12, 23, 20, 15)
+            .add(Duration(minutes: angelegt++)),
+        title: titel,
+        note: 'Beschreibung zu $titel',
+        log: '[20:15:01] SCREEN: Völker',
+        appVersion: '111',
+        os: 'android 13',
+        screen: 'Völker',
+        photoNames: namen,
+      ));
+    }
+
+    /// Macht das Blatt eines Berichts auf.
+    Future<void> blattAufmachen(WidgetTester tester, String titel) =>
+        tippen(tester, find.text(titel));
+
+    testWidgets('jedes Vorschaubild lässt sich antippen', (tester) async {
+      await listeAufbauen(tester,
+          () => legeAnMitBildern('r1', 'Mit Bildern', ['a.jpg', 'b.jpg']));
+      await blattAufmachen(tester, 'Mit Bildern');
+
+      // Zwei Bilder, zwei Knöpfe – und jeder hat etwas zu tun.
+      final knoepfe = tester.widgetList<InkWell>(find.byType(InkWell)).where(
+          (w) => w.borderRadius == BorderRadius.circular(8) && w.onTap != null);
+      expect(knoepfe.length, 2);
+    });
+
+    testWidgets('das zweite Bild macht den Betrachter beim zweiten auf',
+        (tester) async {
+      await listeAufbauen(tester,
+          () => legeAnMitBildern('r1', 'Mit Bildern', ['a.jpg', 'b.jpg']));
+      await blattAufmachen(tester, 'Mit Bildern');
+
+      // Angetippt wird über den Knopf selbst: Weil kein Bild wirklich
+      // geladen wird, steht an seiner Stelle nichts, worauf ein Finger
+      // träfe – der Weg dahinter ist derselbe.
+      final zweiter = tester
+          .widgetList<InkWell>(find.byType(InkWell))
+          .where((w) =>
+              w.borderRadius == BorderRadius.circular(8) && w.onTap != null)
+          .elementAt(1);
+      await tester.runAsync(() async {
+        zweiter.onTap!();
+        await tester.pump();
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        await tester.pump();
+      });
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PhotoViewer), findsOneWidget);
+      expect(find.text('Bild 2 von 2'), findsOneWidget);
+    });
+
+    testWidgets('ein Bericht ohne Bilder hat auch keinen Knopf',
+        (tester) async {
+      await listeAufbauen(tester, () async => legeAn('r1', 'Ohne Bilder'));
+      await blattAufmachen(tester, 'Ohne Bilder');
+
+      final knoepfe = tester.widgetList<InkWell>(find.byType(InkWell)).where(
+          (w) => w.borderRadius == BorderRadius.circular(8) && w.onTap != null);
+      expect(knoepfe, isEmpty);
+    });
+  });
 
   group('Die leere Liste', () {
     testWidgets('sagt, dass noch nichts da ist', (tester) async {
