@@ -120,6 +120,7 @@ async function syncNow({ manual = false } = {}) {
   } finally {
     syncUi.busy = false;
     renderSyncBadge();
+    readAms();
     if (ui.tab === 'mehr' && !modal().open && !typingInForm()) render();
     if (syncUi.pending) { syncUi.pending = false; scheduleSync(500); }
   }
@@ -980,6 +981,7 @@ async function moveSpool(s, loc) {
   if (s.location && s.location.kind === 'box') s.homeLocation = s.location;
   s.location = loc;
   s.inventoryMissing = false; // wer eine Rolle wegräumt, hat sie wiedergefunden
+  if (loc && loc.kind === 'ams') state.settings.amsAt = { ...(state.settings.amsAt || {}), [`${loc.unit || 1}:${loc.slot}`]: new Date().toISOString() };
   await save();
   render();
   spoolDetail(s.id);
@@ -1012,6 +1014,62 @@ async function pickAms(id, unit, slot) {
     toast(`„${L.spoolTitle(occ)}“ → ${L.locationLabel(occ.location)}`);
   }
   await moveSpool(s, loc);
+}
+
+// ---------- AMS automatisch lesen ----------
+
+const AMS_PAUSE = 3 * 60_000;
+const amsRead = { at: 0, busy: false, unknown: [] };
+
+const amsBusyUi = () => modal().open || typingInForm() || !!state.settings.inventory;
+
+/** AMS-Belegung aus der Bambu-Cloud holen. Automatische Läufe stören nie und melden keine Fehler. */
+async function readAms({ manual = false } = {}) {
+  if (!meta.url || !meta.bambu || !meta.bambu.angemeldet || !navigator.onLine || !state.settings.amsUnits) {
+    if (manual) toast('Dafür Google-Abgleich und Bambu-Anmeldung unter „Mehr“ einrichten');
+    return;
+  }
+  if (amsRead.busy || (!manual && (Date.now() - amsRead.at < AMS_PAUSE || amsBusyUi()))) return;
+  amsRead.busy = true;
+  amsRead.at = Date.now();
+  try {
+    if (manual) toast('Lese AMS …');
+    const r = await S.makeCaller(meta.url, meta.key)({ a: 'bambuSpools' });
+    if (!r || !r.ok) throw new Error((r && r.fehler) || 'unbekannt');
+    if (!manual && amsBusyUi()) { amsRead.at = 0; return; }
+    const plan = L.planAmsSync(r.rollen || [], state.spools, state.settings, state.settings.amsSnap || {});
+    const changed = L.applyAms(state.spools, state.settings, plan.moves, plan.removals);
+    for (const m of plan.moves) {
+      const s = spoolById(m.spoolId);
+      s.cloudId = m.cloudId;
+      if (m.rfid) s.rfid = m.rfid;
+    }
+    const at = { ...(state.settings.amsAt || {}) };
+    for (const m of plan.moves) at[`${m.loc.unit}:${m.loc.slot}`] = new Date().toISOString();
+    const snapNew = JSON.stringify(plan.snapshot) !== JSON.stringify(state.settings.amsSnap || {});
+    if (changed.length || snapNew) {
+      state.settings.amsSnap = plan.snapshot;
+      state.settings.amsAt = at;
+      await save();
+    }
+    const unknownNew = JSON.stringify(plan.unknown) !== JSON.stringify(amsRead.unknown);
+    amsRead.unknown = plan.unknown;
+    if ((changed.length || unknownNew) && !amsBusyUi()) render();
+    if (changed.length) toast('AMS aktualisiert: ' + changed.map((s) => `${L.spoolTitle(s)} → ${L.locationLabel(s.location)}`).join(' · '), 5000);
+    else if (manual) toast('AMS gelesen – nichts Neues');
+  } catch (e) {
+    if (manual) toast('AMS lesen fehlgeschlagen: ' + e.message);
+  } finally {
+    amsRead.busy = false;
+  }
+}
+
+function amsBar() {
+  if (!meta.url || !meta.bambu || !meta.bambu.angemeldet || !state.settings.amsUnits) return '';
+  const u = amsRead.unknown;
+  return `<p style="margin:0 0 10px"><button data-act="ams-read">🔄 AMS neu lesen</button></p>
+    ${u.length ? `<div class="card"><b>Unbekannte Rolle im AMS</b>${u.map((x) => `<div>${sw(x.colorHex, 's')} ${esc(x.title)} · ${esc(L.locationLabel(x.loc))}</div>`).join('')}
+      <p style="margin:8px 0 0"><button class="primary" data-act="ams-unknown">Zuordnen</button></p></div>` : ''}`;
 }
 
 // ---------- Boxen sortieren ----------
@@ -1076,6 +1134,7 @@ function viewBoxes() {
     </div>`;
   }
   html += '</div>';
+  html += amsBar();
   for (let u = 1; u <= st.amsUnits; u++) {
     html += `<h2>🖨️ AMS ${u}</h2><div class="card"><div class="slots">`;
     for (let p = 1; p <= 4; p++) {
@@ -1185,13 +1244,26 @@ function printCard(p) {
   </div>`;
 }
 
+/** Welche Rollen wurden für diese Drucke benutzt und wie viel davon? */
+function usedSpools(prints) {
+  const sum = new Map();
+  for (const p of prints) for (const f of p.filaments || []) {
+    const s = spoolById(f.spoolId);
+    if (s) sum.set(s, (sum.get(s) || 0) + (Number(f.grams) || 0));
+  }
+  return sum.size ? `<h3>Benutzte Rollen</h3><div class="card">${[...sum].map(([s, grams]) => `<div>${sw(s.colorHex, 's')} ${esc(L.spoolTitle(s))} · <b>${g1(grams)} g</b></div>`).join('')}</div>` : '';
+}
+
 function spoolSelect(name, selectedId, filament) {
   const ranked = filament ? L.rankSpools(filament, state.spools, state.prints) : state.spools.filter((s) => !s.archived).map((s) => ({ spool: s, remaining: rem(s).remaining }));
   const sel = selectedId ? spoolById(selectedId) : null;
   if (sel && sel.archived) ranked.push({ spool: sel, remaining: rem(sel).remaining });
+  const opt = (x) => `<option value="${x.spool.id}" ${x.spool.id === selectedId ? 'selected' : ''}>${x.slotHit ? '✓ ' : ''}${esc(L.spoolTitle(x.spool))} · ${L.formatGrams(x.remaining)} · ${esc(L.locationLabel(x.spool.location))}</option>`;
+  const fits = filament && filament.type ? ranked.filter((x) => x.materialMatch && (x.slotHit || x.distance <= 25)).slice(0, 6) : [];
+  const others = ranked.filter((x) => !fits.includes(x));
   return `<select name="${name}">
     <option value="">— keine Rolle (zählt nicht) —</option>
-    ${ranked.map((x) => `<option value="${x.spool.id}" ${x.spool.id === selectedId ? 'selected' : ''}>${esc(L.spoolTitle(x.spool))} · ${L.formatGrams(x.remaining)} · ${esc(L.locationLabel(x.spool.location))}</option>`).join('')}
+    ${fits.length ? `<optgroup label="Passt">${fits.map(opt).join('')}</optgroup><optgroup label="Alle anderen">${others.map(opt).join('')}</optgroup>` : others.map(opt).join('')}
   </select>`;
 }
 
@@ -1335,12 +1407,23 @@ function importDialog(drafts, errors, opts = {}) {
     const form = $('#import-form', root);
     form.addEventListener('change', (e) => {
       if (e.target.name && e.target.name.endsWith('_inc')) e.target.closest('.draft').classList.toggle('off', !e.target.checked);
+      // gleicher AMS-Slot und gleiche Farbe in weiteren Drucken: Auswahl mitziehen
+      const m = /^d(\d+)_s(\d+)$/.exec(e.target.name || '');
+      if (!m) return;
+      e.target.dataset.hand = '1';
+      const f = drafts[m[1]].filaments[m[2]];
+      if (f.amsSlot === null || f.amsSlot === undefined) return;
+      drafts.forEach((d, i) => (d.filaments || []).forEach((g, j) => {
+        const other = form.elements[`d${i}_s${j}`];
+        if (other && other !== e.target && !other.dataset.hand && g.amsSlot === f.amsSlot && g.colorHex === f.colorHex && g.type === f.type) other.value = e.target.value;
+      }));
     });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(form);
       let n = 0;
       const orderIds = [];
+      const booked = [];
       for (let i = 0; i < drafts.length; i++) {
         if (fd.get(`d${i}_inc`) !== 'on') continue;
         const d = drafts[i];
@@ -1357,10 +1440,14 @@ function importDialog(drafts, errors, opts = {}) {
         }
         if (d.device) p.device = d.device;
         state.prints.push(p);
+        booked.push(p);
         orderIds.push(p.orderId);
         n++;
       }
       thumbUrls.forEach((u) => u && URL.revokeObjectURL(u));
+      const learned = L.learnAms(booked, state.settings);
+      L.applyAms(state.spools, state.settings, learned.moves);
+      state.settings.amsAt = learned.at;
       if (opts.inbox) await markInboxDone(drafts.map((d) => d.taskId).filter(Boolean));
       const low = await afterBooking(orderIds);
       await save();
@@ -1553,6 +1640,7 @@ function orderDetail(id) {
           <div class="meta muted">${L.formatMoney(r.pricePerKg)}/kg${r.priceSource === 'avg' ? ' (Ø, Rolle ohne Preis)' : r.priceSource === 'default' ? ' (angenommen – Rollenpreis eintragen)' : ''} · ${L.formatMoney(r.costPiece)} pro Stück</div>
         </div>`).join('')}</div>` : ''}
 
+      ${usedSpools(prints)}
       <h3>Drucke (${prints.length})</h3>
       ${prints.length ? `<div class="list">${prints.map(printCard).join('')}</div>` : '<p class="muted">Noch keine. Beim Import einer Datei diesen Auftrag wählen.</p>'}
       <p><button class="small" data-act="order-print" data-id="${o.id}">＋ Druck manuell hinzufügen</button></p>
@@ -2672,7 +2760,7 @@ function spoolsClearDialog() {
   });
 }
 
-async function bambuLibraryDialog() {
+async function bambuLibraryDialog(only = null) {
   openModal(`${head('Filament-Bibliothek von Bambu')}<div class="mbody"><p>Lade deine Rollen aus der Bambu-Cloud …</p></div>`);
   let r;
   try {
@@ -2691,7 +2779,7 @@ async function bambuLibraryDialog() {
   }
   const seenIds = new Set();
   const cloud = (r.rollen || []).filter((c) => {
-    if (Number(c.status) === 2 || seenIds.has(String(c.id))) return false;
+    if (Number(c.status) === 2 || seenIds.has(String(c.id)) || (only && !only.has(String(c.id)))) return false;
     seenIds.add(String(c.id));
     return true;
   });
@@ -2769,6 +2857,7 @@ async function bambuLibraryDialog() {
         if (!sp.bambuId && b.bambuId) sp.bambuId = b.bambuId;
         if (!sp.colorHex && b.colorHex) sp.colorHex = b.colorHex;
         verk++;
+        if (b.ams && b.ams.unit <= state.settings.amsUnits) L.applyAms(state.spools, state.settings, [{ spoolId: sp.id, loc: b.ams }]);
         if (fd.get('take' + i) === 'on' && b.remaining !== null) {
           sp.weighings = sp.weighings || [];
           sp.weighings.push({ date: now, remaining: b.remaining, source: 'bambu' });
@@ -2781,6 +2870,7 @@ async function bambuLibraryDialog() {
         if (!sp.cloudId) continue;
         if (seen.has(sp.cloudId) && !linked.has(sp.id)) delete sp.cloudId; else seen.set(sp.cloudId, sp.id);
       }
+      amsRead.unknown = amsRead.unknown.filter((x) => !state.spools.some((s) => s.cloudId === x.cloudId));
       await save();
       closeModal();
       render();
@@ -3144,6 +3234,8 @@ document.addEventListener('click', async (e) => {
     case 'inbox-open': openInbox(); break;
     case 'bambu-login': bambuLoginDialog(); break;
     case 'bambu-lib': bambuLibraryDialog(); break;
+    case 'ams-read': await readAms({ manual: true }); break;
+    case 'ams-unknown': bambuLibraryDialog(new Set(amsRead.unknown.map((x) => x.cloudId))); break;
     case 'bambu-push': bambuPushDialog(); break;
     case 'spools-clear': spoolsClearDialog(); break;
     case 'tare-guess': tareGuessDialog(); break;

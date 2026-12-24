@@ -371,16 +371,18 @@ export function rankSpools(filament, spools, prints) {
     let score = 0;
     if (fMat && sMat) score += fMat === sMat ? 40 : -40;
     if (Number.isFinite(d)) score += Math.max(-30, 40 - d * 2);
+    let slotHit = false;
     if (filament.amsSlot != null && s.location && s.location.kind === 'ams') {
       const global = (Number(s.location.unit || 1) - 1) * 4 + Number(s.location.slot) - 1;
-      if (global === Number(filament.amsSlot)) score += 30;
+      slotHit = global === Number(filament.amsSlot);
+      if (slotHit) score += 30;
     }
     if (s.location && s.location.kind === 'ams') score += 10;
     if (s.location && s.location.kind === 'printer') score += 8;
     if (filament.bambuId && s.bambuId && filament.bambuId === s.bambuId) score += 10;
     const rem = spoolRemaining(s, prints).remaining;
     if (rem <= 0) score -= 50;
-    out.push({ spool: s, score, distance: d, remaining: rem, materialMatch: fMat === sMat });
+    out.push({ spool: s, score, distance: d, remaining: rem, materialMatch: fMat === sMat, slotHit });
   }
   return out.sort((a, b) => b.score - a.score);
 }
@@ -388,6 +390,9 @@ export function rankSpools(filament, spools, prints) {
 /** Beste Rolle, wenn sie sicher genug passt – sonst null. */
 export function suggestSpool(filament, spools, prints) {
   const ranked = rankSpools(filament, spools, prints);
+  // Die Rolle im genutzten AMS-Slot zählt, auch wenn die Farbe etwas abweicht (aber nicht ganz anders ist)
+  const inSlot = ranked.find((x) => x.slotHit && x.materialMatch && (!Number.isFinite(x.distance) || x.distance <= 60));
+  if (inSlot) return inSlot.spool;
   const top = ranked[0];
   if (!top) return null;
   if (!top.materialMatch && materialBase(filament.type)) return null;
@@ -1003,7 +1008,9 @@ export function bambuToSpool(c, settings = {}) {
   const gesamt = Number(c.gesamt) > 0 ? Number(c.gesamt) : (settings.defaultNet || 1000);
   const rest = Number.isFinite(Number(c.rest)) && c.rest !== null && c.rest !== '' ? Math.max(0, Math.min(gesamt, Number(c.rest))) : null;
   let ams = null;
-  const a = Number(c.ams), sl = Number(c.slot);
+  // leer/null darf nicht als 0 (= AMS 1 Slot 1) gelten
+  const num = (v) => (v === null || v === undefined || v === '' ? NaN : Number(v));
+  const a = num(c.ams), sl = num(c.slot);
   if (c.imDrucker && Number.isInteger(a) && a >= 0 && a < 16 && Number.isInteger(sl) && sl >= 0 && sl < 4) ams = { kind: 'ams', unit: a + 1, slot: sl + 1 };
   return {
     brand: String(c.marke || '').trim(),
@@ -1241,4 +1248,117 @@ export function applyBoxSort(plan) {
     c.spool.homeLocation = c.homeLocation;
     if (c.location && c.location.kind === 'box') c.spool.inventoryMissing = false;
   }
+}
+
+// ---------- AMS automatisch übernehmen ----------
+
+const slotKey = (loc) => `${loc.unit || 1}:${loc.slot}`;
+const changedAt = (c) => Number(c.geaendert) || Date.parse(c.geaendert) || 0;
+
+/**
+ * AMS-Belegung aus der Bambu-Bibliothek mit dem letzten gelesenen Stand vergleichen.
+ * Nur Änderungen werden übernommen, damit von Hand Umgeräumtes nicht zurückspringt.
+ * Sicher erkannt wird eine Rolle nur über die Verknüpfung oder ihren RFID-Chip.
+ */
+export function planAmsSync(cloud, spools, settings, snapshot = {}) {
+  const live = spools.filter((s) => !s.archived);
+  const byId = new Map();
+  for (const c of cloud) if (Number(c.status) !== 2 && !byId.has(String(c.id))) byId.set(String(c.id), c);
+  const rows = [...byId.values()].map((c) => ({ c, b: bambuToSpool(c) }));
+  const links = cloudLinks([...byId.values()], live);
+  const claims = new Map();
+  for (const r of rows) {
+    if (!r.b.ams || r.b.ams.unit > (Number(settings.amsUnits) || 0)) continue;
+    const key = slotKey(r.b.ams);
+    claims.set(key, [...(claims.get(key) || []), r]);
+  }
+  const find = (r) => {
+    const linked = live.find((s) => links.get(s.id) === r.b.cloudId);
+    if (linked) return linked;
+    const same = r.b.rfid ? live.filter((s) => validRfid(s.rfid) === r.b.rfid) : [];
+    return same.length === 1 ? same[0] : null;
+  };
+  const next = { ...snapshot };
+  const moves = [], removals = [], unknown = [];
+  const claimed = new Set();
+  for (const [key, list] of claims) {
+    list.sort((a, b) => changedAt(b.c) - changedAt(a.c));
+    // zwei gleich aktuelle Einträge für einen Slot: nicht raten
+    if (list.length > 1 && changedAt(list[0].c) === changedAt(list[1].c)) continue;
+    const r = list[0];
+    claimed.add(r.b.cloudId);
+    const s = find(r);
+    if (!s) unknown.push({ cloudId: r.b.cloudId, loc: r.b.ams, title: spoolTitle(r.b), colorHex: r.b.colorHex });
+    if (snapshot[key] === r.b.cloudId) continue;
+    next[key] = r.b.cloudId;
+    if (s) moves.push({ spoolId: s.id, loc: r.b.ams, cloudId: r.b.cloudId, rfid: r.b.rfid });
+  }
+  for (const [key, id] of Object.entries(snapshot)) {
+    if (claims.has(key)) continue;
+    const r = rows.find((x) => x.b.cloudId === id);
+    if (!r) continue; // Eintrag fehlt in der Liste: kein Beweis, dass die Rolle raus ist
+    delete next[key];
+    if (claimed.has(id) || r.b.ams) continue;
+    const s = find(r);
+    if (s && s.location && s.location.kind === 'ams' && slotKey(s.location) === key) removals.push(s.id);
+  }
+  return { moves, removals, unknown, snapshot: next };
+}
+
+/**
+ * Rollen in AMS-Slots legen bzw. herausnehmen (verändert die Rollen).
+ * Erst alle Beteiligten wegnehmen, dann setzen – so funktioniert auch ein Tausch.
+ * Gibt die tatsächlich geänderten Rollen zurück.
+ */
+export function applyAms(spools, settings, moves, removals = []) {
+  const get = (id) => spools.find((s) => s.id === id);
+  const before = new Map(spools.map((s) => [s.id, s.location]));
+  const lift = (s) => {
+    if (s.location && s.location.kind === 'box') s.homeLocation = s.location;
+    s.location = { kind: 'none' };
+  };
+  const goHome = (s, from) => {
+    const home = s.homeLocation && !occupant(s.homeLocation, spools, s.id) ? s.homeLocation : null;
+    const box = from && from.kind === 'box' && !occupant(from, spools, s.id) ? from : null;
+    s.location = home || box || firstFreeSlot(spools, settings, s.id) || { kind: 'none' };
+  };
+  const todo = moves.map((m) => ({ s: get(m.spoolId), loc: m.loc }))
+    .filter((m) => m.s && !sameLocation(m.s.location, m.loc));
+  const out = removals.map(get).filter(Boolean);
+  for (const s of out) lift(s);
+  for (const m of todo) lift(m.s);
+  const pushed = [];
+  for (const m of todo) {
+    const occ = occupant(m.loc, spools, m.s.id);
+    if (occ) { lift(occ); pushed.push([occ, before.get(m.s.id)]); }
+    m.s.location = { ...m.loc };
+    m.s.inventoryMissing = false;
+  }
+  // Verdrängte Rollen: eigener Platz, sonst der Box-Platz der neuen Rolle, sonst irgendein freier
+  for (const [s, from] of [...out.map((s) => [s, null]), ...pushed]) {
+    if (!todo.some((m) => m.s === s)) goHome(s, from);
+  }
+  return spools.filter((s) => JSON.stringify(before.get(s.id)) !== JSON.stringify(s.location));
+}
+
+/**
+ * Aus gebuchten Drucken lernen, welche Rolle in welchem Slot steckt (nur Handy, ohne Bambu-Bibliothek).
+ * Zählt nur, wenn der Druck neuer ist als die letzte bekannte Änderung an diesem Slot.
+ */
+export function learnAms(prints, settings) {
+  const at = { ...(settings.amsAt || {}) };
+  const moves = new Map();
+  for (const p of [...prints].sort((a, b) => String(a.date).localeCompare(String(b.date)))) {
+    for (const f of p.filaments || []) {
+      const n = f.amsSlot;
+      if (n === null || n === undefined || !f.spoolId || n >= (Number(settings.amsUnits) || 0) * 4) continue;
+      const loc = { kind: 'ams', unit: Math.floor(n / 4) + 1, slot: (n % 4) + 1 };
+      const key = slotKey(loc);
+      if (String(p.date) <= String(at[key] || '')) continue;
+      at[key] = p.date;
+      for (const [k, m] of moves) if (m.spoolId === f.spoolId) moves.delete(k);
+      moves.set(key, { spoolId: f.spoolId, loc });
+    }
+  }
+  return { moves: [...moves.values()], at };
 }

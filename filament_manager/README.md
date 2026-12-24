@@ -23,6 +23,14 @@ Die App slict nicht selbst. In einem Auftrag gibt **🖨️ Slicen** neben einer
 dem Handy weiter, z. B. [OrcaStudio für Android](https://github.com/BaIanced/OrcaStudio-Android) (privates Projekt, nicht
 von Bambu). Geslict und gedruckt wird dort.
 
+## AMS automatisch
+
+Die App liest beim Öffnen und alle paar Minuten die AMS-Plätze aus der Bambu-Filament-Bibliothek („🔄 AMS neu lesen“ unter
+*Boxen & AMS* geht sofort). Erkannt werden verknüpfte Rollen und Rollen mit RFID-Chip, alle anderen stehen als
+„Unbekannte Rolle“ zum Zuordnen da. Wie aktuell Bambus Liste ist, bestimmt Bambu (Bambu Studio trägt die Plätze ein).
+Zusätzlich lernt die App beim Buchen eines Drucks, welche Rolle in welchem Slot steckt. Im Auftrag stehen die benutzten
+Rollen.
+
 ## Boxen sortieren
 
 Nach der Inventur (oder über **🗂 Boxen sortieren**) schlägt die App eine neue Ordnung vor: nach Material, dann Farbe,
