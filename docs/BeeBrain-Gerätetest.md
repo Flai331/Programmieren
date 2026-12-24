@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 117 · 24. Dezember 2026
+Stand: Build 118 · 24. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -64,7 +64,43 @@ Am Ende stellst du die Schrift zurück (Nr. 465).
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 117)** — **an der App ändert sich nichts.** Dieser
+* **Ganz neu (Build 118)** — **an der App ändert sich nichts.** Dieser
+  Build bringt Prüfungen für die **Buchungsregeln** — der Bildschirm mit
+  der größten Lücke der ganzen App: **335 Zeilen** waren ungeprüft.
+  Was dort steht, entscheidet bei jedem Abfüllen und jeder Handlung, was
+  vom Lager abgeht; eine Regel, die still falsch bucht, merkt man erst,
+  wenn der Bestand nicht mehr stimmt. Jetzt steht geprüft, dass der Satz
+  über „Handlungen am Lager“ nur dasteht, solange es eine einzige
+  Handlung gibt; dass ein Handlungs-Chip nur die Zeilen dieser Handlung
+  stehen lässt; dass eine Handlung, zu der Zeilen gespeichert sind, **zur
+  Wahl steht, auch wenn sie im Verzeichnis gar nicht mehr existiert** —
+  sonst wären ihre Regeln unerreichbar und würden weiter buchen; dass eine
+  Größe, die man nur dazugenommen hat, beim Handlungswechsel **wieder
+  wegfällt**, solange keine Zeile darin steht; dass die beiden Leersätze
+  **verschieden** sind („Keine Zeile ohne Größe“ gegen „Noch keine Zeile
+  für diese Größe“); dass der Knopf „Vorschlag übernehmen“ **nur** an
+  einer Größen-Karte des **Abfüllens** steht und nicht an der Karte für
+  jede Größe und nicht bei einer eigenen Handlung — was bei „Kerzen
+  ziehen“ draufgeht, weiß die App nicht und rät es nicht; dass die
+  Vorschau darunter mit **120 Stück** rechnet und ein Zwölftel zu **10**
+  macht; dass eine Zeile, die so nicht buchbar ist, **rot gekennzeichnet**
+  wird statt still zu fehlen; dass die Größe, aus der man gekommen ist,
+  den **Rahmen** bekommt; dass eine Größe mit Karte nicht **doppelt**
+  angeboten wird; dass „Übernehmen“ grau bleibt, solange keine gültige
+  Größe dasteht — über und unter den Grenzen auch; dass eine **eigene**
+  Größe wie `80 g` ihre Karte bekommt; dass eine neue Zeile in einem
+  Größen-Abschnitt den Haken „Größe aus dem Vorgang“ **von Anfang an**
+  gesetzt hat und in der Karte für jede Größe nicht; dass „Das entsteht
+  bei dieser Handlung“ nur bei **Zugang** dasteht und beim Zurückschalten
+  auf Abgang **zurückgesetzt** wird; dass „Ändern“ **dieselbe** Zeile
+  trifft, keine zweite anlegt und sie dabei **an ihrer Stelle lässt** —
+  wer die obere Zeile ändert, will sie nicht am Ende wiederfinden; dass
+  „Entfernen“ genau die eine wegnimmt und die andere stehen lässt;
+  und dass der Vorschlag die drei Zeilen wirklich anlegt und es
+  **sagt**. **Neunundzwanzig** neue
+  Prüfungen. Neu zu prüfen am Gerät: **Nr. 4051**, **Nr. 4052** und
+  **Nr. 4053**.
+* **Neu in Build 117** — **an der App ändert sich nichts.** Dieser
   Build bringt Prüfungen für das **Wanderbuch** — ein Bildschirm, von dem
   bisher nur ein Drittel geprüft war, obwohl er das Einzige ist, was man
   bei einer Kontrolle vorzeigt. Jetzt steht geprüft, dass die Chip-Reihe
@@ -88,22 +124,6 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
   und das läuft im Prüfumfeld nicht; die Zeilen **Nr. 108** bis **Nr. 110**
   prüfst du also nach wie vor am Gerät. Neu zu prüfen am Gerät:
   **Nr. 4451** und **Nr. 4452**.
-* **Neu in Build 116** — **drei Bilder lassen sich jetzt groß
-  ansehen.** Seit Build 111 geht ein Bild im Fehlerbericht und in Dateien
-  bildschirmfüllend auf. An **drei** Stellen stand es weiter nur als
-  Daumennagel: das **Etikett am Eimer** (160 Punkte hoch), die **Bilder an
-  einer Maßnahme** (88 × 88 Punkte) und der **Beleg an einer Lieferung**.
-  Gerade dort gehört das Hinsehen hin — ein Etikett, dessen Sorte man nicht
-  lesen kann, und eine Lieferscheinkopie, auf der keine Zeile zu erkennen
-  ist, sind keine Belege. Jetzt macht **Antippen** sie groß auf: aufziehen,
-  bei mehreren weiterwischen, oben steht, was man ansieht (**„Etikett“**,
-  **„Beleg“**) oder bei den Maßnahmenbildern das wievielte von wie vielen.
-  Am Eimer war das Antippen bisher mit **Ersetzen** belegt — wer hinsehen
-  wollte, bekam die Kamera. Das Ersetzen steht dort jetzt als eigener Knopf
-  **„Anderes Foto“** unter dem Bild; an der Maßnahme nimmt das **Kreuz**
-  weiterhin ein Bild weg, es liegt über dem Bild und greift zuerst. Sechs
-  neue Prüfungen. Neu zu prüfen am Gerät: **Nr. 1571**, **Nr. 1671** und
-  **Nr. 2691**.
 
 ## Die App auf den neuesten Stand bringen
 
@@ -114,7 +134,7 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #117**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #118**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
@@ -737,6 +757,9 @@ etwas ändert. Darum: **nach dem Aufhängen BeeBrain einmal öffnen.**
 | 403 | **Umlagern — zwei Buchungen, eine Menge** | Am **500-g-Glas-Posten** aus Nr. 43 (Mehr → Lager → Posten antippen) steht unter „Orte“ eine Zeile je Ort mit der Menge daneben. Schreib dir den **Gesamtbestand** oben auf. Am Ort „Keller Regal“ rechts das **⋮** → **Umlagern** → Menge `20` → **Wohin: 〈ein anderer Ort〉** → **Umlagern**. Danach: im Keller **20 weniger**, am Ziel **20 mehr**, und der **Gesamtbestand ist unverändert** — umlagern verschiebt, es schafft nichts. Unten in der Buchungsliste stehen dafür **zwei** Zeilen mit Grund **Umlagerung**: `−20` mit „umgelagert nach 〈Ziel〉“ und `+20` mit „umgelagert aus Keller Regal“. Lösch **eine** davon → **beide** gehen zusammen weg, und der Bestand steht wieder wie vorher. Ein Posten darf an **mehreren** Orten liegen. | |
 | 404 | **Am Ort nachsehen** | Mehr → Orte → „Keller Regal“ → **Am Ort**: welche Eimer hier stehen, welches Material hier liegt, welche Völker hier sind — alles gerechnet aus den Buchungen. Mit Etikett zum Drucken. | |
 | 405 | **Handlung ausführen** | Mehr → **Buchungsregeln** ansehen: welche Posten abgehen, welche entstehen, Menge je Stück, je Glasgröße getrennt. Dann Mehr → **Handlung ausführen** → Wachs einschmelzen oder Kerzen ziehen: Stückzahl, Größe, Sorte → gebucht wird, was die Regel vorgibt. Nach der Größe wird **nur dann gefragt**, wenn eine Regel-Zeile eine verlangt. Fehlt zu einer Zeile der Posten, steht sie **rot** da mit einem Knopf **„anlegen“**; ist keine einzige Zeile buchbar, erscheint beim Buchen die rote Meldung **„Keine Zeile lässt sich buchen – es fehlen die Posten“**, und gebucht wird **nichts**. Passen zu einer Zeile **mehrere** Posten, stehen sie als Knöpfe darunter — die App rät nicht. | |
+| 4051 | **Eine eigene Glasgröße dazunehmen** | Mehr → **Buchungsregeln**, ganz unten **„Für eine Größe getrennt festlegen“** → ins Feld **„andere Größe…“** `80 g` eintippen → **Übernehmen**. Es kommt eine Karte **„80 g-Gläser“** dazu. Die Einheit darfst du mitschreiben; **Übernehmen bleibt grau**, solange nichts Gültiges dasteht — auch bei einer Zahl über **25 000** oder unter **10** — dieselben Grenzen, die im Dialog darunter stehen. Schalt jetzt auf eine andere Handlung und wieder zurück: die Karte ist **wieder weg**, weil keine Zeile darin steht. Das ist Absicht — eine leere Karte merkt sich die App nicht. | |
+| 4052 | **Beim Abfüllen stehen die üblichen Größen von selbst da** | Dieselbe Seite, Handlung **Abfüllen**: unter **„Gilt für jede Größe“** stehen Karten für **250 g**, **500 g** und **1000 g**, auch wenn für keine davon eine eigene Zeile eingetragen ist. Das ist **Absicht**: Beim Abfüllen rechnet die App mit Glasgrößen, also bietet sie die üblichen an. Folge davon — und darum such nicht danach: der Knopf **„Für eine Größe getrennt festlegen“** zeigt dort **keine Knöpfe** mehr, nur noch das Eintippfeld. Bei einer **eigenen** Handlung (**Kerzen ziehen**) ist es umgekehrt: dort steht **keine** leere Glas-Karte, weil die App nicht weiß, was dort draufgeht. | |
+| 4053 | **Vorschlag übernehmen, dann ändern und entfernen** | An einer leeren Größen-Karte des **Abfüllens** den Knopf **„Vorschlag übernehmen“** → es erscheinen **drei** Zeilen (**Gläser**, **Etiketten**, **Gewährverschlüsse**, je **× 1**) und unten die Meldung **„Vorschlag übernommen – ändern kannst du ihn jederzeit“**. Dann an einer Zeile rechts das **⋮** → **Ändern** → Menge auf `2` → **Übernehmen**: es bleiben **drei** Zeilen, eine davon mit **× 2** — **nicht vier**. Darunter rechnet die Zeile **„bei 120 Stück: …“** mit. Dann **⋮ → Entfernen** an derselben Zeile: sie ist weg, die beiden anderen stehen noch. | |
 | 406 | **Die Handlungen sind deine Liste** | Mehr → Verzeichnisse → **Handlungen am Lager** und **Lager-Kategorien**: dasselbe wie bei den anderen Verzeichnissen. | |
 
 ## Dezember / Januar — Restentmilbung und Jahresabschluss
