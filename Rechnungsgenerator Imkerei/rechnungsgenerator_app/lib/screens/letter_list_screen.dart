@@ -24,14 +24,36 @@ class _LetterListScreenState extends State<LetterListScreen> {
     _future = FeedbackService.measure('Briefe laden', _db.getAllLetters);
   }
 
-  void _reload() => setState(() => _future = _db.getAllLetters());
+  /// Die Liste neu holen.
+  ///
+  /// Der Rückruf hat **geschweifte Klammern**, keinen Pfeil. Ein Pfeilrumpf
+  /// gibt den Wert seines Ausdrucks zurück, und der Wert einer Zuweisung ist
+  /// das Zugewiesene – hier also ein Future. Ein [setState], dessen Rückruf
+  /// ein Future liefert, läuft in eine Zusicherung von Flutter; das Neuladen
+  /// nach dem Löschen brach genau daran ab.
+  void _reload() {
+    setState(() {
+      _future = _db.getAllLetters();
+    });
+  }
+
+  /// Der Betreff, wenn einer dasteht – sonst `null`.
+  ///
+  /// Steht an **einer** Stelle, damit die Liste und die Rückfrage dasselbe
+  /// sehen: Ein Betreff aus lauter Leerzeichen ist dasselbe wie keiner.
+  /// Vorher fiel nur `null` auf den Ersatz zurück, und ein leerer Betreff
+  /// stand in der Rückfrage als nichts zwischen zwei Anführungszeichen.
+  static String? _betreff(LetterModel l) {
+    final text = (l.subject ?? '').trim();
+    return text.isEmpty ? null : text;
+  }
 
   Future<void> _delete(LetterModel l) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Brief löschen'),
-        content: Text('„${l.subject ?? "Brief"}“ wirklich löschen?'),
+        content: Text('„${_betreff(l) ?? 'Brief'}“ wirklich löschen?'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -118,9 +140,7 @@ class _LetterListScreenState extends State<LetterListScreen> {
                           Row(children: [
                             Expanded(
                               child: Text(
-                                l.subject?.isNotEmpty == true
-                                    ? l.subject!
-                                    : '(ohne Betreff)',
+                                _betreff(l) ?? '(ohne Betreff)',
                                 style: const TextStyle(
                                     fontWeight: FontWeight.w700, fontSize: 14),
                                 overflow: TextOverflow.ellipsis,

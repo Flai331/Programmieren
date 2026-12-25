@@ -64,7 +64,46 @@ Am Ende stellst du die Schrift zurück (Nr. 465).
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 121)** — **ein Satz, der nie kam.** Dieser Build
+* **Ganz neu (Build 122)** — **zwei Listen ohne eine einzige
+  Prüfung.** Dieser Build bringt Prüfungen für die **Einkäufe** und
+  die **Briefe** — 467 Zeilen Oberfläche, zu denen es bis jetzt
+  **keine** gab. Geprüft steht nun, dass das **laufende Jahr** immer
+  als Jahreszahl dasteht, auch in einer leeren App und auch dann, wenn
+  nur ältere Lieferungen da sind — sonst gäbe es keine Zahl, unter der
+  die erste Lieferung landen kann; dass die Jahre **absteigend**
+  stehen, das neueste links; dass die drei Kopfzahlen **Eingekauft**,
+  **Vorsteuer** und **Offen** nur das **gewählte** Jahr rechnen und
+  beim Jahrwechsel **alle drei** wechseln; dass der Filter „Offen“
+  wirklich nur die Unbezahlten stehen lässt; dass in der Zeile
+  **Datum · Rechnungsnummer · Satz** steht und ein fehlendes Stück
+  **keinen leeren Trenner** hinterlässt; dass eine Lieferung ohne
+  Lieferant als „ohne Lieferant“ dasteht statt als leere Zeile; und
+  dass bei leerer Liste der Knopf zum Eintragen nur **ohne** den Filter
+  „Offen“ erscheint — ist alles bezahlt, ist eine neue Lieferung
+  nicht die Antwort.
+  Bei den Briefen steht geprüft, dass **Versandt** und **Entwurf** sich
+  nicht vertauschen; dass **Name · Ort** ohne Ort keinen Trenner
+  behält und ohne Namen einen Gedankenstrich bekommt; dass das
+  **Briefdatum** zählt und nur ohne es das Anlagedatum einspringt;
+  und dass **Abbrechen** beim Löschen den Brief auch **in der
+  Datenbank** stehen lässt.
+  Dabei kamen zwei Fehler heraus, beide **behoben**. Der eine war nur
+  im Prüfbetrieb zu sehen und nie auf deinem Gerät: Das Neuladen nach
+  dem Löschen eines Briefes lief in eine Zusicherung von Flutter, weil
+  der Pfeilrumpf im Aufruf ein Future zurückgab. Der andere **ist** am
+  Gerät zu sehen: Ein Brief, dessen Betreff nur aus **Leerzeichen**
+  besteht, stand in der Liste als „(ohne Betreff)“, in der Rückfrage
+  beim Löschen aber als **nichts zwischen zwei Anführungszeichen** —
+  man konnte nicht lesen, was man da löscht. Jetzt sehen Liste und
+  Rückfrage dieselbe Regel. Prüfzeile dafür: **Nr. 1791**.
+  **Sechsundzwanzig** neue Prüfungen im Code, Mutationsrunde **28 von 28**
+  tot — zwei überlebten den ersten Lauf und haben jetzt ihren eigenen
+  Test: der **grüne und rote Punkt** vor jeder Zeile (vertauscht liest man
+  jede bezahlte Lieferung als offen) und der Fall, dass das **gewählte
+  Jahr wegfällt**, weil seine letzte Lieferung gelöscht wurde — dann muss
+  die Auswahl auf das neueste Jahr springen, sonst stünde die Liste ohne
+  Grund leer.
+* **Neu in Build 121** — **ein Satz, der nie kam.** Dieser Build
   bringt Prüfungen für **Futter und Einkauf** — 541 Zeilen Oberfläche,
   zu denen es bis jetzt **keine einzige** gab (gerechnet wurde schon
   geprüft, angezeigt nicht). Dabei kam ein echter Fehler heraus, und
@@ -90,30 +129,6 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
   Liste dabei unverändert lässt; und dass ein anderes Basisjahr die
   ganze Liste neu rechnet. **Zweiundzwanzig** neue Prüfungen im Code,
   Mutationsrunde **21 von 21** tot.
-* **Neu in Build 120** — **an der App ändert sich nichts.** Dieser
-  Build bringt Prüfungen für die **Vorlagen** und den **Entwurfsbogen**,
-  auf dem die Felder des Belegs mit dem Finger geschoben werden — zwei
-  Stellen mit zusammen **über tausend Zeilen**, zu denen es bis jetzt
-  **keine einzige** Prüfung gab. Geprüft steht jetzt, dass „DIN 5008
-  Standard“ Bilder und Logo wirklich abräumt und Farbe und Schriftgröße
-  auf die Standardwerte setzt; dass eine eigene Vorlage mit **getrimmtem**
-  Namen gespeichert wird und **oben** in der Liste steht; dass ein
-  **leerer** Name nichts speichert und es sagt; dass Abbrechen in jedem
-  der Dialoge nichts an der Datei ändert; dass Löschen genau **eine**
-  Vorlage trifft und die andere stehen lässt; und dass ohne Firmendaten
-  der Satz kommt, was zuerst fehlt, statt eines Dialogs ins Leere.
-  Am Entwurfsbogen steht geprüft, dass ein Element beim Schieben **am
-  Blattrand stehen bleibt** statt halb hinauszuwandern; dass die Lage
-  **erst beim Loslassen** gespeichert wird und nicht bei jedem Millimeter;
-  dass die fünf Griffe die Größe in die richtige Richtung ändern und
-  **nie unter 20 Punkte** gehen — sonst wäre das Element nicht mehr zu
-  fassen; dass die Spiegelknöpfe **nur bei Bildern** stehen, weil ein
-  Textblock nichts zu spiegeln hat; und dass ein altes gespeichertes
-  Layout beim Öffnen **auf die DIN-Lagen gezogen** wird, statt mit
-  überlappenden Adressblöcken dazustehen. **Fünfundvierzig** neue
-  Prüfungen im Code. Neu zu prüfen am Gerät: **Nr. 4801** bis
-  **Nr. 4804** — vor allem **Nr. 4802**, die einzige Frage, die nur das
-  Gerät beantwortet: **ob dein Finger die schmalen Griffe trifft.**
 
 ## Die App auf den neuesten Stand bringen
 
@@ -124,7 +139,7 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #121**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #122**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
@@ -398,6 +413,7 @@ zurückstellst.
 | 177 | **Der Beleg geht, der Honig bleibt** | Eine Lieferung mit Honig **löschen**: Die Frage muss sagen, dass die **zugekauften Eimer im Honiglager bleiben, nur ohne Lieferung dahinter**. Löschen → die Eimer sind **noch da**, die Lieferungs-Zeile an ihnen ist **weg**. | |
 | 178 | **Material liefern lassen** | Dieselbe Maske, diesmal nur **Lagerposten**: Rechnungsnummer, 19 %, Haken „bezahlt“ **aus**, zwei Zeilen mit Posten, Menge und Preis → speichern. Liegt die Ware im Lager, am angegebenen **Ort**? Kam die Frage **„Preis im Lager mitziehen?“**, und steht danach der **Netto**-Preis am Posten? | |
 | 179 | **Ein Brief** | Reiter Briefe → neuer Brief an den Honiglieferanten: Empfänger, Zusatzzeile, Betreff, Anrede, Text, Gruß, Faltmarken **aus** → speichern → zurück → wieder aufmachen: Text **und** die Faltmarken-Einstellung müssen dastehen. Dann drucken oder als PDF senden. | |
+| 1791 | **Ein Betreff aus Leerzeichen** | Gehört zu Nr. 179. Noch einen Brief anlegen, aber als **Betreff nur ein paar Leerzeichen** eintippen → speichern → zurück zur Liste. Die Zeile muss „**(ohne Betreff)**“ heißen. Jetzt an derselben Zeile **Löschen** antippen: In der Rückfrage muss „**„Brief“ wirklich löschen?**“ stehen — mit dem Wort **Brief** zwischen den Anführungszeichen, **nicht** eine leere Stelle. Bis Build 121 stand dort nichts. **Abbrechen** → der Brief bleibt. | |
 | 180 | **Eine andere Absenderanschrift** | Mehr → Einstellungen → Firma → **„Absenderanschriften“** → unten rechts **„Absender“** → Name `Hofladen Degen`, Straße `Dorfstraße 4`, PLZ `26197`, Ort `Großenkneten` → speichern. Die Zeile zeigt **„Dorfstraße 4 · 26197 Großenkneten“** und **„auf 0 Belegen“**. | |
 | 181 | **Eine halbe Anschrift geht nicht** | Noch einen anlegen, die PLZ **leer** lassen → speichern: Eine Meldung sagt, dass alle vier Felder gebraucht werden. Nichts wird angelegt. | |
 | 182 | **Am Brief wählbar** | Im Brief über dem Empfänger der Abschnitt **„Absender“** mit der Auswahl und der Zeile, die zeigt, was gedruckt wird. `Hofladen Degen` wählen → speichern → PDF: dieselbe Anschrift oben. | |
