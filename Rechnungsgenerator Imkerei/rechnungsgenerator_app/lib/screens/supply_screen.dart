@@ -184,13 +184,21 @@ class _SupplyScreenState extends State<SupplyScreen>
                       style: const TextStyle(fontSize: 14, color: _peach)),
                 ),
             ],
+            // Zwei verschiedene Lagen, zwei verschiedene Sätze. Früher
+            // hingen beide an derselben Bedingung: Dann war der Satz
+            // „Noch keine Zahl“ nie zu erreichen – ist nämlich bei jedem
+            // Volk eine Zahl da und fehlt nichts, sind auch alle am Ziel –
+            // und bei lauter ungewogenen Völkern stand gar nichts da.
             if (fehlt == 0 && plan.unknown.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 12),
-                child: Text(
-                    plan.doneCount == 0
-                        ? 'Noch keine Zahl – es ist nichts gewogen.'
-                        : 'Alle Völker sind am Ziel.',
+                child: Text('Alle Völker sind am Ziel.',
+                    style: const TextStyle(fontSize: 14, color: _green)),
+              )
+            else if (fehlt == 0 && plan.doneCount == 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text('Noch keine Zahl – es ist nichts gewogen.',
                     style: const TextStyle(fontSize: 14, color: _green)),
               ),
           ],
@@ -393,8 +401,9 @@ class _SupplyScreenState extends State<SupplyScreen>
             Text(
                 kaufen == 0
                     ? 'Es reicht alles.'
-                    : '$kaufen ${kaufen == 1 ? 'Posten' : 'Posten'} '
-                        'nachkaufen',
+                    // „Posten“ heißt im Plural genauso – eine Fallunter-
+                    // scheidung wäre zweimal dasselbe Wort.
+                    : '$kaufen Posten nachkaufen',
                 style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,

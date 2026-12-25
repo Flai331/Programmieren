@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 120 · 25. Dezember 2026
+Stand: Build 121 · 25. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -64,7 +64,33 @@ Am Ende stellst du die Schrift zurück (Nr. 465).
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 120)** — **an der App ändert sich nichts.** Dieser
+* **Ganz neu (Build 121)** — **ein Satz, der nie kam.** Dieser Build
+  bringt Prüfungen für **Futter und Einkauf** — 541 Zeilen Oberfläche,
+  zu denen es bis jetzt **keine einzige** gab (gerechnet wurde schon
+  geprüft, angezeigt nicht). Dabei kam ein echter Fehler heraus, und
+  der ist **behoben**: Stehen Völker da, von denen **keines** gewogen
+  ist, stand im Futterbedarf **gar kein Satz** über die Gesamtlage. Der
+  Satz „Noch keine Zahl – es ist nichts gewogen.“ war an dieselbe
+  Bedingung gehängt wie „Alle Völker sind am Ziel.“ und darum nie zu
+  erreichen — und wer nichts liest, denkt, es sei nichts zu tun. Jetzt
+  hat jede der beiden Lagen ihren eigenen Satz. Prüfzeile dafür:
+  **Nr. 3761**.
+  Sonst steht nun geprüft, dass der Fortschrittskreis steht, solange die
+  Zahlen kommen; dass ohne Völker der Hinweis kommt und **keine
+  Null-Zahl**, die nach guter Nachricht aussähe; dass die drei Kopfzahlen
+  stimmen und nebeneinander unter ihren Überschriften stehen; dass ohne
+  Futterausbeute **keine** Kilo-Futter-Zahl erfunden wird, sondern der
+  Hinweis kommt, **wo** sie einzutragen ist; dass ein Stand, an dem kein
+  Volk Futter braucht, **gar nicht** erscheint; dass Völker ohne Zahl
+  unter „Ohne Zahl (n)“ mit ihrem Grund stehen statt weggelassen zu
+  werden; dass in der Einkaufsliste „Es reicht alles.“ und
+  „N Posten nachkaufen“ nicht zu vertauschen sind; dass bei einem
+  Posten, der reicht, rechts **nichts** steht — auch keine „0 Stk“;
+  dass „Völker geplant“ eine **0** und Buchstaben abweist und die
+  Liste dabei unverändert lässt; und dass ein anderes Basisjahr die
+  ganze Liste neu rechnet. **Zweiundzwanzig** neue Prüfungen im Code,
+  Mutationsrunde **21 von 21** tot.
+* **Neu in Build 120** — **an der App ändert sich nichts.** Dieser
   Build bringt Prüfungen für die **Vorlagen** und den **Entwurfsbogen**,
   auf dem die Felder des Belegs mit dem Finger geschoben werden — zwei
   Stellen mit zusammen **über tausend Zeilen**, zu denen es bis jetzt
@@ -88,25 +114,7 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
   Prüfungen im Code. Neu zu prüfen am Gerät: **Nr. 4801** bis
   **Nr. 4804** — vor allem **Nr. 4802**, die einzige Frage, die nur das
   Gerät beantwortet: **ob dein Finger die schmalen Griffe trifft.**
-* **Neu in Build 119** — **die Lupe.** Unter **Mehr → Werkzeug**
-  steht ein neuer Bildschirm **„Lupe“**: das Kamerabild groß auf dem
-  ganzen Schirm, zum Ansehen von etwas Kleinem — eine Milbe auf der
-  Windel, ein Stift in der Zelle, ein Flügel, der nicht stimmt. Zoom,
-  Fokus festhalten, Bild anhalten, und das Licht als **Dauerlampe**: es
-  bleibt an, bis du es ausmachst, auch wenn du die Linse wechselst.
-  **Sie speichert nichts** — kein Foto, keine Ablage; was dokumentiert
-  werden soll, geht weiter über das Foto an der Maßnahme.
-  **Und was sie nicht kann:** Es gibt **keinen Knopf „Makro“**, und das
-  ist Absicht. Android sagt Flutter nicht, welche der Rückkameras die
-  Makro-Linse ist — weder die Brennweite noch die kürzeste Entfernung,
-  auf die sie scharf stellt, kommen durch. Darum stehen die Rückkameras
-  schlicht als **„Linse 1“, „Linse 2“, „Linse 3“** zur Wahl: einmal
-  durchprobieren, welche am nächsten scharf wird, und die App merkt sich
-  deine. Oft ist es die Ultraweit-Linse, nicht die Hauptkamera. Ein
-  Knopf, hinter dem eine geratene Linse steckt, wäre ein falsches
-  Versprechen. Hat dein Handy nur **eine** Rückkamera, steht die Wahl
-  gar nicht da. **Achtundzwanzig** neue Prüfungen im Code. Neu zu prüfen
-  am Gerät: **Nr. 2801** bis **Nr. 2804**.
+
 ## Die App auf den neuesten Stand bringen
 
 | Nr. | Was tun | Was dastehen muss | ✓ |
@@ -116,7 +124,7 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #120**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #121**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
@@ -718,6 +726,7 @@ etwas ändert. Darum: **nach dem Aufhängen BeeBrain einmal öffnen.**
 
 | Nr. | Was tun | Was dastehen muss | ✓ |
 |---|---|---|---|
+| 3761 | **Ist nichts gewogen, steht es da** | Gehört zu Nr. 372. Leg einen **neuen Stand** mit **zwei Völkern** an und **wieg keins davon** (Zielgewicht muss gesetzt sein, Nr. 52). Im Futterbedarf muss oben in der Karte der grüne Satz **„Noch keine Zahl – es ist nichts gewogen.“** stehen — und **nicht** „Alle Völker sind am Ziel.“. Bis Build 120 stand dort **gar nichts**, und eine leere Karte sieht aus wie „nichts zu tun“. Wieg dann **eins** der beiden: Der Satz verschwindet, die Völkerzeile und der Abschnitt „Ohne Zahl (1)“ stehen da. | |
 | 377 | **Wintervorbereitung** | Saison-Liste → **„Wintervorbereitung“** → Packliste (Mäusegitter, Spanngurt je Volk) → je Volk eine Maßnahme „Sonstiges“ mit Notiz. | |
 | 378 | **Wiegen** | Am Volk → Maßnahme → Art **„Wiegen“** → Gewicht eintragen. Mach das an allen Völkern, **eines absichtlich ohne**. | |
 | 379 | **Stockgewicht in der Auswertung** | Reiter Stats → **Stockgewicht**: je Volk am Jahresende, wer **am Ziel** ist und wer **darunter** (Ziel aus Nr. 52), und welche Völker **nicht gewogen** wurden — das Volk aus Nr. 378 muss dort stehen. | |
