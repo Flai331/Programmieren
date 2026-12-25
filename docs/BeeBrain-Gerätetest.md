@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 119 · 24. Dezember 2026
+Stand: Build 120 · 25. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -64,7 +64,31 @@ Am Ende stellst du die Schrift zurück (Nr. 465).
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 119)** — **die Lupe.** Unter **Mehr → Werkzeug**
+* **Ganz neu (Build 120)** — **an der App ändert sich nichts.** Dieser
+  Build bringt Prüfungen für die **Vorlagen** und den **Entwurfsbogen**,
+  auf dem die Felder des Belegs mit dem Finger geschoben werden — zwei
+  Stellen mit zusammen **über tausend Zeilen**, zu denen es bis jetzt
+  **keine einzige** Prüfung gab. Geprüft steht jetzt, dass „DIN 5008
+  Standard“ Bilder und Logo wirklich abräumt und Farbe und Schriftgröße
+  auf die Standardwerte setzt; dass eine eigene Vorlage mit **getrimmtem**
+  Namen gespeichert wird und **oben** in der Liste steht; dass ein
+  **leerer** Name nichts speichert und es sagt; dass Abbrechen in jedem
+  der Dialoge nichts an der Datei ändert; dass Löschen genau **eine**
+  Vorlage trifft und die andere stehen lässt; und dass ohne Firmendaten
+  der Satz kommt, was zuerst fehlt, statt eines Dialogs ins Leere.
+  Am Entwurfsbogen steht geprüft, dass ein Element beim Schieben **am
+  Blattrand stehen bleibt** statt halb hinauszuwandern; dass die Lage
+  **erst beim Loslassen** gespeichert wird und nicht bei jedem Millimeter;
+  dass die fünf Griffe die Größe in die richtige Richtung ändern und
+  **nie unter 20 Punkte** gehen — sonst wäre das Element nicht mehr zu
+  fassen; dass die Spiegelknöpfe **nur bei Bildern** stehen, weil ein
+  Textblock nichts zu spiegeln hat; und dass ein altes gespeichertes
+  Layout beim Öffnen **auf die DIN-Lagen gezogen** wird, statt mit
+  überlappenden Adressblöcken dazustehen. **Fünfundvierzig** neue
+  Prüfungen im Code. Neu zu prüfen am Gerät: **Nr. 4801** bis
+  **Nr. 4804** — vor allem **Nr. 4802**, die einzige Frage, die nur das
+  Gerät beantwortet: **ob dein Finger die schmalen Griffe trifft.**
+* **Neu in Build 119** — **die Lupe.** Unter **Mehr → Werkzeug**
   steht ein neuer Bildschirm **„Lupe“**: das Kamerabild groß auf dem
   ganzen Schirm, zum Ansehen von etwas Kleinem — eine Milbe auf der
   Windel, ein Stift in der Zelle, ein Flügel, der nicht stimmt. Zoom,
@@ -83,43 +107,6 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
   Versprechen. Hat dein Handy nur **eine** Rückkamera, steht die Wahl
   gar nicht da. **Achtundzwanzig** neue Prüfungen im Code. Neu zu prüfen
   am Gerät: **Nr. 2801** bis **Nr. 2804**.
-* **Neu in Build 118** — **an der App ändert sich nichts.** Dieser
-  Build bringt Prüfungen für die **Buchungsregeln** — der Bildschirm mit
-  der größten Lücke der ganzen App: **335 Zeilen** waren ungeprüft.
-  Was dort steht, entscheidet bei jedem Abfüllen und jeder Handlung, was
-  vom Lager abgeht; eine Regel, die still falsch bucht, merkt man erst,
-  wenn der Bestand nicht mehr stimmt. Jetzt steht geprüft, dass der Satz
-  über „Handlungen am Lager“ nur dasteht, solange es eine einzige
-  Handlung gibt; dass ein Handlungs-Chip nur die Zeilen dieser Handlung
-  stehen lässt; dass eine Handlung, zu der Zeilen gespeichert sind, **zur
-  Wahl steht, auch wenn sie im Verzeichnis gar nicht mehr existiert** —
-  sonst wären ihre Regeln unerreichbar und würden weiter buchen; dass eine
-  Größe, die man nur dazugenommen hat, beim Handlungswechsel **wieder
-  wegfällt**, solange keine Zeile darin steht; dass die beiden Leersätze
-  **verschieden** sind („Keine Zeile ohne Größe“ gegen „Noch keine Zeile
-  für diese Größe“); dass der Knopf „Vorschlag übernehmen“ **nur** an
-  einer Größen-Karte des **Abfüllens** steht und nicht an der Karte für
-  jede Größe und nicht bei einer eigenen Handlung — was bei „Kerzen
-  ziehen“ draufgeht, weiß die App nicht und rät es nicht; dass die
-  Vorschau darunter mit **120 Stück** rechnet und ein Zwölftel zu **10**
-  macht; dass eine Zeile, die so nicht buchbar ist, **rot gekennzeichnet**
-  wird statt still zu fehlen; dass die Größe, aus der man gekommen ist,
-  den **Rahmen** bekommt; dass eine Größe mit Karte nicht **doppelt**
-  angeboten wird; dass „Übernehmen“ grau bleibt, solange keine gültige
-  Größe dasteht — über und unter den Grenzen auch; dass eine **eigene**
-  Größe wie `80 g` ihre Karte bekommt; dass eine neue Zeile in einem
-  Größen-Abschnitt den Haken „Größe aus dem Vorgang“ **von Anfang an**
-  gesetzt hat und in der Karte für jede Größe nicht; dass „Das entsteht
-  bei dieser Handlung“ nur bei **Zugang** dasteht und beim Zurückschalten
-  auf Abgang **zurückgesetzt** wird; dass „Ändern“ **dieselbe** Zeile
-  trifft, keine zweite anlegt und sie dabei **an ihrer Stelle lässt** —
-  wer die obere Zeile ändert, will sie nicht am Ende wiederfinden; dass
-  „Entfernen“ genau die eine wegnimmt und die andere stehen lässt;
-  und dass der Vorschlag die drei Zeilen wirklich anlegt und es
-  **sagt**. **Neunundzwanzig** neue
-  Prüfungen. Neu zu prüfen am Gerät: **Nr. 4051**, **Nr. 4052** und
-  **Nr. 4053**.
-
 ## Die App auf den neuesten Stand bringen
 
 | Nr. | Was tun | Was dastehen muss | ✓ |
@@ -129,7 +116,7 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #119**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #120**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
@@ -203,6 +190,10 @@ Volk.
 | 46 | **Mittelwände knapp halten** | Am Posten „Mittelwände“ nur **5 Stück** einbuchen. Bei sieben Völkern werden im Frühjahr 4 je Volk gebraucht — das muss in Nr. 128 als Fehlmenge auffallen. | |
 | 47 | **Kunden anlegen** | Reiter Kunden → zwei anlegen, einen **mit** E-Mail-Adresse und einen **ohne**. Die Kundennummer vergibt die App — prüf, dass die zweite weiterzählt. | |
 | 48 | **Vorlage wählen** | Reiter Vorlagen → „DIN 5008 Standard“ anwenden. Dann einmal **Eigene Vorlage erstellen** aufmachen: Logo, Kopfbild, Farben, Schriftgrößen, Felder auf der Vorschau mit dem Finger verschieben. | |
+| 4801 | **Eine eigene Vorlage speichern** | Gehört zu Nr. 48. Reiter **Vorlagen** → **Design anpassen** → stell eine Farbe und eine Schriftgröße ein → zurück zu **Vorlagen** → **Aktuelles Design speichern**. Gib als Namen `  Imkerei Sommer  ` ein — **mit Leerzeichen vorn und hinten**. Unten muss **„✓ Vorlage „Imkerei Sommer“ gespeichert“** kommen, und in der Liste steht sie **ganz oben**, ohne die Leerzeichen. Noch einmal auf **Aktuelles Design speichern**, diesmal das Feld **leer** lassen und auf Speichern: Es muss **„Kein Name eingegeben.“** kommen und **keine zweite Vorlage** dazukommen. | |
+| 4802 | **Am Entwurfsbogen schieben und größer ziehen** | Reiter **Vorlagen** → **Design anpassen** → auf die große Vorschau: Tipp ein Feld an (z. B. den Adressblock) — es bekommt einen Rahmen und an den vier Seiten je einen **schmalen Griff**, unten rechts eine **orange Ecke**. **Erst schieben:** Zieh das Feld mitten auf der Fläche nach links oben über den Blattrand hinaus — es muss **am Rand stehen bleiben**, nicht halb verschwinden. **Dann größer ziehen:** Versuch es an jedem der vier Randgriffe und an der orangen Ecke. **Schreib mir, was davon geht und was nicht.** Die Griffe sind nur **vier Punkte** breit — im Code greifen alle fünf, aber ob ein Finger sie am Gerät trifft, sagt nur das Gerät. Geht einer nicht, wird er im nächsten Build breiter. | |
+| 4803 | **Die Vorlage anwenden und löschen** | Leg mit Nr. 4801 eine **zweite** Vorlage an (anderer Name, andere Farbe) — jetzt stehen zwei in der Liste. Änder das Design auf etwas Drittes, dann tipp die **erste** Vorlage an → Rückfrage **„„Imkerei Sommer“ anwenden?“** mit dem Satz, dass die aktuellen Einstellungen überschrieben werden → **anwenden**: Farbe und Schriftgröße müssen wieder die von Nr. 4801 sein. Dann an derselben Vorlage auf **Löschen** → bestätigen: **Nur sie** verschwindet, die zweite steht noch da. | |
+| 4804 | **DIN 5008 räumt wirklich ab** | Gehört zu Nr. 48. Lad in **Design anpassen** ein **Logo** und ein **Kopfbild** hoch und stell eine bunte Tabellenüberschrift ein. Zurück zu **Vorlagen** → **„DIN 5008 Standard“** → Rückfrage lesen (drei Punkte: keine Bilder, schwarze Überschrift, Standard-Layout) → **anwenden**. Dann wieder in **Design anpassen**: **Logo und Kopfbild sind weg**, die Tabellenüberschrift ist **schwarz**, und die Felder auf der Vorschau stehen wieder an den DIN-Stellen. Druck eine Rechnung: Auf dem Beleg ist kein Bild mehr. | |
 | 49 | **Daten aus dem Rechnungsgenerator** | Mehr → Daten übernehmen: Absender, Bankdaten, Farben. Das Logo geht nur über eine Datei. | |
 | 50 | **Was nicht mitkommt, steht da** | Nimm eine Datei aus dem Rechnungsgenerator, in der **Rechnungen** stehen. Nach dem Übernehmen muss unter den Hinweisen eine Zeile stehen, die die **Anzahl nennt** („3 Rechnungen stehen in der Datei – übernommen wurden sie nicht“). Der alte Satz „Rechnungen sind nicht dabei“ darf dann **nicht** mehr kommen. Bis Build 92 kam genau der, und die Rechnungen fielen still unter den Tisch. | |
 | 51 | **Artikel aus der Datei** | Steht in derselben Datei eine **Artikel**-Liste, muss auch dafür eine Zeile mit Anzahl kommen und auf den Reiter **„Artikel“** verweisen. Steht keine darin, darf dazu **gar nichts** stehen. In der Kopfzeile („Übernommen: …“) dürfen Artikel und Rechnungen **nicht** auftauchen — übernommen werden sie nicht. | |
