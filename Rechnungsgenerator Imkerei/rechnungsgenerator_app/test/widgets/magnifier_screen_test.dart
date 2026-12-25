@@ -3,6 +3,7 @@
 
 import 'package:beebrain/screens/magnifier_screen.dart';
 import 'package:beebrain/services/database_service.dart';
+import 'package:beebrain/services/lens_info_service.dart';
 import 'package:beebrain/services/personalization_service.dart';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
@@ -71,6 +72,7 @@ void main() {
     MagnifierScreen.kamerasOverride = null;
     MagnifierScreen.startOverride = null;
     MagnifierScreen.zoomBereichOverride = null;
+    LensInfoService.holenOverride = null;
     dienst.databaseOverride = null;
     dienst.resetForTests();
     await db.close();
@@ -532,6 +534,189 @@ void main() {
       expect(find.text('Einfrieren'), findsOneWidget);
       // Ob dabei das Licht brennt, lässt sich mit der Naht nicht prüfen:
       // ohne Steuerung gibt es keine Lampe, die man einschalten könnte.
+    });
+  });
+
+  group('Die Linsen beim Namen', () {
+    /// Android meldet für diese Kennungen die Angaben [info].
+    void linsenMelden(Map<String, LensInfo> info) {
+      LensInfoService.holenOverride = () async => info;
+    }
+
+    testWidgets('die Linse mit der kleinsten Naheinstellgrenze heißt Makro',
+        (tester) async {
+      bildschirmGross(tester);
+      MagnifierScreen.kamerasOverride = () async => [hinten1, hinten2];
+      MagnifierScreen.startOverride = () async => null;
+      linsenMelden({
+        'hinten1': const LensInfo(naheCm: 4),
+        'hinten2': const LensInfo(naheCm: 12),
+      });
+
+      await oeffne(tester);
+
+      expect(find.text('Makro (4 cm)'), findsOneWidget,
+          reason: 'Die Linse, die am nächsten scharf stellt, muss als Makro '
+              'erkennbar sein.');
+    });
+
+    testWidgets('die andere Linse heißt nach ihrer Zahl, nicht Makro',
+        (tester) async {
+      bildschirmGross(tester);
+      MagnifierScreen.kamerasOverride = () async => [hinten1, hinten2];
+      MagnifierScreen.startOverride = () async => null;
+      linsenMelden({
+        'hinten1': const LensInfo(naheCm: 4),
+        'hinten2': const LensInfo(naheCm: 12),
+      });
+
+      await oeffne(tester);
+
+      expect(find.text('12 cm'), findsOneWidget,
+          reason: 'Eine Linse mit gemessener Zahl heißt nach der Zahl.');
+      expect(find.textContaining('Makro (12'), findsNothing,
+          reason: 'Nur die Linse mit der kleinsten Grenze ist Makro. Hieße '
+              'die zweite auch so, wäre das eine falsche Auskunft.');
+    });
+
+    testWidgets(
+        'eine Linse ohne Zahl heißt weiter nach ihrer Stelle, und die anderen '
+        'springen nicht', (tester) async {
+      bildschirmGross(tester);
+      MagnifierScreen.kamerasOverride = () async => [hinten1, hinten2, hinten3];
+      MagnifierScreen.startOverride = () async => null;
+      linsenMelden({
+        'hinten1': const LensInfo(naheCm: 4),
+        'hinten3': const LensInfo(naheCm: 12),
+      });
+
+      await oeffne(tester);
+
+      expect(find.text('Makro (4 cm)'), findsOneWidget);
+      expect(find.text('12 cm'), findsOneWidget,
+          reason: 'Die dritte Linse hat eine Zahl und heißt nach ihr.');
+      expect(find.text('Linse 2'), findsOneWidget,
+          reason: 'Die zweite Linse hat keine Zahl und heißt darum Linse 2. '
+              'Ihre Stelle bleibt, damit die Nummern nicht springen.');
+      expect(find.text('Linse 3'), findsNothing,
+          reason: 'Die dritte Linse hat eine Zahl; „Linse 3“ wäre veraltet.');
+    });
+
+    testWidgets(
+        'kommt zu keiner Linse etwas, bleibt alles wie vorher – auch der Satz',
+        (tester) async {
+      bildschirmGross(tester);
+      MagnifierScreen.kamerasOverride = () async => [hinten1, hinten2];
+      MagnifierScreen.startOverride = () async => null;
+      linsenMelden({});
+
+      await oeffne(tester);
+
+      expect(find.text('Linse 1'), findsOneWidget);
+      expect(find.text('Linse 2'), findsOneWidget);
+      expect(find.textContaining('Makro'), findsNothing,
+          reason: 'Ohne eine gemessene Zahl gibt es kein Makro, auch nicht '
+              'geraten.');
+      expect(
+        find.text('Welche Linse am nächsten scharf wird, sagt Android nicht – '
+            'probier einmal durch. Die App merkt sich deine.'),
+        findsOneWidget,
+        reason: 'Weiß die App von keiner Linse etwas, muss der alte Satz '
+            'stehen, Wort für Wort.',
+      );
+    });
+
+    testWidgets(
+        'eine Brennweite ohne Naheinstellgrenze zählt als nichts bekannt',
+        (tester) async {
+      bildschirmGross(tester);
+      MagnifierScreen.kamerasOverride = () async => [hinten1, hinten2];
+      MagnifierScreen.startOverride = () async => null;
+      linsenMelden({
+        'hinten1': const LensInfo(brennweiteMm: 2.2),
+        'hinten2': const LensInfo(brennweiteMm: 5.1),
+      });
+
+      await oeffne(tester);
+
+      expect(find.text('Linse 1'), findsOneWidget,
+          reason: 'Eine Brennweite sagt nichts über die Entfernung; die Linse '
+              'darf nicht nach einer Zahl heißen, die es nicht gibt.');
+      expect(find.textContaining('sagt Android nicht'), findsOneWidget,
+          reason: 'Ohne Naheinstellgrenze stimmt der alte Satz noch.');
+    });
+
+    testWidgets(
+        'kommt zu mindestens einer Linse eine Zahl, steht der neue Satz da',
+        (tester) async {
+      bildschirmGross(tester);
+      MagnifierScreen.kamerasOverride = () async => [hinten1, hinten2];
+      MagnifierScreen.startOverride = () async => null;
+      linsenMelden({'hinten1': const LensInfo(naheCm: 4)});
+
+      await oeffne(tester);
+
+      expect(find.textContaining('Die Zahl ist die nächste Entfernung'),
+          findsOneWidget,
+          reason: 'Sobald Android eine Zahl nennt, muss der Satz erklären, '
+              'was sie bedeutet.');
+      expect(find.textContaining('sagt Android nicht'), findsNothing,
+          reason: 'Der alte Satz sagt, Android verrate nichts – das stimmt '
+              'dann nicht mehr.');
+    });
+
+    testWidgets('ohne Angaben aus dem Kanal bleibt die Lupe benutzbar',
+        (tester) async {
+      bildschirmGross(tester);
+      MagnifierScreen.kamerasOverride = () async => [hinten1, hinten2];
+      MagnifierScreen.startOverride = () async => null;
+      // Die Naht schweigt: so wie der Dienst außerhalb von Android.
+      LensInfoService.holenOverride = () async => const {};
+
+      await oeffne(tester);
+
+      expect(find.byType(ChoiceChip), findsNWidgets(2),
+          reason: 'Fehlen die Angaben, muss die Wahl trotzdem da sein.');
+    });
+  });
+
+  group('Die Beschriftung einer Linse', () {
+    test('ohne Zahl heißt sie nach ihrer Stelle', () {
+      expect(MagnifierScreen.linseText(2, null, makro: false), 'Linse 3',
+          reason: 'Die Stelle zählt ab eins, auch ohne Zahl.');
+    });
+
+    test('mit Zahl wird auf ganze Zentimeter gerundet', () {
+      expect(
+        MagnifierScreen.linseText(0, const LensInfo(naheCm: 3.6), makro: false),
+        '4 cm',
+        reason: 'Der Chip zeigt ganze Zentimeter, nicht Nachkommastellen.',
+      );
+    });
+
+    test('die kleinste gemessene Grenze ist Makro, bei Gleichstand die erste',
+        () {
+      final kameras = [hinten1, hinten2, hinten3];
+      expect(
+        MagnifierScreen.makroStelle(kameras, {
+          'hinten1': const LensInfo(naheCm: 9),
+          'hinten2': const LensInfo(naheCm: 4),
+          'hinten3': const LensInfo(naheCm: 4),
+        }),
+        1,
+        reason: 'Makro ist die mit der kleinsten Zahl. Bei Gleichstand bleibt '
+            'es bei der ersten, damit es nur eine Makro-Linse gibt.',
+      );
+    });
+
+    test('ohne jede Zahl gibt es kein Makro', () {
+      expect(
+        MagnifierScreen.makroStelle([hinten1, hinten2], {
+          'hinten1': const LensInfo(brennweiteMm: 2.2),
+        }),
+        isNull,
+        reason: 'Ohne gemessene Grenze darf keine Linse Makro heißen.',
+      );
     });
   });
 }

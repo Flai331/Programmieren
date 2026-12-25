@@ -117,6 +117,14 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LensInfo.KANAL)
+            .setMethodCallHandler { aufruf, antwort ->
+                when (aufruf.method) {
+                    "linsen" -> antwort.success(LensInfo.linsen(this))
+                    else -> antwort.notImplemented()
+                }
+            }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, MailSender.KANAL)
             .setMethodCallHandler { aufruf, antwort ->
                 when (aufruf.method) {

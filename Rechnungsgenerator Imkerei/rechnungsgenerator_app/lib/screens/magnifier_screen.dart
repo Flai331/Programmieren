@@ -1,6 +1,7 @@
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 
+import '../services/lens_info_service.dart';
 import '../services/personalization_service.dart';
 
 /// Die Lupe: mit der Handykamera etwas Kleines groß ansehen.
@@ -11,21 +12,18 @@ import '../services/personalization_service.dart';
 /// dokumentiert werden soll, geht weiter über das Foto an der Maßnahme.
 ///
 /// **Was diese Lupe nicht kann, und warum kein Knopf etwas anderes
-/// verspricht:** Die Makro-Linse eines Handys lässt sich aus Flutter nicht
-/// gezielt ansprechen. `availableCameras()` liefert auf Android nur die
-/// Kamera-Kennung, die Blickrichtung und die Sensordrehung
-/// (`camera_android_camerax`, `getAvailableCameraInfos`); das Feld
-/// `lensType` aus `camera_platform_interface` bleibt dort ungesetzt, und
-/// Brennweite oder Mindest-Fokusdistanz gibt die Bibliothek gar nicht
-/// heraus. Welche der Rückkameras am nächsten scharf stellt, weiß darum
-/// nur das Gerät — und oft ist es die Ultraweit-Linse, nicht die
-/// Hauptkamera.
+/// verspricht:** `availableCameras()` liefert auf Android nur die
+/// Kamera-Kennung, die Blickrichtung und die Sensordrehung; Brennweite und
+/// Naheinstellgrenze gibt das Flutter-Paket nicht heraus. Die liest
+/// [LensInfoService] direkt von Android (Camera2, `LensInfo.kt`). Liefert
+/// das Gerät für eine Linse keine Zahl, bleibt sie ohne Zahl – geraten wird
+/// nicht.
 ///
-/// Also wird nicht geraten: Hat das Handy mehrere Rückkameras, stehen sie
-/// **zur Wahl**, mit ihrer Kennung und sonst nichts. Der Imker probiert
-/// einmal durch, welche am nächsten scharf wird, und die App **merkt sich
-/// seine Wahl** ([AppTexts.magnifierCamera]). Das ist ehrlicher als ein
-/// Knopf „Makro“, hinter dem eine geratene Linse steckt.
+/// Hat das Handy mehrere Rückkameras, stehen sie **zur Wahl**: mit ihrer
+/// Naheinstellgrenze, wenn Android eine nennt, sonst nur mit ihrer Stelle.
+/// Die Linse mit der kleinsten gemessenen Grenze heißt „Makro“. Der Imker
+/// probiert einmal durch, welche am Ende wirklich scharf wird, und die App
+/// **merkt sich seine Wahl** ([AppTexts.magnifierCamera]).
 class MagnifierScreen extends StatefulWidget {
   const MagnifierScreen({super.key});
 
@@ -49,6 +47,53 @@ class MagnifierScreen extends StatefulWidget {
   /// wäre nicht prüfbar.
   @visibleForTesting
   static Future<({double min, double max})> Function()? zoomBereichOverride;
+
+  /// Die Beschriftung einer Linse im Wahlfeld. Rein, und darum prüfbar.
+  ///
+  /// Eine Zahl steht nur da, wenn Android sie geliefert hat. Sonst bleibt
+  /// es bei „Linse N“ — N ist die Stelle in der Liste, damit die Nummern
+  /// nicht springen, wenn eine Linse keine Zahl hat.
+  @visibleForTesting
+  static String linseText(int stelle, LensInfo? info, {required bool makro}) {
+    final nahe = info?.naheCm;
+    if (nahe == null) return 'Linse ${stelle + 1}';
+    final cm = nahe.round();
+    return makro ? 'Makro ($cm cm)' : '$cm cm';
+  }
+
+  /// Welche Linse Makro heißt: die mit der kleinsten **gemessenen**
+  /// Naheinstellgrenze. Gleichstand entscheidet die erste. Liegt von keiner
+  /// Linse eine Zahl vor, gibt es kein Makro — dann wird nichts geraten.
+  @visibleForTesting
+  static int? makroStelle(
+      List<CameraDescription> kameras, Map<String, LensInfo> info) {
+    int? beste;
+    double? bestNahe;
+    for (var i = 0; i < kameras.length; i++) {
+      final nahe = info[kameras[i].name]?.naheCm;
+      if (nahe == null) continue;
+      if (bestNahe == null || nahe < bestNahe) {
+        beste = i;
+        bestNahe = nahe;
+      }
+    }
+    return beste;
+  }
+
+  /// Der Satz unter dem Wahlfeld. Rein, und darum prüfbar.
+  ///
+  /// Weiß die App von keiner Linse etwas, bleibt es bei dem Satz wie
+  /// bisher. Sonst sagt er, was die Zahlen bedeuten — und dass eine Linse
+  /// ohne Zahl festen Fokus hat **oder** das Gerät ihre Grenze nicht
+  /// verrät. Mehr behauptet er nicht: Ein fehlender Wert ist kein
+  /// Beweis für Fixfokus.
+  @visibleForTesting
+  static String linsenHinweis({required bool etwasBekannt}) => etwasBekannt
+      ? 'Die Zahl ist die nächste Entfernung, auf die diese Linse scharf '
+          'stellt. Ohne Zahl hat eine Linse festen Fokus, oder Android '
+          'verrät ihre Grenze nicht. Die App merkt sich deine Wahl.'
+      : 'Welche Linse am nächsten scharf wird, sagt Android nicht – '
+          'probier einmal durch. Die App merkt sich deine.';
 
   /// Der Satz zu einer Absage. Rein, und darum prüfbar.
   ///
@@ -124,6 +169,9 @@ class MagnifierScreenState extends State<MagnifierScreen>
   /// Die rückwärtigen Kameras, unter denen gewählt werden kann.
   List<CameraDescription> _kameras = const [];
   CameraDescription? _kamera;
+
+  /// Was Android zu den Linsen weiß, nach Kennung. Leer heißt: nichts.
+  Map<String, LensInfo> _linsen = const {};
 
   double _zoom = 1;
   double _zoomMin = 1;
@@ -207,6 +255,7 @@ class MagnifierScreenState extends State<MagnifierScreen>
     // Keine rückwärtige: Dann lieber die, die da ist, als gar keine Lupe.
     _kameras = hinten.isNotEmpty ? hinten : alle;
     if (_kameras.isEmpty) return;
+    _linsen = await LensInfoService.holen();
 
     final gemerkt =
         PersonalizationService().text(AppTexts.magnifierCamera, '');
@@ -582,39 +631,49 @@ class MagnifierScreenState extends State<MagnifierScreen>
     );
   }
 
-  /// Die Linsen zur Wahl – mit ihrer Kennung und sonst nichts.
+  /// Die Linsen zur Wahl.
   ///
-  /// Welche davon Makro ist, sagt Android nicht, und die App denkt es sich
-  /// nicht aus. Der Satz darunter sagt genau das, damit niemand nach einer
-  /// Beschriftung sucht, die es nicht gibt.
-  Widget _linsenWahl() => Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (var i = 0; i < _kameras.length; i++)
-                  ChoiceChip(
-                    label: Text('Linse ${i + 1}',
-                        style: const TextStyle(fontSize: 11)),
-                    selected: _kameras[i].name == _kamera?.name,
-                    selectedColor: _peach.withAlpha(51),
-                    onSelected: (_) => _linseWaehlen(_kameras[i]),
-                  ),
-              ],
+  /// Trägt Android für eine Linse eine Naheinstellgrenze ein, heißt sie
+  /// nach dieser Zahl; die mit der kleinsten heißt „Makro“. Ohne Zahl bleibt
+  /// es bei „Linse N“. Weiß Android von keiner etwas, sieht das Feld aus wie
+  /// vor Build 123 – auch der Satz darunter.
+  Widget _linsenWahl() {
+    final makro = MagnifierScreen.makroStelle(_kameras, _linsen);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (var i = 0; i < _kameras.length; i++)
+                ChoiceChip(
+                  label: Text(
+                      MagnifierScreen.linseText(
+                        i,
+                        _linsen[_kameras[i].name],
+                        makro: makro == i,
+                      ),
+                      style: const TextStyle(fontSize: 11)),
+                  selected: _kameras[i].name == _kamera?.name,
+                  selectedColor: _peach.withAlpha(51),
+                  onSelected: (_) => _linseWaehlen(_kameras[i]),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            MagnifierScreen.linsenHinweis(
+              etwasBekannt: makro != null,
             ),
-            const SizedBox(height: 4),
-            const Text(
-              'Welche Linse am nächsten scharf wird, sagt Android nicht – '
-              'probier einmal durch. Die App merkt sich deine.',
-              style: TextStyle(fontSize: 10, color: _muted, height: 1.4),
-            ),
-          ],
-        ),
-      );
+            style: const TextStyle(fontSize: 10, color: _muted, height: 1.4),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _leiste() => Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
