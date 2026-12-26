@@ -64,7 +64,31 @@ Am Ende stellst du die Schrift zurück (Nr. 465).
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 124)** — **die beiden Knöpfe unter der Lupe sind
+* **Ganz neu (Build 125)** — **die vier Oberkategorien unter „Mehr“
+  klappen auf und zu.** Bis jetzt standen dort **einundzwanzig** Wege
+  untereinander auf einem Scroll, unter vier Überschriften — man fand
+  nichts wieder. Jetzt steht beim Aufmachen nur noch das da:
+  **Honig und Lager**, **Bienen**, **Papier**, **Werkzeug**. Eine
+  antippen klappt sie auf, nochmal antippen klappt sie zu.
+  **Neben jeder Überschrift steht, wie viele Bildschirme darin
+  stecken** — sonst wäre eine zugeklappte Kategorie ein Deckel, unter
+  dem man nicht weiß, ob überhaupt etwas liegt.
+  **Die App merkt sich, was du aufgeklappt hast**, auch über das
+  Schließen hinweg. Beim allerersten Mal ist alles zu.
+  Neu zu prüfen am Gerät: **Nr. 811** und **Nr. 812**. **Berichtigt**,
+  nicht ergänzt: **Nr. 8** (dort stand noch, die Wege stünden alle
+  sichtbar da), **Nr. 11** und **Nr. 17** — beide verlangen jetzt, die
+  Gruppe erst aufzuklappen.
+  **Was dieser Build nicht ändert:** Die Leiste unten hat weiter
+  **neun** Reiter, und die Einstellungen darüber (Rechnungsnummern,
+  Wärmeschrank, Mahnwesen und die anderen) stehen weiter als ein
+  einziger Scroll da. Aufgeklappt wird nur der Teil „Wo was steht“.
+  **Sechzehn** neue Prüfungen im Code, Mutationsrunde **12 von 12**
+  tot — darunter zwei Fehler, die erst beim Prüfen auffielen und
+  behoben sind: Zweimal schnell hintereinander tippen klappte die
+  Gruppe wieder auf statt zu (das Merken war noch unterwegs), und die
+  antippbare Zeile brach ab, wo der Bildschirm ohne Gerüst gebaut wird.
+* **Neu in Build 124** — **die beiden Knöpfe unter der Lupe sind
   wieder zu treffen.** Bei dir lagen „Fokus halten“ und „Einfrieren“
   **halb unter der Android-Leiste** mit den drei Systemknopfen — man sah
   sie, konnte sie aber nicht drücken. Der Bildschirm rückte unten nichts
@@ -79,30 +103,6 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
   **Was dieser Build nicht kann:** Dein Handy meldet Flutter nur **eine**
   Rückkamera. Die Linsenwahl aus Build 123 steht bei dir darum gar nicht
   da — es gibt nichts zu wählen. Siehe **Nr. 2802**.
-* **Neu in Build 123** — **die Lupe nennt ihre Linsen beim
-  Namen.** Bis jetzt hießen sie „Linse 1“, „Linse 2“, „Linse 3“,
-  und darunter stand, Android verrate nicht, welche am nächsten scharf
-  wird. Das stimmte für Flutter, aber nicht für Android: Über Camera2
-  ist die **Naheinstellgrenze** jeder Kamera abfragbar. Die App holt sie
-  jetzt über ein eigenes Stück Kotlin und schreibt sie auf den Knopf —
-  „**4 cm**“, „**12 cm**“ —, und die Linse mit der **kleinsten**
-  Zahl heißt „**Makro (4 cm)**“.
-  **Geraten wird nichts.** Eine Zahl steht nur da, wenn dein Gerät sie
-  wirklich meldet. Meldet es für eine Linse nichts — fester Fokus oder
-  einfach keine Angabe —, heißt die weiter „Linse 2“, und zwar mit
-  **ihrer** Nummer, damit die anderen nicht springen. Meldet es zu
-  **keiner** Linse etwas, sieht die Lupe aus wie vorher, Satz
-  eingeschlossen. Und die Zahl ist eine **Angabe des Geräts**, kein
-  Versprechen: Welche Linse bei deinem Handy wirklich am schönsten
-  scharf wird, sagt am Ende nur der Versuch. Darum steht das
-  Durchprobieren weiter im Prüfblatt.
-  Neu zu prüfen am Gerät: **Nr. 2802** — sie ist **umgeschrieben**, lies
-  sie neu. **Vierundzwanzig** neue Prüfungen im Code, Mutationsrunde
-  **18 von 18** tot — darunter drei, die den **Kotlin**-Teil treffen:
-  ein abweichender Kanalname, ein nicht angemeldeter Kanal und die Stelle,
-  die Fixfokus in eine Zahl umrechnen würde. Den Kotlin-Code selbst kann
-  die Prüfumgebung hier nicht übersetzen (kein Android-SDK) — das tut erst
-  die CI beim Bauen der APK.
 
 ## Die App auf den neuesten Stand bringen
 
@@ -113,7 +113,7 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #124**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #125**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
@@ -125,16 +125,18 @@ das kein Fehler, sondern deine Ordnung.
 
 | Nr. | Was tun | Was dastehen muss | ✓ |
 |---|---|---|---|
-| 8 | Mehr öffnen und ganz nach unten | Unter den Einstellungen steht jetzt die ganze App nach Überschriften sortiert: **Honig und Lager**, **Bienen**, **Papier**, **Werkzeug** — darunter die Bildschirme mit einer Zeile, was dort zu finden ist. Ganz unten der Knopf **„Wo was steht — umsortieren“**. | |
+| 8 | Mehr öffnen und ganz nach unten | **Seit Build 125 sind die vier Überschriften zugeklappt.** Da steht nur: **Honig und Lager**, **Bienen**, **Papier**, **Werkzeug** — je mit der **Anzahl** der Bildschirme darin und einem Pfeil **nach unten**. Kein einziger Weg ist zu sehen. Ganz unten der Knopf **„Wo was steht — umsortieren“**. | |
+| 811 | **„Honig und Lager“** antippen | Die Gruppe klappt auf: darunter stehen die Bildschirme mit je einer Zeile, was dort zu finden ist, und der Pfeil zeigt jetzt **nach oben**. Die **anderen drei bleiben zu**. Nochmal antippen klappt sie wieder zu. | |
+| 812 | Eine Gruppe aufklappen, dann die App **ganz schließen und neu öffnen**, Mehr öffnen | Dieselbe Gruppe steht **wieder offen**, die anderen zu. Die App merkt sich, was du aufgeklappt hast. | |
 | 9 | Den Knopf antippen | Der Bildschirm **„Wo was steht“**: sechs Überschriften (Leiste unten, Honig und Lager, Bienen, Papier, Werkzeug, Nicht anzeigen) mit allen 30 Bildschirmen darunter. Neben **Leiste unten** steht **„9 von 9“**. Ganz unten im Bild die Leiste als **Vorschau**. | |
 | 10 | **„Honiglager“** am Griff rechts anfassen und nach oben unter **Leiste unten** ziehen | Es geht **nicht**: unten erscheint **„In die Leiste passen 9 Reiter. Nimm erst einen heraus.“** Honiglager bleibt, wo es war. | |
-| 11 | Erst **„Briefe“** aus der Leiste nach **Papier** ziehen, dann **„Honiglager“** in die **Leiste unten** | Beides geht. Die Vorschau unten zeigt jetzt **Honiglager** statt Briefe. Zurück zu Mehr → auch die Leiste unten am Bildschirmrand trägt jetzt Honiglager. **Briefe** findest du unter **Papier**. | |
+| 11 | Erst **„Briefe“** aus der Leiste nach **Papier** ziehen, dann **„Honiglager“** in die **Leiste unten** | Beides geht. Die Vorschau unten zeigt jetzt **Honiglager** statt Briefe. Zurück zu Mehr → auch die Leiste unten am Bildschirmrand trägt jetzt Honiglager. **Briefe** findest du unter **Papier** — die Gruppe erst **aufklappen**. | |
 | 12 | **„Start“** aus der Leiste ziehen | Geht nicht: **„Start bleibt in der Leiste — sonst käme man von manchen Bildschirmen nicht mehr zurück.“** Dasselbe bei **Mehr**. Bei beiden steht als Untertitel **„bleibt in der Leiste“**. | |
 | 13 | **„Honiglager“** antippen (nicht ziehen) → Name auf **„Keller“** ändern → Speichern | Die Zeile heißt jetzt Keller — in der Liste, in Mehr **und** unten in der Leiste. Die Eimer darin sind unverändert. | |
 | 14 | Die Überschrift **„Honig und Lager“** antippen → auf **„Keller und Lager“** ändern | Die Überschrift ändert sich hier und in Mehr. | |
 | 15 | Oben rechts das Ordner-Symbol → Gruppe **„Markttag“** anlegen | Die neue Überschrift steht **vor** „Nicht anzeigen“, noch leer. Zieh **Artikel** und **Kunden** hinein → in Mehr steht **MARKTTAG** mit beiden darunter. | |
 | 16 | Bei **Markttag** nach einem Löschknopf suchen (das Mülleimer-Symbol rechts in der Überschrift) | Solange etwas darin steht: **kein** Löschknopf. Zieh beide wieder heraus → der Löschknopf erscheint. Antippen → die Gruppe ist weg, Artikel und Kunden sind noch da. Bei den sechs mitgelieferten Überschriften gibt es **nie** einen Löschknopf. | |
-| 17 | **„Schild drucken (3D)“** nach **Nicht anzeigen** ziehen | In „Wo was steht“ steht es grau und **durchgestrichen**. In Mehr taucht es **nicht mehr** auf. Zurückziehen bringt es wieder. | |
+| 17 | **„Schild drucken (3D)“** nach **Nicht anzeigen** ziehen | In „Wo was steht“ steht es grau und **durchgestrichen**. In Mehr taucht es **nicht mehr** auf — auch nicht, wenn du **Werkzeug** aufklappst; die Anzahl neben der Überschrift ist um eins kleiner. Zurückziehen bringt es wieder. | |
 | 18 | Die App ganz schließen und neu öffnen | Deine Ordnung steht noch genauso da — Leiste, Überschriften, Namen. | |
 | 19 | Mehr → **Auswahllisten anpassen** → **Ablegerarten** | Die acht Arten (Brutableger, Sammelbrutableger, Fegling (Kunstschwarm), Flugling, Brutling, Schröpfableger, Zwischenableger, Begattungskästchen) stehen jetzt da und lassen sich **umbenennen, umsortieren und ausblenden**. Bis Build 93 war diese Liste leer. | |
 

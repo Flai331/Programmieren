@@ -12,6 +12,29 @@ import 'screen_places_screen.dart';
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
+  /// Welche Oberkategorien aufgeklappt sind – gelesen aus dem gemerkten
+  /// Text ([AppTexts.moreOpenGroups]).
+  ///
+  /// Leer heißt: alle zu. Leerstellen und doppelte Kommata werden
+  /// übergangen, damit ein von Hand verstellter Wert die Liste nicht
+  /// kaputtmacht – schlimmstenfalls steht eine Gruppe zu, die offen sein
+  /// sollte, und ein Tipp macht sie auf.
+  static Set<String> offeneGruppen(String gemerkt) => gemerkt
+      .split(',')
+      .map((stueck) => stueck.trim())
+      .where((stueck) => stueck.isNotEmpty)
+      .toSet();
+
+  /// Derselbe Text, mit [gruppe] umgeschaltet: war sie offen, ist sie zu.
+  ///
+  /// Gemerkt wird, **was offen ist**. Eine Gruppe, die es beim letzten Mal
+  /// noch nicht gab, steht damit zu – und nicht ungefragt offen.
+  static String mitUmschalt(String gemerkt, String gruppe) {
+    final offen = offeneGruppen(gemerkt);
+    if (!offen.remove(gruppe)) offen.add(gruppe);
+    return offen.join(',');
+  }
+
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
@@ -19,6 +42,15 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   static const Color _peach = Color(0xFFfda085);
   static const Color _gold = Color(0xFFf6d365);
+
+  /// Die Oberkategorien, die gerade aufgeklappt sind.
+  ///
+  /// Nicht aus dem Vorgabenspeicher gelesen, während gebaut wird, sondern
+  /// einmal beim Aufmachen: Das Umschalten gehört dem Bildschirm, das
+  /// Merken der Platte. [PersonalizationService.setText] zählt die
+  /// Revision **nicht** hoch, ein Bauen über sie würde also ohnehin nichts
+  /// mitbekommen.
+  late Set<String> _offeneGruppen;
 
   CompanyModel? _company;
 
@@ -89,6 +121,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
+    _offeneGruppen = SettingsScreen.offeneGruppen(
+        PersonalizationService().text(AppTexts.moreOpenGroups, ''));
     _tapoHostCtrl = TextEditingController(text: _tapo.host);
     // Das Format steht seit v8 in den App-Einstellungen und nicht mehr an der
     // Firma: so lässt es sich einstellen, bevor Firmendaten angelegt sind,
@@ -1275,14 +1309,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               if (gruppe != ScreenGroups.bar &&
                   gruppe != ScreenGroups.hidden &&
                   ScreenPlaces.inGroup(gruppe).isNotEmpty) ...[
-                Text(
-                  ScreenPlaces.labelOfGroup(gruppe),
-                  style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-                for (final schluessel in ScreenPlaces.inGroup(gruppe))
-                  _wegZu(schluessel),
+                _gruppenKopf(gruppe),
+                if (_offeneGruppen.contains(gruppe)) ...[
+                  const SizedBox(height: 8),
+                  for (final schluessel in ScreenPlaces.inGroup(gruppe))
+                    _wegZu(schluessel),
+                ],
                 const SizedBox(height: 24),
               ],
             SizedBox(
@@ -1303,6 +1335,76 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
         ),
       );
+
+  /// Die Zeile einer Oberkategorie – antippen klappt sie auf und zu.
+  ///
+  /// Zugeklappt steht hier nur die Überschrift. Vorher standen alle
+  /// einundzwanzig Wege untereinander auf einem Scroll, in dem man nichts
+  /// wiederfand; jetzt sieht man zuerst die vier Kategorien und macht die
+  /// auf, mit der man zu tun hat.
+  ///
+  /// Wie viele Wege darin stecken, steht gleich dabei: Sonst wäre eine
+  /// zugeklappte Kategorie ein Deckel, unter dem man nicht weiß, ob
+  /// überhaupt etwas liegt.
+  Widget _gruppenKopf(String gruppe) {
+    final offen = _offeneGruppen.contains(gruppe);
+    final anzahl = ScreenPlaces.inGroup(gruppe).length;
+    // Das [Material] ist kein Schmuck: Ein [InkWell] bricht ohne einen
+    // solchen Vorfahren ab, und dieser Bildschirm wird auch ohne Gerüst
+    // gebaut – in Tests, und in einer Vorschau ohne [Scaffold] ebenso.
+    // `transparency` färbt nichts ein, es gibt dem Tippen nur den Grund,
+    // auf dem es seine Welle zeichnen kann.
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: () => _gruppeUmschalten(gruppe),
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  ScreenPlaces.labelOfGroup(gruppe),
+                  style: const TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+              ),
+              Text(
+                '$anzahl',
+                style: const TextStyle(fontSize: 14, color: Color(0xFF8a8a94)),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                offen ? Icons.expand_less : Icons.expand_more,
+                color: _peach,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Eine Oberkategorie auf- oder zuklappen – und es sich merken.
+  ///
+  /// Umgeschaltet wird auf **dem, was gerade dasteht** ([_offeneGruppen]),
+  /// nicht auf dem Gemerkten. Das ist kein Schreibfehler, sondern der
+  /// Unterschied: [PersonalizationService.setText] schreibt erst in die
+  /// Datenbank und füllt seinen Zwischenspeicher danach. Wer zweimal
+  /// schneller tippt, als das Schreiben dauert, hätte sonst beim zweiten
+  /// Mal noch den alten Stand gelesen – die Gruppe wäre wieder
+  /// aufgegangen statt zuzugehen.
+  ///
+  /// Gespeichert wird nach dem Umschalten: Der Bildschirm reagiert sofort,
+  /// das Merken darf dauern. Schlägt es fehl, steht die Kategorie beim
+  /// nächsten Aufmachen wieder zu – kein Verlust, der eine Meldung wert
+  /// wäre.
+  Future<void> _gruppeUmschalten(String gruppe) async {
+    final neu = SettingsScreen.mitUmschalt(_offeneGruppen.join(','), gruppe);
+    setState(() => _offeneGruppen = SettingsScreen.offeneGruppen(neu));
+    await PersonalizationService().setText(AppTexts.moreOpenGroups, neu);
+  }
 
   /// Eine Zeile mit dem Weg zu einem Bildschirm.
   Widget _wegZu(String schluessel) {

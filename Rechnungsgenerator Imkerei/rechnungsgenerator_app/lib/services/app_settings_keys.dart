@@ -155,4 +155,14 @@ class AppTexts {
   /// scharf stellt, sagt die Kamera-Bibliothek nicht – darum probiert der
   /// Imker einmal durch, und seine Wahl steht hier.
   static const String magnifierCamera = 'lupe_linse';
+
+  /// Welche Oberkategorien unter „Mehr“ aufgeklappt sind.
+  ///
+  /// Die Schlüssel der aufgeklappten Gruppen, durch Komma getrennt. Leer
+  /// heißt: alle zu – so geht der Bildschirm das erste Mal auf, und so
+  /// sieht man auf einen Blick, was es überhaupt gibt.
+  ///
+  /// Gemerkt wird, **was offen ist**, nicht was zu ist: Eine Gruppe, die es
+  /// noch nicht gab, ist damit zu und nicht versehentlich offen.
+  static const String moreOpenGroups = 'mehr_offene_gruppen';
 }
