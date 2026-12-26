@@ -64,7 +64,22 @@ Am Ende stellst du die Schrift zurück (Nr. 465).
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 123)** — **die Lupe nennt ihre Linsen beim
+* **Ganz neu (Build 124)** — **die beiden Knöpfe unter der Lupe sind
+  wieder zu treffen.** Bei dir lagen „Fokus halten“ und „Einfrieren“
+  **halb unter der Android-Leiste** mit den drei Systemknopfen — man sah
+  sie, konnte sie aber nicht drücken. Der Bildschirm rückte unten nichts
+  ein. Jetzt tut er es, und zwar um **genau den Rand, den Android meldet**:
+  Auf einem Gerät mit Gestensteuerung, das keinen meldet, geht kein
+  Fingerbreit Bild verloren. Das war der Bildschirm, den du geschickt hast.
+  Neu zu prüfen am Gerät: **Nr. 28021**. **Zwei** neue Prüfungen im Code,
+  Mutationsrunde **3 von 4** tot; die vierte ist gleichwertig — sie
+  betrifft den **oberen** Rand, den die Titelzeile längst verbraucht, bevor
+  der Rumpf ihn sieht. Dafür gibt es nichts zu beobachten und darum auch
+  keinen Test, der etwas beweisen würde.
+  **Was dieser Build nicht kann:** Dein Handy meldet Flutter nur **eine**
+  Rückkamera. Die Linsenwahl aus Build 123 steht bei dir darum gar nicht
+  da — es gibt nichts zu wählen. Siehe **Nr. 2802**.
+* **Neu in Build 123** — **die Lupe nennt ihre Linsen beim
   Namen.** Bis jetzt hießen sie „Linse 1“, „Linse 2“, „Linse 3“,
   und darunter stand, Android verrate nicht, welche am nächsten scharf
   wird. Das stimmte für Flutter, aber nicht für Android: Über Camera2
@@ -88,45 +103,6 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
   die Fixfokus in eine Zahl umrechnen würde. Den Kotlin-Code selbst kann
   die Prüfumgebung hier nicht übersetzen (kein Android-SDK) — das tut erst
   die CI beim Bauen der APK.
-* **Neu in Build 122** — **zwei Listen ohne eine einzige
-  Prüfung.** Dieser Build bringt Prüfungen für die **Einkäufe** und
-  die **Briefe** — 467 Zeilen Oberfläche, zu denen es bis jetzt
-  **keine** gab. Geprüft steht nun, dass das **laufende Jahr** immer
-  als Jahreszahl dasteht, auch in einer leeren App und auch dann, wenn
-  nur ältere Lieferungen da sind — sonst gäbe es keine Zahl, unter der
-  die erste Lieferung landen kann; dass die Jahre **absteigend**
-  stehen, das neueste links; dass die drei Kopfzahlen **Eingekauft**,
-  **Vorsteuer** und **Offen** nur das **gewählte** Jahr rechnen und
-  beim Jahrwechsel **alle drei** wechseln; dass der Filter „Offen“
-  wirklich nur die Unbezahlten stehen lässt; dass in der Zeile
-  **Datum · Rechnungsnummer · Satz** steht und ein fehlendes Stück
-  **keinen leeren Trenner** hinterlässt; dass eine Lieferung ohne
-  Lieferant als „ohne Lieferant“ dasteht statt als leere Zeile; und
-  dass bei leerer Liste der Knopf zum Eintragen nur **ohne** den Filter
-  „Offen“ erscheint — ist alles bezahlt, ist eine neue Lieferung
-  nicht die Antwort.
-  Bei den Briefen steht geprüft, dass **Versandt** und **Entwurf** sich
-  nicht vertauschen; dass **Name · Ort** ohne Ort keinen Trenner
-  behält und ohne Namen einen Gedankenstrich bekommt; dass das
-  **Briefdatum** zählt und nur ohne es das Anlagedatum einspringt;
-  und dass **Abbrechen** beim Löschen den Brief auch **in der
-  Datenbank** stehen lässt.
-  Dabei kamen zwei Fehler heraus, beide **behoben**. Der eine war nur
-  im Prüfbetrieb zu sehen und nie auf deinem Gerät: Das Neuladen nach
-  dem Löschen eines Briefes lief in eine Zusicherung von Flutter, weil
-  der Pfeilrumpf im Aufruf ein Future zurückgab. Der andere **ist** am
-  Gerät zu sehen: Ein Brief, dessen Betreff nur aus **Leerzeichen**
-  besteht, stand in der Liste als „(ohne Betreff)“, in der Rückfrage
-  beim Löschen aber als **nichts zwischen zwei Anführungszeichen** —
-  man konnte nicht lesen, was man da löscht. Jetzt sehen Liste und
-  Rückfrage dieselbe Regel. Prüfzeile dafür: **Nr. 1791**.
-  **Sechsundzwanzig** neue Prüfungen im Code, Mutationsrunde **28 von 28**
-  tot — zwei überlebten den ersten Lauf und haben jetzt ihren eigenen
-  Test: der **grüne und rote Punkt** vor jeder Zeile (vertauscht liest man
-  jede bezahlte Lieferung als offen) und der Fall, dass das **gewählte
-  Jahr wegfällt**, weil seine letzte Lieferung gelöscht wurde — dann muss
-  die Auswahl auf das neueste Jahr springen, sonst stünde die Liste ohne
-  Grund leer.
 
 ## Die App auf den neuesten Stand bringen
 
@@ -137,7 +113,7 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #123**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #124**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
@@ -590,7 +566,8 @@ Sorten auseinanderhält.
 | 280 | **Varroabehandlung** | Saison-Liste → **„Varroabehandlung (Sommer)“** → Packliste (Ameisensäure 200 ml je Volk, Schwammtuch, Schutzbrille, Bodenschieber). Dann am Volk Maßnahme → Art **„Varroabehandlung“** → Mittel „Ameisensäure 60 %“, Menge `200`, Einheit ml → speichern → die App muss fragen, ob sie das Mittel **abbuchen** soll. | |
 | 281 | **Die zweite Ernte** | Am Volk → Maßnahme → **„Honigernte“** → Menge `12` kg → Eimer anlegen lassen → Sorte **Sommerblüte** (nicht Raps). Jetzt liegen zwei Sorten im Keller, und Nr. 409 prüft, ob die Auswertung sie trennt. | |
 | 2801 | **Die Lupe aufmachen** | Mehr → ganz nach unten → **Werkzeug** → **Lupe**. Das Kamerabild steht groß da. Unten eine Leiste mit einem **Zoom-Schieber** (links ein kleines, rechts ein großes Lupenzeichen, rechts daneben die Zahl, etwa **1.0×**) und zwei Knöpfen: **„Fokus halten“** und **„Einfrieren“**. Meldet dein Handy keinen Zoombereich, steht statt des Schiebers der Satz **„Dieses Gerät meldet keinen Zoombereich.“** — dann ist das richtig so und kein Fehler. Den Schieber aufziehen: Die Zahl läuft mit, und das Bild zieht näher heran. Mitten ins Bild tippen: Oben erscheint kurz **„Scharf gestellt“**. **„Fokus halten“** antippen → der Knopf heißt jetzt **„Fokus frei“**, oben steht **„Fokus festgehalten“**, und das Bild pumpt nicht mehr. **„Einfrieren“** antippen → der Knopf heißt **„Weiter“**, oben steht **„Bild steht still“**, das Bild steht. Nochmal → es läuft wieder. | |
-| 2802 | **Die Linsen durchprobieren** | Oben über dem Bild — **nur wenn dein Handy mehrere Rückkameras hat** — eine Reihe Knöpfe. **Seit Build 123 tragen sie Zahlen:** „**Makro (4 cm)**“, „**12 cm**“ und so weiter — die Zahl ist die nächste Entfernung, auf die diese Linse laut Android scharf stellt, und die kleinste heißt „Makro“. Darunter steht dann der Satz, der das erklärt. Meldet dein Gerät zu einer Linse **nichts**, heißt die weiter „**Linse 2**“ — mit ihrer eigenen Nummer, die anderen springen nicht. Meldet es zu **keiner** etwas, steht alles wie früher da: „Linse 1“, „Linse 2“ und der alte Satz „Welche Linse am nächsten scharf wird, sagt Android nicht …“ — auch das ist richtig. **Schreib mir, was bei dir auf den Knöpfen steht.** Dann der Versuch: Halte etwas Kleines (einen Bleistiftstrich, eine Milbe auf der Windel) **drei bis vier Zentimeter** vor die Kamera und tippe die Linsen der Reihe nach durch. **Wird die mit der kleinsten Zahl wirklich die schärfste?** Wenn nicht, schreib es mir — dann sagt die Zahl bei deinem Handy nicht die Wahrheit, und der Knopf darf sie nicht tragen. Zum Schluss zurück (Pfeil oben links) und die Lupe **nochmal aufmachen**: Es muss **dieselbe Linse** ausgewählt dastehen, die du zuletzt getippt hast. Hat dein Handy nur eine Rückkamera, steht diese Reihe gar nicht da. | |
+| 2802 | **Die Linsen durchprobieren** | Oben über dem Bild — **nur wenn dein Handy mehrere Rückkameras hat** — eine Reihe Knöpfe. **Seit Build 123 tragen sie Zahlen:** „**Makro (4 cm)**“, „**12 cm**“ und so weiter — die Zahl ist die nächste Entfernung, auf die diese Linse laut Android scharf stellt, und die kleinste heißt „Makro“. Darunter steht dann der Satz, der das erklärt. Meldet dein Gerät zu einer Linse **nichts**, heißt die weiter „**Linse 2**“ — mit ihrer eigenen Nummer, die anderen springen nicht. Meldet es zu **keiner** etwas, steht alles wie früher da: „Linse 1“, „Linse 2“ und der alte Satz „Welche Linse am nächsten scharf wird, sagt Android nicht …“ — auch das ist richtig. **Schreib mir, was bei dir auf den Knöpfen steht.** Dann der Versuch: Halte etwas Kleines (einen Bleistiftstrich, eine Milbe auf der Windel) **drei bis vier Zentimeter** vor die Kamera und tippe die Linsen der Reihe nach durch. **Wird die mit der kleinsten Zahl wirklich die schärfste?** Wenn nicht, schreib es mir — dann sagt die Zahl bei deinem Handy nicht die Wahrheit, und der Knopf darf sie nicht tragen. Zum Schluss zurück (Pfeil oben links) und die Lupe **nochmal aufmachen**: Es muss **dieselbe Linse** ausgewählt dastehen, die du zuletzt getippt hast. **Bei deinem Handy ist genau das der Fall:** Es meldet Flutter nur **ei
+| 28021 | **Die beiden Knöpfe unter der Lupe sind zu treffen** | Mehr → Werkzeug → **Lupe**. Ganz unten stehen **„Fokus halten“** und **„Einfrieren“**. **Drücke beide.** Sie müssen **reagieren**, nicht nur dastehen: „Einfrieren“ hält das Bild an und heißt danach **„Weiter“**, „Fokus halten“ bekommt ein **geschlossenes Schloss**. Bis Build 123 lagen beide **halb unter der Android-Leiste** mit den drei Systemknopfen — man sah sie, traf sie aber nicht, sondern drückte daneben auf „Zurück“. Schau dabei auch, dass zwischen den Knöpfen und den Systemknopfen jetzt ein **schmaler schwarzer Streifen** steht und das Bild darüber **nicht kleiner** geworden ist als vorher. Hast du dein Handy auf **Gestensteuerung** (ein Strich statt drei Knopfe), gilt dasselbe: Die Knöpfe dürfen nicht unter dem Strich liegen. | |ne** Rückkamera, also steht diese Reihe bei dir gar nicht da und es gibt nichts durchzuprobieren. Hak die Zeile ab, sobald du das bestätigt hast — zu prüfen ist nur noch, **dass** keine Reihe da ist. | |
 | 2803 | **Das Licht bleibt an** | Oben rechts in der Leiste das **Taschenlampen-Zeichen** antippen: Die Lampe geht an und **bleibt an** — kein Blitz, der einmal aufleuchtet. Das Zeichen ist jetzt die eingeschaltete Lampe. Mit brennender Lampe auf eine **andere Linse** umschalten: Die Lampe muss **weiterbrennen**, nicht ausgehen (dafür wird die Kamera im Hintergrund neu aufgebaut — es kann einen Augenblick flackern, aber am Ende brennt sie). Nochmal antippen → aus. Hat deine gewählte Linse gar keine Lampe, **verschwindet das Zeichen** und einmal steht **„Dieses Gerät hat kein Licht“** da — kein toter Knopf. | |
 | 2804 | **Die Lupe speichert nichts** | Mit der Lupe etwas ansehen, einfrieren, zumachen. Dann in der **Galerie** deines Handys nachsehen und am zuletzt bearbeiteten Volk unter **Fotos**: Es darf **nirgends** ein Bild aus der Lupe liegen. Sie ist zum Hinsehen da. Was aufs Volk soll, fotografierst du weiter an der **Maßnahme** (Nr. 157). | |
 

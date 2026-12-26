@@ -626,7 +626,13 @@ class MagnifierScreenState extends State<MagnifierScreen>
             ],
           ),
         ),
-        _leiste(),
+        // Die Leiste steht ganz unten, und ganz unten liegt bei Android die
+        // Navigationsleiste. Ein [Scaffold] rückt seinen Rumpf dafür nicht
+        // ein, wenn er keine eigene untere Leiste hat – ohne dieses
+        // [SafeArea] lagen „Fokus halten“ und „Einfrieren“ halb unter den
+        // drei Systemknopfen und waren nicht zu treffen. Oben wird nichts
+        // eingerückt: dort steht die AppBar, die das schon tut.
+        SafeArea(top: false, child: _leiste()),
       ],
     );
   }

@@ -537,6 +537,68 @@ void main() {
     });
   });
 
+  group('Die Knoepfe liegen nicht unter der Android-Leiste', () {
+    /// Die Lupe mit einem Rand unten aufmachen, wie ihn Android für seine
+    /// Navigationsleiste meldet.
+    Future<void> oeffneMitRand(WidgetTester tester, double unten) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(padding: EdgeInsets.only(bottom: unten)),
+            child: const MagnifierScreen(),
+          ),
+        ),
+      );
+      await wartenBis(
+        tester,
+        () => find.byType(CircularProgressIndicator).evaluate().isEmpty,
+      );
+    }
+
+    testWidgets('der Rand unten bleibt unter den Knoepfen frei',
+        (tester) async {
+      bildschirmGross(tester);
+      MagnifierScreen.kamerasOverride = () async => [hinten1];
+      MagnifierScreen.startOverride = () async => null;
+
+      const rand = 48.0;
+      await oeffneMitRand(tester, rand);
+
+      // 2400 physische Punkte bei Faktor 1 – siehe bildschirmGross.
+      const hoehe = 2400.0;
+      for (final beschriftung in ['Fokus halten', 'Einfrieren']) {
+        final kasten = tester.getRect(find.text(beschriftung));
+        expect(
+          kasten.bottom,
+          lessThanOrEqualTo(hoehe - rand),
+          reason: '„$beschriftung“ ragt in den Rand hinein, den Android '
+              'für seine Navigationsleiste meldet – am Gerät liegt der Knopf '
+              'dann halb unter den Systemknopfen und ist nicht zu treffen.',
+        );
+      }
+    });
+
+    testWidgets('eingerückt wird genau der gemeldete Rand, kein fester Wert',
+        (tester) async {
+      bildschirmGross(tester);
+      MagnifierScreen.kamerasOverride = () async => [hinten1];
+      MagnifierScreen.startOverride = () async => null;
+
+      await oeffneMitRand(tester, 0);
+      final ohne = tester.getRect(find.text('Einfrieren')).bottom;
+
+      await oeffneMitRand(tester, 48);
+      final mit = tester.getRect(find.text('Einfrieren')).bottom;
+
+      // Der Unterschied ist genau der gemeldete Rand. Ein fester
+      // Mindestabstand würde hier kleiner herauskommen – und auf einem
+      // Gerät mit Gestensteuerung, das gar keinen Rand meldet, Platz
+      // fressen, den es nicht zu verschenken gibt.
+      expect(ohne - mit, closeTo(48, 0.5),
+          reason: 'Die Leiste rückt um genau das ein, was Android meldet.');
+    });
+  });
+
   group('Die Linsen beim Namen', () {
     /// Android meldet für diese Kennungen die Angaben [info].
     void linsenMelden(Map<String, LensInfo> info) {
