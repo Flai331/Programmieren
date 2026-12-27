@@ -10,6 +10,7 @@ import 'package:beebrain/screens/templates_screen.dart';
 import 'package:beebrain/services/database_service.dart';
 import 'package:beebrain/services/design_template_service.dart';
 import 'package:beebrain/widgets/invoice_layout_canvas.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -776,13 +777,17 @@ void main() {
   /// unten hält das fest. Hier wird darum nur noch die **Rechnung** des
   /// Griffs geprüft — genau und ohne die Berührungsschwelle.
   void griffZiehen(WidgetTester tester, Finder griff, Offset strecke) {
-    final gd = tester.widget<GestureDetector>(
-      find.ancestor(of: griff, matching: find.byType(GestureDetector)).first,
+    final flaeche = tester.widget<RawGestureDetector>(
+      find.ancestor(of: griff, matching: find.byType(RawGestureDetector)).first,
     );
-    gd.onPanUpdate?.call(
+    final fabrik = flaeche.gestures.values.single;
+    final erkenner = fabrik.constructor() as PanGestureRecognizer;
+    fabrik.initializer(erkenner);
+    erkenner.onUpdate?.call(
       DragUpdateDetails(globalPosition: Offset.zero, delta: strecke),
     );
-    gd.onPanEnd?.call(DragEndDetails());
+    erkenner.onEnd?.call(DragEndDetails());
+    erkenner.dispose();
   }
 
   /// Die Griffe am gewählten Element nach ihrem Mauszeiger.
@@ -927,6 +932,20 @@ void main() {
   });
 
   group('Entwurfsbogen: Verschieben', () {
+    /// Waehlt das Feld aus, bevor daran gezogen wird.
+    ///
+    /// Verschieben laesst sich nur, was ausgewaehlt ist: Der Bogen liegt
+    /// im Bildschirm in einer scrollenden Seite, und ein Feld, das jeden
+    /// Wischer annaehme, wuerde beim Blaettern verrutschen. Nach dem
+    /// Tippen muss die Doppeltipp-Frist ablaufen — das Feld hat ein
+    /// [onDoubleTap], darum haelt Flutter das einfache Antippen so lange
+    /// zurueck, und `pumpAndSettle` allein wartet darauf nicht.
+    Future<void> waehlen(WidgetTester tester) async {
+      await tester.tap(find.byKey(const ValueKey('kopf-inhalt')));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('zieht waagerecht und meldet die Lage einmal am Ende', (
       tester,
     ) async {
@@ -936,6 +955,7 @@ void main() {
         start: {'kopf': const ElementPos(x: 100, y: 100, w: 200, h: 100)},
       );
 
+      await waehlen(tester);
       await tester.drag(
         find.byKey(const ValueKey('kopf-inhalt')),
         const Offset(30, 0),
@@ -961,6 +981,7 @@ void main() {
         start: {'kopf': const ElementPos(x: 100, y: 100, w: 200, h: 100)},
       );
 
+      await waehlen(tester);
       await tester.drag(
         find.byKey(const ValueKey('kopf-inhalt')),
         const Offset(0, 50),
@@ -981,6 +1002,7 @@ void main() {
         start: {'kopf': const ElementPos(x: 100, y: 100, w: 200, h: 100)},
       );
 
+      await waehlen(tester);
       await tester.drag(
         find.byKey(const ValueKey('kopf-inhalt')),
         const Offset(-500, -500),
@@ -998,6 +1020,7 @@ void main() {
         start: {'kopf': const ElementPos(x: 100, y: 100, w: 200, h: 100)},
       );
 
+      await waehlen(tester);
       await tester.drag(
         find.byKey(const ValueKey('kopf-inhalt')),
         const Offset(1000, 1000),
@@ -1020,6 +1043,7 @@ void main() {
         breite: 297.5,
       );
 
+      await waehlen(tester);
       await tester.drag(
         find.byKey(const ValueKey('kopf-inhalt')),
         const Offset(60, 0),
@@ -1072,9 +1096,11 @@ void main() {
       await tester.tapAt(const Offset(200, 150));
       await tester.pump();
 
-      // Schrittweise, wie ein Finger zieht: Ein einziger Sprung trifft den
-      // schmalen Griff nicht zuverlässig.
-      final g = await tester.startGesture(const Offset(298, 151));
+      // Schrittweise, wie ein Finger zieht: Ein einziger Sprung setzt den
+      // Zug-Erkenner nicht durch.
+      final g = await tester.startGesture(
+        tester.getCenter(find.byKey(const ValueKey('griff_rechts_kopf'))),
+      );
       for (var i = 0; i < 6; i++) {
         await g.moveBy(const Offset(10, 0));
         await tester.pump();

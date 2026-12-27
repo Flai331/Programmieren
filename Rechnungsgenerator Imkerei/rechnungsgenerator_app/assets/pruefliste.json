@@ -1,5 +1,5 @@
 {
- "build": 130,
+ "build": 131,
  "abschnitte": [
   {
    "titel": "Die App auf den neuesten Stand bringen",
@@ -39,7 +39,7 @@
      "nr": "6",
      "stern": true,
      "tun": "Mehr → die Überschrift **App-Information** antippen (seit Build 126 steht sie zugeklappt da)",
-     "soll": "Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #130**, **Datenbankversion 45**, dazu eine Zeile **Gerät** mit «arm64 · 64-Bit» oder «arm · 32-Bit» — Klartext, kein «android…»-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort «arm64», kann das kleine 42-MB-Paket wieder das einzige werden."
+     "soll": "Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #131**, **Datenbankversion 45**, dazu eine Zeile **Gerät** mit «arm64 · 64-Bit» oder «arm · 32-Bit» — Klartext, kein «android…»-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort «arm64», kann das kleine 42-MB-Paket wieder das einzige werden."
     },
     {
      "nr": "7",
@@ -57,7 +57,7 @@
      "nr": "818",
      "stern": true,
      "tun": "Nur in der **Test-App**: Mehr → ganz nach unten zur Karte **Test-App** → **Gerätetest abarbeiten**",
-     "soll": "Die Prüfliste geht auf. Oben steht **0 von 518** abgehakt, davon **0 von 113** mit Stern, darunter der Schalter **„Nur die Sternzeilen“** und sechzehn orange Überschriften, alle **zugeklappt**. Das ist dieselbe Liste wie in diesem Ausdruck, mit denselben Nummern."
+     "soll": "Die Prüfliste geht auf. Oben steht **0 von 523** abgehakt, davon **0 von 116** mit Stern, darunter der Schalter **„Nur die Sternzeilen“** und sechzehn orange Überschriften, alle **zugeklappt**. Das ist dieselbe Liste wie in diesem Ausdruck, mit denselben Nummern."
     },
     {
      "nr": "819",
@@ -75,7 +75,7 @@
      "nr": "821",
      "stern": true,
      "tun": "Bei Nr. 1 den Haken setzen, dann **die App ganz schließen** und wieder öffnen",
-     "soll": "Oben steht **1 von 518**, am Abschnitt **1/21**, und der Haken bei Nr. 1 ist noch da. Ein Haken wird **sofort** gespeichert — nicht erst beim Verlassen der Seite."
+     "soll": "Oben steht **1 von 523**, am Abschnitt **1/21**, und der Haken bei Nr. 1 ist noch da. Ein Haken wird **sofort** gespeichert — nicht erst beim Verlassen der Seite."
     },
     {
      "nr": "822",
@@ -87,7 +87,7 @@
      "nr": "823",
      "stern": true,
      "tun": "Den Schalter **„Nur die Sternzeilen“** anschalten und die Liste von oben bis unten durchsehen",
-     "soll": "Es bleiben **elf** Überschriften statt sechzehn. Diese fünf sind ganz weg, weil sie keine einzige Sternzeile haben: **Wo was steht**, **Den Betrieb eintragen**, **Februar / März**, **Mai / Juni**, **August / September**. Die Zahl oben (**von 518**) bleibt, die Zähler an den Überschriften zählen jetzt nur die Sternzeilen."
+     "soll": "Es bleiben **elf** Überschriften statt sechzehn. Diese fünf sind ganz weg, weil sie keine einzige Sternzeile haben: **Wo was steht**, **Den Betrieb eintragen**, **Februar / März**, **Mai / Juni**, **August / September**. Die Zahl oben (**von 523**) bleibt, die Zähler an den Überschriften zählen jetzt nur die Sternzeilen."
     },
     {
      "nr": "824",
@@ -117,19 +117,19 @@
      "nr": "828",
      "stern": true,
      "tun": "Bei einer Zeile **Hin da** antippen",
-     "soll": "Die App springt auf den Bildschirm, zu dem der **Abschnitt** gehört — nicht die einzelne Zeile, sondern der ganze Abschnitt. Zurück mit dem Pfeil oben links, und die Prüfliste steht wieder genauso da, aufgeklappt wie vorher. **Was dieser Build noch nicht kann:** je Zeile ein eigenes Ziel. Dafür müsste in jeder der 518 Zeilen stehen, wohin sie gehört; heute steht das nur in etwa jeder sechsten."
+     "soll": "Die App springt auf den Bildschirm, zu dem der **Abschnitt** gehört — nicht die einzelne Zeile, sondern der ganze Abschnitt. Zurück mit dem Pfeil oben links, und die Prüfliste steht wieder genauso da, aufgeklappt wie vorher. **Was dieser Build noch nicht kann:** je Zeile ein eigenes Ziel. Dafür müsste in jeder der 523 Zeilen stehen, wohin sie gehört; heute steht das nur in etwa jeder sechsten."
     },
     {
      "nr": "829",
      "stern": true,
      "tun": "Ganz unten **Ergebnis ausgeben** antippen",
-     "soll": "Der Teilen-Dialog von Android geht auf mit einer Datei «BeeBrain-Geraetetest-Build130.txt». Schick sie mir. Darin stehen **nur** die Zeilen, an denen etwas steht — Haken, Notiz oder Bild — mit Abschnittsüberschrift, Nummer, Haken und der Zahl der Bilder. Oben Buildnummer, Datum und der Stand. Die 500 unberührten Zeilen stehen **nicht** darin; eine Datei voller leerer Zeilen hilft keinem."
+     "soll": "Der Teilen-Dialog von Android geht auf mit einer Datei «BeeBrain-Geraetetest-Build131.txt». Schick sie mir. Darin stehen **nur** die Zeilen, an denen etwas steht — Haken, Notiz oder Bild — mit Abschnittsüberschrift, Nummer, Haken und der Zahl der Bilder. Oben Buildnummer, Datum und der Stand. Die 500 unberührten Zeilen stehen **nicht** darin; eine Datei voller leerer Zeilen hilft keinem."
     },
     {
      "nr": "830",
      "stern": true,
      "tun": "Zum Schluss, **und nur in der Test-App**: ein paar Haken setzen, ein Bild dazu, dann Mehr → Test-App → **Alles zurücksetzen**. Danach wieder in den Gerätetest",
-     "soll": "Deine Haken, Notizen **und Bilder stehen noch genauso da**. Das ist Absicht: Du prüfst das Zurücksetzen selbst (Nr. 1646) — würde dabei dein Prüfstand mitgelöscht, müsstest du danach 518 Zeilen von vorn abhaken. Die Prüfbilder liegen darum in einem eigenen Ordner, den das Zurücksetzen nicht anfasst. Ist nach dem Zurücksetzen etwas weg oder zeigt ein Bild ein **kaputtes Bildsymbol**, schreib mir das sofort."
+     "soll": "Deine Haken, Notizen **und Bilder stehen noch genauso da**. Das ist Absicht: Du prüfst das Zurücksetzen selbst (Nr. 1646) — würde dabei dein Prüfstand mitgelöscht, müsstest du danach 523 Zeilen von vorn abhaken. Die Prüfbilder liegen darum in einem eigenen Ordner, den das Zurücksetzen nicht anfasst. Ist nach dem Zurücksetzen etwas weg oder zeigt ein Bild ein **kaputtes Bildsymbol**, schreib mir das sofort."
     }
    ]
   },
@@ -465,7 +465,7 @@
      "nr": "4802",
      "stern": true,
      "tun": "**Am Entwurfsbogen schieben und größer ziehen**",
-     "soll": "Reiter **Vorlagen** → **Design anpassen** → auf die große Vorschau: Tipp ein Feld an (z. B. den Adressblock) — es bekommt einen Rahmen und an den vier Seiten je einen **schmalen Griff**, unten rechts eine **orange Ecke**. **Erst schieben:** Zieh das Feld mitten auf der Fläche nach links oben über den Blattrand hinaus — es muss **am Rand stehen bleiben**, nicht halb verschwinden. **Dann größer ziehen:** Versuch es an jedem der vier Randgriffe und an der orangen Ecke. **Schreib mir, was davon geht und was nicht.** Beim Testen für Build 127 kam heraus, woran es liegen kann: Ein Seitengriff ist zwar acht Punkte breit, liegt aber zur Hälfte **neben** dem Feld — und dieser halbe Griff nimmt keine Berührung an. Anfassbar sind also nur die **vier Punkte auf dem Feld**, und zwar bei jedem Feld gleich, ob groß oder klein. Die orange Ecke ist mit 16×16 Punkten besser dran: Sie liegt ganz auf dem Feld. Geht ein Seitengriff bei dir nicht, ist das kein Fehler im Code, sondern zu wenig Platz für einen Finger — dann mach ich sie breiter."
+     "soll": "Reiter **Vorlagen** → **Design anpassen** → auf die große Vorschau: Tipp ein Feld an (z. B. den Adressblock) — es bekommt einen Rahmen, an den vier Seiten je einen **orangefarbenen Strich kurz außerhalb der Kante** und unten rechts eine **orange Ecke**. **Erst schieben:** Zieh das Feld mitten auf der Fläche nach links oben über den Blattrand hinaus — es muss **am Rand stehen bleiben**, nicht halb verschwinden. **Dann größer ziehen:** an jedem der vier Striche und an der orangen Ecke. **Alles fünf muss gehen**, auch nach oben und unten. Bis Build 130 ging davon fast nichts: Die Griffe waren vier Punkte breit, und senkrecht kam der Zug überhaupt nicht an, weil die Seite darunter gescrollt hat."
     },
     {
      "nr": "4803",
@@ -478,6 +478,36 @@
      "stern": true,
      "tun": "**DIN 5008 räumt wirklich ab**",
      "soll": "Gehört zu Nr. 48. Lad in **Design anpassen** ein **Logo** und ein **Kopfbild** hoch und stell eine bunte Tabellenüberschrift ein. Zurück zu **Vorlagen** → **„DIN 5008 Standard“** → Rückfrage lesen (drei Punkte: keine Bilder, schwarze Überschrift, Standard-Layout) → **anwenden**. Dann wieder in **Design anpassen**: **Logo und Kopfbild sind weg**, die Tabellenüberschrift ist **schwarz**, und die Felder auf der Vorschau stehen wieder an den DIN-Stellen. Druck eine Rechnung: Auf dem Beleg ist kein Bild mehr."
+    },
+    {
+     "nr": "4805",
+     "stern": true,
+     "tun": "**Die Griffe sind zu sehen**",
+     "soll": "Gleicher Weg wie Nr. 4802. Tipp ein Feld an und **sieh hin, ohne zu ziehen**: An allen vier Seiten muss ein **orangefarbener Strich** stehen, und zwar **knapp neben dem Feld**, nicht darauf. Vorher waren die Griffe durchsichtig — man konnte nicht erkennen, wo man greifen soll. Tipp danach **neben** das Feld auf den weißen Grund: Rahmen, Striche und Ecke müssen **verschwinden**."
+    },
+    {
+     "nr": "4806",
+     "stern": true,
+     "tun": "**Blättern verschiebt nichts**",
+     "soll": "Gleicher Weg. **Ohne** vorher ein Feld anzutippen (oder nach einem Tipp auf den weißen Grund): Wisch mitten über den Bogen auf und ab, als wolltest du die Seite blättern — am besten über dem **Kopfbereich**, der ist fast so breit wie das Blatt. Die **Seite muss blättern**, und **kein Feld darf sich verschieben**. Sieh danach nach, ob der Bogen noch genauso aussieht wie vorher. Das ist wichtig, weil Verschobenes **sofort gespeichert** wird."
+    },
+    {
+     "nr": "4807",
+     "stern": true,
+     "tun": "**Erst antippen, dann ziehen**",
+     "soll": "Gleicher Weg. Tipp ein Feld an, **dann** zieh es **senkrecht** ein Stück nach unten: Es muss **mitgehen**, und die Seite darf dabei **nicht blättern**. Das ging bis Build 130 gar nicht. Tipp jetzt auf den weißen Grund (Auswahl weg) und zieh an **derselben Stelle** noch einmal: Jetzt muss **die Seite** blättern und das Feld **stehen bleiben**."
+    },
+    {
+     "nr": "4808",
+     "stern": false,
+     "tun": "**Ein Feld ganz oben am Blattrand**",
+     "soll": "Gleicher Weg. Zieh ein Feld (z. B. den Adressblock) ganz nach **oben an den Blattrand** und lass los. Tipp es an: Der obere Strich hat dort **kein Platz draußen** und liegt deshalb **auf** dem Feld — er ist dann **schmaler**. Prüf das Wichtige: Das Feld muss sich **trotzdem noch verschieben** lassen, wenn du es in der Mitte anfasst. Dasselbe am **linken** Rand."
+    },
+    {
+     "nr": "4809",
+     "stern": false,
+     "tun": "**Was an kleinen Feldern noch klemmt**",
+     "soll": "Gleicher Weg. Zieh ein Feld ganz klein (an der orangen Ecke, bis es nicht kleiner wird). Erwartet, **kein Fehler**: Die orange Ecke verdeckt dann einen Teil der Striche, und bei einem sehr kleinen Feld liegt auch die Mitte darunter, wo man sonst zum Verschieben anfasst. Außerdem fangen die Striche des ausgewählten Feldes Tipper ab, die einem **dicht daneben stehenden** Feld gelten. **Schreib mir, ob dich das bei der Arbeit stört** — dann bau ich es um."
     },
     {
      "nr": "49",

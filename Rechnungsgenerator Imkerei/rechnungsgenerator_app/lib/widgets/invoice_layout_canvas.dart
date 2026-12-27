@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:math' as math;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 // ═══════════════════════════════════════════════════════════════
@@ -85,6 +87,28 @@ class LayoutElement {
 /// Regel unmittelbar, statt sie durch acht Ziehgesten hindurch zu raten.
 double haltZwischen(double wert, double unten, double oben) =>
     oben <= unten ? unten : wert.clamp(unten, oben);
+
+/// Zug-Erkenner für Element und Griffe, der einer scrollenden Seite
+/// zuvorkommt.
+///
+/// Ein gewöhnlicher Zug-Erkenner wartet den doppelten Weg ab wie das
+/// Scrollen; senkrecht gewinnt darum immer die Seite. Dieser meldet sich
+/// schon beim selben Weg — und weil er tiefer im Baum liegt, ist er dann
+/// zuerst dran. Bewusst nicht schon beim Aufsetzen des Fingers: Damit
+/// ginge jedes Antippen und Doppeltippen verloren.
+class _VorrangPan extends PanGestureRecognizer {
+  @override
+  bool hasSufficientGlobalDistanceToAccept(
+    PointerDeviceKind pointerDeviceKind,
+    double? deviceTouchSlop,
+  ) =>
+      globalDistanceMoved.abs() >
+      computeHitSlop(pointerDeviceKind, gestureSettings);
+}
+
+/// Das Orange, in dem Rahmen, Griffe und Ecke des ausgewählten
+/// Elements gezeichnet werden.
+const Color _orange = Color(0xFFfda085);
 
 class InvoiceLayoutCanvas extends StatefulWidget {
   final List<LayoutElement> elements;
@@ -201,6 +225,12 @@ class _InvoiceLayoutCanvasState extends State<InvoiceLayoutCanvas> {
   static const double refWidth = 595;
   static const double refHeight = 842;
 
+  // Rahmen um das Blatt. Um ihn ist die Zeichenfläche innen kleiner.
+  static const double _rahmen = 1;
+
+  // Fingermaße in Bildschirmpunkten — bewusst ohne Maßstab.
+  static const double _griffDicke = 24;
+
   @override
   void initState() {
     super.initState();
@@ -240,7 +270,8 @@ class _InvoiceLayoutCanvasState extends State<InvoiceLayoutCanvas> {
             height: canvasH,
             decoration: BoxDecoration(
               color: Colors.white,
-              border: Border.all(color: Colors.grey.shade400),
+              border: Border.all(
+                  color: Colors.grey.shade400, width: _rahmen),
               boxShadow: const [
                 BoxShadow(color: Colors.black12, blurRadius: 6),
               ],
@@ -250,6 +281,14 @@ class _InvoiceLayoutCanvasState extends State<InvoiceLayoutCanvas> {
               children: [
                 for (final el in widget.elements)
                   _buildElement(el, scale, canvasW, canvasH),
+                // Nach allen Elementen, damit die Griffe obenauf liegen.
+                for (final el in widget.elements)
+                  if (el.id == _selectedId)
+                    ..._buildHandles(
+                      el,
+                      scale,
+                      Size(canvasW - 2 * _rahmen, canvasH - 2 * _rahmen),
+                    ),
               ],
             ),
           ),
@@ -277,235 +316,343 @@ class _InvoiceLayoutCanvasState extends State<InvoiceLayoutCanvas> {
       child: GestureDetector(
         onTap: () => setState(() => _selectedId = el.id),
         onDoubleTap: el.onDoubleTap,
+        // Verschieben lässt sich nur, was ausgewählt ist.
+        //
+        // Der Bogen liegt in einer scrollenden Seite, und der
+        // Zug-Erkenner kommt ihr zuvor. Hätte ihn jedes Element, würde
+        // jeder Wischer, der auf einem Element ansetzt, es verschieben
+        // statt zu blättern — und [_commit] schreibt das sofort fest.
+        // Das Kopfbild allein ist 555 von 595 Punkten breit, dort trifft
+        // man kaum daneben. Angefasst wird also erst nach dem Antippen;
+        // bis dahin blättert die Seite wie überall sonst.
+        child: _zugFlaeche(
+          aktiv: isSelected,
+          onPanUpdate: (d) {
+            setState(() {
+              final newX = haltZwischen(
+                  pos.x + d.delta.dx / scale, 0.0, refWidth - pos.w);
+              final newY = haltZwischen(
+                  pos.y + d.delta.dy / scale, 0.0, refHeight - pos.h);
+              _layout[el.id] = pos.copyWith(x: newX, y: newY);
+            });
+          },
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              // Inhalt mit Flip
+              Positioned.fill(
+                child: Transform(
+                  alignment: Alignment.center,
+                  transform: Matrix4.diagonal3Values(
+                      pos.flipH ? -1.0 : 1.0,
+                      pos.flipV ? -1.0 : 1.0, 1.0),
+                  child: Container(
+                    decoration: isSelected
+                        ? null
+                        : BoxDecoration(
+                            border: Border.all(
+                              color: Colors.grey.shade200,
+                              width: 0.5,
+                            ),
+                          ),
+                    child: el.builder(context),
+                  ),
+                ),
+              ),
+              if (isSelected)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                            color: _orange, width: 2),
+                      ),
+                    ),
+                  ),
+                ),
+              // Label oben links
+              if (isSelected)
+                Positioned(
+                  top: -18,
+                  left: 0,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 6, vertical: 2),
+                    color: _orange,
+                    child: Text(
+                      el.label,
+                      style: const TextStyle(
+                          color: Colors.white, fontSize: 10),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Fläche, auf der ein Zug dem Bogen gehört und nicht der Seite.
+  Widget _zugFlaeche({
+    required GestureDragUpdateCallback onPanUpdate,
+    required Widget child,
+    HitTestBehavior? behavior,
+    bool aktiv = true,
+  }) {
+    // Nicht aktiv heißt: gar kein Erkenner. Ein abgeschalteter würde
+    // die Geste trotzdem der Seite streitig machen.
+    if (!aktiv) return child;
+    final einstellungen = MediaQuery.maybeGestureSettingsOf(context);
+    return RawGestureDetector(
+      behavior: behavior,
+      gestures: {
+        _VorrangPan: GestureRecognizerFactoryWithHandlers<_VorrangPan>(
+          _VorrangPan.new,
+          (erkenner) => erkenner
+            ..gestureSettings = einstellungen
+            ..onUpdate = onPanUpdate
+            ..onEnd = (_) => _commit(),
+        ),
+      },
+      child: child,
+    );
+  }
+
+  /// Lage und Dicke zweier gegenüberliegender Griffe quer zur Kante.
+  ///
+  /// [anfang] und [ende] sind die beiden Elementkanten, [blatt] ist die
+  /// Ausdehnung der Zeichenfläche in dieser Richtung. Ein Griff liegt
+  /// außen an seiner Kante; reicht dort der Platz nicht, klappt er nach
+  /// innen. Ein nach innen geklappter Griff bedeckt höchstens die Hälfte
+  /// des Elements und wird dafür notfalls schmaler — sonst ließe es sich
+  /// nicht mehr verschieben. So überlappen sich gegenüberliegende Griffe
+  /// auch nie.
+  ({double vor, double vorDicke, double nach, double nachDicke})
+      _griffLagen(double anfang, double ende, double blatt) {
+    final a = haltZwischen(anfang, 0, blatt);
+    final b = haltZwischen(ende, 0, blatt);
+    final vorInnen = anfang < _griffDicke;
+    final nachInnen = ende + _griffDicke > blatt;
+    final innen = math.min(_griffDicke, (b - a) / 2);
+    final vorDicke = vorInnen ? innen : _griffDicke;
+    final nachDicke = nachInnen ? innen : _griffDicke;
+    return (
+      vor: vorInnen ? a : a - _griffDicke,
+      vorDicke: vorDicke,
+      nach: nachInnen ? b - nachDicke : b,
+      nachDicke: nachDicke,
+    );
+  }
+
+  /// Anfang und Länge eines Griffs entlang seiner Kante: so lang wie die
+  /// sichtbare Kante, mindestens aber fingerbreit.
+  (double, double) _griffStrecke(double anfang, double ende, double blatt) {
+    final a = haltZwischen(anfang, 0, blatt);
+    final b = haltZwischen(ende, 0, blatt);
+    final laenge = haltZwischen(b - a, _griffDicke, blatt);
+    return (haltZwischen((a + b - laenge) / 2, 0, blatt - laenge), laenge);
+  }
+
+  /// Größengriffe und Spiegelknöpfe des ausgewählten Elements, in
+  /// Koordinaten der Zeichenfläche. Im Element selbst wären sie nur dort
+  /// anfassbar, wo sie auf dem Element liegen.
+  List<Widget> _buildHandles(LayoutElement el, double scale, Size blatt) {
+    final pos = _layout[el.id]!;
+    final r = Rect.fromLTWH(pos.x * scale, pos.y * scale,
+        pos.w * scale, pos.h * scale);
+
+    final hoch = _griffLagen(r.top, r.bottom, blatt.height);
+    final quer = _griffLagen(r.left, r.right, blatt.width);
+    final (x, breite) = _griffStrecke(r.left, r.right, blatt.width);
+    final (y, hoehe) = _griffStrecke(r.top, r.bottom, blatt.height);
+
+    // Ist ein Griff oben oder links nach innen geklappt, rücken die
+    // Spiegelknöpfe an ihm vorbei.
+    final obenInnen = r.top < _griffDicke;
+    final linksInnen = r.left < _griffDicke;
+
+    return [
+      _kantenGriff(
+        name: 'oben',
+        el: el,
+        rect: Rect.fromLTWH(x, hoch.vor, breite, hoch.vorDicke),
+        waagrecht: true,
         onPanUpdate: (d) {
           setState(() {
-            final newX = haltZwischen(
-                pos.x + d.delta.dx / scale, 0.0, refWidth - pos.w);
-            final newY = haltZwischen(
-                pos.y + d.delta.dy / scale, 0.0, refHeight - pos.h);
-            _layout[el.id] = pos.copyWith(x: newX, y: newY);
+            final cur = _layout[el.id]!;
+            final dy = d.delta.dy / scale;
+            final newY =
+                haltZwischen(cur.y + dy, 0.0, cur.y + cur.h - 20);
+            final newH = cur.h - (newY - cur.y);
+            _layout[el.id] = cur.copyWith(y: newY, h: newH);
           });
         },
-        onPanEnd: (_) => _commit(),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            // Inhalt mit Flip
-            Positioned.fill(
-              child: Transform(
-                alignment: Alignment.center,
-                transform: Matrix4.diagonal3Values(
-                    pos.flipH ? -1.0 : 1.0,
-                    pos.flipV ? -1.0 : 1.0, 1.0),
-                child: Container(
-                  decoration: isSelected
-                      ? null
-                      : BoxDecoration(
-                          border: Border.all(
-                            color: Colors.grey.shade200,
-                            width: 0.5,
-                          ),
-                        ),
-                  child: el.builder(context),
+      ),
+      _kantenGriff(
+        name: 'unten',
+        el: el,
+        rect: Rect.fromLTWH(x, hoch.nach, breite, hoch.nachDicke),
+        waagrecht: true,
+        onPanUpdate: (d) {
+          setState(() {
+            final cur = _layout[el.id]!;
+            final dy = d.delta.dy / scale;
+            final newH =
+                haltZwischen(cur.h + dy, 20.0, refHeight - cur.y);
+            _layout[el.id] = cur.copyWith(h: newH);
+          });
+        },
+      ),
+      _kantenGriff(
+        name: 'links',
+        el: el,
+        rect: Rect.fromLTWH(quer.vor, y, quer.vorDicke, hoehe),
+        waagrecht: false,
+        onPanUpdate: (d) {
+          setState(() {
+            final cur = _layout[el.id]!;
+            final dx = d.delta.dx / scale;
+            final newX =
+                haltZwischen(cur.x + dx, 0.0, cur.x + cur.w - 20);
+            final newW = cur.w - (newX - cur.x);
+            _layout[el.id] = cur.copyWith(x: newX, w: newW);
+          });
+        },
+      ),
+      _kantenGriff(
+        name: 'rechts',
+        el: el,
+        rect: Rect.fromLTWH(quer.nach, y, quer.nachDicke, hoehe),
+        waagrecht: false,
+        onPanUpdate: (d) {
+          setState(() {
+            final cur = _layout[el.id]!;
+            final dx = d.delta.dx / scale;
+            final newW =
+                haltZwischen(cur.w + dx, 20.0, refWidth - cur.x);
+            _layout[el.id] = cur.copyWith(w: newW);
+          });
+        },
+      ),
+      // Ecke unten rechts: liegt auf dem Element, Treffer-Gebiet 24×24.
+      Positioned(
+        left: haltZwischen(
+            r.right - _griffDicke, 0, blatt.width - _griffDicke),
+        top: haltZwischen(
+            r.bottom - _griffDicke, 0, blatt.height - _griffDicke),
+        width: _griffDicke,
+        height: _griffDicke,
+        child: GestureDetector(
+          key: ValueKey('griff_ecke_${el.id}'),
+          // Antippen eines Griffs soll die Auswahl nicht aufheben.
+          onTap: () {},
+          child: _zugFlaeche(
+            behavior: HitTestBehavior.opaque,
+            onPanUpdate: (d) {
+              setState(() {
+                final cur = _layout[el.id]!;
+                final dx = d.delta.dx / scale;
+                final dy = d.delta.dy / scale;
+                final newW =
+                    haltZwischen(cur.w + dx, 20.0, refWidth - cur.x);
+                final newH =
+                    haltZwischen(cur.h + dy, 20.0, refHeight - cur.y);
+                _layout[el.id] = cur.copyWith(w: newW, h: newH);
+              });
+            },
+            child: Align(
+              alignment: Alignment.bottomRight,
+              child: Container(
+                width: 16,
+                height: 16,
+                decoration: BoxDecoration(
+                  color: _orange,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+                child: const Icon(Icons.open_in_full,
+                    color: Colors.white, size: 10),
+              ),
+            ),
+          ),
+        ),
+      ),
+      // Flip-Buttons (nur bei Bildern). Zuletzt, damit kein Griff sie
+      // verdeckt.
+      if (el.isImage)
+        Positioned(
+          left: haltZwischen(
+              (linksInnen ? quer.vor + quer.vorDicke : r.left) + 2,
+              0,
+              blatt.width - 48),
+          top: haltZwischen(
+              (obenInnen ? hoch.vor + hoch.vorDicke : r.top) + 2,
+              0,
+              blatt.height - 22),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _MiniBtn(
+                icon: Icons.swap_horiz,
+                active: pos.flipH,
+                onTap: () {
+                  setState(() {
+                    _layout[el.id] = pos.copyWith(flipH: !pos.flipH);
+                  });
+                  _commit();
+                },
+              ),
+              const SizedBox(width: 4),
+              _MiniBtn(
+                icon: Icons.swap_vert,
+                active: pos.flipV,
+                onTap: () {
+                  setState(() {
+                    _layout[el.id] = pos.copyWith(flipV: !pos.flipV);
+                  });
+                  _commit();
+                },
+              ),
+            ],
+          ),
+        ),
+    ];
+  }
+
+  /// Ein Griff an einer Kante: durchsichtige Fingerfläche mit einem
+  /// schmalen Strich in der Mitte. [waagrecht] heißt obere oder untere
+  /// Kante.
+  Widget _kantenGriff({
+    required String name,
+    required LayoutElement el,
+    required Rect rect,
+    required bool waagrecht,
+    required GestureDragUpdateCallback onPanUpdate,
+  }) {
+    return Positioned.fromRect(
+      rect: rect,
+      child: MouseRegion(
+        cursor: waagrecht
+            ? SystemMouseCursors.resizeRow
+            : SystemMouseCursors.resizeColumn,
+        child: GestureDetector(
+          key: ValueKey('griff_${name}_${el.id}'),
+          // Antippen eines Griffs soll die Auswahl nicht aufheben.
+          onTap: () {},
+          child: _zugFlaeche(
+            onPanUpdate: onPanUpdate,
+            behavior: HitTestBehavior.opaque,
+            child: Center(
+              child: Container(
+                width: waagrecht ? 20 : 3,
+                height: waagrecht ? 3 : 20,
+                decoration: BoxDecoration(
+                  color: _orange,
+                  borderRadius: BorderRadius.circular(1.5),
                 ),
               ),
             ),
-            if (isSelected)
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      border: Border.all(
-                          color: const Color(0xFFfda085), width: 2),
-                    ),
-                  ),
-                ),
-              ),
-            // Label oben links
-            if (isSelected)
-              Positioned(
-                top: -18,
-                left: 0,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 6, vertical: 2),
-                  color: const Color(0xFFfda085),
-                  child: Text(
-                    el.label,
-                    style: const TextStyle(
-                        color: Colors.white, fontSize: 10),
-                  ),
-                ),
-              ),
-            // Flip-Buttons (nur bei Bildern + selected)
-            if (isSelected && el.isImage)
-              Positioned(
-                top: 2,
-                left: 2,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _MiniBtn(
-                      icon: Icons.swap_horiz,
-                      active: pos.flipH,
-                      onTap: () {
-                        setState(() {
-                          _layout[el.id] =
-                              pos.copyWith(flipH: !pos.flipH);
-                        });
-                        _commit();
-                      },
-                    ),
-                    const SizedBox(width: 4),
-                    _MiniBtn(
-                      icon: Icons.swap_vert,
-                      active: pos.flipV,
-                      onTap: () {
-                        setState(() {
-                          _layout[el.id] =
-                              pos.copyWith(flipV: !pos.flipV);
-                        });
-                        _commit();
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            // Edge resize handles (top, bottom, left, right)
-            if (isSelected) ...[
-              // Top edge
-              Positioned(
-                top: -4,
-                left: 16,
-                right: 16,
-                height: 8,
-                child: MouseRegion(
-                  cursor: SystemMouseCursors.resizeRow,
-                  child: GestureDetector(
-                    key: ValueKey('griff_oben_${el.id}'),
-                    onPanUpdate: (d) {
-                      setState(() {
-                        final cur = _layout[el.id]!;
-                        final dy = d.delta.dy / scale;
-                        final newY = haltZwischen(
-                            cur.y + dy, 0.0, cur.y + cur.h - 20);
-                        final newH = cur.h - (newY - cur.y);
-                        _layout[el.id] = cur.copyWith(y: newY, h: newH);
-                      });
-                    },
-                    onPanEnd: (_) => _commit(),
-                    child: Container(color: Colors.transparent),
-                  ),
-                ),
-              ),
-              // Bottom edge
-              Positioned(
-                bottom: -4,
-                left: 16,
-                right: 16,
-                height: 8,
-                child: MouseRegion(
-                  cursor: SystemMouseCursors.resizeRow,
-                  child: GestureDetector(
-                    key: ValueKey('griff_unten_${el.id}'),
-                    onPanUpdate: (d) {
-                      setState(() {
-                        final cur = _layout[el.id]!;
-                        final dy = d.delta.dy / scale;
-                        final newH = haltZwischen(
-                            cur.h + dy, 20.0, refHeight - cur.y);
-                        _layout[el.id] = cur.copyWith(h: newH);
-                      });
-                    },
-                    onPanEnd: (_) => _commit(),
-                    child: Container(color: Colors.transparent),
-                  ),
-                ),
-              ),
-              // Left edge
-              Positioned(
-                left: -4,
-                top: 16,
-                bottom: 16,
-                width: 8,
-                child: MouseRegion(
-                  cursor: SystemMouseCursors.resizeColumn,
-                  child: GestureDetector(
-                    key: ValueKey('griff_links_${el.id}'),
-                    onPanUpdate: (d) {
-                      setState(() {
-                        final cur = _layout[el.id]!;
-                        final dx = d.delta.dx / scale;
-                        final newX = haltZwischen(
-                            cur.x + dx, 0.0, cur.x + cur.w - 20);
-                        final newW = cur.w - (newX - cur.x);
-                        _layout[el.id] = cur.copyWith(x: newX, w: newW);
-                      });
-                    },
-                    onPanEnd: (_) => _commit(),
-                    child: Container(color: Colors.transparent),
-                  ),
-                ),
-              ),
-              // Right edge
-              Positioned(
-                right: -4,
-                top: 16,
-                bottom: 16,
-                width: 8,
-                child: MouseRegion(
-                  cursor: SystemMouseCursors.resizeColumn,
-                  child: GestureDetector(
-                    key: ValueKey('griff_rechts_${el.id}'),
-                    onPanUpdate: (d) {
-                      setState(() {
-                        final cur = _layout[el.id]!;
-                        final dx = d.delta.dx / scale;
-                        final newW = haltZwischen(
-                            cur.w + dx, 20.0, refWidth - cur.x);
-                        _layout[el.id] = cur.copyWith(w: newW);
-                      });
-                    },
-                    onPanEnd: (_) => _commit(),
-                    child: Container(color: Colors.transparent),
-                  ),
-                ),
-              ),
-            ],
-            // Corner resize handle (bottom-right)
-            if (isSelected)
-              Positioned(
-                right: 0,
-                bottom: 0,
-                child: GestureDetector(
-                  key: ValueKey('griff_ecke_${el.id}'),
-                  onPanUpdate: (d) {
-                    setState(() {
-                      final cur = _layout[el.id]!;
-                      final dx = d.delta.dx / scale;
-                      final dy = d.delta.dy / scale;
-                      final newW =
-                          haltZwischen(cur.w + dx, 20.0, refWidth - cur.x);
-                      final newH =
-                          haltZwischen(cur.h + dy, 20.0, refHeight - cur.y);
-                      _layout[el.id] =
-                          cur.copyWith(w: newW, h: newH);
-                    });
-                  },
-                  onPanEnd: (_) => _commit(),
-                  child: Container(
-                    width: 16,
-                    height: 16,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFfda085),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                    child: const Icon(Icons.open_in_full,
-                        color: Colors.white, size: 10),
-                  ),
-                ),
-              ),
-          ],
+          ),
         ),
       ),
     );
@@ -532,7 +679,7 @@ class _MiniBtn extends StatelessWidget {
         height: 22,
         decoration: BoxDecoration(
           color: active
-              ? const Color(0xFFfda085)
+              ? _orange
               : Colors.black54,
           borderRadius: BorderRadius.circular(3),
         ),

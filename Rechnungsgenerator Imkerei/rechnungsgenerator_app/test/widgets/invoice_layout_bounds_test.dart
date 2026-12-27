@@ -100,92 +100,85 @@ void main() {
           reason: 'Dasselbe senkrecht: höher als das Blatt darf nicht '
               'abstürzen');
     });
-
   });
 
-  group('Die Größengriffe überstehen Randlagen', () {
-    // Was nach dem Zug im Bogen steht. Bleibt die Karte leer, hat der Zug
-    // den Griff nicht erwischt — dann prüft der Test nichts und muss
-    // rot werden.
-    late Map<String, ElementPos> danach;
-    // Wo das Element auf dem Bogen liegt — gebraucht, um den Punkt zu
-    // finden, an dem ein Griff überhaupt angefasst werden kann.
-    late Rect element;
+  // Was nach dem Zug im Bogen steht. Bleibt die Karte leer, hat der Zug
+  // den Griff nicht erwischt — dann prüft der Test nichts und muss
+  // rot werden.
+  late Map<String, ElementPos> danach;
 
-    /// Baut den Bogen in Blattgröße auf und wählt das Element aus.
-    ///
-    /// In Blattgröße ist der Maßstab genau 1, darum sind die Zahlen hier
-    /// dieselben wie im Bogen. Der Testbildschirm wird dafür groß genug
-    /// gemacht: A4 ist 842 Punkte hoch, die voreingestellten 600 reichen
-    /// nicht und der Bogen liefe über.
-    Future<void> zeigeUndWaehle(WidgetTester tester, ElementPos pos) async {
-      danach = {};
-      // Der Maßstab ist 1 und der Bogen sitzt bei (0, 0), darum ist
-      // das Rechteck des Elements genau das aus [pos].
-      element = Rect.fromLTWH(pos.x, pos.y, pos.w, pos.h);
-      tester.view.physicalSize = const Size(900, 1000);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(MaterialApp(
-        home: Scaffold(
-          body: SizedBox(
-            width: blattBreite,
-            child: InvoiceLayoutCanvas(
-              elements: [
-                LayoutElement(
-                  id: 'probe',
-                  label: 'Probe',
-                  builder: (_) => const Text('Probe'),
-                ),
-              ],
-              initialLayout: {'probe': pos},
-              onLayoutChanged: (l) => danach = Map<String, ElementPos>.from(l),
-            ),
+  /// Baut den Bogen in Blattgröße auf und wählt das Element aus.
+  ///
+  /// In Blattgröße ist der Maßstab genau 1, darum sind die Zahlen hier
+  /// dieselben wie im Bogen. Der Testbildschirm wird dafür groß genug
+  /// gemacht: A4 ist 842 Punkte hoch, die voreingestellten 600 reichen
+  /// nicht und der Bogen liefe über.
+  Future<void> zeigeUndWaehle(WidgetTester tester, ElementPos pos,
+      {bool istBild = false}) async {
+    danach = {};
+    tester.view.physicalSize = const Size(900, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SizedBox(
+          width: blattBreite,
+          child: InvoiceLayoutCanvas(
+            elements: [
+              LayoutElement(
+                id: 'probe',
+                label: 'Probe',
+                builder: (_) => const Text('Probe'),
+                isImage: istBild,
+              ),
+            ],
+            initialLayout: {'probe': pos},
+            onLayoutChanged: (l) => danach = Map<String, ElementPos>.from(l),
           ),
         ),
-      ));
-      await tester.pumpAndSettle();
-      // Erst das Antippen lässt die Griffe erscheinen.
-      await tester.tap(find.text('Probe'));
-      await tester.pumpAndSettle();
+      ),
+    ));
+    await tester.pumpAndSettle();
+    // Erst das Antippen lässt die Griffe erscheinen.
+    await tester.tapAt(tester.getCenter(find.text('Probe')));
+    await tester.pumpAndSettle();
+  }
+
+  Finder griff(String name) => find.byKey(ValueKey('griff_${name}_probe'));
+
+  Future<void> ziehAb(
+      WidgetTester tester, Offset start, Offset weg) async {
+    final geste = await tester.startGesture(start);
+    for (var i = 0; i < 10; i++) {
+      await geste.moveBy(weg / 10);
+      await tester.pump(const Duration(milliseconds: 16));
     }
+    await geste.up();
+    await tester.pumpAndSettle();
+  }
 
-    Finder griff(String name) => find.byKey(ValueKey('griff_${name}_probe'));
+  /// Zieht an einem Griff und gibt zurück, was danach im Bogen steht.
+  ///
+  /// Angefasst wird die **Mitte** des Griffs. Das geht, weil die Griffe
+  /// in der Zeichenfläche selbst liegen und nicht mehr im Element:
+  /// Dort sind sie auch außerhalb der Elementkante anfassbar.
+  ///
+  /// Gezogen wird in zehn Schritten, nicht in einem Sprung: Ein
+  /// `drag` schickt die ganze Strecke auf einmal, und damit setzt sich
+  /// der Zug-Erkenner des Griffs nicht durch — die Geste versandet.
+  /// Der Weg muss zudem über `kTouchSlop` (18 Punkte) hinausgehen,
+  /// sonst wertet Flutter die Berührung gar nicht erst als Zug.
+  Future<ElementPos> zieh(
+      WidgetTester tester, String name, Offset weg) async {
+    await ziehAb(tester, tester.getCenter(griff(name)), weg);
+    final neu = danach['probe'];
+    expect(neu, isNotNull,
+        reason: 'Der Zug am Griff „$name“ muss im Bogen angekommen '
+            'sein — sonst prüft dieser Test nichts');
+    return neu!;
+  }
 
-    /// Zieht an einem Griff und gibt zurück, was danach im Bogen steht.
-    ///
-    /// Angefasst wird **nicht** die Mitte des Griffs: Die Griffe ragen
-    /// über den Elementrand hinaus, und dort draußen nimmt Flutter keine
-    /// Berührung mehr an. Bei einem schmalen Element liegt die Mitte des
-    /// Griffs schon im Freien, und der Zug ginge ins Leere. Darum fasst
-    /// der Zug in der Mitte der Fläche an, die Griff und Element
-    /// **gemeinsam** haben.
-    ///
-    /// Gezogen wird in zehn Schritten, nicht in einem Sprung: Ein
-    /// `drag` schickt die ganze Strecke auf einmal, und damit setzt sich
-    /// der Zug-Erkenner des Griffs nicht durch — die Geste versandet.
-    /// Der Weg muss zudem über `kTouchSlop` (18 Punkte) hinausgehen,
-    /// sonst wertet Flutter die Berührung gar nicht erst als Zug.
-    Future<ElementPos> zieh(
-        WidgetTester tester, String name, Offset weg) async {
-      final gemeinsam = tester.getRect(griff(name)).intersect(element);
-      expect(gemeinsam.width > 0 && gemeinsam.height > 0, isTrue,
-          reason: 'Der Griff „$name“ muss eine Fläche auf dem Element '
-              'haben, sonst ist er überhaupt nicht zu treffen');
-      final geste = await tester.startGesture(gemeinsam.center);
-      for (var i = 0; i < 10; i++) {
-        await geste.moveBy(weg / 10);
-        await tester.pump(const Duration(milliseconds: 16));
-      }
-      await geste.up();
-      await tester.pumpAndSettle();
-      final neu = danach['probe'];
-      expect(neu, isNotNull,
-          reason: 'Der Zug am Griff „$name“ muss im Bogen angekommen '
-              'sein — sonst prüft dieser Test nichts');
-      return neu!;
-    }
-
+  group('Die Größengriffe überstehen Randlagen', () {
     testWidgets('rechte Kante, wenn rechts kein Platz mehr ist',
         (tester) async {
       // x = 580 lässt bis zum Blattrand nur 15 Punkte — weniger als die
@@ -250,6 +243,32 @@ void main() {
           reason: 'Weiter als bis zum linken Blattrand geht es nicht');
     });
 
+    testWidgets('ein schmales Feld hat quer fingerbreite Griffe',
+        (tester) async {
+      // Ein Feld von 20 Punkten Breite — die Mindestbreite. Oben und
+      // unten liegen die Griffe quer darüber; wären sie nur so lang wie
+      // die Kante, blieben 20 Punkte zum Treffen. Entlang der Kante
+      // werden sie darum auf Fingerbreite gestreckt.
+      await zeigeUndWaehle(
+          tester, const ElementPos(x: 200, y: 300, w: 20, h: 200));
+      for (final name in ['oben', 'unten']) {
+        expect(tester.getRect(griff(name)).width, greaterThanOrEqualTo(24),
+            reason: 'Der Griff „$name“ muss quer mindestens fingerbreit '
+                'sein, auch über einem 20 Punkte schmalen Feld');
+      }
+    });
+
+    testWidgets('ein flaches Feld hat längs fingerbreite Griffe',
+        (tester) async {
+      await zeigeUndWaehle(
+          tester, const ElementPos(x: 200, y: 300, w: 200, h: 20));
+      for (final name in ['links', 'rechts']) {
+        expect(tester.getRect(griff(name)).height, greaterThanOrEqualTo(24),
+            reason: 'Der Griff „$name“ muss längs mindestens fingerbreit '
+                'sein, auch neben einem 20 Punkte flachen Feld');
+      }
+    });
+
     testWidgets('die Ecke, wenn rechts und unten kein Platz mehr ist',
         (tester) async {
       // Die Ecke rechnet beides zugleich: 595 - 580 = 15 und
@@ -267,6 +286,223 @@ void main() {
           reason: 'Rechts ist kein Platz: Mindestbreite bleibt');
       expect(neu.h, 20.0,
           reason: 'Unten ist kein Platz: Mindesthöhe bleibt');
+    });
+  });
+
+  group('Die Größengriffe sind mit dem Finger zu treffen', () {
+    const kanten = ['oben', 'unten', 'links', 'rechts'];
+    const alle = [...kanten, 'ecke'];
+    // Normale Lage: rundherum ist Platz.
+    const normal = ElementPos(x: 200, y: 300, w: 150, h: 80);
+
+    Rect flaeche(WidgetTester tester) => tester.getRect(find
+        .descendant(
+            of: find.byType(InvoiceLayoutCanvas),
+            matching: find.byType(Stack))
+        .first);
+
+    testWidgets('jeder Griff ist mindestens 24 Punkte dick',
+        (tester) async {
+      await zeigeUndWaehle(tester, normal);
+      for (final name in ['oben', 'unten']) {
+        expect(tester.getRect(griff(name)).height,
+            greaterThanOrEqualTo(24),
+            reason: name);
+      }
+      for (final name in ['links', 'rechts']) {
+        expect(tester.getRect(griff(name)).width,
+            greaterThanOrEqualTo(24),
+            reason: name);
+      }
+      final ecke = tester.getRect(griff('ecke'));
+      expect(ecke.width, greaterThanOrEqualTo(24));
+      expect(ecke.height, greaterThanOrEqualTo(24));
+    });
+
+    // Mitten auf dem Blatt und an allen Rändern, wo Griffe nach innen
+    // klappen und sich darum in die Quere kommen könnten.
+    for (final y in [300.0, 0.0, 10.0, 800.0, 820.0]) {
+      testWidgets('oben und unten überlappen nicht, flach bei y = $y',
+          (tester) async {
+        await zeigeUndWaehle(
+            tester, ElementPos(x: 200, y: y, w: 150, h: 22));
+        final schnitt = tester
+            .getRect(griff('oben'))
+            .intersect(tester.getRect(griff('unten')));
+        expect(schnitt.height, lessThanOrEqualTo(0));
+      });
+    }
+
+    for (final x in [300.0, 0.0, 10.0, 555.0, 575.0]) {
+      testWidgets('links und rechts überlappen nicht, schmal bei x = $x',
+          (tester) async {
+        await zeigeUndWaehle(
+            tester, ElementPos(x: x, y: 300, w: 20, h: 80));
+        // Der Text ist schmaler als sein Element, angetippt ist es.
+        final schnitt = tester
+            .getRect(griff('links'))
+            .intersect(tester.getRect(griff('rechts')));
+        expect(schnitt.width, lessThanOrEqualTo(0));
+      });
+    }
+
+    // Weg und erwartetes Ergebnis (x, y, w, h) je Griff.
+    const zuege = {
+      'oben': (Offset(0, -50), [200.0, 250.0, 150.0, 130.0]),
+      'unten': (Offset(0, 50), [200.0, 300.0, 150.0, 130.0]),
+      'links': (Offset(-50, 0), [150.0, 300.0, 200.0, 80.0]),
+      'rechts': (Offset(50, 0), [200.0, 300.0, 200.0, 80.0]),
+      'ecke': (Offset(50, 50), [200.0, 300.0, 200.0, 130.0]),
+    };
+    for (final name in alle) {
+      testWidgets('ein Zug auf die Mitte kommt an: $name', (tester) async {
+        await zeigeUndWaehle(tester, normal);
+        final (weg, soll) = zuege[name]!;
+        final neu = await zieh(tester, name, weg);
+        final ist = [neu.x, neu.y, neu.w, neu.h];
+        for (var i = 0; i < 4; i++) {
+          // Die ersten Punkte des Wegs gehen an den Zug-Erkenner
+          // verloren, darum die großzügige Toleranz.
+          expect(ist[i], closeTo(soll[i], 20), reason: '$name, Wert $i');
+          if (soll[i] != [normal.x, normal.y, normal.w, normal.h][i]) {
+            expect(ist[i],
+                isNot([normal.x, normal.y, normal.w, normal.h][i]));
+          }
+        }
+      });
+    }
+
+    testWidgets('die Elementfläche bleibt zum Verschieben frei',
+        (tester) async {
+      await zeigeUndWaehle(tester, normal);
+      // Mitte des Elements, die Zeichenfläche beginnt hinter dem Rahmen.
+      final mitte = flaeche(tester).topLeft + const Offset(275, 340);
+      await ziehAb(tester, mitte, const Offset(50, 50));
+      final neu = danach['probe']!;
+      expect(neu.x, greaterThan(normal.x));
+      expect(neu.y, greaterThan(normal.y));
+      expect(neu.w, normal.w);
+      expect(neu.h, normal.h);
+    });
+
+    /// Liegt der Griff ganz auf der Zeichenfläche?
+    void erwarteInnen(WidgetTester tester, String name) {
+      final blatt = flaeche(tester);
+      final g = tester.getRect(griff(name));
+      expect(g.left, greaterThanOrEqualTo(blatt.left), reason: name);
+      expect(g.top, greaterThanOrEqualTo(blatt.top), reason: name);
+      expect(g.right, lessThanOrEqualTo(blatt.right), reason: name);
+      expect(g.bottom, lessThanOrEqualTo(blatt.bottom), reason: name);
+    }
+
+    // Flach und am Rand: Der nach innen geklappte Griff darf das Element
+    // nicht zudecken, sonst ließe es sich nicht mehr verschieben.
+    testWidgets('flach bei y = 0 bleibt zum Verschieben frei',
+        (tester) async {
+      await zeigeUndWaehle(
+          tester, const ElementPos(x: 200, y: 0, w: 150, h: 22));
+      expect(tester.getRect(griff('oben')).height, 11);
+      final mitte = flaeche(tester).topLeft + const Offset(275, 11);
+      await ziehAb(tester, mitte, const Offset(0, 80));
+      final neu = danach['probe']!;
+      expect(neu.y, greaterThan(0));
+      expect(neu.h, 22);
+    });
+
+    testWidgets('schmal bei x = 0 bleibt zum Verschieben frei',
+        (tester) async {
+      await zeigeUndWaehle(
+          tester, const ElementPos(x: 0, y: 300, w: 60, h: 80));
+      expect(tester.getRect(griff('links')).width, 24);
+      final mitte = flaeche(tester).topLeft + const Offset(30, 340);
+      await ziehAb(tester, mitte, const Offset(80, 0));
+      final neu = danach['probe']!;
+      expect(neu.x, greaterThan(0));
+      expect(neu.w, 60);
+    });
+
+    testWidgets('füllt das Element das Blatt, bleibt die Hälfte frei',
+        (tester) async {
+      await zeigeUndWaehle(
+          tester, const ElementPos(x: 0, y: 300, w: 593, h: 80));
+      expect(tester.getRect(griff('links')).width, 24);
+      expect(tester.getRect(griff('rechts')).width, 24);
+    });
+
+    testWidgets('am oberen Rand klappt der Griff nach innen',
+        (tester) async {
+      await zeigeUndWaehle(
+          tester, const ElementPos(x: 200, y: 0, w: 150, h: 80));
+      erwarteInnen(tester, 'oben');
+      expect(tester.getRect(griff('oben')).top, flaeche(tester).top);
+      final neu = await zieh(tester, 'oben', const Offset(0, 50));
+      expect(neu.y, greaterThan(0));
+      expect(neu.h, lessThan(80));
+    });
+
+    testWidgets('am linken Rand klappt der Griff nach innen',
+        (tester) async {
+      await zeigeUndWaehle(
+          tester, const ElementPos(x: 0, y: 300, w: 150, h: 80));
+      erwarteInnen(tester, 'links');
+      expect(tester.getRect(griff('links')).left, flaeche(tester).left);
+      final neu = await zieh(tester, 'links', const Offset(50, 0));
+      expect(neu.x, greaterThan(0));
+      expect(neu.w, lessThan(150));
+    });
+
+    testWidgets('unten rechts bleiben Ecke und Kanten auf dem Blatt',
+        (tester) async {
+      // Rechte und untere Kante liegen genau am Blattrand.
+      await zeigeUndWaehle(
+          tester, const ElementPos(x: 445, y: 762, w: 150, h: 80));
+      for (final name in ['unten', 'rechts', 'ecke']) {
+        erwarteInnen(tester, name);
+      }
+      final neu = await zieh(tester, 'ecke', const Offset(-50, -50));
+      expect(neu.w, lessThan(150));
+      expect(neu.h, lessThan(80));
+    });
+
+    testWidgets('jeder Griff ist zu sehen', (tester) async {
+      await zeigeUndWaehle(tester, normal);
+      for (final name in alle) {
+        final farbig = find.descendant(
+            of: griff(name),
+            matching: find.byWidgetPredicate((w) =>
+                w is DecoratedBox &&
+                w.decoration is BoxDecoration &&
+                (w.decoration as BoxDecoration).color ==
+                    const Color(0xFFfda085)));
+        expect(farbig, findsOneWidget, reason: name);
+        final strich = tester.getSize(farbig);
+        expect(strich.shortestSide, name == 'ecke' ? 16 : 3,
+            reason: 'Ein Strich, keine eingefärbte Fläche: $name');
+      }
+    });
+
+    testWidgets('ein Antippen des Griffs hebt die Auswahl nicht auf',
+        (tester) async {
+      await zeigeUndWaehle(tester, normal);
+      for (final name in alle) {
+        await tester.tap(griff(name));
+        await tester.pumpAndSettle();
+        expect(griff(name), findsOneWidget, reason: name);
+      }
+    });
+
+    testWidgets('Spiegelknöpfe bleiben neben geklappten Griffen '
+        'antippbar', (tester) async {
+      // Wie das Kopfbild auf dem Handy: flach und nah an beiden Rändern.
+      await zeigeUndWaehle(
+          tester, const ElementPos(x: 11, y: 11, w: 320, h: 34),
+          istBild: true);
+      await tester.tap(find.byIcon(Icons.swap_horiz));
+      await tester.pumpAndSettle();
+      expect(danach['probe']?.flipH, isTrue);
+      await tester.tap(find.byIcon(Icons.swap_vert));
+      await tester.pumpAndSettle();
+      expect(danach['probe']?.flipV, isTrue);
     });
   });
 }
