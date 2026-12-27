@@ -16,3 +16,6 @@ android/app/src/main/*
 !android/app/src/main/kotlin/
 android/app/src/main/res/*
 !android/app/src/main/res/xml/
+# App-Icon (eigene Dateien, `flutter create` überschreibt sie nicht)
+!android/app/src/main/res/mipmap-*/
+!android/app/src/main/res/drawable*/
