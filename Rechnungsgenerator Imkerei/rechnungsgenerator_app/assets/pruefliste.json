@@ -1,5 +1,5 @@
 {
- "build": 128,
+ "build": 130,
  "abschnitte": [
   {
    "titel": "Die App auf den neuesten Stand bringen",
@@ -39,7 +39,7 @@
      "nr": "6",
      "stern": true,
      "tun": "Mehr → die Überschrift **App-Information** antippen (seit Build 126 steht sie zugeklappt da)",
-     "soll": "Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #128**, **Datenbankversion 45**, dazu eine Zeile **Gerät** mit «arm64 · 64-Bit» oder «arm · 32-Bit» — Klartext, kein «android…»-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort «arm64», kann das kleine 42-MB-Paket wieder das einzige werden."
+     "soll": "Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #130**, **Datenbankversion 45**, dazu eine Zeile **Gerät** mit «arm64 · 64-Bit» oder «arm · 32-Bit» — Klartext, kein «android…»-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort «arm64», kann das kleine 42-MB-Paket wieder das einzige werden."
     },
     {
      "nr": "7",
@@ -48,10 +48,16 @@
      "soll": "Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was."
     },
     {
+     "nr": "701",
+     "stern": true,
+     "tun": "**Das neue Symbol**",
+     "soll": "Auf dem Startbildschirm und in der App-Übersicht nachsehen: **BeeBrain** zeigt die **Biene** auf Weiß, **BeeBrain Test** dieselbe Biene auf **hellem Orange** mit rotem Schild **„TEST“**. Beide sind auf den ersten Blick zu unterscheiden, nichts ist am Rand abgeschnitten. Steht noch „BB“ da: Handy einmal neu starten, manche Startbildschirme merken sich das alte Bild."
+    },
+    {
      "nr": "818",
      "stern": true,
      "tun": "Nur in der **Test-App**: Mehr → ganz nach unten zur Karte **Test-App** → **Gerätetest abarbeiten**",
-     "soll": "Die Prüfliste geht auf. Oben steht **0 von 517** abgehakt, davon **0 von 112** mit Stern, darunter der Schalter **„Nur die Sternzeilen“** und sechzehn orange Überschriften, alle **zugeklappt**. Das ist dieselbe Liste wie in diesem Ausdruck, mit denselben Nummern."
+     "soll": "Die Prüfliste geht auf. Oben steht **0 von 518** abgehakt, davon **0 von 113** mit Stern, darunter der Schalter **„Nur die Sternzeilen“** und sechzehn orange Überschriften, alle **zugeklappt**. Das ist dieselbe Liste wie in diesem Ausdruck, mit denselben Nummern."
     },
     {
      "nr": "819",
@@ -63,13 +69,13 @@
      "nr": "820",
      "stern": false,
      "tun": "Die erste Überschrift **„Die App auf den neuesten Stand bringen“** antippen",
-     "soll": "Sie klappt auf, der Pfeil zeigt **nach oben**, und rechts steht **0/7**. Darunter stehen die sieben Zeilen dieses Abschnitts — Nummer, fetter Text wie im Ausdruck, ein Notizfeld und die Knöpfe **Bild dazu** und **Hin da**."
+     "soll": "Sie klappt auf, der Pfeil zeigt **nach oben**, und rechts steht **0/21**. Darunter stehen die einundzwanzig Zeilen dieses Abschnitts — die sieben von oben, Nr. 701 und die dreizehn neuen zum Gerätetest selbst — Nummer, fetter Text wie im Ausdruck, ein Notizfeld und die Knöpfe **Bild dazu** und **Hin da**."
     },
     {
      "nr": "821",
      "stern": true,
      "tun": "Bei Nr. 1 den Haken setzen, dann **die App ganz schließen** und wieder öffnen",
-     "soll": "Oben steht **1 von 517**, am Abschnitt **1/7**, und der Haken bei Nr. 1 ist noch da. Ein Haken wird **sofort** gespeichert — nicht erst beim Verlassen der Seite."
+     "soll": "Oben steht **1 von 518**, am Abschnitt **1/21**, und der Haken bei Nr. 1 ist noch da. Ein Haken wird **sofort** gespeichert — nicht erst beim Verlassen der Seite."
     },
     {
      "nr": "822",
@@ -81,7 +87,7 @@
      "nr": "823",
      "stern": true,
      "tun": "Den Schalter **„Nur die Sternzeilen“** anschalten und die Liste von oben bis unten durchsehen",
-     "soll": "Es bleiben **elf** Überschriften statt sechzehn. Diese fünf sind ganz weg, weil sie keine einzige Sternzeile haben: **Wo was steht**, **Den Betrieb eintragen**, **Februar / März**, **Mai / Juni**, **August / September**. Die Zahl oben (**von 517**) bleibt, die Zähler an den Überschriften zählen jetzt nur die Sternzeilen."
+     "soll": "Es bleiben **elf** Überschriften statt sechzehn. Diese fünf sind ganz weg, weil sie keine einzige Sternzeile haben: **Wo was steht**, **Den Betrieb eintragen**, **Februar / März**, **Mai / Juni**, **August / September**. Die Zahl oben (**von 518**) bleibt, die Zähler an den Überschriften zählen jetzt nur die Sternzeilen."
     },
     {
      "nr": "824",
@@ -111,19 +117,19 @@
      "nr": "828",
      "stern": true,
      "tun": "Bei einer Zeile **Hin da** antippen",
-     "soll": "Die App springt auf den Bildschirm, zu dem der **Abschnitt** gehört — nicht die einzelne Zeile, sondern der ganze Abschnitt. Zurück mit dem Pfeil oben links, und die Prüfliste steht wieder genauso da, aufgeklappt wie vorher. **Was dieser Build noch nicht kann:** je Zeile ein eigenes Ziel. Dafür müsste in jeder der 517 Zeilen stehen, wohin sie gehört; heute steht das nur in etwa jeder sechsten."
+     "soll": "Die App springt auf den Bildschirm, zu dem der **Abschnitt** gehört — nicht die einzelne Zeile, sondern der ganze Abschnitt. Zurück mit dem Pfeil oben links, und die Prüfliste steht wieder genauso da, aufgeklappt wie vorher. **Was dieser Build noch nicht kann:** je Zeile ein eigenes Ziel. Dafür müsste in jeder der 518 Zeilen stehen, wohin sie gehört; heute steht das nur in etwa jeder sechsten."
     },
     {
      "nr": "829",
      "stern": true,
      "tun": "Ganz unten **Ergebnis ausgeben** antippen",
-     "soll": "Der Teilen-Dialog von Android geht auf mit einer Datei «BeeBrain-Geraetetest-Build128.txt». Schick sie mir. Darin stehen **nur** die Zeilen, an denen etwas steht — Haken, Notiz oder Bild — mit Abschnittsüberschrift, Nummer, Haken und der Zahl der Bilder. Oben Buildnummer, Datum und der Stand. Die 500 unberührten Zeilen stehen **nicht** darin; eine Datei voller leerer Zeilen hilft keinem."
+     "soll": "Der Teilen-Dialog von Android geht auf mit einer Datei «BeeBrain-Geraetetest-Build130.txt». Schick sie mir. Darin stehen **nur** die Zeilen, an denen etwas steht — Haken, Notiz oder Bild — mit Abschnittsüberschrift, Nummer, Haken und der Zahl der Bilder. Oben Buildnummer, Datum und der Stand. Die 500 unberührten Zeilen stehen **nicht** darin; eine Datei voller leerer Zeilen hilft keinem."
     },
     {
      "nr": "830",
      "stern": true,
      "tun": "Zum Schluss, **und nur in der Test-App**: ein paar Haken setzen, ein Bild dazu, dann Mehr → Test-App → **Alles zurücksetzen**. Danach wieder in den Gerätetest",
-     "soll": "Deine Haken, Notizen **und Bilder stehen noch genauso da**. Das ist Absicht: Du prüfst das Zurücksetzen selbst (Nr. 1646) — würde dabei dein Prüfstand mitgelöscht, müsstest du danach 517 Zeilen von vorn abhaken. Die Prüfbilder liegen darum in einem eigenen Ordner, den das Zurücksetzen nicht anfasst. Ist nach dem Zurücksetzen etwas weg oder zeigt ein Bild ein **kaputtes Bildsymbol**, schreib mir das sofort."
+     "soll": "Deine Haken, Notizen **und Bilder stehen noch genauso da**. Das ist Absicht: Du prüfst das Zurücksetzen selbst (Nr. 1646) — würde dabei dein Prüfstand mitgelöscht, müsstest du danach 518 Zeilen von vorn abhaken. Die Prüfbilder liegen darum in einem eigenen Ordner, den das Zurücksetzen nicht anfasst. Ist nach dem Zurücksetzen etwas weg oder zeigt ein Bild ein **kaputtes Bildsymbol**, schreib mir das sofort."
     }
    ]
   },

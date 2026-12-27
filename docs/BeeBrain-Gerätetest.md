@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 126 · 27. Dezember 2026
+Stand: Build 129 · 27. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -43,7 +43,7 @@ sich sein Name mit.
 erfundenen Völkern und Rechnungen arbeiten und danach aufräumen, ohne an
 deine echten Daten zu kommen.
 
-**Der Stern ★ sagt, was nur dein Handy zeigen kann.** 112 der Zeilen
+**Der Stern ★ sagt, was nur dein Handy zeigen kann.** 113 der Zeilen
 tragen ihn: Kamera und Lupe, NFC-Chips, Scannen, Meldungen, Drucken,
 Teilen, der Stecker am Wärmeschrank, das Mikrofon, das Widget, die große
 Schrift, Sicherungsdateien. Für diese Prüfungen gibt es keinen Ersatz —
@@ -82,15 +82,15 @@ aufgeklappt hast, bleibt offen, auch nach dem Schließen der App.
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 128)** — **diese Liste steckt jetzt in der
+* **Ganz neu (Build 130)** — **diese Liste steckt jetzt in der
   Test-App.** Statt den Ausdruck mitzuschleppen, kannst du sie am Handy
   abarbeiten: Mehr → Karte **Test-App** → **Gerätetest abarbeiten**.
-  Alle 517 Zeilen stehen darin, mit denselben Nummern wie hier, nach den
+  Alle 518 Zeilen stehen darin, mit denselben Nummern wie hier, nach den
   sechzehn Abschnitten sortiert und zugeklappt. Je Zeile ein Haken, ein
   Notizfeld und ein Knopf **Bild dazu** (Kamera **oder** Galerie). Ein
   Knopf **Hin da** springt auf den Bildschirm, zu dem der Abschnitt
   gehört. Ein Schalter **„Nur die Sternzeilen“** blendet alles aus, was
-  keinen Stern hat — dann bleiben 112 Zeilen und elf der sechzehn
+  keinen Stern hat — dann bleiben 113 Zeilen und elf der sechzehn
   Abschnitte. Unten gibt **Ergebnis ausgeben** eine Textdatei heraus, die
   du mir schickst; darin stehen nur die Zeilen, an denen wirklich etwas
   steht.
@@ -106,12 +106,19 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
   **Neu zu prüfen am Gerät: Nr. 818 bis 830** — dreizehn Zeilen gleich im
   ersten Abschnitt. Prüf sie **zuerst**: Geht die Seite, brauchst du den
   Ausdruck für den Rest nicht mehr.
-  **Berichtigt**, nicht ergänzt: **Nr. 6** (Build #128,
+  **Berichtigt**, nicht ergänzt: **Nr. 6** (Build #130,
   Datenbankversion 45).
   **Dahinter steht an Tests:** 25 neue Prüfungen, und eine
   Mutationsrunde über 26 absichtlich eingebaute Fehler, von denen jeder
   einzelne einen Test rot gemacht hat.
 
+* **Ganz neu (Build 129)** — **die Biene ist wieder auf dem Startbildschirm.**
+  Statt der Buchstaben „BB“ zeigt BeeBrain wieder die **Biene von
+  früher** auf Weiß. Die **Test-App** hat dieselbe Biene auf
+  **hellem Orange** mit einem roten Schild **„TEST“** — die beiden sahen bisher
+  gleich aus. An der App selbst ist **nichts** geändert.
+  Neu zu prüfen am Gerät: **Nr. 701**. **Berichtigt**: **Nr. 6**
+  (Build #129).
 * **Ganz neu (Build 127)** — **zwei Fehler, die du nicht sehen
   konntest.** Dieser Build baut nichts Neues; er macht zwei Stellen heil,
   die beim Durchsehen des Codes auffielen.
@@ -161,21 +168,22 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 | ★ 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | ★ 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| ★ 6 | Mehr → die Überschrift **App-Information** antippen (seit Build 126 steht sie zugeklappt da) | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #128**, **Datenbankversion 45**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| ★ 6 | Mehr → die Überschrift **App-Information** antippen (seit Build 126 steht sie zugeklappt da) | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #130**, **Datenbankversion 45**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
-| ★ 818 | Nur in der **Test-App**: Mehr → ganz nach unten zur Karte **Test-App** → **Gerätetest abarbeiten** | Die Prüfliste geht auf. Oben steht **0 von 517** abgehakt, davon **0 von 112** mit Stern, darunter der Schalter **„Nur die Sternzeilen“** und sechzehn orange Überschriften, alle **zugeklappt**. Das ist dieselbe Liste wie in diesem Ausdruck, mit denselben Nummern. | |
+| ★ 701 | **Das neue Symbol** | Auf dem Startbildschirm und in der App-Übersicht nachsehen: **BeeBrain** zeigt die **Biene** auf Weiß, **BeeBrain Test** dieselbe Biene auf **hellem Orange** mit rotem Schild **„TEST“**. Beide sind auf den ersten Blick zu unterscheiden, nichts ist am Rand abgeschnitten. Steht noch „BB“ da: Handy einmal neu starten, manche Startbildschirme merken sich das alte Bild. | |
+| ★ 818 | Nur in der **Test-App**: Mehr → ganz nach unten zur Karte **Test-App** → **Gerätetest abarbeiten** | Die Prüfliste geht auf. Oben steht **0 von 518** abgehakt, davon **0 von 113** mit Stern, darunter der Schalter **„Nur die Sternzeilen“** und sechzehn orange Überschriften, alle **zugeklappt**. Das ist dieselbe Liste wie in diesem Ausdruck, mit denselben Nummern. | |
 | ★ 819 | In der **echten App** an derselben Stelle nachsehen | Die ganze Karte **Test-App** gibt es dort nicht, also auch keinen Gerätetest. Steht sie doch da, schreib mir das — die Karte gehört nur in die Test-App. | |
-| 820 | Die erste Überschrift **„Die App auf den neuesten Stand bringen“** antippen | Sie klappt auf, der Pfeil zeigt **nach oben**, und rechts steht **0/7**. Darunter stehen die sieben Zeilen dieses Abschnitts — Nummer, fetter Text wie im Ausdruck, ein Notizfeld und die Knöpfe **Bild dazu** und **Hin da**. | |
-| ★ 821 | Bei Nr. 1 den Haken setzen, dann **die App ganz schließen** und wieder öffnen | Oben steht **1 von 517**, am Abschnitt **1/7**, und der Haken bei Nr. 1 ist noch da. Ein Haken wird **sofort** gespeichert — nicht erst beim Verlassen der Seite. | |
+| 820 | Die erste Überschrift **„Die App auf den neuesten Stand bringen“** antippen | Sie klappt auf, der Pfeil zeigt **nach oben**, und rechts steht **0/21**. Darunter stehen die einundzwanzig Zeilen dieses Abschnitts — die sieben von oben, Nr. 701 und die dreizehn neuen zum Gerätetest selbst — Nummer, fetter Text wie im Ausdruck, ein Notizfeld und die Knöpfe **Bild dazu** und **Hin da**. | |
+| ★ 821 | Bei Nr. 1 den Haken setzen, dann **die App ganz schließen** und wieder öffnen | Oben steht **1 von 518**, am Abschnitt **1/21**, und der Haken bei Nr. 1 ist noch da. Ein Haken wird **sofort** gespeichert — nicht erst beim Verlassen der Seite. | |
 | ★ 822 | Bei Nr. 2 ins **Notizfeld** tippen, etwas schreiben, dann **neben das Feld** tippen. Danach App schließen und wieder öffnen | Die Notiz steht noch da. Auch wenn du die App **wegwischst**, ohne neben das Feld zu tippen, ist sie beim nächsten Öffnen da. Fehlt sie, schreib mir, was du getan hast, bevor sie weg war. | |
-| ★ 823 | Den Schalter **„Nur die Sternzeilen“** anschalten und die Liste von oben bis unten durchsehen | Es bleiben **elf** Überschriften statt sechzehn. Diese fünf sind ganz weg, weil sie keine einzige Sternzeile haben: **Wo was steht**, **Den Betrieb eintragen**, **Februar / März**, **Mai / Juni**, **August / September**. Die Zahl oben (**von 517**) bleibt, die Zähler an den Überschriften zählen jetzt nur die Sternzeilen. | |
+| ★ 823 | Den Schalter **„Nur die Sternzeilen“** anschalten und die Liste von oben bis unten durchsehen | Es bleiben **elf** Überschriften statt sechzehn. Diese fünf sind ganz weg, weil sie keine einzige Sternzeile haben: **Wo was steht**, **Den Betrieb eintragen**, **Februar / März**, **Mai / Juni**, **August / September**. Die Zahl oben (**von 518**) bleibt, die Zähler an den Überschriften zählen jetzt nur die Sternzeilen. | |
 | 824 | App schließen und wieder öffnen | Der Schalter steht noch auf **an**. Er merkt sich seinen Stand — du sollst nicht bei jedem Öffnen neu umschalten müssen. | |
 | ★ 825 | Den Schalter wieder ausschalten. Bei einer Zeile **Bild dazu** antippen | Zwei Möglichkeiten stehen zur Wahl: **Foto aufnehmen** und **Aus Galerie wählen**. Beides muss gehen. Nach dem Wählen steht unter der Zeile ein kleines Bild (72 Punkte im Quadrat) mit einem **schwarzen Kreuz** in der rechten oberen Ecke. | |
 | 826 | Das kleine Bild antippen (nicht das Kreuz) | Es geht groß auf, wie bei den Maßnahmenfotos: zum Zoomen und Wischen. Zurück mit dem Pfeil oben links. | |
 | ★ 827 | Jetzt das **Kreuz** antippen — erst **Behalten**, dann noch einmal und **Wegnehmen** | Bei **Behalten** passiert nichts, das Bild bleibt. Bei **Wegnehmen** verschwindet es. Ein Fehlgriff auf dem Handy darf nicht gleich löschen — darum die Zwischenfrage. | |
-| ★ 828 | Bei einer Zeile **Hin da** antippen | Die App springt auf den Bildschirm, zu dem der **Abschnitt** gehört — nicht die einzelne Zeile, sondern der ganze Abschnitt. Zurück mit dem Pfeil oben links, und die Prüfliste steht wieder genauso da, aufgeklappt wie vorher. **Was dieser Build noch nicht kann:** je Zeile ein eigenes Ziel. Dafür müsste in jeder der 517 Zeilen stehen, wohin sie gehört; heute steht das nur in etwa jeder sechsten. | |
-| ★ 829 | Ganz unten **Ergebnis ausgeben** antippen | Der Teilen-Dialog von Android geht auf mit einer Datei `BeeBrain-Geraetetest-Build128.txt`. Schick sie mir. Darin stehen **nur** die Zeilen, an denen etwas steht — Haken, Notiz oder Bild — mit Abschnittsüberschrift, Nummer, Haken und der Zahl der Bilder. Oben Buildnummer, Datum und der Stand. Die 500 unberührten Zeilen stehen **nicht** darin; eine Datei voller leerer Zeilen hilft keinem. | |
-| ★ 830 | Zum Schluss, **und nur in der Test-App**: ein paar Haken setzen, ein Bild dazu, dann Mehr → Test-App → **Alles zurücksetzen**. Danach wieder in den Gerätetest | Deine Haken, Notizen **und Bilder stehen noch genauso da**. Das ist Absicht: Du prüfst das Zurücksetzen selbst (Nr. 1646) — würde dabei dein Prüfstand mitgelöscht, müsstest du danach 517 Zeilen von vorn abhaken. Die Prüfbilder liegen darum in einem eigenen Ordner, den das Zurücksetzen nicht anfasst. Ist nach dem Zurücksetzen etwas weg oder zeigt ein Bild ein **kaputtes Bildsymbol**, schreib mir das sofort. | |
+| ★ 828 | Bei einer Zeile **Hin da** antippen | Die App springt auf den Bildschirm, zu dem der **Abschnitt** gehört — nicht die einzelne Zeile, sondern der ganze Abschnitt. Zurück mit dem Pfeil oben links, und die Prüfliste steht wieder genauso da, aufgeklappt wie vorher. **Was dieser Build noch nicht kann:** je Zeile ein eigenes Ziel. Dafür müsste in jeder der 518 Zeilen stehen, wohin sie gehört; heute steht das nur in etwa jeder sechsten. | |
+| ★ 829 | Ganz unten **Ergebnis ausgeben** antippen | Der Teilen-Dialog von Android geht auf mit einer Datei `BeeBrain-Geraetetest-Build130.txt`. Schick sie mir. Darin stehen **nur** die Zeilen, an denen etwas steht — Haken, Notiz oder Bild — mit Abschnittsüberschrift, Nummer, Haken und der Zahl der Bilder. Oben Buildnummer, Datum und der Stand. Die 500 unberührten Zeilen stehen **nicht** darin; eine Datei voller leerer Zeilen hilft keinem. | |
+| ★ 830 | Zum Schluss, **und nur in der Test-App**: ein paar Haken setzen, ein Bild dazu, dann Mehr → Test-App → **Alles zurücksetzen**. Danach wieder in den Gerätetest | Deine Haken, Notizen **und Bilder stehen noch genauso da**. Das ist Absicht: Du prüfst das Zurücksetzen selbst (Nr. 1646) — würde dabei dein Prüfstand mitgelöscht, müsstest du danach 518 Zeilen von vorn abhaken. Die Prüfbilder liegen darum in einem eigenen Ordner, den das Zurücksetzen nicht anfasst. Ist nach dem Zurücksetzen etwas weg oder zeigt ein Bild ein **kaputtes Bildsymbol**, schreib mir das sofort. | |
 
 ## Wo was steht — die App nach deiner Ordnung
 
