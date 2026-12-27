@@ -71,6 +71,10 @@ th { background: #fdece3; font-weight: bold; font-size: 8.8pt; }
 tr { page-break-inside: avoid; }
 /* Die letzte Spalte heißt „Notiz" und ist zum Schreiben da. */
 td:last-child, th:last-child { width: 26mm; }
+/* Die Nummernspalte bricht nicht um, damit der Stern neben der
+   Nummer steht statt darüber. Keine feste Breite: sie soll nur so
+   breit werden, wie ihre längste Nummer es verlangt. */
+td:first-child, th:first-child { width: 1%; white-space: nowrap; }
 code {
   font-family: "DejaVu Sans Mono", monospace; font-size: 8.4pt;
   background: #f4f1ec; padding: 0 0.6mm; border-radius: 1mm;
