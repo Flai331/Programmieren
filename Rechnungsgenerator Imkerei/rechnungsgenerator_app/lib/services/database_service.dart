@@ -117,7 +117,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 44;
+  static const int _dbVersion = 45;
 
   /// Die Fassung des Schemas, die diese App anlegt und auf die sie hochzieht.
   static int get schemaVersion => _dbVersion;
@@ -278,6 +278,9 @@ class DatabaseService {
     }
     if (oldVersion < 44) {
       await dropAddressTemplates(db);
+    }
+    if (oldVersion < 45) {
+      await addDeviceTestMarkTable(db);
     }
   }
 
@@ -573,6 +576,35 @@ class DatabaseService {
         season_year INTEGER,
         done_at TEXT,
         UNIQUE (chore_id, season_year)
+      )
+    ''';
+
+  @visibleForTesting
+  Future<void> addDeviceTestMarkTable(Database db) =>
+      db.execute(deviceTestMarksTableSql);
+
+  /// DDL der Haken am Gerätetest.
+  ///
+  /// Die Prüfnummer aus `docs/BeeBrain-Gerätetest.md` ist der
+  /// Schlüssel — sie steht im Ausdruck und auf dem Bildschirm, und
+  /// bleibt über Builds hinweg dieselbe. Zu jeder Zeile höchstens ein
+  /// Haken: Zweimal abhaken ist kein zweiter Haken.
+  ///
+  /// `photos` ist eine JSON-Liste von Dateinamen aus [PhotoStorage] —
+  /// dieselbe Form wie `photo_paths` bei den Maßnahmen.
+  ///
+  /// **Die Tabelle wird in beiden Apps angelegt, der Bildschirm dazu
+  /// steht nur in der Test-App.** Ein Schema, das sich zwischen den
+  /// beiden unterscheidet, bräche die Sicherung, sobald man eine Datei
+  /// von der einen in die andere spielt.
+  @visibleForTesting
+  static const String deviceTestMarksTableSql = '''
+      CREATE TABLE IF NOT EXISTS device_test_marks (
+        line TEXT PRIMARY KEY,
+        checked INTEGER NOT NULL DEFAULT 0,
+        note TEXT,
+        photos TEXT,
+        changed_at TEXT
       )
     ''';
 
@@ -2142,6 +2174,7 @@ class DatabaseService {
     await db.execute(bundleChoreMarksTableSql);
     await db.execute(choreItemsTableSql);
     await db.execute(packMarksTableSql);
+    await db.execute(deviceTestMarksTableSql);
     await db.execute(bloomSpansTableSql);
     await db.execute(bloomSightingsTableSql);
 

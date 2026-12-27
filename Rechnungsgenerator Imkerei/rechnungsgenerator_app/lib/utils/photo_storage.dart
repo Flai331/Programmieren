@@ -12,6 +12,15 @@ import 'package:uuid/uuid.dart';
 class PhotoStorage {
   static const String _folder = 'hive_photos';
 
+  /// Der Ordner für die Bilder am Gerätetest.
+  ///
+  /// Ein eigener, weil [deleteAll] beim Zurücksetzen der Test-App nur den
+  /// Standardordner leert. Klaas prüft das Zurücksetzen selbst (Prüfzeile
+  /// 1646) — lägen seine Prüfbilder mit darin, wäre sein Prüfstand
+  /// mitten im Durchgang halb weg: die Haken stünden noch da, die Bilder
+  /// dazu nicht mehr.
+  static const String deviceTestFolder = 'device_test_photos';
+
   /// Nur für Tests: der Ordner, in dem die Fotos liegen. Ohne ihn wäre das
   /// Zurücksetzen nur halb prüfbar – `path_provider` hat im Test kein
   /// Verzeichnis, und ein Rücksetzen, das die Fotos stehen lässt, fiele
@@ -19,9 +28,9 @@ class PhotoStorage {
   @visibleForTesting
   static Directory? baseForTests;
 
-  static Future<Directory> _dir() async {
+  static Future<Directory> _dir([String folder = _folder]) async {
     final base = baseForTests ?? await getApplicationDocumentsDirectory();
-    final dir = Directory(p.join(base.path, _folder));
+    final dir = Directory(p.join(base.path, folder));
     if (!await dir.exists()) {
       await dir.create(recursive: true);
     }
@@ -29,8 +38,9 @@ class PhotoStorage {
   }
 
   /// Kopiert [sourcePath] in die App-Ablage und liefert den Dateinamen.
-  static Future<String> save(String sourcePath) async {
-    final dir = await _dir();
+  static Future<String> save(String sourcePath,
+      {String folder = _folder}) async {
+    final dir = await _dir(folder);
     final ext = p.extension(sourcePath).isEmpty
         ? '.jpg'
         : p.extension(sourcePath);
@@ -40,19 +50,23 @@ class PhotoStorage {
   }
 
   /// Vollständiger Pfad zu einem gespeicherten Dateinamen.
-  static Future<String> resolve(String fileName) async {
-    final dir = await _dir();
+  static Future<String> resolve(String fileName,
+      {String folder = _folder}) async {
+    final dir = await _dir(folder);
     return p.join(dir.path, fileName);
   }
 
   /// Vollständige Pfade zu mehreren Dateinamen, in derselben Reihenfolge.
-  static Future<List<String>> resolveAll(List<String> fileNames) async {
+  static Future<List<String>> resolveAll(List<String> fileNames,
+      {String folder = _folder}) async {
     if (fileNames.isEmpty) return const [];
-    final dir = await _dir();
+    final dir = await _dir(folder);
     return [for (final n in fileNames) p.join(dir.path, n)];
   }
 
-  /// Löscht **alle** Fotos – der Ordner geht mit.
+  /// Löscht **alle** Fotos des Standardordners – der Ordner geht mit.
+  ///
+  /// [deviceTestFolder] bleibt stehen: Siehe dort, warum.
   ///
   /// Gegenstück zu [FileStorage.deleteAll]: Beim Zurücksetzen der Test-App
   /// bliebe sonst jedes Etikett- und Maßnahmenfoto liegen, unsichtbar und
@@ -68,9 +82,10 @@ class PhotoStorage {
   }
 
   /// Löscht ein gespeichertes Foto. Fehlt die Datei, passiert nichts.
-  static Future<void> delete(String fileName) async {
+  static Future<void> delete(String fileName,
+      {String folder = _folder}) async {
     try {
-      final file = File(await resolve(fileName));
+      final file = File(await resolve(fileName, folder: folder));
       if (await file.exists()) await file.delete();
     } catch (_) {
       // Ein nicht löschbares Foto darf das Speichern nicht verhindern.

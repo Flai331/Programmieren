@@ -40,6 +40,7 @@ void main() {
     'company_model.dart': 'companies',
     'customer_model.dart': 'customers',
     'design_settings_model.dart': 'design_settings',
+    'device_test_mark_model.dart': 'device_test_marks',
     'hive_action_model.dart': 'hive_actions',
     'hive_model.dart': 'hives',
     'honey_bucket_model.dart': 'honey_buckets',

@@ -175,4 +175,7 @@ class AppTexts {
   /// zweierlei, und ein gemeinsamer Wert würde beim ersten Namensgleichen
   /// das falsche aufklappen.
   static const String moreOpenSections = 'mehr_offene_abschnitte';
+
+  /// Zeigt der Gerätetest nur die Sternzeilen? „1“ heißt ja.
+  static const String deviceTestStarsOnly = 'geraetetest_nur_sterne';
 }

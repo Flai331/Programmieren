@@ -6,6 +6,7 @@ import '../models/models.dart';
 import '../utils/utils.dart';
 import '../utils/db_read_issues.dart';
 import '../utils/feedback_service.dart';
+import 'device_test_screen.dart';
 import 'screen_builders.dart';
 import 'screen_places_screen.dart';
 
@@ -1553,6 +1554,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _geraetetest,
+                  icon: const Icon(Icons.checklist, size: 18),
+                  label: const Text('Gerätetest abarbeiten'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
                 child: ElevatedButton.icon(
                   onPressed: _zuruecksetzenBusy ? null : _zuruecksetzen,
                   icon: _zuruecksetzenBusy
@@ -1592,6 +1602,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
       );
+
+  Future<void> _geraetetest() async {
+    FeedbackService.logUserAction('Gerätetest geöffnet');
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const DeviceTestScreen()),
+    );
+  }
 
   /// Einen Lesefehler vortäuschen — nur in der Test-App.
   ///

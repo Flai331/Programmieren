@@ -170,6 +170,20 @@ void main() {
     await File('${bilder.path}/hive_photos/v-1.jpg')
         .create(recursive: true)
         .then((f) => f.writeAsString('bild'));
+    // Der Pr\u00fcfstand am Ger\u00e4tetest: ein Haken mit Bild. Beides muss das
+    // Zur\u00fccksetzen \u00fcberstehen \u2014 Klaas pr\u00fcft das Zur\u00fccksetzen
+    // selbst, und ein Durchgang, der sich dabei selbst ausl\u00f6scht, w\u00e4re
+    // keiner.
+    await db.insert('device_test_marks', {
+      'line': '1646',
+      'checked': 1,
+      'note': 'Zur\u00fccksetzen gepr\u00fcft',
+      'photos': '["p-1.jpg"]',
+      'changed_at': '2026-05-02T00:00:00.000',
+    });
+    await File('${bilder.path}/${PhotoStorage.deviceTestFolder}/p-1.jpg')
+        .create(recursive: true)
+        .then((f) => f.writeAsString('pruefbild'));
     await File('${dateien.path}/${FileStorage.folder}/beleg.pdf')
         .create(recursive: true)
         .then((f) => f.writeAsString('beleg'));
@@ -247,6 +261,25 @@ void main() {
         .where((f) => f.path.endsWith('.pdf'))
         .toList();
     expect(uebrig, isEmpty, reason: 'abgelegte Rechnungen und Belege');
+  });
+
+  test('der Pr\u00fcfstand am Ger\u00e4tetest bleibt stehen', () async {
+    final db = await frischeDb();
+    await fuellen(db);
+
+    await FactoryReset(db: datenbank, vorgaben: PersonalizationService()).run();
+
+    expect(await zeilen(db, 'device_test_marks'), 1,
+        reason: 'Der Haken an Pr\u00fcfzeile 1646 ist genau der, den Klaas '
+            'gerade setzt, w\u00e4hrend er das Zur\u00fccksetzen pr\u00fcft. Ginge er '
+            'mit, st\u00fcnde er nach dem Pr\u00fcfen vor einer leeren Liste und '
+            'm\u00fcsste 504 Zeilen von vorn abhaken.');
+    expect(
+        File('${bilder.path}/${PhotoStorage.deviceTestFolder}/p-1.jpg')
+            .existsSync(),
+        isTrue,
+        reason: 'Und ohne das Bild w\u00e4re der Haken nur halb da: Die '
+            'Vorschau an der Zeile zeigte ins Leere.');
   });
 
   test('die Buchungsregel für das Abfüllen steht wieder da', () async {

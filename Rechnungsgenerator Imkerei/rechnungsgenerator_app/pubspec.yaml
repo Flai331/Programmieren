@@ -2,7 +2,7 @@ name: beebrain
 description: "BeeBrain – Second Brain für Imker. Völker-Verwaltung, Maßnahmen-Doku, Saisonkalender, Rechnungen/Angebote/Briefe."
 publish_to: 'none'
 
-version: 1.0.0+127
+version: 1.0.0+128
 
 environment:
   sdk: ^3.11.4
@@ -135,6 +135,12 @@ flutter:
     - assets/fonts/Roboto-Bold.ttf
     - assets/fonts/Roboto-Italic.ttf
     - assets/fonts/Roboto_LICENSE.txt
+    # Die Prüfliste für den Gerätetest, erzeugt aus
+    # docs/BeeBrain-Gerätetest.md mit docs/pruefliste-json.mjs.
+    # Angezeigt wird sie nur in der Test-App; mitgeliefert wird sie
+    # in beiden, weil die Pakete sonst verschieden groß wären und
+    # die Buildnummer nicht mehr dasselbe hieße. 204 KB.
+    - assets/pruefliste.json
 
 # App Icons Configuration
 flutter_launcher_icons:

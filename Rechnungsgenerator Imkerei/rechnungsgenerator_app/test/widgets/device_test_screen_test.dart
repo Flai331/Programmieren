@@ -1,0 +1,424 @@
+// Dieser Test braucht die Testhaken der Datenbank und der Einstellungen.
+// ignore_for_file: invalid_use_of_visible_for_testing_member
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:beebrain/screens/device_test_screen.dart';
+import 'package:beebrain/services/database_service.dart';
+import 'package:beebrain/services/personalization_service.dart';
+import 'package:beebrain/utils/photo_storage.dart';
+import 'package:beebrain/widgets/photo_viewer.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+void main() {
+  final datenbank = DatabaseService();
+  final einstellungen = PersonalizationService();
+  late Database db;
+  late Directory ordner;
+
+  // Aus der echten Liste gelesen: Die Zahlen ändern sich mit jedem Build.
+  final liste = jsonDecode(File('assets/pruefliste.json').readAsStringSync())
+      as Map<String, dynamic>;
+  final abschnitte =
+      (liste['abschnitte'] as List).cast<Map<String, dynamic>>();
+  List<Map<String, dynamic>> zeilen(Map<String, dynamic> a) =>
+      (a['zeilen'] as List).cast<Map<String, dynamic>>();
+  final alle = [for (final a in abschnitte) ...zeilen(a)];
+  final sterne = alle.where((z) => z['stern'] == true).length;
+  final erster = abschnitte.first;
+  final titel = erster['titel'] as String;
+
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+
+  setUp(() async {
+    db = await databaseFactory.openDatabase(inMemoryDatabasePath,
+        options: OpenDatabaseOptions(version: 1));
+    await datenbank.createSchemaForTests(db);
+    datenbank.databaseForTests = db;
+    einstellungen.databaseOverride = db;
+    einstellungen.resetForTests();
+    await einstellungen.load();
+    ordner = await Directory.systemTemp.createTemp('geraetetest');
+    PhotoStorage.baseForTests = ordner;
+  });
+
+  tearDown(() async {
+    PhotoStorage.baseForTests = null;
+    einstellungen.databaseOverride = null;
+    datenbank.databaseForTests = null;
+    await db.close();
+    await ordner.delete(recursive: true);
+  });
+
+  /// Der Datenbank Zeit in der echten Uhr geben.
+  Future<void> ruhe(WidgetTester tester) async {
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump(const Duration(seconds: 11));
+    }
+  }
+
+  Future<void> oeffne(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() =>
+        tester.pumpWidget(const MaterialApp(home: DeviceTestScreen())));
+    for (var i = 0; i < 100; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+      if (find.byType(SwitchListTile).evaluate().isNotEmpty) return;
+    }
+    fail('Die Prüfliste ist nicht erschienen');
+  }
+
+  Future<void> aufklappen(WidgetTester tester, [String? welcher]) async {
+    await tester.tap(find.text(welcher ?? titel));
+    await tester.pumpAndSettle();
+  }
+
+  Future<List<Map<String, Object?>>> reihen(WidgetTester tester) async =>
+      (await tester.runAsync(() => db.query('device_test_marks')))!;
+
+  testWidgets('Der Stand steht da und zählt mit', (tester) async {
+    await oeffne(tester);
+    expect(find.text('Gerätetest'), findsOneWidget);
+    expect(
+        find.textContaining(
+            '0 von ${alle.length} abgehakt, davon 0 von $sterne mit Stern'),
+        findsOneWidget);
+    expect(find.text('0/${zeilen(erster).length}'), findsOneWidget);
+  });
+
+  testWidgets('Ein Haken landet in der Datenbank', (tester) async {
+    await oeffne(tester);
+    await aufklappen(tester);
+    await tester.tap(find.byType(Checkbox).first);
+    await ruhe(tester);
+
+    final reihe = (await reihen(tester)).single;
+    expect(reihe['line'], zeilen(erster).first['nr']);
+    expect(reihe['checked'], 1);
+    expect(find.text('1/${zeilen(erster).length}'), findsOneWidget);
+    expect(find.textContaining('1 von ${alle.length}'), findsOneWidget);
+  });
+
+  testWidgets('Eine Notiz wird beim Verlassen gespeichert', (tester) async {
+    await oeffne(tester);
+    await aufklappen(tester);
+    await tester.enterText(find.byType(TextField).first, 'klemmt');
+    await ruhe(tester);
+    expect(await reihen(tester), isEmpty);
+
+    FocusManager.instance.primaryFocus!.unfocus();
+    await ruhe(tester);
+    expect((await reihen(tester)).single['note'], 'klemmt');
+  });
+
+  testWidgets('Eine Notiz übersteht das Weglegen der App', (tester) async {
+    await oeffne(tester);
+    await aufklappen(tester);
+    await tester.enterText(find.byType(TextField).first, 'halb');
+    tester.binding
+        .handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await ruhe(tester);
+
+    expect((await reihen(tester)).single['note'], 'halb');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  });
+
+  testWidgets('Eine Notiz übersteht Zuklappen und Schließen',
+      (tester) async {
+    await oeffne(tester);
+    await aufklappen(tester);
+    await tester.enterText(find.byType(TextField).first, 'zu');
+    await aufklappen(tester);
+    await ruhe(tester);
+    expect((await reihen(tester)).single['note'], 'zu');
+
+    await aufklappen(tester);
+    expect(find.text('zu'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'weg');
+    await tester.pumpWidget(const SizedBox());
+    await ruhe(tester);
+    expect((await reihen(tester)).single['note'], 'weg');
+  });
+
+  testWidgets('Der Umschalter blendet Zeilen ohne Stern aus', (tester) async {
+    // Ein Abschnitt, in dem beides vorkommt und eine Zeile ohne Stern
+    // gleich oben steht.
+    final a = abschnitte.firstWhere((a) =>
+        zeilen(a).first['stern'] != true &&
+        zeilen(a).any((z) => z['stern'] == true));
+    final ohne = zeilen(a).first['nr'] as String;
+    final mit = zeilen(a).where((z) => z['stern'] == true).toList();
+
+    await oeffne(tester);
+    await tester.scrollUntilVisible(find.text(a['titel'] as String), 100,
+        scrollable: find.byType(Scrollable).first);
+    await aufklappen(tester, a['titel'] as String);
+    final ohneZeile = find.byKey(ValueKey('zeile-$ohne'));
+    await tester.scrollUntilVisible(ohneZeile, 100,
+        scrollable: find.byType(Scrollable).first);
+    expect(ohneZeile, findsOneWidget);
+
+    await tester.scrollUntilVisible(find.byType(SwitchListTile), -200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.byType(SwitchListTile));
+    await ruhe(tester);
+    await tester.scrollUntilVisible(
+        find.byKey(ValueKey('zeile-${mit.first['nr']}')), 100,
+        scrollable: find.byType(Scrollable).first);
+
+    expect(ohneZeile, findsNothing);
+    expect(find.text('0/${mit.length}'), findsOneWidget);
+    expect(einstellungen.text(AppTexts.deviceTestStarsOnly, '0'), '1');
+
+    // Beim nächsten Öffnen steht er noch so da.
+    await tester.pumpWidget(const SizedBox());
+    await oeffne(tester);
+    expect(
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+        isTrue);
+  });
+
+  testWidgets('Bild dazu: aus der Galerie, Vorschau, groß ansehen',
+      (tester) async {
+    const bilder = MethodChannel('plugins.flutter.io/image_picker');
+    final bote =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final quelle = File('${ordner.path}/quelle.jpg')
+      ..writeAsBytesSync([1, 2, 3]);
+    bote.setMockMethodCallHandler(bilder, (_) async => quelle.path);
+    addTearDown(() => bote.setMockMethodCallHandler(bilder, null));
+
+    await oeffne(tester);
+    await aufklappen(tester);
+    await tester.tap(find.text('Bild dazu').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Foto aufnehmen'), findsOneWidget);
+    await tester.tap(find.text('Aus Galerie wählen'));
+    // Kopieren, speichern, Pfad auflösen: mehrere Gänge zur Platte.
+    for (var i = 0; i < 10 && find.byType(Image).evaluate().isEmpty; i++) {
+      await ruhe(tester);
+    }
+
+    final reihe = (await reihen(tester)).single;
+    final namen = jsonDecode(reihe['photos'] as String) as List;
+    expect(
+        File('${ordner.path}/${PhotoStorage.deviceTestFolder}/'
+                '${namen.single}')
+            .existsSync(),
+        isTrue,
+        reason: 'Pr\u00fcfbilder geh\u00f6ren in den eigenen Ordner \u2014 im '
+            'Standardordner r\u00e4umt das Zur\u00fccksetzen der Test-App auf');
+    expect(Directory('${ordner.path}/hive_photos').existsSync(), isFalse,
+        reason: 'Im Ordner der Ma\u00dfnahmenfotos darf kein Pr\u00fcfbild '
+            'landen: Klaas pr\u00fcft das Zur\u00fccksetzen selbst, und das '
+            'leert genau diesen Ordner');
+
+    await tester.ensureVisible(find.byType(Image).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Image).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(PhotoViewer), findsOneWidget);
+  });
+
+  testWidgets('Ergebnis ausgeben teilt den Text als Datei', (tester) async {
+    const pfade = MethodChannel('plugins.flutter.io/path_provider');
+    const teilen = MethodChannel('dev.fluttercommunity.plus/share');
+    final bote =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    MethodCall? geteilt;
+    bote.setMockMethodCallHandler(pfade, (_) async => ordner.path);
+    bote.setMockMethodCallHandler(teilen, (ruf) async {
+      geteilt = ruf;
+      return 'ok';
+    });
+    addTearDown(() {
+      bote.setMockMethodCallHandler(pfade, null);
+      bote.setMockMethodCallHandler(teilen, null);
+    });
+
+    await oeffne(tester);
+    await aufklappen(tester);
+    // Noch nicht gespeichert – muss trotzdem im Ergebnis stehen.
+    await tester.enterText(find.byType(TextField).first, 'gerade getippt');
+    await tester.tap(find.text('Ergebnis ausgeben'));
+    for (var i = 0; i < 10 && geteilt == null; i++) {
+      await ruhe(tester);
+    }
+
+    expect(geteilt, isNotNull);
+    final datei =
+        ((geteilt!.arguments as Map)['paths'] as List).single as String;
+    expect(File(datei).readAsStringSync(), contains('gerade getippt'));
+  });
+
+  testWidgets('Ohne Bildschirm kein „Hin da“', (tester) async {
+    // Die echte Liste hat überall einen Bildschirm; darum hier eine eigene.
+    final bote =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final kurz = utf8.encode(jsonEncode({
+      'build': 1,
+      'abschnitte': [
+        for (final (name, ziel) in [('Ohne', ''), ('Fremd', 'gibtsnicht')])
+          {
+            'titel': name,
+            'bildschirm': ziel,
+            'zeilen': [
+              {'nr': name, 'stern': false, 'tun': 'a', 'soll': 'b'},
+            ],
+          },
+      ],
+    }));
+    bote.setMockMessageHandler('flutter/assets',
+        (_) async => ByteData.sublistView(kurz));
+    addTearDown(() => bote.setMockMessageHandler('flutter/assets', null));
+
+    await oeffne(tester);
+    await aufklappen(tester, 'Ohne');
+    await aufklappen(tester, 'Fremd');
+
+    expect(find.text('Bild dazu'), findsNWidgets(2));
+    expect(find.text('Hin da'), findsNothing);
+  });
+
+  testWidgets('Hin da führt auf den Bildschirm des Abschnitts',
+      (tester) async {
+    expect(erster['bildschirm'], 'mehr');
+    final a = abschnitte.firstWhere((a) => a['bildschirm'] == 'staende');
+
+    await oeffne(tester);
+    await tester.scrollUntilVisible(find.text(a['titel'] as String), 100,
+        scrollable: find.byType(Scrollable).first);
+    await aufklappen(tester, a['titel'] as String);
+    final knopf = find.text('Hin da').first;
+    await tester.scrollUntilVisible(knopf, 100,
+        scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(knopf);
+    await tester.pumpAndSettle();
+    await tester.tap(knopf);
+    await ruhe(tester);
+
+    expect(find.byType(DeviceTestScreen), findsNothing);
+    expect(find.byType(BackButton), findsOneWidget);
+  });
+
+  testWidgets('Ein Bild l\u00e4sst sich wieder wegnehmen', (tester) async {
+    const bilder = MethodChannel('plugins.flutter.io/image_picker');
+    final bote =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final quelle = File('${ordner.path}/quelle.jpg')
+      ..writeAsBytesSync([1, 2, 3]);
+    bote.setMockMethodCallHandler(bilder, (_) async => quelle.path);
+    addTearDown(() => bote.setMockMethodCallHandler(bilder, null));
+
+    await oeffne(tester);
+    await aufklappen(tester);
+    await tester.tap(find.text('Bild dazu').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Aus Galerie w\u00e4hlen'));
+    for (var i = 0; i < 10 && find.byType(Image).evaluate().isEmpty; i++) {
+      await ruhe(tester);
+    }
+    final name = (jsonDecode((await reihen(tester)).single['photos'] as String)
+        as List).single as String;
+    final datei =
+        File('${ordner.path}/${PhotoStorage.deviceTestFolder}/$name');
+    expect(datei.existsSync(), isTrue);
+
+    // Das Kreuz liegt ganz innen auf der Kachel \u2014 ein Kind, das
+    // \u00fcbersteht, w\u00fcrde dort gar keine Ber\u00fchrung annehmen.
+    final kreuz = find.byIcon(Icons.close);
+    expect(kreuz, findsOneWidget,
+        reason: 'Ohne sichtbares Kreuz w\u00e4re ein versehentliches Foto '
+            'eine Sackgasse');
+    await tester.ensureVisible(kreuz);
+    await tester.pumpAndSettle();
+    await tester.tap(kreuz);
+    await tester.pumpAndSettle();
+    expect(find.text('Bild wegnehmen?'), findsOneWidget,
+        reason: 'Ein Fehlgriff auf dem Handy darf nicht sofort l\u00f6schen');
+
+    // Erst behalten: Es muss noch da sein.
+    await tester.tap(find.text('Behalten'));
+    await tester.pumpAndSettle();
+    expect(datei.existsSync(), isTrue);
+    expect(find.byIcon(Icons.close), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Wegnehmen'));
+    for (var i = 0; i < 10 && datei.existsSync(); i++) {
+      await ruhe(tester);
+    }
+    expect(datei.existsSync(), isFalse,
+        reason: 'Weggenommen hei\u00dft auch von der Platte weg');
+    final nachher = (await reihen(tester)).single['photos'];
+    expect(nachher == null || nachher == '[]', isTrue,
+        reason: 'An der Zeile darf kein Name eines gel\u00f6schten Bildes '
+            'zur\u00fcckbleiben, sonst zeigt die Vorschau ins Leere');
+  });
+
+  testWidgets('Abschnitte ganz ohne Stern verschwinden samt \u00dcberschrift',
+      (tester) async {
+    // F\u00fcnf der sechzehn Abschnitte haben keine einzige Sternzeile. Bliebe
+    // ihre \u00dcberschrift stehen, t\u00e4te sich darunter beim Antippen nichts
+    // auf \u2014 eine Zeile, die nichts tut.
+    final leer = [
+      for (final a in abschnitte)
+        if (!zeilen(a).any((z) => z['stern'] == true)) a['titel'] as String,
+    ];
+    expect(leer, isNotEmpty,
+        reason: 'Ohne sternfreien Abschnitt pr\u00fcft dieser Test nichts \u2014 '
+            'dann ist die Regel im Bildschirm toter Code und geh\u00f6rt raus');
+
+    // Hoch genug, dass alle zugeklappten \u00dcberschriften auf einmal gebaut
+    // werden: Sonst hiesse „nicht gefunden\u201c nur „nicht im Bild\u201c.
+    tester.view.physicalSize = const Size(400, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() =>
+        tester.pumpWidget(const MaterialApp(home: DeviceTestScreen())));
+    for (var i = 0; i < 100; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+      if (find.byType(SwitchListTile).evaluate().isNotEmpty) break;
+    }
+    // Die Überschriften tragen ihren Titel als Kennung. Nach ListTile
+    // lässt sich nicht zählen: Das SwitchListTile baut selbst eines.
+    for (final a in abschnitte) {
+      expect(find.byKey(ValueKey(a['titel'] as String)), findsOneWidget,
+          reason: 'Vorher muss \u201e${a['titel']}\u201c dastehen');
+    }
+
+    await tester.tap(find.byType(SwitchListTile));
+    await ruhe(tester);
+
+    for (final a in abschnitte) {
+      final titel = a['titel'] as String;
+      final da = find.byKey(ValueKey(titel));
+      if (leer.contains(titel)) {
+        expect(da, findsNothing,
+            reason: 'Bei \u201eNur die Sternzeilen\u201c darf \u201e$titel\u201c '
+                'nicht mehr dastehen: Darunter g\u00e4be es nichts '
+                'aufzuklappen');
+      } else {
+        expect(da, findsOneWidget,
+            reason: 'Genau die sternfreien Abschnitte fallen weg \u2014 '
+                '\u201e$titel\u201c hat Sternzeilen und muss bleiben');
+      }
+    }
+  });
+}
