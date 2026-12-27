@@ -71,6 +71,21 @@ class LayoutElement {
   });
 }
 
+/// Hält [wert] zwischen [unten] und [oben] — auch dann, wenn [oben]
+/// unter [unten] liegt.
+///
+/// Dart wirft bei `clamp(unten, oben)`, sobald `unten > oben` ist. Genau
+/// das passiert bei einem Element, das über den Blattrand hinausragt:
+/// `refWidth - pos.w` wird dann negativ, und das bloße Anfassen des
+/// Elements ließ die App abstürzen. Statt zu werfen schlägt das Element
+/// am äußersten Platz an, den es noch geben kann — links am Blattrand,
+/// oder auf der Mindestgröße.
+///
+/// Steht bewusst hier draußen und nicht im State: So prüft ein Test die
+/// Regel unmittelbar, statt sie durch acht Ziehgesten hindurch zu raten.
+double haltZwischen(double wert, double unten, double oben) =>
+    oben <= unten ? unten : wert.clamp(unten, oben);
+
 class InvoiceLayoutCanvas extends StatefulWidget {
   final List<LayoutElement> elements;
   final Map<String, ElementPos> initialLayout;
@@ -264,10 +279,10 @@ class _InvoiceLayoutCanvasState extends State<InvoiceLayoutCanvas> {
         onDoubleTap: el.onDoubleTap,
         onPanUpdate: (d) {
           setState(() {
-            final newX = (pos.x + d.delta.dx / scale)
-                .clamp(0.0, refWidth - pos.w);
-            final newY = (pos.y + d.delta.dy / scale)
-                .clamp(0.0, refHeight - pos.h);
+            final newX = haltZwischen(
+                pos.x + d.delta.dx / scale, 0.0, refWidth - pos.w);
+            final newY = haltZwischen(
+                pos.y + d.delta.dy / scale, 0.0, refHeight - pos.h);
             _layout[el.id] = pos.copyWith(x: newX, y: newY);
           });
         },
@@ -367,11 +382,13 @@ class _InvoiceLayoutCanvasState extends State<InvoiceLayoutCanvas> {
                 child: MouseRegion(
                   cursor: SystemMouseCursors.resizeRow,
                   child: GestureDetector(
+                    key: ValueKey('griff_oben_${el.id}'),
                     onPanUpdate: (d) {
                       setState(() {
                         final cur = _layout[el.id]!;
                         final dy = d.delta.dy / scale;
-                        final newY = (cur.y + dy).clamp(0.0, cur.y + cur.h - 20);
+                        final newY = haltZwischen(
+                            cur.y + dy, 0.0, cur.y + cur.h - 20);
                         final newH = cur.h - (newY - cur.y);
                         _layout[el.id] = cur.copyWith(y: newY, h: newH);
                       });
@@ -390,11 +407,13 @@ class _InvoiceLayoutCanvasState extends State<InvoiceLayoutCanvas> {
                 child: MouseRegion(
                   cursor: SystemMouseCursors.resizeRow,
                   child: GestureDetector(
+                    key: ValueKey('griff_unten_${el.id}'),
                     onPanUpdate: (d) {
                       setState(() {
                         final cur = _layout[el.id]!;
                         final dy = d.delta.dy / scale;
-                        final newH = (cur.h + dy).clamp(20.0, refHeight - cur.y);
+                        final newH = haltZwischen(
+                            cur.h + dy, 20.0, refHeight - cur.y);
                         _layout[el.id] = cur.copyWith(h: newH);
                       });
                     },
@@ -412,11 +431,13 @@ class _InvoiceLayoutCanvasState extends State<InvoiceLayoutCanvas> {
                 child: MouseRegion(
                   cursor: SystemMouseCursors.resizeColumn,
                   child: GestureDetector(
+                    key: ValueKey('griff_links_${el.id}'),
                     onPanUpdate: (d) {
                       setState(() {
                         final cur = _layout[el.id]!;
                         final dx = d.delta.dx / scale;
-                        final newX = (cur.x + dx).clamp(0.0, cur.x + cur.w - 20);
+                        final newX = haltZwischen(
+                            cur.x + dx, 0.0, cur.x + cur.w - 20);
                         final newW = cur.w - (newX - cur.x);
                         _layout[el.id] = cur.copyWith(x: newX, w: newW);
                       });
@@ -435,11 +456,13 @@ class _InvoiceLayoutCanvasState extends State<InvoiceLayoutCanvas> {
                 child: MouseRegion(
                   cursor: SystemMouseCursors.resizeColumn,
                   child: GestureDetector(
+                    key: ValueKey('griff_rechts_${el.id}'),
                     onPanUpdate: (d) {
                       setState(() {
                         final cur = _layout[el.id]!;
                         final dx = d.delta.dx / scale;
-                        final newW = (cur.w + dx).clamp(20.0, refWidth - cur.x);
+                        final newW = haltZwischen(
+                            cur.w + dx, 20.0, refWidth - cur.x);
                         _layout[el.id] = cur.copyWith(w: newW);
                       });
                     },
@@ -455,15 +478,16 @@ class _InvoiceLayoutCanvasState extends State<InvoiceLayoutCanvas> {
                 right: 0,
                 bottom: 0,
                 child: GestureDetector(
+                  key: ValueKey('griff_ecke_${el.id}'),
                   onPanUpdate: (d) {
                     setState(() {
                       final cur = _layout[el.id]!;
                       final dx = d.delta.dx / scale;
                       final dy = d.delta.dy / scale;
-                      final newW = (cur.w + dx)
-                          .clamp(20.0, refWidth - cur.x);
-                      final newH = (cur.h + dy)
-                          .clamp(20.0, refHeight - cur.y);
+                      final newW =
+                          haltZwischen(cur.w + dx, 20.0, refWidth - cur.x);
+                      final newH =
+                          haltZwischen(cur.h + dy, 20.0, refHeight - cur.y);
                       _layout[el.id] =
                           cur.copyWith(w: newW, h: newH);
                     });

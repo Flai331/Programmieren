@@ -82,6 +82,45 @@ aufgeklappt hast, bleibt offen, auch nach dem Schließen der App.
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
+* **Ganz neu (Build 127)** — **zwei Fehler, die du nicht sehen
+  konntest.** Dieser Build baut nichts Neues; er macht zwei Stellen heil,
+  die beim Durchsehen des Codes auffielen.
+  **Erstens der Entwurfsbogen** (Vorlagen → Design anpassen): An acht
+  Stellen wurde gerechnet, wie weit ein Feld noch darf. Lag ein Feld
+  über dem Blattrand, kam bei dieser Rechnung eine Untergrenze heraus,
+  die über der Obergrenze lag — und daran ist die App **beim bloßen
+  Anfassen** des Feldes ausgestiegen. Jetzt schlägt das Feld in so
+  einem Fall am äußersten Platz an, den es noch geben kann, statt die
+  App mitzunehmen.
+  **Zweitens der Namensdialog** beim Speichern einer Vorlage: Der
+  Verwalter des Textfeldes wurde angelegt und nie wieder freigegeben —
+  bei jedem Öffnen einer mehr.
+  Neu zu prüfen am Gerät: **nichts**, und das mit Absicht. Beides
+  lässt sich am Handy nicht auslösen: Den Absturz hättest du nur mit
+  einem Feld gesehen, das über dem Blattrand liegt — dorthin kommt es
+  über die Oberfläche gar nicht —, und vom liegengebliebenen
+  Verwalter merkt man nichts, bis die App ohne Grund träge wird.
+  **Berichtigt**, nicht ergänzt: **Nr. 6** (Build #127), **Nr. 4801**
+  (Abbrechen darf keinen Hinweis geben) und **Nr. 4802** — dort steht
+  jetzt, warum ein Seitengriff am Finger vorbeigehen kann.
+  **Was beim Prüfen noch herauskam — und was dieser Build nicht
+  ändert:** Derselbe liegengebliebene Verwalter steckt an **25
+  weiteren Stellen** (Adressbuch, Lagerposten, Verzeichnisse,
+  Aufkleber, Honiglager, Einstellungen und andere). Die sind hier
+  **nicht** aufgeräumt — das ist ein eigener Build. Ein Test hält den
+  Stand jetzt fest, damit **nichts dazukommt**.
+  **15** neue Prüfungen im Code: **14** für die Grenzen am Bogen —
+  sieben rechnen die Regel unmittelbar nach, fünf fassen jeden der
+  fünf Griffe in einer Randlage an, zwei schieben ein Feld, das
+  gar nicht aufs Blatt passt — und **eine**, die alle Dateien
+  durchsieht, ob ein Textfeld-Verwalter liegenbleibt. Dazu ist eine
+  bestehende Prüfung schärfer geworden: Abbrechen darf keinen
+  Hinweis geben. Mutationsrunde **13 von 13** tot.
+  **Eine Prüfung ist dabei weggeflogen:** Ein Leck-Melder, der das
+  Liegenbleiben bemerken sollte, blieb auch dann grün, als der Fehler
+  mit Absicht wieder eingebaut war. Ein Test, der nicht rot werden
+  kann, ist schlimmer als keiner — an seiner Stelle steht jetzt einer,
+  der die Dateien selbst durchsieht.
 * **Ganz neu (Build 126)** — **jetzt klappt unter „Mehr“ auch der Rest.**
   Build 125 hat die vier Oberkategorien aufklappbar gemacht; darüber
   standen die **acht Einstellungs-Abschnitte** weiter alle offen
@@ -101,8 +140,8 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
   dass noch keine Firmendaten angelegt sind, und eine Warnung, die man
   erst aufklappen muss, ist keine Warnung.
   Neu zu prüfen am Gerät: **Nr. 813** bis **Nr. 817**. **Berichtigt**,
-  nicht ergänzt: **Nr. 6** (Build #126, und der Abschnitt will erst
-  aufgeklappt werden), **Nr. 8**, und oben in „So prüfst du“ steht
+  nicht ergänzt: **Nr. 6** (die Buildnummer, und der Abschnitt will
+  erst aufgeklappt werden), **Nr. 8**, und oben in „So prüfst du“ steht
   jetzt ein Absatz darüber, dass unter „Mehr“ alles zugeklappt ist.
   **Was dieser Build nicht ändert:** Die Leiste unten hat weiter
   **neun** Reiter. Der Knopf, der in der Test-App alles löscht, steht
@@ -114,31 +153,6 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
   am ehesten wehgetan hätten: dass Abschnitte und Kategorien denselben
   Merkwert teilen (dann klappt die Kategorie mit, wenn du einen
   Abschnitt aufmachst), und dass „Unternehmen“ mit zuklappt.
-* **Neu in Build 125** — **die vier Oberkategorien unter „Mehr“
-  klappen auf und zu.** Bis jetzt standen dort **einundzwanzig** Wege
-  untereinander auf einem Scroll, unter vier Überschriften — man fand
-  nichts wieder. Jetzt steht beim Aufmachen nur noch das da:
-  **Honig und Lager**, **Bienen**, **Papier**, **Werkzeug**. Eine
-  antippen klappt sie auf, nochmal antippen klappt sie zu.
-  **Neben jeder Überschrift steht, wie viele Bildschirme darin
-  stecken** — sonst wäre eine zugeklappte Kategorie ein Deckel, unter
-  dem man nicht weiß, ob überhaupt etwas liegt.
-  **Die App merkt sich, was du aufgeklappt hast**, auch über das
-  Schließen hinweg. Beim allerersten Mal ist alles zu.
-  Neu zu prüfen am Gerät: **Nr. 811** und **Nr. 812**. **Berichtigt**,
-  nicht ergänzt: **Nr. 8** (dort stand noch, die Wege stünden alle
-  sichtbar da), **Nr. 11** und **Nr. 17** — beide verlangen jetzt, die
-  Gruppe erst aufzuklappen.
-  **Was dieser Build nicht ändert:** Die Leiste unten hat weiter
-  **neun** Reiter, und die Einstellungen darüber (Rechnungsnummern,
-  Wärmeschrank, Mahnwesen und die anderen) stehen weiter als ein
-  einziger Scroll da. Aufgeklappt wird nur der Teil „Wo was steht“.
-  **Sechzehn** neue Prüfungen im Code, Mutationsrunde **12 von 12**
-  tot — darunter zwei Fehler, die erst beim Prüfen auffielen und
-  behoben sind: Zweimal schnell hintereinander tippen klappte die
-  Gruppe wieder auf statt zu (das Merken war noch unterwegs), und die
-  antippbare Zeile brach ab, wo der Bildschirm ohne Gerüst gebaut wird.
-
 ## Die App auf den neuesten Stand bringen
 
 | Nr. | Was tun | Was dastehen muss | ✓ |
@@ -148,7 +162,7 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 | ★ 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | ★ 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| ★ 6 | Mehr → die Überschrift **App-Information** antippen (seit Build 126 steht sie zugeklappt da) | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #126**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| ★ 6 | Mehr → die Überschrift **App-Information** antippen (seit Build 126 steht sie zugeklappt da) | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #127**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
@@ -229,8 +243,8 @@ Volk.
 | 46 | **Mittelwände knapp halten** | Am Posten „Mittelwände“ nur **5 Stück** einbuchen. Bei sieben Völkern werden im Frühjahr 4 je Volk gebraucht — das muss in Nr. 128 als Fehlmenge auffallen. | |
 | 47 | **Kunden anlegen** | Reiter Kunden → zwei anlegen, einen **mit** E-Mail-Adresse und einen **ohne**. Die Kundennummer vergibt die App — prüf, dass die zweite weiterzählt. | |
 | 48 | **Vorlage wählen** | Reiter Vorlagen → „DIN 5008 Standard“ anwenden. Dann einmal **Eigene Vorlage erstellen** aufmachen: Logo, Kopfbild, Farben, Schriftgrößen, Felder auf der Vorschau mit dem Finger verschieben. | |
-| 4801 | **Eine eigene Vorlage speichern** | Gehört zu Nr. 48. Reiter **Vorlagen** → **Design anpassen** → stell eine Farbe und eine Schriftgröße ein → zurück zu **Vorlagen** → **Aktuelles Design speichern**. Gib als Namen `  Imkerei Sommer  ` ein — **mit Leerzeichen vorn und hinten**. Unten muss **„✓ Vorlage „Imkerei Sommer“ gespeichert“** kommen, und in der Liste steht sie **ganz oben**, ohne die Leerzeichen. Noch einmal auf **Aktuelles Design speichern**, diesmal das Feld **leer** lassen und auf Speichern: Es muss **„Kein Name eingegeben.“** kommen und **keine zweite Vorlage** dazukommen. | |
-| ★ 4802 | **Am Entwurfsbogen schieben und größer ziehen** | Reiter **Vorlagen** → **Design anpassen** → auf die große Vorschau: Tipp ein Feld an (z. B. den Adressblock) — es bekommt einen Rahmen und an den vier Seiten je einen **schmalen Griff**, unten rechts eine **orange Ecke**. **Erst schieben:** Zieh das Feld mitten auf der Fläche nach links oben über den Blattrand hinaus — es muss **am Rand stehen bleiben**, nicht halb verschwinden. **Dann größer ziehen:** Versuch es an jedem der vier Randgriffe und an der orangen Ecke. **Schreib mir, was davon geht und was nicht.** Die Griffe sind nur **vier Punkte** breit — im Code greifen alle fünf, aber ob ein Finger sie am Gerät trifft, sagt nur das Gerät. Geht einer nicht, wird er im nächsten Build breiter. | |
+| 4801 | **Eine eigene Vorlage speichern** | Gehört zu Nr. 48. Reiter **Vorlagen** → **Design anpassen** → stell eine Farbe und eine Schriftgröße ein → zurück zu **Vorlagen** → **Aktuelles Design speichern**. Gib als Namen `  Imkerei Sommer  ` ein — **mit Leerzeichen vorn und hinten**. Unten muss **„✓ Vorlage „Imkerei Sommer“ gespeichert“** kommen, und in der Liste steht sie **ganz oben**, ohne die Leerzeichen. Noch einmal auf **Aktuelles Design speichern**, diesmal das Feld **leer** lassen und auf Speichern: Es muss **„Kein Name eingegeben.“** kommen und **keine zweite Vorlage** dazukommen. Und ein drittes Mal: aufmachen, einen Namen eintippen, dann auf **Abbrechen** — jetzt darf **gar kein Hinweis** kommen. Abbrechen ist kein Fehler. | |
+| ★ 4802 | **Am Entwurfsbogen schieben und größer ziehen** | Reiter **Vorlagen** → **Design anpassen** → auf die große Vorschau: Tipp ein Feld an (z. B. den Adressblock) — es bekommt einen Rahmen und an den vier Seiten je einen **schmalen Griff**, unten rechts eine **orange Ecke**. **Erst schieben:** Zieh das Feld mitten auf der Fläche nach links oben über den Blattrand hinaus — es muss **am Rand stehen bleiben**, nicht halb verschwinden. **Dann größer ziehen:** Versuch es an jedem der vier Randgriffe und an der orangen Ecke. **Schreib mir, was davon geht und was nicht.** Beim Testen für Build 127 kam heraus, woran es liegen kann: Ein Seitengriff ist zwar acht Punkte breit, liegt aber zur Hälfte **neben** dem Feld — und dieser halbe Griff nimmt keine Berührung an. Anfassbar sind also nur die **vier Punkte auf dem Feld**, und zwar bei jedem Feld gleich, ob groß oder klein. Die orange Ecke ist mit 16×16 Punkten besser dran: Sie liegt ganz auf dem Feld. Geht ein Seitengriff bei dir nicht, ist das kein Fehler im Code, sondern zu wenig Platz für einen Finger — dann mach ich sie breiter. | |
 | 4803 | **Die Vorlage anwenden und löschen** | Leg mit Nr. 4801 eine **zweite** Vorlage an (anderer Name, andere Farbe) — jetzt stehen zwei in der Liste. Änder das Design auf etwas Drittes, dann tipp die **erste** Vorlage an → Rückfrage **„„Imkerei Sommer“ anwenden?“** mit dem Satz, dass die aktuellen Einstellungen überschrieben werden → **anwenden**: Farbe und Schriftgröße müssen wieder die von Nr. 4801 sein. Dann an derselben Vorlage auf **Löschen** → bestätigen: **Nur sie** verschwindet, die zweite steht noch da. | |
 | ★ 4804 | **DIN 5008 räumt wirklich ab** | Gehört zu Nr. 48. Lad in **Design anpassen** ein **Logo** und ein **Kopfbild** hoch und stell eine bunte Tabellenüberschrift ein. Zurück zu **Vorlagen** → **„DIN 5008 Standard“** → Rückfrage lesen (drei Punkte: keine Bilder, schwarze Überschrift, Standard-Layout) → **anwenden**. Dann wieder in **Design anpassen**: **Logo und Kopfbild sind weg**, die Tabellenüberschrift ist **schwarz**, und die Felder auf der Vorschau stehen wieder an den DIN-Stellen. Druck eine Rechnung: Auf dem Beleg ist kein Bild mehr. | |
 | ★ 49 | **Daten aus dem Rechnungsgenerator** | Mehr → Daten übernehmen: Absender, Bankdaten, Farben. Das Logo geht nur über eine Datei. | |

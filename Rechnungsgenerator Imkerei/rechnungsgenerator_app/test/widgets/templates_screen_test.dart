@@ -554,6 +554,14 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(await vorlagenAus(tester), isEmpty);
+      expect(
+        find.text('Kein Name eingegeben.'),
+        findsNothing,
+        reason: 'Abbrechen ist kein Fehler. Wer den Dialog zumacht, hat '
+            'nichts falsch gemacht und braucht keinen Hinweis \u2014 der '
+            'geh\u00f6rt nur dem, der auf Speichern dr\u00fcckt, ohne etwas '
+            'einzugeben.',
+      );
     });
 
     testWidgets('leerer Name speichert nichts und sagt es', (tester) async {
@@ -632,6 +640,7 @@ void main() {
         );
       },
     );
+
   });
 
   group('Eigene Vorlage', () {

@@ -149,33 +149,12 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
       return;
     }
 
-    final nameController = TextEditingController();
-    final confirmed = await showDialog<bool>(
+    final name = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Vorlage speichern'),
-        content: TextField(
-          controller: nameController,
-          decoration: const InputDecoration(
-            labelText: 'Name der Vorlage',
-            hintText: 'z.B. Imkerei Sommer',
-          ),
-          autofocus: true,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Abbrechen'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Speichern'),
-          ),
-        ],
-      ),
+      builder: (ctx) => const _VorlagenNameDialog(),
     );
-    if (confirmed != true) return;
-    final name = nameController.text.trim();
+    if (name == null) return;
+    if (!mounted) return;
     if (name.isEmpty) {
       _snack('Kein Name eingegeben.');
       return;
@@ -484,5 +463,58 @@ class _TemplatesScreenState extends State<TemplatesScreen> {
     } catch (_) {
       return Colors.grey;
     }
+  }
+}
+
+/// Fragt den Namen ab, unter dem eine Vorlage gespeichert wird.
+///
+/// Ein eigenes Widget, damit das Textfeld seinen [TextEditingController]
+/// besitzt und ihn aufräumt, wenn Flutter den Dialog abbaut. Lag der
+/// Controller in der aufrufenden Methode, blieb er bei jedem Öffnen
+/// liegen — und ihn dort zu entsorgen ging nicht: Der Dialog wird erst
+/// nach dem `await` abgebaut und griff dann auf einen toten Controller zu.
+///
+/// Gibt den Namen zurück, oder `null`, wenn abgebrochen wurde. Ein leerer
+/// Name ist nicht dasselbe wie ein Abbruch: darauf antwortet der
+/// Bildschirm mit einem Hinweis.
+class _VorlagenNameDialog extends StatefulWidget {
+  const _VorlagenNameDialog();
+
+  @override
+  State<_VorlagenNameDialog> createState() => _VorlagenNameDialogState();
+}
+
+class _VorlagenNameDialogState extends State<_VorlagenNameDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Vorlage speichern'),
+      content: TextField(
+        controller: _controller,
+        decoration: const InputDecoration(
+          labelText: 'Name der Vorlage',
+          hintText: 'z.B. Imkerei Sommer',
+        ),
+        autofocus: true,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Abbrechen'),
+        ),
+        ElevatedButton(
+          onPressed: () => Navigator.pop(context, _controller.text.trim()),
+          child: const Text('Speichern'),
+        ),
+      ],
+    );
   }
 }
