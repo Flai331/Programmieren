@@ -45,6 +45,14 @@ void main() {
           'value': ziel,
         });
       }
+      // Seit Build 126 steht „Völker“ zugeklappt da. Diese Datei prüft
+      // den **Inhalt** des Abschnitts, nicht das Aufklappen – darum steht
+      // er hier von vornherein offen. Dass das Tippen klappt, prüft
+      // test/widgets/settings_section_fold_test.dart.
+      await db.insert('app_settings', {
+        'name': AppTexts.moreOpenSections,
+        'value': SettingsScreen.abschnittVoelker,
+      });
       await einstellungen.load();
     });
 

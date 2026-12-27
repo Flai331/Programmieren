@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 121 · 25. Dezember 2026
+Stand: Build 126 · 27. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -59,12 +59,51 @@ allen dreien suchst du **überall**:
 
 Am Ende stellst du die Schrift zurück (Nr. 465).
 
+**Unter „Mehr“ ist seit Build 126 alles zugeklappt.** Dort stehen nur noch
+Überschriften; was darunter liegt, erscheint erst, wenn du die Überschrift
+antippst. Steht in einer Prüfzeile also „Mehr → Blühkalender“ oder
+„Mehr → Wärmeschrank“, dann klapp erst die Überschrift auf, unter der es
+liegt — **das ist kein Fehler des Wegs, sondern der Weg.** Was du einmal
+aufgeklappt hast, bleibt offen, auch nach dem Schließen der App.
+
 ## Neu in dieser Fassung
 
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
-* **Ganz neu (Build 125)** — **die vier Oberkategorien unter „Mehr“
+* **Ganz neu (Build 126)** — **jetzt klappt unter „Mehr“ auch der Rest.**
+  Build 125 hat die vier Oberkategorien aufklappbar gemacht; darüber
+  standen die **acht Einstellungs-Abschnitte** weiter alle offen
+  untereinander — Verbindungsstatus, Rechnungsnummern, Völker,
+  Wärmeschrank, Bestellungen, Mahnwesen, App-Information,
+  Aktualisierung. Das war ein Scroll von weit über tausend Zeilen.
+  Jetzt steht beim Aufmachen **nur die Liste der Abschnitte** da, jeder
+  mit einem Pfeil nach unten; antippen klappt auf, nochmal antippen
+  klappt zu, und was du offen hattest, steht beim nächsten Mal wieder
+  offen.
+  **Abschnitte und Kategorien werden getrennt gemerkt** — eine
+  Kategorie aufzuklappen rührt die Abschnitte nicht an und umgekehrt.
+  **Zwei Unterschiede, die Absicht sind:** Neben einer **Kategorie**
+  steht die Anzahl der Bildschirme darin, neben einem **Abschnitt**
+  nicht — dort gäbe es nichts zu zählen, und eine Zahl wäre eine
+  Behauptung. Und **„Unternehmen“ klappt nicht**: Das ist der Hinweis,
+  dass noch keine Firmendaten angelegt sind, und eine Warnung, die man
+  erst aufklappen muss, ist keine Warnung.
+  Neu zu prüfen am Gerät: **Nr. 813** bis **Nr. 817**. **Berichtigt**,
+  nicht ergänzt: **Nr. 6** (Build #126, und der Abschnitt will erst
+  aufgeklappt werden), **Nr. 8**, und oben in „So prüfst du“ steht
+  jetzt ein Absatz darüber, dass unter „Mehr“ alles zugeklappt ist.
+  **Was dieser Build nicht ändert:** Die Leiste unten hat weiter
+  **neun** Reiter. Der Knopf, der in der Test-App alles löscht, steht
+  weiter ganz oben und ohne Aufklappen da.
+  **Zwölf** neue Prüfungen im Code; die bestehenden Prüfungen für
+  Zielgewicht, Rechnungsnummern und App-Information klappen ihren
+  Abschnitt jetzt selbst auf.
+  Mutationsrunde **12 von 12** tot — darunter die beiden, die am Gerät
+  am ehesten wehgetan hätten: dass Abschnitte und Kategorien denselben
+  Merkwert teilen (dann klappt die Kategorie mit, wenn du einen
+  Abschnitt aufmachst), und dass „Unternehmen“ mit zuklappt.
+* **Neu in Build 125** — **die vier Oberkategorien unter „Mehr“
   klappen auf und zu.** Bis jetzt standen dort **einundzwanzig** Wege
   untereinander auf einem Scroll, unter vier Überschriften — man fand
   nichts wieder. Jetzt steht beim Aufmachen nur noch das da:
@@ -88,21 +127,6 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
   behoben sind: Zweimal schnell hintereinander tippen klappte die
   Gruppe wieder auf statt zu (das Merken war noch unterwegs), und die
   antippbare Zeile brach ab, wo der Bildschirm ohne Gerüst gebaut wird.
-* **Neu in Build 124** — **die beiden Knöpfe unter der Lupe sind
-  wieder zu treffen.** Bei dir lagen „Fokus halten“ und „Einfrieren“
-  **halb unter der Android-Leiste** mit den drei Systemknopfen — man sah
-  sie, konnte sie aber nicht drücken. Der Bildschirm rückte unten nichts
-  ein. Jetzt tut er es, und zwar um **genau den Rand, den Android meldet**:
-  Auf einem Gerät mit Gestensteuerung, das keinen meldet, geht kein
-  Fingerbreit Bild verloren. Das war der Bildschirm, den du geschickt hast.
-  Neu zu prüfen am Gerät: **Nr. 28021**. **Zwei** neue Prüfungen im Code,
-  Mutationsrunde **3 von 4** tot; die vierte ist gleichwertig — sie
-  betrifft den **oberen** Rand, den die Titelzeile längst verbraucht, bevor
-  der Rumpf ihn sieht. Dafür gibt es nichts zu beobachten und darum auch
-  keinen Test, der etwas beweisen würde.
-  **Was dieser Build nicht kann:** Dein Handy meldet Flutter nur **eine**
-  Rückkamera. Die Linsenwahl aus Build 123 steht bei dir darum gar nicht
-  da — es gibt nichts zu wählen. Siehe **Nr. 2802**.
 
 ## Die App auf den neuesten Stand bringen
 
@@ -113,7 +137,7 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 | 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| 6 | Mehr → **App-Information** | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #125**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| 6 | Mehr → die Überschrift **App-Information** antippen (seit Build 126 steht sie zugeklappt da) | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #126**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 
 ## Wo was steht — die App nach deiner Ordnung
@@ -125,9 +149,14 @@ das kein Fehler, sondern deine Ordnung.
 
 | Nr. | Was tun | Was dastehen muss | ✓ |
 |---|---|---|---|
-| 8 | Mehr öffnen und ganz nach unten | **Seit Build 125 sind die vier Überschriften zugeklappt.** Da steht nur: **Honig und Lager**, **Bienen**, **Papier**, **Werkzeug** — je mit der **Anzahl** der Bildschirme darin und einem Pfeil **nach unten**. Kein einziger Weg ist zu sehen. Ganz unten der Knopf **„Wo was steht — umsortieren“**. | |
+| 8 | Mehr öffnen und ganz nach unten | **Seit Build 126 ist hier alles zugeklappt** — oben die acht Einstellungs-Abschnitte (Nr. 813), unten die vier Kategorien. **Die vier Überschriften der Kategorien:** Da steht nur: **Honig und Lager**, **Bienen**, **Papier**, **Werkzeug** — je mit der **Anzahl** der Bildschirme darin und einem Pfeil **nach unten**. Kein einziger Weg ist zu sehen. Ganz unten der Knopf **„Wo was steht — umsortieren“**. | |
 | 811 | **„Honig und Lager“** antippen | Die Gruppe klappt auf: darunter stehen die Bildschirme mit je einer Zeile, was dort zu finden ist, und der Pfeil zeigt jetzt **nach oben**. Die **anderen drei bleiben zu**. Nochmal antippen klappt sie wieder zu. | |
 | 812 | Eine Gruppe aufklappen, dann die App **ganz schließen und neu öffnen**, Mehr öffnen | Dieselbe Gruppe steht **wieder offen**, die anderen zu. Die App merkt sich, was du aufgeklappt hast. | |
+| 813 | Mehr öffnen und von oben nach unten lesen, **ohne etwas anzutippen** | Acht Überschriften untereinander, jede mit einem Pfeil **nach unten** und **ohne Zahl** daneben: **Verbindungsstatus**, **Rechnungsnummern**, **Völker**, **Wärmeschrank**, **Bestellungen**, **Mahnwesen**, **App-Information**, **Aktualisierung**. Kein Inhalt darunter: **kein** Feld „Zielgewicht in kg“, **keine** Zeile „Datenbankversion“, **kein** Knopf „Nach Aktualisierung suchen“. In der Test-App steht der Löschknopf weiter **ganz oben und offen** da. | |
+| 814 | **„Wärmeschrank“** antippen | Klappt auf: die Dauer beim ersten und bei jedem weiteren Mal, darunter „Stecker am Wärmeschrank (Tapo)“ und „Wann ein Eimer leer ist“. Der Pfeil zeigt jetzt **nach oben**. Die anderen sieben bleiben **zu**. Nochmal antippen klappt wieder zu. | |
+| 815 | **Wärmeschrank** und **Völker** aufklappen, dann die App **ganz schließen und neu öffnen**, Mehr öffnen | **Beide** stehen wieder offen, die anderen sechs zu. | |
+| 816 | Bei offenem **Wärmeschrank** nach unten zu den Kategorien und **„Bienen“** aufklappen | Die Kategorie geht auf, **Wärmeschrank bleibt offen**, und die übrigen Abschnitte bleiben zu. Umgekehrt genauso: Abschnitte und Kategorien werden **getrennt** gemerkt. | |
+| 817 | Nur solange **noch keine Firmendaten** angelegt sind: Mehr öffnen | Die Überschrift **„Unternehmen“** steht da, und der gelb hinterlegte Hinweis „Firmendaten sind noch nicht angelegt…“ steht **gleich darunter — ohne Aufklappen**, ohne Pfeil. Eine Warnung, die man erst aufklappen muss, wäre keine. Sind die Firmendaten angelegt, ist die Überschrift ganz weg. | |
 | 9 | Den Knopf antippen | Der Bildschirm **„Wo was steht“**: sechs Überschriften (Leiste unten, Honig und Lager, Bienen, Papier, Werkzeug, Nicht anzeigen) mit allen 30 Bildschirmen darunter. Neben **Leiste unten** steht **„9 von 9“**. Ganz unten im Bild die Leiste als **Vorschau**. | |
 | 10 | **„Honiglager“** am Griff rechts anfassen und nach oben unter **Leiste unten** ziehen | Es geht **nicht**: unten erscheint **„In die Leiste passen 9 Reiter. Nimm erst einen heraus.“** Honiglager bleibt, wo es war. | |
 | 11 | Erst **„Briefe“** aus der Leiste nach **Papier** ziehen, dann **„Honiglager“** in die **Leiste unten** | Beides geht. Die Vorschau unten zeigt jetzt **Honiglager** statt Briefe. Zurück zu Mehr → auch die Leiste unten am Bildschirmrand trägt jetzt Honiglager. **Briefe** findest du unter **Papier** — die Gruppe erst **aufklappen**. | |

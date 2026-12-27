@@ -12,6 +12,37 @@ import 'screen_places_screen.dart';
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
+  /// Die Kennungen der Einstellungs-Abschnitte unter „Mehr“.
+  ///
+  /// Stehen hier und nicht an jeder Verwendungsstelle, damit ein
+  /// Schreibfehler beim Übersetzen auffällt und nicht erst am Gerät als
+  /// Abschnitt, der sich nicht merken will. Gemerkt werden sie unter
+  /// [AppTexts.moreOpenSections].
+  static const String abschnittVerbindung = 'verbindung';
+  static const String abschnittRechnungsnummern = 'rechnungsnummern';
+  static const String abschnittVoelker = 'voelker';
+  static const String abschnittWaermeschrank = 'waermeschrank';
+  static const String abschnittBestellungen = 'bestellungen';
+  static const String abschnittMahnwesen = 'mahnwesen';
+  static const String abschnittAppInfo = 'app_information';
+  static const String abschnittAktualisierung = 'aktualisierung';
+
+  /// Alle aufklappbaren Abschnitte, in der Reihenfolge des Bildschirms.
+  ///
+  /// „Unternehmen“ steht bewusst **nicht** dabei: Das ist der Hinweis,
+  /// dass noch keine Firmendaten angelegt sind, und eine Warnung, die man
+  /// erst aufklappen muss, ist keine Warnung.
+  static const List<String> abschnitte = [
+    abschnittVerbindung,
+    abschnittRechnungsnummern,
+    abschnittVoelker,
+    abschnittWaermeschrank,
+    abschnittBestellungen,
+    abschnittMahnwesen,
+    abschnittAppInfo,
+    abschnittAktualisierung,
+  ];
+
   /// Welche Oberkategorien aufgeklappt sind – gelesen aus dem gemerkten
   /// Text ([AppTexts.moreOpenGroups]).
   ///
@@ -51,6 +82,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// Revision **nicht** hoch, ein Bauen über sie würde also ohnehin nichts
   /// mitbekommen.
   late Set<String> _offeneGruppen;
+
+  /// Die Einstellungs-Abschnitte, die gerade aufgeklappt sind.
+  ///
+  /// Getrennt von [_offeneGruppen] gehalten, weil beides getrennt gemerkt
+  /// wird – gelesen und geschrieben aber mit denselben beiden Regeln
+  /// ([SettingsScreen.offeneGruppen], [SettingsScreen.mitUmschalt]).
+  late Set<String> _offeneAbschnitte;
 
   CompanyModel? _company;
 
@@ -123,6 +161,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.initState();
     _offeneGruppen = SettingsScreen.offeneGruppen(
         PersonalizationService().text(AppTexts.moreOpenGroups, ''));
+    _offeneAbschnitte = SettingsScreen.offeneGruppen(
+        PersonalizationService().text(AppTexts.moreOpenSections, ''));
     _tapoHostCtrl = TextEditingController(text: _tapo.host);
     // Das Format steht seit v8 in den App-Einstellungen und nicht mehr an der
     // Firma: so lässt es sich einstellen, bevor Firmendaten angelegt sind,
@@ -1025,63 +1065,57 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
 
             // ── Verbindungsstatus ─────────────────────────────────
-            const Text(
-              'Verbindungsstatus',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            Consumer<ConnectivityService>(
-              builder: (context, connectivity, _) {
-                return Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 16,
-                              height: 16,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: connectivity.isOnline
-                                    ? const Color(0xFF4ade80)
-                                    : const Color(0xFFff6b7a),
+            _abschnitt(SettingsScreen.abschnittVerbindung, 'Verbindungsstatus',
+                () => [
+              Consumer<ConnectivityService>(
+                builder: (context, connectivity, _) {
+                  return Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 16,
+                                height: 16,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: connectivity.isOnline
+                                      ? const Color(0xFF4ade80)
+                                      : const Color(0xFFff6b7a),
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Text(
-                              connectivity.isOnline ? 'Online' : 'Offline',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
+                              const SizedBox(width: 12),
+                              Text(
+                                connectivity.isOnline ? 'Online' : 'Offline',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          connectivity.isOnline
-                              ? 'Die App ist mit dem Internet verbunden'
-                              : 'Alles liegt auf diesem Gerät. Das Netz braucht BeeBrain nur, um nach einer neuen Fassung zu sehen.',
-                          style: const TextStyle(color: Color(0xFF8a8a94)),
-                        ),
-                      ],
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            connectivity.isOnline
+                                ? 'Die App ist mit dem Internet verbunden'
+                                : 'Alles liegt auf diesem Gerät. Das Netz braucht BeeBrain nur, um nach einer neuen Fassung zu sehen.',
+                            style: const TextStyle(color: Color(0xFF8a8a94)),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              },
-            ),
-            const SizedBox(height: 32),
+                  );
+                },
+              ),
+            ]),
 
             // ── Rechnungsnummern ──────────────────────────────────
-            const Text(
-              'Rechnungsnummern',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            _buildInvoiceNumberCard(),
-            const SizedBox(height: 32),
+            _abschnitt(SettingsScreen.abschnittRechnungsnummern,
+                'Rechnungsnummern', () => [
+              _buildInvoiceNumberCard(),
+            ]),
 
             _woWasSteht(),
 
@@ -1115,175 +1149,155 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
 
             // ── Völker ────────────────────────────────────────────
-            const Text(
-              'Völker',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Wieviel ein Volk im Herbst wiegen soll. Daneben steht am '
-              'Volk, was zuletzt gewogen wurde (Maßnahme „Wiegen“) und was '
-              'noch fehlt. Was ein Volk braucht, hängt an Beute und '
-              'Wabenmaß – darum wird die Zahl eingetragen und nicht '
-              'gerechnet.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
-            ),
-            const SizedBox(height: 12),
-            _buildHiveWeightCard(),
-            const SizedBox(height: 10),
-            _buildFeedYieldCard(),
-            const SizedBox(height: 32),
+            _abschnitt(SettingsScreen.abschnittVoelker, 'Völker', () => [
+              const Text(
+                'Wieviel ein Volk im Herbst wiegen soll. Daneben steht am '
+                'Volk, was zuletzt gewogen wurde (Maßnahme „Wiegen“) und was '
+                'noch fehlt. Was ein Volk braucht, hängt an Beute und '
+                'Wabenmaß – darum wird die Zahl eingetragen und nicht '
+                'gerechnet.',
+                style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+              ),
+              const SizedBox(height: 12),
+              _buildHiveWeightCard(),
+              const SizedBox(height: 10),
+              _buildFeedYieldCard(),
+            ]),
 
             // ── Wärmeschrank ──────────────────────────────────────
-            const Text(
-              'Wärmeschrank',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Wie lange ein Eimer im Wärmeschrank steht. Beim ersten Mal '
-              'länger, danach genügt weniger – die Uhr am Eimer rechnet '
-              'damit. „Zu lange drin ab“ ist die zweite Meldung: Bei 40 °C '
-              'über Tage steigt der HMF, und Diastase und Invertase gehen '
-              'kaputt.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
-            ),
-            const SizedBox(height: 12),
-            _buildWarmerCard(),
-            const SizedBox(height: 20),
-            const Text(
-              'Stecker am Wärmeschrank (Tapo)',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Ist ein Tapo-Stecker eingerichtet, schaltet „Timer starten“ '
-              'den Schrank mit ein und schreibt die Abschaltzeit in den '
-              'Stecker selbst: Der Schrank geht dann von allein aus – ohne '
-              'Handy, ohne WLAN, ohne Cloud.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
-            ),
-            const SizedBox(height: 12),
-            _buildTapoCard(),
-            const SizedBox(height: 20),
-            const Text(
-              'Wann ein Eimer leer ist',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Wird der Eimer mitgewogen und bleibt eine Rückstellprobe '
-              'zurück, kommen weniger Kilo heraus, als eingewogen wurden – '
-              'leer ist er trotzdem. Bleibt beim Abfüllen höchstens diese '
-              'Menge übrig, ist der Haken „Eimer ist leer“ schon gesetzt. '
-              'Gebucht wird der Rest nie als abgefüllt.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
-            ),
-            const SizedBox(height: 12),
-            _buildRemainderCard(),
-            const SizedBox(height: 32),
+            _abschnitt(SettingsScreen.abschnittWaermeschrank, 'Wärmeschrank',
+                () => [
+              const Text(
+                'Wie lange ein Eimer im Wärmeschrank steht. Beim ersten Mal '
+                'länger, danach genügt weniger – die Uhr am Eimer rechnet '
+                'damit. „Zu lange drin ab“ ist die zweite Meldung: Bei 40 °C '
+                'über Tage steigt der HMF, und Diastase und Invertase gehen '
+                'kaputt.',
+                style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+              ),
+              const SizedBox(height: 12),
+              _buildWarmerCard(),
+              const SizedBox(height: 20),
+              const Text(
+                'Stecker am Wärmeschrank (Tapo)',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Ist ein Tapo-Stecker eingerichtet, schaltet „Timer starten“ '
+                'den Schrank mit ein und schreibt die Abschaltzeit in den '
+                'Stecker selbst: Der Schrank geht dann von allein aus – ohne '
+                'Handy, ohne WLAN, ohne Cloud.',
+                style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+              ),
+              const SizedBox(height: 12),
+              _buildTapoCard(),
+              const SizedBox(height: 20),
+              const Text(
+                'Wann ein Eimer leer ist',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Wird der Eimer mitgewogen und bleibt eine Rückstellprobe '
+                'zurück, kommen weniger Kilo heraus, als eingewogen wurden – '
+                'leer ist er trotzdem. Bleibt beim Abfüllen höchstens diese '
+                'Menge übrig, ist der Haken „Eimer ist leer“ schon gesetzt. '
+                'Gebucht wird der Rest nie als abgefüllt.',
+                style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+              ),
+              const SizedBox(height: 12),
+              _buildRemainderCard(),
+            ]),
 
             // ── Bestellungen ──────────────────────────────────────
-            const Text(
-              'Bestellungen',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Eine ausgelieferte Bestellung bleibt offen, bis eine Rechnung '
-              'daraus wird – sie trägt dann die Marke „Rechnung fehlt“. Nach '
-              'dieser Frist färbt sich der Hinweis rot.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
-            ),
-            const SizedBox(height: 12),
-            _buildOrderCard(),
-            const SizedBox(height: 12),
-            const Text(
-              'Bestellt wird in Gläsern, geliefert in Kartons. Damit beide '
-              'Zahlen nebeneinander stehen können, braucht jede Glasgröße '
-              'ihre Kartongröße – ein 1-kg-Karton fasst weniger Stück als '
-              'ein 250-g-Karton. Für eine Größe ohne Zahl stehen die '
-              'Mengen nur in Gläsern da; geraten wird nichts.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
-            ),
-            const SizedBox(height: 12),
-            _buildCartonCard(),
-            const SizedBox(height: 32),
+            _abschnitt(SettingsScreen.abschnittBestellungen, 'Bestellungen',
+                () => [
+              const Text(
+                'Eine ausgelieferte Bestellung bleibt offen, bis eine Rechnung '
+                'daraus wird – sie trägt dann die Marke „Rechnung fehlt“. Nach '
+                'dieser Frist färbt sich der Hinweis rot.',
+                style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+              ),
+              const SizedBox(height: 12),
+              _buildOrderCard(),
+              const SizedBox(height: 12),
+              const Text(
+                'Bestellt wird in Gläsern, geliefert in Kartons. Damit beide '
+                'Zahlen nebeneinander stehen können, braucht jede Glasgröße '
+                'ihre Kartongröße – ein 1-kg-Karton fasst weniger Stück als '
+                'ein 250-g-Karton. Für eine Größe ohne Zahl stehen die '
+                'Mengen nur in Gläsern da; geraten wird nichts.',
+                style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+              ),
+              const SizedBox(height: 12),
+              _buildCartonCard(),
+            ]),
 
             // ── Mahnwesen ─────────────────────────────────────────
-            const Text(
-              'Mahnwesen',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Eine gestellte Rechnung wird nach ihrem Zahlungsziel '
-              'überfällig – das steht an der Rechnung selbst. Die erste '
-              'Erinnerung rechnet von diesem Tag an, jede weitere Stufe '
-              'vom Tag der vorigen Mahnung. Nach der 2. Mahnung ist in der '
-              'App Schluss.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
-            ),
-            const SizedBox(height: 12),
-            _buildDunningCard(),
-            const SizedBox(height: 12),
-            const Text(
-              'Die Texte, die beim Mahnen vorgeschlagen werden. Vor dem '
-              'Verschicken stehen sie noch einmal da und lassen sich '
-              'ändern.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
-            ),
-            const SizedBox(height: 12),
-            _buildDunningTextsCard(),
-            const SizedBox(height: 32),
+            _abschnitt(SettingsScreen.abschnittMahnwesen, 'Mahnwesen', () => [
+              const Text(
+                'Eine gestellte Rechnung wird nach ihrem Zahlungsziel '
+                'überfällig – das steht an der Rechnung selbst. Die erste '
+                'Erinnerung rechnet von diesem Tag an, jede weitere Stufe '
+                'vom Tag der vorigen Mahnung. Nach der 2. Mahnung ist in der '
+                'App Schluss.',
+                style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+              ),
+              const SizedBox(height: 12),
+              _buildDunningCard(),
+              const SizedBox(height: 12),
+              const Text(
+                'Die Texte, die beim Mahnen vorgeschlagen werden. Vor dem '
+                'Verschicken stehen sie noch einmal da und lassen sich '
+                'ändern.',
+                style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+              ),
+              const SizedBox(height: 12),
+              _buildDunningTextsCard(),
+            ]),
 
             // ── App-Information ───────────────────────────────────
-            const Text(
-              'App-Information',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildInfoRow('Anwendung', kAppName),
-                    const SizedBox(height: 8),
-                    _buildInfoRow('Version', kAppVersion),
-                    const SizedBox(height: 8),
-                    _buildInfoRow('Build', '#$kBuildNumber'),
-                    const SizedBox(height: 8),
-                    _buildInfoRow('Datenbankversion',
-                        DatabaseService.schemaVersion.toString()),
-                    const SizedBox(height: 8),
-                    // Womit sich entscheiden lässt, ob ein Paket ohne die
-                    // 32-Bit-Bibliotheken auf dieses Handy passt. Bis
-                    // Build 75 wurde das angenommen – jetzt steht es da.
-                    _buildInfoRow('Gerät', DeviceAbi.label),
-                  ],
+            _abschnitt(SettingsScreen.abschnittAppInfo, 'App-Information',
+                () => [
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildInfoRow('Anwendung', kAppName),
+                      const SizedBox(height: 8),
+                      _buildInfoRow('Version', kAppVersion),
+                      const SizedBox(height: 8),
+                      _buildInfoRow('Build', '#$kBuildNumber'),
+                      const SizedBox(height: 8),
+                      _buildInfoRow('Datenbankversion',
+                          DatabaseService.schemaVersion.toString()),
+                      const SizedBox(height: 8),
+                      // Womit sich entscheiden lässt, ob ein Paket ohne die
+                      // 32-Bit-Bibliotheken auf dieses Handy passt. Bis
+                      // Build 75 wurde das angenommen – jetzt steht es da.
+                      _buildInfoRow('Gerät', DeviceAbi.label),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 32),
+            ]),
 
             // ── Aktualisierung ────────────────────────────────────
-            const Text(
-              'Aktualisierung',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'BeeBrain sieht auf Knopfdruck nach, ob eine neuere Fassung '
-              'veröffentlicht ist, lädt sie und übergibt sie Android zur '
-              'Installation. Von selbst passiert das nie — am Bienenstand '
-              'wäre ein überraschender Download eine Zumutung.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
-            ),
-            const SizedBox(height: 12),
-            _buildUpdateCard(),
-            const SizedBox(height: 32),
+            _abschnitt(SettingsScreen.abschnittAktualisierung, 'Aktualisierung',
+                () => [
+              const Text(
+                'BeeBrain sieht auf Knopfdruck nach, ob eine neuere Fassung '
+                'veröffentlicht ist, lädt sie und übergibt sie Android zur '
+                'Installation. Von selbst passiert das nie — am Bienenstand '
+                'wäre ein überraschender Download eine Zumutung.',
+                style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
+              ),
+              const SizedBox(height: 12),
+              _buildUpdateCard(),
+            ]),
           ],
         ),
       ),
@@ -1336,19 +1350,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       );
 
-  /// Die Zeile einer Oberkategorie – antippen klappt sie auf und zu.
+  /// Eine antippbare Überschrift, die etwas auf- und zuklappt.
   ///
-  /// Zugeklappt steht hier nur die Überschrift. Vorher standen alle
-  /// einundzwanzig Wege untereinander auf einem Scroll, in dem man nichts
-  /// wiederfand; jetzt sieht man zuerst die vier Kategorien und macht die
-  /// auf, mit der man zu tun hat.
+  /// Dieselbe Zeile für die Oberkategorien **und** für die
+  /// Einstellungs-Abschnitte: Beide klappen gleich, also sehen sie auch
+  /// gleich aus und werden gleich bedient. Zwei Fassungen wären zwei
+  /// Stellen, an denen sich das später auseinanderentwickelt.
   ///
-  /// Wie viele Wege darin stecken, steht gleich dabei: Sonst wäre eine
-  /// zugeklappte Kategorie ein Deckel, unter dem man nicht weiß, ob
-  /// überhaupt etwas liegt.
-  Widget _gruppenKopf(String gruppe) {
-    final offen = _offeneGruppen.contains(gruppe);
-    final anzahl = ScreenPlaces.inGroup(gruppe).length;
+  /// [anzahl] steht rechts neben der Überschrift, wenn es etwas zu
+  /// zählen gibt – bei einer Kategorie die Wege darin. Ein
+  /// Einstellungs-Abschnitt übergibt `null`: Dort wäre eine Zahl eine
+  /// Behauptung über etwas, das sich nicht zählen lässt.
+  Widget _aufklappKopf({
+    required String titel,
+    required bool offen,
+    required VoidCallback beiTipp,
+    int? anzahl,
+  }) {
     // Das [Material] ist kein Schmuck: Ein [InkWell] bricht ohne einen
     // solchen Vorfahren ab, und dieser Bildschirm wird auch ohne Gerüst
     // gebaut – in Tests, und in einer Vorschau ohne [Scaffold] ebenso.
@@ -1357,7 +1375,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
-        onTap: () => _gruppeUmschalten(gruppe),
+        onTap: beiTipp,
         borderRadius: BorderRadius.circular(8),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
@@ -1365,15 +1383,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               Expanded(
                 child: Text(
-                  ScreenPlaces.labelOfGroup(gruppe),
+                  titel,
                   style: const TextStyle(
                       fontSize: 18, fontWeight: FontWeight.bold),
                 ),
               ),
-              Text(
-                '$anzahl',
-                style: const TextStyle(fontSize: 14, color: Color(0xFF8a8a94)),
-              ),
+              if (anzahl != null)
+                Text(
+                  '$anzahl',
+                  style:
+                      const TextStyle(fontSize: 14, color: Color(0xFF8a8a94)),
+                ),
               const SizedBox(width: 8),
               Icon(
                 offen ? Icons.expand_less : Icons.expand_more,
@@ -1385,6 +1405,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
   }
+
+  /// Die Zeile einer Oberkategorie – antippen klappt sie auf und zu.
+  ///
+  /// Zugeklappt steht hier nur die Überschrift. Vorher standen alle
+  /// einundzwanzig Wege untereinander auf einem Scroll, in dem man nichts
+  /// wiederfand; jetzt sieht man zuerst die vier Kategorien und macht die
+  /// auf, mit der man zu tun hat.
+  ///
+  /// Wie viele Wege darin stecken, steht gleich dabei: Sonst wäre eine
+  /// zugeklappte Kategorie ein Deckel, unter dem man nicht weiß, ob
+  /// überhaupt etwas liegt.
+  Widget _gruppenKopf(String gruppe) => _aufklappKopf(
+        titel: ScreenPlaces.labelOfGroup(gruppe),
+        offen: _offeneGruppen.contains(gruppe),
+        anzahl: ScreenPlaces.inGroup(gruppe).length,
+        beiTipp: () => _gruppeUmschalten(gruppe),
+      );
 
   /// Eine Oberkategorie auf- oder zuklappen – und es sich merken.
   ///
@@ -1404,6 +1441,47 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final neu = SettingsScreen.mitUmschalt(_offeneGruppen.join(','), gruppe);
     setState(() => _offeneGruppen = SettingsScreen.offeneGruppen(neu));
     await PersonalizationService().setText(AppTexts.moreOpenGroups, neu);
+  }
+
+  /// Ein Einstellungs-Abschnitt mit Überschrift zum Aufklappen.
+  ///
+  /// Bis Build 125 standen alle Abschnitte – Verbindungsstatus,
+  /// Rechnungsnummern, Völker, Wärmeschrank, Bestellungen, Mahnwesen,
+  /// App-Information, Aktualisierung – ausgeklappt untereinander auf
+  /// einem Scroll von weit über tausend Zeilen. Man suchte sich dumm.
+  /// Jetzt steht beim Aufmachen nur die Liste der Abschnitte da.
+  ///
+  /// [inhalt] wird nur gebaut, wenn der Abschnitt offen ist: Was
+  /// zugeklappt ist, kostet auch nichts.
+  Widget _abschnitt(String schluessel, String titel,
+      List<Widget> Function() inhalt) {
+    final offen = _offeneAbschnitte.contains(schluessel);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _aufklappKopf(
+          titel: titel,
+          offen: offen,
+          beiTipp: () => _abschnittUmschalten(schluessel),
+        ),
+        if (offen) ...[
+          const SizedBox(height: 8),
+          ...inhalt(),
+        ],
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+
+  /// Einen Einstellungs-Abschnitt auf- oder zuklappen – und es sich
+  /// merken. Dieselben zwei Regeln wie bei den Oberkategorien, nur unter
+  /// einem eigenen Schlüssel; zum Umschalten auf dem gerade Dastehenden
+  /// siehe [_gruppeUmschalten].
+  Future<void> _abschnittUmschalten(String schluessel) async {
+    final neu =
+        SettingsScreen.mitUmschalt(_offeneAbschnitte.join(','), schluessel);
+    setState(() => _offeneAbschnitte = SettingsScreen.offeneGruppen(neu));
+    await PersonalizationService().setText(AppTexts.moreOpenSections, neu);
   }
 
   /// Eine Zeile mit dem Weg zu einem Bildschirm.

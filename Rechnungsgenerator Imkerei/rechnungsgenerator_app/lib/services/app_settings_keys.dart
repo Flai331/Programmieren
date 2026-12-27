@@ -165,4 +165,14 @@ class AppTexts {
   /// Gemerkt wird, **was offen ist**, nicht was zu ist: Eine Gruppe, die es
   /// noch nicht gab, ist damit zu und nicht versehentlich offen.
   static const String moreOpenGroups = 'mehr_offene_gruppen';
+
+  /// Welche Einstellungs-Abschnitte unter „Mehr“ aufgeklappt sind.
+  ///
+  /// Dieselbe Schreibweise wie [moreOpenGroups] – die Kennungen der
+  /// offenen Abschnitte, durch Komma getrennt, leer heißt alle zu. Ein
+  /// **eigener** Schlüssel, damit sich Abschnitts- und Gruppenkennungen
+  /// nicht in die Quere kommen: Beides steht unter „Mehr“, ist aber
+  /// zweierlei, und ein gemeinsamer Wert würde beim ersten Namensgleichen
+  /// das falsche aufklappen.
+  static const String moreOpenSections = 'mehr_offene_abschnitte';
 }

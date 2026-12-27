@@ -53,6 +53,14 @@ void main() {
       datenbank.databaseForTests = db;
       einstellungen.databaseOverride = db;
       await vorher?.call(db);
+      // Seit Build 126 steht „Rechnungsnummern“ zugeklappt da. Diese Datei prüft
+      // den **Inhalt** des Abschnitts, nicht das Aufklappen – darum steht
+      // er hier von vornherein offen. Dass das Tippen klappt, prüft
+      // test/widgets/settings_section_fold_test.dart.
+      await db.insert('app_settings', {
+        'name': AppTexts.moreOpenSections,
+        'value': SettingsScreen.abschnittRechnungsnummern,
+      });
       await einstellungen.load();
     });
 
