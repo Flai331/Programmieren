@@ -7,6 +7,7 @@ import '../services/place_service.dart';
 import '../services/scan_service.dart';
 import '../utils/label_sharing.dart';
 import '../widgets/place_target_picker.dart';
+import '../widgets/dialog_fields.dart';
 import 'place_screen.dart';
 
 /// Aufkleber selbst machen — die Seite, auf der ein Code entsteht.
@@ -115,10 +116,11 @@ class _LabelMakerScreenState extends State<LabelMakerScreen> {
   /// Ein leerer Text heißt „erzeug eine Nummer", null heißt abgebrochen.
   /// Gefragt wird in einem eigenen Schritt und nicht neben dem Namen, weil
   /// es der Ausnahmefall ist: Wer selbst druckt, braucht keine Nummer.
-  Future<String?> _nummerVonHand(String ort) {
+  Future<String?> _nummerVonHand(String ort) async {
     final ctrl = TextEditingController();
-    return showDialog<String>(
+    return await showFieldDialog<String>(
       context: context,
+      fields: [ctrl],
       builder: (dialog) => AlertDialog(
         title: const Text('Nummer von Hand?'),
         content: Column(

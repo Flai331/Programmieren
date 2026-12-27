@@ -4,6 +4,7 @@ import '../models/models.dart';
 import '../services/personalization_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
+import '../widgets/dialog_fields.dart';
 
 /// Wo was steht: die Bildschirme der App mit dem Finger an ihren Platz.
 ///
@@ -163,10 +164,11 @@ class _ScreenPlacesScreenState extends State<ScreenPlacesScreen> {
     _ausLesen();
   }
 
-  Future<String?> _nameFragen(String frage, String vorgabe) {
+  Future<String?> _nameFragen(String frage, String vorgabe) async {
     final feld = TextEditingController(text: vorgabe);
-    return showDialog<String>(
+    return await showFieldDialog<String>(
       context: context,
+      fields: [feld],
       builder: (ctx) => AlertDialog(
         title: Text(frage),
         content: TextField(

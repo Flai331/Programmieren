@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../models/models.dart';
 import '../services/personalization_service.dart';
+import '../widgets/dialog_fields.dart';
 
 const _muted = Color(0xFF8a8a94);
 const _peach = Color(0xFFfda085);
@@ -259,8 +260,9 @@ class _CatalogEntriesScreenState extends State<CatalogEntriesScreen> {
     final kuerzel = TextEditingController();
     var richtung = CatalogDirections.outbound;
 
-    final ok = await showDialog<bool>(
+    final ok = await showFieldDialog<bool>(
       context: context,
+      fields: [label, kuerzel],
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, neu) => AlertDialog(
           title: const Text('Eintrag anlegen'),
@@ -361,8 +363,9 @@ class _CatalogEntriesScreenState extends State<CatalogEntriesScreen> {
     var wartet = eintrag.needsAttention ?? false;
     var richtung = eintrag.direction ?? CatalogDirections.both;
 
-    final ok = await showDialog<bool>(
+    final ok = await showFieldDialog<bool>(
       context: context,
+      fields: [label, striche],
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, neu) => AlertDialog(
           title: const Text('Eintrag ändern'),

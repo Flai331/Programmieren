@@ -12,6 +12,7 @@ import '../services/database_service.dart';
 import '../services/pdf_travel_log_service.dart';
 import '../services/personalization_service.dart';
 import '../utils/app_utils.dart';
+import '../widgets/dialog_fields.dart';
 import 'hive_edit_screen.dart';
 
 const _muted = Color(0xFF8a8a94);
@@ -118,8 +119,9 @@ class _TravelLogScreenState extends State<TravelLogScreen> {
   /// Die Zeile, die im Kopf des Ausdrucks steht – vom Imker selbst getippt.
   Future<void> _kopfzeileAendern() async {
     final feld = TextEditingController(text: _kopfzeile);
-    final neu = await showDialog<String>(
+    final neu = await showFieldDialog<String>(
       context: context,
+      fields: [feld],
       builder: (ctx) => AlertDialog(
         backgroundColor: _card,
         title: const Text('Zeile im Kopf des Ausdrucks'),

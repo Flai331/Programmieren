@@ -9,6 +9,7 @@ import '../utils/feedback_service.dart';
 import '../widgets/feedback_actions.dart';
 import '../widgets/invoice_layout_canvas.dart';
 import '../widgets/cached_picture.dart';
+import '../widgets/dialog_fields.dart';
 
 class DesignCustomizerScreen extends StatefulWidget {
   final String companyId;
@@ -93,8 +94,9 @@ class _DesignCustomizerScreenState extends State<DesignCustomizerScreen> {
   /// Show dialog to edit a text element, save override.
   Future<void> _editText(String id, String current) async {
     final ctrl = TextEditingController(text: current);
-    final result = await showDialog<String>(
+    final result = await showFieldDialog<String>(
       context: context,
+      fields: [ctrl],
       builder: (ctx) => AlertDialog(
         title: const Text('Text bearbeiten'),
         content: TextField(

@@ -13,6 +13,7 @@ import '../utils/bucket_code_input.dart';
 import '../utils/feedback_service.dart';
 import '../utils/label_sharing.dart';
 import '../widgets/place_prompt.dart';
+import '../widgets/dialog_fields.dart';
 import 'camera_scan_screen.dart';
 import 'honey_bucket_new_screen.dart';
 import 'honey_bucket_screen.dart';
@@ -169,8 +170,9 @@ class _HoneyStockScreenState extends State<HoneyStockScreen> {
   /// den Eimer auch ohne Sortenkürzel.
   Future<void> _enterCode() async {
     final ctrl = TextEditingController();
-    final ok = await showDialog<bool>(
+    final ok = await showFieldDialog<bool>(
       context: context,
+      fields: [ctrl],
       builder: (ctx) => AlertDialog(
         title: const Text('Code eingeben'),
         content: Column(

@@ -13,6 +13,7 @@ import '../utils/feedback_service.dart';
 import '../widgets/dictate_button.dart';
 import '../widgets/customer_picker.dart';
 import '../widgets/place_prompt.dart';
+import '../widgets/dialog_fields.dart';
 
 /// Ein Lagerposten: Stammdaten, Bestand und seine Bewegungen.
 ///
@@ -247,8 +248,9 @@ class _StockItemScreenState extends State<StockItemScreen> {
   /// gibt `null`, und dann bleibt alles, wie es war.
   Future<void> _eigeneGroesse() async {
     final ctrl = TextEditingController();
-    final gewaehlt = await showDialog<int>(
+    final gewaehlt = await showFieldDialog<int>(
       context: context,
+      fields: [ctrl],
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) {
           final wert = JarSizes.parse(ctrl.text);
@@ -293,7 +295,6 @@ class _StockItemScreenState extends State<StockItemScreen> {
         },
       ),
     );
-    ctrl.dispose();
     if (gewaehlt == null || !mounted) return;
     setState(() {
       _groessen = JarSizes.offered([..._groessen, gewaehlt]);
@@ -486,8 +487,9 @@ class _StockItemScreenState extends State<StockItemScreen> {
           o.place,
     ];
 
-    final gebucht = await showDialog<bool>(
+    final gebucht = await showFieldDialog<bool>(
       context: context,
+      fields: [mengeCtrl, notizCtrl],
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
           title: Text(inbound ? 'Zugang buchen' : 'Abgang buchen'),
@@ -659,8 +661,9 @@ class _StockItemScreenState extends State<StockItemScreen> {
     if (item == null) return;
 
     final ctrl = TextEditingController(text: AppUtils.formatNumber(_balance));
-    final ok = await showDialog<bool>(
+    final ok = await showFieldDialog<bool>(
       context: context,
+      fields: [ctrl],
       builder: (ctx) => AlertDialog(
         title: const Text('Inventur'),
         content: Column(
@@ -824,8 +827,9 @@ class _StockItemScreenState extends State<StockItemScreen> {
     String? ziel;
     final her = (von ?? '').trim();
 
-    final los = await showDialog<bool>(
+    final los = await showFieldDialog<bool>(
       context: context,
+      fields: [mengeCtrl],
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
           title: const Text('Umlagern'),
@@ -1819,8 +1823,9 @@ class _StockItemScreenState extends State<StockItemScreen> {
     DateTime? termin;
     String? fehler;
 
-    final ok = await showDialog<bool>(
+    final ok = await showFieldDialog<bool>(
       context: context,
+      fields: [mengeCtrl, problemCtrl, notizCtrl],
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, neuZeichnen) => AlertDialog(
           title: const Text('Schaden melden'),

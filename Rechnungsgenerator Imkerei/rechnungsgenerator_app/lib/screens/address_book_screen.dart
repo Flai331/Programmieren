@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 import '../services/services.dart';
 import '../models/models.dart';
 import '../utils/feedback_service.dart';
+import '../widgets/dialog_fields.dart';
 
 class AddressBookScreen extends StatefulWidget {
   const AddressBookScreen({super.key});
@@ -129,7 +130,8 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
     );
   }
 
-  void _showCustomerDialog(BuildContext context, {CustomerModel? customer}) {
+  Future<void> _showCustomerDialog(BuildContext context,
+      {CustomerModel? customer}) async {
     final isEdit = customer != null;
     final numberCtrl = TextEditingController(
         text: customer?.customerNumber?.toString() ?? '');
@@ -149,8 +151,17 @@ class _AddressBookScreenState extends State<AddressBookScreen> {
           isDense: true,
         );
 
-    showDialog(
+    await showFieldDialog(
       context: context,
+      fields: [
+        numberCtrl,
+        nameCtrl,
+        streetCtrl,
+        zipCtrl,
+        cityCtrl,
+        phoneCtrl,
+        emailCtrl,
+      ],
       builder: (ctx) => AlertDialog(
         title: Text(isEdit ? 'Kunde bearbeiten' : 'Neuer Kunde'),
         content: SizedBox(

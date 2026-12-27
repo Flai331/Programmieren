@@ -20,6 +20,7 @@ import '../widgets/name_picker.dart';
 import '../widgets/nucleus_dialog.dart';
 import '../widgets/relocate_prompt.dart';
 import '../widgets/scan_codes_card.dart';
+import '../widgets/dialog_fields.dart';
 import 'hive_action_edit_screen.dart';
 
 class HiveEditScreen extends StatefulWidget {
@@ -1118,12 +1119,13 @@ class _HiveEditScreenState extends State<HiveEditScreen> {
     setState(() => _kind = eintrag.key);
   }
 
-  Future<String?> _artFragen() {
+  Future<String?> _artFragen() async {
     // Im Feld steht, was dasteht – die Beschriftung, nicht der Schlüssel.
     final feld = TextEditingController(
         text: _kind == null ? '' : HiveKinds.labelOf(_kind!));
-    return showDialog<String>(
+    return await showFieldDialog<String>(
       context: context,
+      fields: [feld],
       builder: (ctx) => AlertDialog(
         title: const Text('Welche Art?'),
         content: TextField(

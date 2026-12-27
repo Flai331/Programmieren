@@ -6,6 +6,7 @@ import '../models/models.dart';
 import '../utils/utils.dart';
 import '../utils/db_read_issues.dart';
 import '../utils/feedback_service.dart';
+import '../widgets/dialog_fields.dart';
 import 'device_test_screen.dart';
 import 'screen_builders.dart';
 import 'screen_places_screen.dart';
@@ -425,8 +426,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// tippen. Leer gemacht gilt wieder die Vorgabe.
   Future<void> _editMahnText(DunningStage stufe) async {
     final ctrl = TextEditingController(text: DunningTemplates.of(stufe));
-    final ok = await showDialog<bool>(
+    final ok = await showFieldDialog<bool>(
       context: context,
+      fields: [ctrl],
       builder: (ctx) => AlertDialog(
         title: Text(stufe.label),
         content: SingleChildScrollView(
@@ -807,8 +809,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required int max,
   }) async {
     final ctrl = TextEditingController(text: '$wert');
-    final ok = await showDialog<bool>(
+    final ok = await showFieldDialog<bool>(
       context: context,
+      fields: [ctrl],
       builder: (ctx) => AlertDialog(
         title: Text(titel),
         content: Column(
