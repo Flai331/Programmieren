@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 126 · 27. Dezember 2026
+Stand: Build 128 · 27. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -43,7 +43,7 @@ sich sein Name mit.
 erfundenen Völkern und Rechnungen arbeiten und danach aufräumen, ohne an
 deine echten Daten zu kommen.
 
-**Der Stern ★ sagt, was nur dein Handy zeigen kann.** 102 der Zeilen
+**Der Stern ★ sagt, was nur dein Handy zeigen kann.** 103 der Zeilen
 tragen ihn: Kamera und Lupe, NFC-Chips, Scannen, Meldungen, Drucken,
 Teilen, der Stecker am Wärmeschrank, das Mikrofon, das Widget, die große
 Schrift, Sicherungsdateien. Für diese Prüfungen gibt es keinen Ersatz —
@@ -82,6 +82,13 @@ aufgeklappt hast, bleibt offen, auch nach dem Schließen der App.
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
+* **Ganz neu (Build 128)** — **ein neues Symbol auf dem Startbildschirm.**
+  Statt der Buchstaben „BB“ zeigt BeeBrain jetzt eine **Biene in einer
+  Wabe** auf dem gewohnten Orange. Die **Test-App** hat dieselbe Biene auf
+  **Grau** mit einem roten Schild **„TEST“** — die beiden sahen bisher
+  gleich aus. An der App selbst ist **nichts** geändert.
+  Neu zu prüfen am Gerät: **Nr. 701**. **Berichtigt**: **Nr. 6**
+  (Build #128).
 * **Ganz neu (Build 127)** — **zwei Fehler, die du nicht sehen
   konntest.** Dieser Build baut nichts Neues; er macht zwei Stellen heil,
   die beim Durchsehen des Codes auffielen.
@@ -162,8 +169,9 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 | ★ 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | ★ 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| ★ 6 | Mehr → die Überschrift **App-Information** antippen (seit Build 126 steht sie zugeklappt da) | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #127**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| ★ 6 | Mehr → die Überschrift **App-Information** antippen (seit Build 126 steht sie zugeklappt da) | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #128**, **Datenbankversion 44**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
+| ★ 701 | **Das neue Symbol** | Auf dem Startbildschirm und in der App-Übersicht nachsehen: **BeeBrain** zeigt eine **Biene in einer hellen Wabe** auf Orange, **BeeBrain Test** dieselbe Biene auf **Grau** mit rotem Schild **„TEST“**. Beide sind auf den ersten Blick zu unterscheiden, nichts ist am Rand abgeschnitten. Steht noch „BB“ da: Handy einmal neu starten, manche Startbildschirme merken sich das alte Bild. | |
 
 ## Wo was steht — die App nach deiner Ordnung
 
