@@ -4,6 +4,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:beebrain/screens/address_book_screen.dart';
+import 'package:beebrain/screens/apiaries_screen.dart';
 import 'package:beebrain/screens/device_test_screen.dart';
 import 'package:beebrain/services/database_service.dart';
 import 'package:beebrain/services/personalization_service.dart';
@@ -219,11 +221,11 @@ void main() {
                 '${namen.single}')
             .existsSync(),
         isTrue,
-        reason: 'Pr\u00fcfbilder geh\u00f6ren in den eigenen Ordner \u2014 im '
-            'Standardordner r\u00e4umt das Zur\u00fccksetzen der Test-App auf');
+        reason: 'Prüfbilder gehören in den eigenen Ordner — im '
+            'Standardordner räumt das Zurücksetzen der Test-App auf');
     expect(Directory('${ordner.path}/hive_photos').existsSync(), isFalse,
-        reason: 'Im Ordner der Ma\u00dfnahmenfotos darf kein Pr\u00fcfbild '
-            'landen: Klaas pr\u00fcft das Zur\u00fccksetzen selbst, und das '
+        reason: 'Im Ordner der Maßnahmenfotos darf kein Prüfbild '
+            'landen: Klaas prüft das Zurücksetzen selbst, und das '
             'leert genau diesen Ordner');
 
     await tester.ensureVisible(find.byType(Image).first);
@@ -314,7 +316,69 @@ void main() {
     expect(find.byType(BackButton), findsOneWidget);
   });
 
-  testWidgets('Ein Bild l\u00e4sst sich wieder wegnehmen', (tester) async {
+  // Eine eigene Liste unterschieben: ein Abschnitt mit dem Ziel
+  // `abschnitt`, darin eine Zeile mit dem Ziel `zeile` (leer heißt: kein
+  // eigenes).
+  void eigeneListe({required String abschnitt, required String zeile}) {
+    final bote =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final kurz = utf8.encode(jsonEncode({
+      'build': 1,
+      'abschnitte': [
+        {
+          'titel': 'Probe',
+          'bildschirm': abschnitt,
+          'zeilen': [
+            {
+              'nr': '1',
+              'stern': false,
+              'tun': 'a',
+              'soll': 'b',
+              if (zeile.isNotEmpty) 'bildschirm': zeile,
+            },
+          ],
+        },
+      ],
+    }));
+    bote.setMockMessageHandler('flutter/assets',
+        (_) async => ByteData.sublistView(kurz));
+    addTearDown(() => bote.setMockMessageHandler('flutter/assets', null));
+  }
+
+  Future<void> hinDa(WidgetTester tester) async {
+    await oeffne(tester);
+    await aufklappen(tester, 'Probe');
+    final knopf = find.text('Hin da').first;
+    await tester.ensureVisible(knopf);
+    await tester.pumpAndSettle();
+    await tester.tap(knopf);
+    await ruhe(tester);
+  }
+
+  testWidgets('das Ziel der Zeile gilt vor dem des Abschnitts',
+      (tester) async {
+    // Genau dafür ist Build 134 da: Der Abschnitt führt zu den
+    // Bienenständen, diese eine Zeile aber zum Adressbuch.
+    eigeneListe(abschnitt: 'staende', zeile: 'kunden');
+
+    await hinDa(tester);
+
+    expect(find.byType(AddressBookScreen), findsOneWidget);
+    expect(find.byType(ApiariesScreen), findsNothing);
+  });
+
+  testWidgets('ein Ziel, das die App nicht bauen kann, fällt zurück',
+      (tester) async {
+    // Sonst wäre ein Tippfehler in docs/pruefliste-ziele.mjs ein Knopf,
+    // der nichts tut.
+    eigeneListe(abschnitt: 'staende', zeile: 'gibtsnicht');
+
+    await hinDa(tester);
+
+    expect(find.byType(ApiariesScreen), findsOneWidget);
+  });
+
+  testWidgets('Ein Bild lässt sich wieder wegnehmen', (tester) async {
     const bilder = MethodChannel('plugins.flutter.io/image_picker');
     final bote =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -327,7 +391,7 @@ void main() {
     await aufklappen(tester);
     await tester.tap(find.text('Bild dazu').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Aus Galerie w\u00e4hlen'));
+    await tester.tap(find.text('Aus Galerie wählen'));
     for (var i = 0; i < 10 && find.byType(Image).evaluate().isEmpty; i++) {
       await ruhe(tester);
     }
@@ -337,18 +401,18 @@ void main() {
         File('${ordner.path}/${PhotoStorage.deviceTestFolder}/$name');
     expect(datei.existsSync(), isTrue);
 
-    // Das Kreuz liegt ganz innen auf der Kachel \u2014 ein Kind, das
-    // \u00fcbersteht, w\u00fcrde dort gar keine Ber\u00fchrung annehmen.
+    // Das Kreuz liegt ganz innen auf der Kachel — ein Kind, das
+    // übersteht, würde dort gar keine Berührung annehmen.
     final kreuz = find.byIcon(Icons.close);
     expect(kreuz, findsOneWidget,
-        reason: 'Ohne sichtbares Kreuz w\u00e4re ein versehentliches Foto '
+        reason: 'Ohne sichtbares Kreuz wäre ein versehentliches Foto '
             'eine Sackgasse');
     await tester.ensureVisible(kreuz);
     await tester.pumpAndSettle();
     await tester.tap(kreuz);
     await tester.pumpAndSettle();
     expect(find.text('Bild wegnehmen?'), findsOneWidget,
-        reason: 'Ein Fehlgriff auf dem Handy darf nicht sofort l\u00f6schen');
+        reason: 'Ein Fehlgriff auf dem Handy darf nicht sofort löschen');
 
     // Erst behalten: Es muss noch da sein.
     await tester.tap(find.text('Behalten'));
@@ -363,28 +427,28 @@ void main() {
       await ruhe(tester);
     }
     expect(datei.existsSync(), isFalse,
-        reason: 'Weggenommen hei\u00dft auch von der Platte weg');
+        reason: 'Weggenommen heißt auch von der Platte weg');
     final nachher = (await reihen(tester)).single['photos'];
     expect(nachher == null || nachher == '[]', isTrue,
-        reason: 'An der Zeile darf kein Name eines gel\u00f6schten Bildes '
-            'zur\u00fcckbleiben, sonst zeigt die Vorschau ins Leere');
+        reason: 'An der Zeile darf kein Name eines gelöschten Bildes '
+            'zurückbleiben, sonst zeigt die Vorschau ins Leere');
   });
 
-  testWidgets('Abschnitte ganz ohne Stern verschwinden samt \u00dcberschrift',
+  testWidgets('Abschnitte ganz ohne Stern verschwinden samt Überschrift',
       (tester) async {
-    // F\u00fcnf der sechzehn Abschnitte haben keine einzige Sternzeile. Bliebe
-    // ihre \u00dcberschrift stehen, t\u00e4te sich darunter beim Antippen nichts
-    // auf \u2014 eine Zeile, die nichts tut.
+    // Fünf der sechzehn Abschnitte haben keine einzige Sternzeile. Bliebe
+    // ihre Überschrift stehen, täte sich darunter beim Antippen nichts
+    // auf — eine Zeile, die nichts tut.
     final leer = [
       for (final a in abschnitte)
         if (!zeilen(a).any((z) => z['stern'] == true)) a['titel'] as String,
     ];
     expect(leer, isNotEmpty,
-        reason: 'Ohne sternfreien Abschnitt pr\u00fcft dieser Test nichts \u2014 '
-            'dann ist die Regel im Bildschirm toter Code und geh\u00f6rt raus');
+        reason: 'Ohne sternfreien Abschnitt prüft dieser Test nichts — '
+            'dann ist die Regel im Bildschirm toter Code und gehört raus');
 
-    // Hoch genug, dass alle zugeklappten \u00dcberschriften auf einmal gebaut
-    // werden: Sonst hiesse „nicht gefunden\u201c nur „nicht im Bild\u201c.
+    // Hoch genug, dass alle zugeklappten Überschriften auf einmal gebaut
+    // werden: Sonst hiesse „nicht gefunden“ nur „nicht im Bild“.
     tester.view.physicalSize = const Size(400, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -400,7 +464,7 @@ void main() {
     // lässt sich nicht zählen: Das SwitchListTile baut selbst eines.
     for (final a in abschnitte) {
       expect(find.byKey(ValueKey(a['titel'] as String)), findsOneWidget,
-          reason: 'Vorher muss \u201e${a['titel']}\u201c dastehen');
+          reason: 'Vorher muss „${a['titel']}“ dastehen');
     }
 
     await tester.tap(find.byType(SwitchListTile));
@@ -411,13 +475,13 @@ void main() {
       final da = find.byKey(ValueKey(titel));
       if (leer.contains(titel)) {
         expect(da, findsNothing,
-            reason: 'Bei \u201eNur die Sternzeilen\u201c darf \u201e$titel\u201c '
-                'nicht mehr dastehen: Darunter g\u00e4be es nichts '
+            reason: 'Bei „Nur die Sternzeilen“ darf „$titel“ '
+                'nicht mehr dastehen: Darunter gäbe es nichts '
                 'aufzuklappen');
       } else {
         expect(da, findsOneWidget,
-            reason: 'Genau die sternfreien Abschnitte fallen weg \u2014 '
-                '\u201e$titel\u201c hat Sternzeilen und muss bleiben');
+            reason: 'Genau die sternfreien Abschnitte fallen weg — '
+                '„$titel“ hat Sternzeilen und muss bleiben');
       }
     }
   });

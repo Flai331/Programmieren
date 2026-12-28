@@ -23,6 +23,9 @@ class DeviceTestSection {
   final String title;
 
   /// Schlüssel aus `ScreenRegistry`; leer heißt: kein Bildschirm.
+  ///
+  /// Der Rückfall für Zeilen, die kein eigenes Ziel haben — siehe
+  /// [DeviceTestLine.screen].
   final String screen;
   final List<DeviceTestLine> lines;
 
@@ -50,11 +53,21 @@ class DeviceTestLine {
   final String action;
   final String expected;
 
+  /// Der Bildschirm, auf dem **diese eine Zeile** geprüft wird — Schlüssel
+  /// aus `ScreenRegistry`.
+  ///
+  /// Leer heißt: Aus dem Text der Zeile war nicht sicher zu erkennen, wohin
+  /// sie gehört. Dann gilt das Ziel ihres Abschnitts. Lieber der Abschnitt
+  /// als ein falscher Bildschirm: Wer am Gerät auf der falschen Seite
+  /// landet, sucht dort etwas, das es da nicht gibt.
+  final String screen;
+
   const DeviceTestLine({
     required this.number,
     required this.star,
     required this.action,
     required this.expected,
+    this.screen = '',
   });
 
   factory DeviceTestLine.fromJson(Map<String, dynamic> j) => DeviceTestLine(
@@ -62,5 +75,6 @@ class DeviceTestLine {
         star: (j['stern'] as bool?) ?? false,
         action: (j['tun'] as String?) ?? '',
         expected: (j['soll'] as String?) ?? '',
+        screen: (j['bildschirm'] as String?) ?? '',
       );
 }

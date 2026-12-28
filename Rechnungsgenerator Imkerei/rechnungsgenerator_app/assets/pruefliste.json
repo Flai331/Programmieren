@@ -1,5 +1,5 @@
 {
- "build": 133,
+ "build": 134,
  "abschnitte": [
   {
    "titel": "Die App auf den neuesten Stand bringen",
@@ -39,13 +39,14 @@
      "nr": "6",
      "stern": true,
      "tun": "Mehr → die Überschrift **App-Information** antippen (seit Build 126 steht sie zugeklappt da)",
-     "soll": "Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #133**, **Datenbankversion 46**, dazu eine Zeile **Gerät** mit «arm64 · 64-Bit» oder «arm · 32-Bit» — Klartext, kein «android…»-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort «arm64», kann das kleine 42-MB-Paket wieder das einzige werden."
+     "soll": "Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #134**, **Datenbankversion 46**, dazu eine Zeile **Gerät** mit «arm64 · 64-Bit» oder «arm · 32-Bit» — Klartext, kein «android…»-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort «arm64», kann das kleine 42-MB-Paket wieder das einzige werden."
     },
     {
      "nr": "7",
      "stern": false,
      "tun": "Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen",
-     "soll": "Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was."
+     "soll": "Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was.",
+     "bildschirm": "start"
     },
     {
      "nr": "701",
@@ -57,7 +58,7 @@
      "nr": "818",
      "stern": true,
      "tun": "Nur in der **Test-App**: Mehr → ganz nach unten zur Karte **Test-App** → **Gerätetest abarbeiten**",
-     "soll": "Die Prüfliste geht auf. Oben steht **0 von 525** abgehakt, davon **0 von 117** mit Stern, darunter der Schalter **„Nur die Sternzeilen“** und sechzehn orange Überschriften, alle **zugeklappt**. Das ist dieselbe Liste wie in diesem Ausdruck, mit denselben Nummern."
+     "soll": "Die Prüfliste geht auf. Oben steht **0 von 526** abgehakt, davon **0 von 118** mit Stern, darunter der Schalter **„Nur die Sternzeilen“** und sechzehn orange Überschriften, alle **zugeklappt**. Das ist dieselbe Liste wie in diesem Ausdruck, mit denselben Nummern."
     },
     {
      "nr": "819",
@@ -75,7 +76,7 @@
      "nr": "821",
      "stern": true,
      "tun": "Bei Nr. 1 den Haken setzen, dann **die App ganz schließen** und wieder öffnen",
-     "soll": "Oben steht **1 von 525**, am Abschnitt **1/23**, und der Haken bei Nr. 1 ist noch da. Ein Haken wird **sofort** gespeichert — nicht erst beim Verlassen der Seite."
+     "soll": "Oben steht **1 von 526**, am Abschnitt **1/24**, und der Haken bei Nr. 1 ist noch da. Ein Haken wird **sofort** gespeichert — nicht erst beim Verlassen der Seite."
     },
     {
      "nr": "822",
@@ -87,7 +88,7 @@
      "nr": "823",
      "stern": true,
      "tun": "Den Schalter **„Nur die Sternzeilen“** anschalten und die Liste von oben bis unten durchsehen",
-     "soll": "Es bleiben **elf** Überschriften statt sechzehn. Diese fünf sind ganz weg, weil sie keine einzige Sternzeile haben: **Wo was steht**, **Den Betrieb eintragen**, **Februar / März**, **Mai / Juni**, **August / September**. Die Zahl oben (**von 525**) bleibt, die Zähler an den Überschriften zählen jetzt nur die Sternzeilen."
+     "soll": "Es bleiben **elf** Überschriften statt sechzehn. Diese fünf sind ganz weg, weil sie keine einzige Sternzeile haben: **Wo was steht**, **Den Betrieb eintragen**, **Februar / März**, **Mai / Juni**, **August / September**. Die Zahl oben (**von 526**) bleibt, die Zähler an den Überschriften zählen jetzt nur die Sternzeilen."
     },
     {
      "nr": "824",
@@ -117,19 +118,25 @@
      "nr": "828",
      "stern": true,
      "tun": "Bei einer Zeile **Hin da** antippen",
-     "soll": "Die App springt auf den Bildschirm, zu dem der **Abschnitt** gehört — nicht die einzelne Zeile, sondern der ganze Abschnitt. Zurück mit dem Pfeil oben links, und die Prüfliste steht wieder genauso da, aufgeklappt wie vorher. **Was dieser Build noch nicht kann:** je Zeile ein eigenes Ziel. Dafür müsste in jeder der 525 Zeilen stehen, wohin sie gehört; heute steht das nur in etwa jeder sechsten."
+     "soll": "Die App springt auf den Bildschirm, auf dem **diese Zeile** geprüft wird. Hat die Zeile kein eigenes Ziel, ist es der ihres Abschnitts — das ist bei 317 der 526 Zeilen so und richtig. Zurück mit dem Pfeil oben links, und die Prüfliste steht wieder genauso da, aufgeklappt wie vorher."
+    },
+    {
+     "nr": "8281",
+     "stern": true,
+     "tun": "Im Abschnitt **März / April** die Zeile **Nr. 166 „Die Lieferung“** suchen und **Hin da** antippen — danach im Abschnitt **Juli / August** dasselbe bei **Nr. 2801 „Die Lupe aufmachen“**",
+     "soll": "Bei **166** landest du auf **Einkäufe** (Lastwagen-Symbol, Knopf „Lieferung“), **nicht** bei den Völkern, obwohl die Zeile in einem Völker-Abschnitt steht. Bei **2801** geht die **Lupe** auf. Beide Male führt der Pfeil oben links zurück in die Prüfliste, an dieselbe Stelle. Springt eine der beiden zu den Völkern, ist die Zuordnung nicht angekommen — schreib mir die Nummer."
     },
     {
      "nr": "829",
      "stern": true,
      "tun": "Ganz unten **Ergebnis ausgeben** antippen",
-     "soll": "Der Teilen-Dialog von Android geht auf mit einer Datei «BeeBrain-Geraetetest-Build133.txt». Schick sie mir. Darin stehen **nur** die Zeilen, an denen etwas steht — Haken, Notiz oder Bild — mit Abschnittsüberschrift, Nummer, Haken und der Zahl der Bilder. Oben Buildnummer, Datum und der Stand. Die 500 unberührten Zeilen stehen **nicht** darin; eine Datei voller leerer Zeilen hilft keinem."
+     "soll": "Der Teilen-Dialog von Android geht auf mit einer Datei «BeeBrain-Geraetetest-Build134.txt». Schick sie mir. Darin stehen **nur** die Zeilen, an denen etwas steht — Haken, Notiz oder Bild — mit Abschnittsüberschrift, Nummer, Haken und der Zahl der Bilder. Oben Buildnummer, Datum und der Stand. Die 500 unberührten Zeilen stehen **nicht** darin; eine Datei voller leerer Zeilen hilft keinem."
     },
     {
      "nr": "830",
      "stern": true,
      "tun": "Zum Schluss, **und nur in der Test-App**: ein paar Haken setzen, ein Bild dazu, dann Mehr → Test-App → **Alles zurücksetzen**. Danach wieder in den Gerätetest",
-     "soll": "Deine Haken, Notizen **und Bilder stehen noch genauso da**. Das ist Absicht: Du prüfst das Zurücksetzen selbst (Nr. 1646) — würde dabei dein Prüfstand mitgelöscht, müsstest du danach 525 Zeilen von vorn abhaken. Die Prüfbilder liegen darum in einem eigenen Ordner, den das Zurücksetzen nicht anfasst. Ist nach dem Zurücksetzen etwas weg oder zeigt ein Bild ein **kaputtes Bildsymbol**, schreib mir das sofort."
+     "soll": "Deine Haken, Notizen **und Bilder stehen noch genauso da**. Das ist Absicht: Du prüfst das Zurücksetzen selbst (Nr. 1646) — würde dabei dein Prüfstand mitgelöscht, müsstest du danach 526 Zeilen von vorn abhaken. Die Prüfbilder liegen darum in einem eigenen Ordner, den das Zurücksetzen nicht anfasst. Ist nach dem Zurücksetzen etwas weg oder zeigt ein Bild ein **kaputtes Bildsymbol**, schreib mir das sofort."
     },
     {
      "nr": "831",
@@ -261,7 +268,8 @@
      "nr": "19",
      "stern": false,
      "tun": "Mehr → **Auswahllisten anpassen** → **Ablegerarten**",
-     "soll": "Die acht Arten (Brutableger, Sammelbrutableger, Fegling (Kunstschwarm), Flugling, Brutling, Schröpfableger, Zwischenableger, Begattungskästchen) stehen jetzt da und lassen sich **umbenennen, umsortieren und ausblenden**. Bis Build 93 war diese Liste leer."
+     "soll": "Die acht Arten (Brutableger, Sammelbrutableger, Fegling (Kunstschwarm), Flugling, Brutling, Schröpfableger, Zwischenableger, Begattungskästchen) stehen jetzt da und lassen sich **umbenennen, umsortieren und ausblenden**. Bis Build 93 war diese Liste leer.",
+     "bildschirm": "verzeichnisse"
     }
    ]
   },
@@ -273,7 +281,8 @@
      "nr": "20",
      "stern": false,
      "tun": "**Alles löschen**",
-     "soll": "Mehr → ganz oben der Knopf, der alles löscht (nur in der Test-App) → bestätigen. Danach: alle Listen leer, Start-Bildschirm ohne Karten."
+     "soll": "Mehr → ganz oben der Knopf, der alles löscht (nur in der Test-App) → bestätigen. Danach: alle Listen leer, Start-Bildschirm ohne Karten.",
+     "bildschirm": "mehr"
     },
     {
      "nr": "21",
@@ -363,13 +372,15 @@
      "nr": "34",
      "stern": false,
      "tun": "Mehr → **Auswahllisten anpassen** aufmachen",
-     "soll": "**„Standort“ steht dort nicht.** Die Stände werden auf ihrem eigenen Bildschirm gepflegt — ein Feld, eine Stelle. **„Aufstellungsort“** steht dort (das ist „Reihe 1“, „WS“, „Begattungsstand“ und so)."
+     "soll": "**„Standort“ steht dort nicht.** Die Stände werden auf ihrem eigenen Bildschirm gepflegt — ein Feld, eine Stelle. **„Aufstellungsort“** steht dort (das ist „Reihe 1“, „WS“, „Begattungsstand“ und so).",
+     "bildschirm": "verzeichnisse"
     },
     {
      "nr": "35",
      "stern": false,
      "tun": "Mehr → **Orte** aufmachen und unten nachsehen",
-     "soll": "Dort steht **„Bienenstände stehen nicht hier: die haben ihre eigene Liste unter „Mehr → Bienenstände“.“** — die beiden Listen verweisen aufeinander, keine Namen doppelt."
+     "soll": "Dort steht **„Bienenstände stehen nicht hier: die haben ihre eigene Liste unter „Mehr → Bienenstände“.“** — die beiden Listen verweisen aufeinander, keine Namen doppelt.",
+     "bildschirm": "orte"
     },
     {
      "nr": "36",
@@ -417,139 +428,162 @@
      "nr": "42",
      "stern": false,
      "tun": "**Artikel anlegen**",
-     "soll": "Reiter Artikel → vier anlegen: **„Glas 500 g“** (Menge «1», Einheit «Stk», Preis «5,50», Steuer «7»), **„Glas 250 g“** («3,20», 7 %), **„Karton Honig“** (Menge «12», Einheit «Stk», Preis «60,00», Steuer «7») und **„Kerze“** (19 %). Die Karton-Zeile braucht die Schnellrechnung in Nr. 309."
+     "soll": "Reiter Artikel → vier anlegen: **„Glas 500 g“** (Menge «1», Einheit «Stk», Preis «5,50», Steuer «7»), **„Glas 250 g“** («3,20», 7 %), **„Karton Honig“** (Menge «12», Einheit «Stk», Preis «60,00», Steuer «7») und **„Kerze“** (19 %). Die Karton-Zeile braucht die Schnellrechnung in Nr. 309.",
+     "bildschirm": "artikel"
     },
     {
      "nr": "421",
      "stern": false,
      "tun": "**Suchen in den Artikeln**",
-     "soll": "Ins Suchfeld oben «glas» tippen (klein geschrieben) → **beide** Glas-Artikel stehen da, die Kerze nicht. Dann «wachs» → **„Keine Treffer“**, und darunter steht **kein** Knopf „Artikel anlegen“ — sonst legt man beim Suchen aus Versehen einen an. Das **Kreuz** rechts im Suchfeld antippen → alle vier stehen wieder da."
+     "soll": "Ins Suchfeld oben «glas» tippen (klein geschrieben) → **beide** Glas-Artikel stehen da, die Kerze nicht. Dann «wachs» → **„Keine Treffer“**, und darunter steht **kein** Knopf „Artikel anlegen“ — sonst legt man beim Suchen aus Versehen einen an. Das **Kreuz** rechts im Suchfeld antippen → alle vier stehen wieder da.",
+     "bildschirm": "artikel"
     },
     {
      "nr": "422",
      "stern": false,
      "tun": "**Was der Artikel-Bogen nicht durchlässt**",
-     "soll": "„Artikel anlegen“ → nur einen Preis eintragen, die **Beschreibung leer** lassen → „Anlegen“: Es steht **„Pflichtfeld“** und es wird nichts angelegt. Dann eine Beschreibung eintragen und in den Preis **«drei Euro»** schreiben → „Anlegen“: **„Zahl“**, wieder nichts angelegt. Jetzt «0,80» eintippen und **Menge und Einheit leer lassen** → anlegen: In der Liste steht **„0,80 € · 1 Stk.“** — aus nichts wird ein Stück, nicht null."
+     "soll": "„Artikel anlegen“ → nur einen Preis eintragen, die **Beschreibung leer** lassen → „Anlegen“: Es steht **„Pflichtfeld“** und es wird nichts angelegt. Dann eine Beschreibung eintragen und in den Preis **«drei Euro»** schreiben → „Anlegen“: **„Zahl“**, wieder nichts angelegt. Jetzt «0,80» eintippen und **Menge und Einheit leer lassen** → anlegen: In der Liste steht **„0,80 € · 1 Stk.“** — aus nichts wird ein Stück, nicht null.",
+     "bildschirm": "artikel"
     },
     {
      "nr": "43",
      "stern": false,
      "tun": "**Lagerposten anlegen**",
-     "soll": "Mehr → Lager → anlegen: ein Glas-Posten mit **Füllgewicht 500 g**, Sorte, Etikett, Verschluss (daran hängt später das Leergut beim Abfüllen), einer mit **250 g**, dazu „Mittelwände“, „Futtersirup“, „Ameisensäure 60 %“, „Oxalsäure“, „Beuten“. Mindestbestand setzen."
+     "soll": "Mehr → Lager → anlegen: ein Glas-Posten mit **Füllgewicht 500 g**, Sorte, Etikett, Verschluss (daran hängt später das Leergut beim Abfüllen), einer mit **250 g**, dazu „Mittelwände“, „Futtersirup“, „Ameisensäure 60 %“, „Oxalsäure“, „Beuten“. Mindestbestand setzen.",
+     "bildschirm": "lager"
     },
     {
      "nr": "44",
      "stern": false,
      "tun": "**Bestand auf einen Ort buchen**",
-     "soll": "Am 500-g-Glas-Posten → Zugang 200 Stück, Grund, **Ort „Keller Regal“** → der Bestand muss **am Ort** stehen, nicht nur als Gesamtzahl. Bei „Beuten“ 10 Stück buchen, Mindestbestand «8» — die braucht Nr. 386."
+     "soll": "Am 500-g-Glas-Posten → Zugang 200 Stück, Grund, **Ort „Keller Regal“** → der Bestand muss **am Ort** stehen, nicht nur als Gesamtzahl. Bei „Beuten“ 10 Stück buchen, Mindestbestand «8» — die braucht Nr. 386.",
+     "bildschirm": "lager"
     },
     {
      "nr": "45",
      "stern": false,
      "tun": "**Kartonposten**",
-     "soll": "Neuer Posten → Warengruppe **„Kartons“** → die Abschnittsüberschrift muss **„Für welche Gläser?“** heißen (nicht „Welches Glas?“) und der Satz darunter von Kartons sprechen. Füllgewicht «500 g», Einheit Stk, Name „Karton 500 g“ → speichern, dann **10 Stück** zugehen lassen."
+     "soll": "Neuer Posten → Warengruppe **„Kartons“** → die Abschnittsüberschrift muss **„Für welche Gläser?“** heißen (nicht „Welches Glas?“) und der Satz darunter von Kartons sprechen. Füllgewicht «500 g», Einheit Stk, Name „Karton 500 g“ → speichern, dann **10 Stück** zugehen lassen.",
+     "bildschirm": "lager"
     },
     {
      "nr": "46",
      "stern": false,
      "tun": "**Mittelwände knapp halten**",
-     "soll": "Am Posten „Mittelwände“ nur **5 Stück** einbuchen. Bei sieben Völkern werden im Frühjahr 4 je Volk gebraucht — das muss in Nr. 128 als Fehlmenge auffallen."
+     "soll": "Am Posten „Mittelwände“ nur **5 Stück** einbuchen. Bei sieben Völkern werden im Frühjahr 4 je Volk gebraucht — das muss in Nr. 128 als Fehlmenge auffallen.",
+     "bildschirm": "lager"
     },
     {
      "nr": "47",
      "stern": false,
      "tun": "**Kunden anlegen**",
-     "soll": "Reiter Kunden → zwei anlegen, einen **mit** E-Mail-Adresse und einen **ohne**. Die Kundennummer vergibt die App — prüf, dass die zweite weiterzählt."
+     "soll": "Reiter Kunden → zwei anlegen, einen **mit** E-Mail-Adresse und einen **ohne**. Die Kundennummer vergibt die App — prüf, dass die zweite weiterzählt.",
+     "bildschirm": "kunden"
     },
     {
      "nr": "48",
      "stern": false,
      "tun": "**Vorlage wählen**",
-     "soll": "Reiter Vorlagen → „DIN 5008 Standard“ anwenden. Dann einmal **Eigene Vorlage erstellen** aufmachen: Logo, Kopfbild, Farben, Schriftgrößen, Felder auf der Vorschau mit dem Finger verschieben."
+     "soll": "Reiter Vorlagen → „DIN 5008 Standard“ anwenden. Dann einmal **Eigene Vorlage erstellen** aufmachen: Logo, Kopfbild, Farben, Schriftgrößen, Felder auf der Vorschau mit dem Finger verschieben.",
+     "bildschirm": "vorlagen"
     },
     {
      "nr": "4801",
      "stern": false,
      "tun": "**Eine eigene Vorlage speichern**",
-     "soll": "Gehört zu Nr. 48. Reiter **Vorlagen** → **Design anpassen** → stell eine Farbe und eine Schriftgröße ein → zurück zu **Vorlagen** → **Aktuelles Design speichern**. Gib als Namen «  Imkerei Sommer  » ein — **mit Leerzeichen vorn und hinten**. Unten muss **„✓ Vorlage „Imkerei Sommer“ gespeichert“** kommen, und in der Liste steht sie **ganz oben**, ohne die Leerzeichen. Noch einmal auf **Aktuelles Design speichern**, diesmal das Feld **leer** lassen und auf Speichern: Es muss **„Kein Name eingegeben.“** kommen und **keine zweite Vorlage** dazukommen. Und ein drittes Mal: aufmachen, einen Namen eintippen, dann auf **Abbrechen** — jetzt darf **gar kein Hinweis** kommen. Abbrechen ist kein Fehler."
+     "soll": "Gehört zu Nr. 48. Reiter **Vorlagen** → **Design anpassen** → stell eine Farbe und eine Schriftgröße ein → zurück zu **Vorlagen** → **Aktuelles Design speichern**. Gib als Namen «  Imkerei Sommer  » ein — **mit Leerzeichen vorn und hinten**. Unten muss **„✓ Vorlage „Imkerei Sommer“ gespeichert“** kommen, und in der Liste steht sie **ganz oben**, ohne die Leerzeichen. Noch einmal auf **Aktuelles Design speichern**, diesmal das Feld **leer** lassen und auf Speichern: Es muss **„Kein Name eingegeben.“** kommen und **keine zweite Vorlage** dazukommen. Und ein drittes Mal: aufmachen, einen Namen eintippen, dann auf **Abbrechen** — jetzt darf **gar kein Hinweis** kommen. Abbrechen ist kein Fehler.",
+     "bildschirm": "vorlagen"
     },
     {
      "nr": "4802",
      "stern": true,
      "tun": "**Am Entwurfsbogen schieben und größer ziehen**",
-     "soll": "Reiter **Vorlagen** → **Design anpassen** → auf die große Vorschau: Tipp ein Feld an (z. B. den Adressblock) — es bekommt einen Rahmen, an den vier Seiten je einen **orangefarbenen Strich kurz außerhalb der Kante** und unten rechts eine **orange Ecke**. **Erst schieben:** Zieh das Feld mitten auf der Fläche nach links oben über den Blattrand hinaus — es muss **am Rand stehen bleiben**, nicht halb verschwinden. **Dann größer ziehen:** an jedem der vier Striche und an der orangen Ecke. **Alles fünf muss gehen**, auch nach oben und unten. Bis Build 130 ging davon fast nichts: Die Griffe waren vier Punkte breit, und senkrecht kam der Zug überhaupt nicht an, weil die Seite darunter gescrollt hat."
+     "soll": "Reiter **Vorlagen** → **Design anpassen** → auf die große Vorschau: Tipp ein Feld an (z. B. den Adressblock) — es bekommt einen Rahmen, an den vier Seiten je einen **orangefarbenen Strich kurz außerhalb der Kante** und unten rechts eine **orange Ecke**. **Erst schieben:** Zieh das Feld mitten auf der Fläche nach links oben über den Blattrand hinaus — es muss **am Rand stehen bleiben**, nicht halb verschwinden. **Dann größer ziehen:** an jedem der vier Striche und an der orangen Ecke. **Alles fünf muss gehen**, auch nach oben und unten. Bis Build 130 ging davon fast nichts: Die Griffe waren vier Punkte breit, und senkrecht kam der Zug überhaupt nicht an, weil die Seite darunter gescrollt hat.",
+     "bildschirm": "vorlagen"
     },
     {
      "nr": "4803",
      "stern": false,
      "tun": "**Die Vorlage anwenden und löschen**",
-     "soll": "Leg mit Nr. 4801 eine **zweite** Vorlage an (anderer Name, andere Farbe) — jetzt stehen zwei in der Liste. Änder das Design auf etwas Drittes, dann tipp die **erste** Vorlage an → Rückfrage **„„Imkerei Sommer“ anwenden?“** mit dem Satz, dass die aktuellen Einstellungen überschrieben werden → **anwenden**: Farbe und Schriftgröße müssen wieder die von Nr. 4801 sein. Dann an derselben Vorlage auf **Löschen** → bestätigen: **Nur sie** verschwindet, die zweite steht noch da."
+     "soll": "Leg mit Nr. 4801 eine **zweite** Vorlage an (anderer Name, andere Farbe) — jetzt stehen zwei in der Liste. Änder das Design auf etwas Drittes, dann tipp die **erste** Vorlage an → Rückfrage **„„Imkerei Sommer“ anwenden?“** mit dem Satz, dass die aktuellen Einstellungen überschrieben werden → **anwenden**: Farbe und Schriftgröße müssen wieder die von Nr. 4801 sein. Dann an derselben Vorlage auf **Löschen** → bestätigen: **Nur sie** verschwindet, die zweite steht noch da.",
+     "bildschirm": "vorlagen"
     },
     {
      "nr": "4804",
      "stern": true,
      "tun": "**DIN 5008 räumt wirklich ab**",
-     "soll": "Gehört zu Nr. 48. Lad in **Design anpassen** ein **Logo** und ein **Kopfbild** hoch und stell eine bunte Tabellenüberschrift ein. Zurück zu **Vorlagen** → **„DIN 5008 Standard“** → Rückfrage lesen (drei Punkte: keine Bilder, schwarze Überschrift, Standard-Layout) → **anwenden**. Dann wieder in **Design anpassen**: **Logo und Kopfbild sind weg**, die Tabellenüberschrift ist **schwarz**, und die Felder auf der Vorschau stehen wieder an den DIN-Stellen. Druck eine Rechnung: Auf dem Beleg ist kein Bild mehr."
+     "soll": "Gehört zu Nr. 48. Lad in **Design anpassen** ein **Logo** und ein **Kopfbild** hoch und stell eine bunte Tabellenüberschrift ein. Zurück zu **Vorlagen** → **„DIN 5008 Standard“** → Rückfrage lesen (drei Punkte: keine Bilder, schwarze Überschrift, Standard-Layout) → **anwenden**. Dann wieder in **Design anpassen**: **Logo und Kopfbild sind weg**, die Tabellenüberschrift ist **schwarz**, und die Felder auf der Vorschau stehen wieder an den DIN-Stellen. Druck eine Rechnung: Auf dem Beleg ist kein Bild mehr.",
+     "bildschirm": "vorlagen"
     },
     {
      "nr": "4805",
      "stern": true,
      "tun": "**Die Griffe sind zu sehen**",
-     "soll": "Gleicher Weg wie Nr. 4802. Tipp ein Feld an und **sieh hin, ohne zu ziehen**: An allen vier Seiten muss ein **orangefarbener Strich** stehen, und zwar **knapp neben dem Feld**, nicht darauf. Vorher waren die Griffe durchsichtig — man konnte nicht erkennen, wo man greifen soll. Tipp danach **neben** das Feld auf den weißen Grund: Rahmen, Striche und Ecke müssen **verschwinden**."
+     "soll": "Gleicher Weg wie Nr. 4802. Tipp ein Feld an und **sieh hin, ohne zu ziehen**: An allen vier Seiten muss ein **orangefarbener Strich** stehen, und zwar **knapp neben dem Feld**, nicht darauf. Vorher waren die Griffe durchsichtig — man konnte nicht erkennen, wo man greifen soll. Tipp danach **neben** das Feld auf den weißen Grund: Rahmen, Striche und Ecke müssen **verschwinden**.",
+     "bildschirm": "vorlagen"
     },
     {
      "nr": "4806",
      "stern": true,
      "tun": "**Blättern verschiebt nichts**",
-     "soll": "Gleicher Weg. **Ohne** vorher ein Feld anzutippen (oder nach einem Tipp auf den weißen Grund): Wisch mitten über den Bogen auf und ab, als wolltest du die Seite blättern — am besten über dem **Kopfbereich**, der ist fast so breit wie das Blatt. Die **Seite muss blättern**, und **kein Feld darf sich verschieben**. Sieh danach nach, ob der Bogen noch genauso aussieht wie vorher. Das ist wichtig, weil Verschobenes **sofort gespeichert** wird."
+     "soll": "Gleicher Weg. **Ohne** vorher ein Feld anzutippen (oder nach einem Tipp auf den weißen Grund): Wisch mitten über den Bogen auf und ab, als wolltest du die Seite blättern — am besten über dem **Kopfbereich**, der ist fast so breit wie das Blatt. Die **Seite muss blättern**, und **kein Feld darf sich verschieben**. Sieh danach nach, ob der Bogen noch genauso aussieht wie vorher. Das ist wichtig, weil Verschobenes **sofort gespeichert** wird.",
+     "bildschirm": "vorlagen"
     },
     {
      "nr": "4807",
      "stern": true,
      "tun": "**Erst antippen, dann ziehen**",
-     "soll": "Gleicher Weg. Tipp ein Feld an, **dann** zieh es **senkrecht** ein Stück nach unten: Es muss **mitgehen**, und die Seite darf dabei **nicht blättern**. Das ging bis Build 130 gar nicht. Tipp jetzt auf den weißen Grund (Auswahl weg) und zieh an **derselben Stelle** noch einmal: Jetzt muss **die Seite** blättern und das Feld **stehen bleiben**."
+     "soll": "Gleicher Weg. Tipp ein Feld an, **dann** zieh es **senkrecht** ein Stück nach unten: Es muss **mitgehen**, und die Seite darf dabei **nicht blättern**. Das ging bis Build 130 gar nicht. Tipp jetzt auf den weißen Grund (Auswahl weg) und zieh an **derselben Stelle** noch einmal: Jetzt muss **die Seite** blättern und das Feld **stehen bleiben**.",
+     "bildschirm": "vorlagen"
     },
     {
      "nr": "4808",
      "stern": false,
      "tun": "**Ein Feld ganz oben am Blattrand**",
-     "soll": "Gleicher Weg. Zieh ein Feld (z. B. den Adressblock) ganz nach **oben an den Blattrand** und lass los. Tipp es an: Der obere Strich hat dort **kein Platz draußen** und liegt deshalb **auf** dem Feld — er ist dann **schmaler**. Prüf das Wichtige: Das Feld muss sich **trotzdem noch verschieben** lassen, wenn du es in der Mitte anfasst. Dasselbe am **linken** Rand."
+     "soll": "Gleicher Weg. Zieh ein Feld (z. B. den Adressblock) ganz nach **oben an den Blattrand** und lass los. Tipp es an: Der obere Strich hat dort **kein Platz draußen** und liegt deshalb **auf** dem Feld — er ist dann **schmaler**. Prüf das Wichtige: Das Feld muss sich **trotzdem noch verschieben** lassen, wenn du es in der Mitte anfasst. Dasselbe am **linken** Rand.",
+     "bildschirm": "vorlagen"
     },
     {
      "nr": "4809",
      "stern": false,
      "tun": "**Was an kleinen Feldern noch klemmt**",
-     "soll": "Gleicher Weg. Zieh ein Feld ganz klein (an der orangen Ecke, bis es nicht kleiner wird). Erwartet, **kein Fehler**: Die orange Ecke verdeckt dann einen Teil der Striche, und bei einem sehr kleinen Feld liegt auch die Mitte darunter, wo man sonst zum Verschieben anfasst. Außerdem fangen die Striche des ausgewählten Feldes Tipper ab, die einem **dicht daneben stehenden** Feld gelten. **Schreib mir, ob dich das bei der Arbeit stört** — dann bau ich es um."
+     "soll": "Gleicher Weg. Zieh ein Feld ganz klein (an der orangen Ecke, bis es nicht kleiner wird). Erwartet, **kein Fehler**: Die orange Ecke verdeckt dann einen Teil der Striche, und bei einem sehr kleinen Feld liegt auch die Mitte darunter, wo man sonst zum Verschieben anfasst. Außerdem fangen die Striche des ausgewählten Feldes Tipper ab, die einem **dicht daneben stehenden** Feld gelten. **Schreib mir, ob dich das bei der Arbeit stört** — dann bau ich es um.",
+     "bildschirm": "vorlagen"
     },
     {
      "nr": "49",
      "stern": true,
      "tun": "**Daten aus dem Rechnungsgenerator**",
-     "soll": "Mehr → Daten übernehmen: Absender, Bankdaten, Farben. Das Logo geht nur über eine Datei."
+     "soll": "Mehr → Daten übernehmen: Absender, Bankdaten, Farben. Das Logo geht nur über eine Datei.",
+     "bildschirm": "einlesen"
     },
     {
      "nr": "50",
      "stern": true,
      "tun": "**Was nicht mitkommt, steht da**",
-     "soll": "Nimm eine Datei aus dem Rechnungsgenerator, in der **Rechnungen** stehen. Nach dem Übernehmen muss unter den Hinweisen eine Zeile stehen, die die **Anzahl nennt** („3 Rechnungen stehen in der Datei – übernommen wurden sie nicht“). Der alte Satz „Rechnungen sind nicht dabei“ darf dann **nicht** mehr kommen. Bis Build 92 kam genau der, und die Rechnungen fielen still unter den Tisch."
+     "soll": "Nimm eine Datei aus dem Rechnungsgenerator, in der **Rechnungen** stehen. Nach dem Übernehmen muss unter den Hinweisen eine Zeile stehen, die die **Anzahl nennt** („3 Rechnungen stehen in der Datei – übernommen wurden sie nicht“). Der alte Satz „Rechnungen sind nicht dabei“ darf dann **nicht** mehr kommen. Bis Build 92 kam genau der, und die Rechnungen fielen still unter den Tisch.",
+     "bildschirm": "einlesen"
     },
     {
      "nr": "51",
      "stern": true,
      "tun": "**Artikel aus der Datei**",
-     "soll": "Steht in derselben Datei eine **Artikel**-Liste, muss auch dafür eine Zeile mit Anzahl kommen und auf den Reiter **„Artikel“** verweisen. Steht keine darin, darf dazu **gar nichts** stehen. In der Kopfzeile („Übernommen: …“) dürfen Artikel und Rechnungen **nicht** auftauchen — übernommen werden sie nicht."
+     "soll": "Steht in derselben Datei eine **Artikel**-Liste, muss auch dafür eine Zeile mit Anzahl kommen und auf den Reiter **„Artikel“** verweisen. Steht keine darin, darf dazu **gar nichts** stehen. In der Kopfzeile („Übernommen: …“) dürfen Artikel und Rechnungen **nicht** auftauchen — übernommen werden sie nicht.",
+     "bildschirm": "einlesen"
     },
     {
      "nr": "52",
      "stern": false,
      "tun": "**Zielgewicht je Stockgröße**",
-     "soll": "Mehr → Völker → Zielgewicht in kg eintragen (z. B. Zander 10er: 35 kg). Das braucht der November (Nr. 379) und der Futterbedarf (Nr. 372)."
+     "soll": "Mehr → Völker → Zielgewicht in kg eintragen (z. B. Zander 10er: 35 kg). Das braucht der November (Nr. 379) und der Futterbedarf (Nr. 372).",
+     "bildschirm": "mehr"
     },
     {
      "nr": "53",
      "stern": true,
      "tun": "**Sichern**",
-     "soll": "Mehr → Sichern: eine Datei schreiben und wegschicken. Mach das **jetzt**, wo wenig drinsteht — dann kannst du ganz am Ende das Zurücklesen prüfen, ohne den Durchgang zu verlieren."
+     "soll": "Mehr → Sichern: eine Datei schreiben und wegschicken. Mach das **jetzt**, wo wenig drinsteht — dann kannst du ganz am Ende das Zurücklesen prüfen, ohne den Durchgang zu verlieren.",
+     "bildschirm": "sicherung"
     }
    ]
   },
@@ -615,13 +649,15 @@
      "nr": "63",
      "stern": false,
      "tun": "**Zehn Plätze in Reihe 1**",
-     "soll": "Mehr → Bienenstände → **Zuhause** → **Am Stand**: Unter **Reihe 1** stehen die drei Völker mit ihren Nummern. **„Frei: …“** zählt nur die **Lücken zwischen** den vergebenen Nummern — hinter der 3 behauptet die App **nichts**, weil sie nicht weiß, dass dort zehn Plätze sind. Trag die Zehn in die **Notiz** am Stand, dann steht sie da, wo du sie liest."
+     "soll": "Mehr → Bienenstände → **Zuhause** → **Am Stand**: Unter **Reihe 1** stehen die drei Völker mit ihren Nummern. **„Frei: …“** zählt nur die **Lücken zwischen** den vergebenen Nummern — hinter der 3 behauptet die App **nichts**, weil sie nicht weiß, dass dort zehn Plätze sind. Trag die Zehn in die **Notiz** am Stand, dann steht sie da, wo du sie liest.",
+     "bildschirm": "staende"
     },
     {
      "nr": "64",
      "stern": false,
      "tun": "**Eine Lücke sichtbar machen**",
-     "soll": "Volk «3» vorübergehend auf Platz «6» stellen → unter Reihe 1 steht **„Frei: 2“** (die Plätze 4 und 5). Die Lücke steht da, das Volk auf 6 auch. Danach wieder auf «3» zurückstellen."
+     "soll": "Volk «3» vorübergehend auf Platz «6» stellen → unter Reihe 1 steht **„Frei: 2“** (die Plätze 4 und 5). Die Lücke steht da, das Volk auf 6 auch. Danach wieder auf «3» zurückstellen.",
+     "bildschirm": "staende"
     },
     {
      "nr": "65",
@@ -633,49 +669,57 @@
      "nr": "66",
      "stern": false,
      "tun": "**Auf der Standseite auf ein Volk tippen**",
-     "soll": "Du landest direkt beim Volk. Zurück führt wieder auf die Standseite."
+     "soll": "Du landest direkt beim Volk. Zurück führt wieder auf die Standseite.",
+     "bildschirm": "staende"
     },
     {
      "nr": "67",
      "stern": false,
      "tun": "**Am Stand durchgehen**",
-     "soll": "Mehr → Bienenstände → **Zuhause** → **Am Stand**: Über den Platzkarten steht ein Knopf **„Am Stand durchgehen (3 Völker)“**. Antippen → die erste Seite, oben **„1 von 3“** und ein Balken. Mit **Weiter** durchblättern; am letzten Volk heißt der Knopf **„Fertig“**."
+     "soll": "Mehr → Bienenstände → **Zuhause** → **Am Stand**: Über den Platzkarten steht ein Knopf **„Am Stand durchgehen (3 Völker)“**. Antippen → die erste Seite, oben **„1 von 3“** und ein Balken. Mit **Weiter** durchblättern; am letzten Volk heißt der Knopf **„Fertig“**.",
+     "bildschirm": "staende"
     },
     {
      "nr": "68",
      "stern": false,
      "tun": "**Die Reihenfolge ist die der Plätze**",
-     "soll": "Im Durchgang kommen die Völker in derselben Reihenfolge wie auf der Standseite: erst **Reihe 1** mit 1, 2, 3, dann die weiteren Aufstellungsorte, zuletzt die ohne Aufstellungsort. **Nicht** nach Nummer quer über die Reihen."
+     "soll": "Im Durchgang kommen die Völker in derselben Reihenfolge wie auf der Standseite: erst **Reihe 1** mit 1, 2, 3, dann die weiteren Aufstellungsorte, zuletzt die ohne Aufstellungsort. **Nicht** nach Nummer quer über die Reihen.",
+     "bildschirm": "staende"
     },
     {
      "nr": "69",
      "stern": false,
      "tun": "**Was zuletzt dastand**",
-     "soll": "Auf jeder Seite unter **„Zuletzt eingetragen“** die **drei jüngsten** Maßnahmen dieses Volkes mit „heute / gestern / vor 5 Tagen“. Steht noch nichts, steht da **„Noch nichts.“** — keine erfundene Zeile."
+     "soll": "Auf jeder Seite unter **„Zuletzt eingetragen“** die **drei jüngsten** Maßnahmen dieses Volkes mit „heute / gestern / vor 5 Tagen“. Steht noch nichts, steht da **„Noch nichts.“** — keine erfundene Zeile.",
+     "bildschirm": "staende"
     },
     {
      "nr": "70",
      "stern": false,
      "tun": "**Eintragen, ohne den Durchgang zu verlassen**",
-     "soll": "Unter **„Eintragen“** fünf Knöpfe: Durchsicht, Schwarmkontrolle, Fütterung, Varroabehandlung, **Andere**. Einen antippen → der Maßnahmen-Bildschirm öffnet mit **dieser Art schon gewählt** und dem Volk im Kopf. Speichern → zurück im Durchgang, **auf demselben Volk**, und die Maßnahme steht oben unter „Zuletzt eingetragen“."
+     "soll": "Unter **„Eintragen“** fünf Knöpfe: Durchsicht, Schwarmkontrolle, Fütterung, Varroabehandlung, **Andere**. Einen antippen → der Maßnahmen-Bildschirm öffnet mit **dieser Art schon gewählt** und dem Volk im Kopf. Speichern → zurück im Durchgang, **auf demselben Volk**, und die Maßnahme steht oben unter „Zuletzt eingetragen“.",
+     "bildschirm": "staende"
     },
     {
      "nr": "71",
      "stern": false,
      "tun": "**Es wird nichts abgehakt**",
-     "soll": "Unten auf jeder Seite steht **„Nichts wird abgehakt: Weiter heißt nur ‚nächstes Volk‘.“** Geh einmal ganz durch, ohne etwas einzutragen, und komm zurück: Es gibt **keine** Liste „durchgegangen“ und **keinen** Haken irgendwo. Das ist Absicht — ein Haken wäre eine Behauptung über Arbeit, die niemand nachgesehen hat."
+     "soll": "Unten auf jeder Seite steht **„Nichts wird abgehakt: Weiter heißt nur ‚nächstes Volk‘.“** Geh einmal ganz durch, ohne etwas einzutragen, und komm zurück: Es gibt **keine** Liste „durchgegangen“ und **keinen** Haken irgendwo. Das ist Absicht — ein Haken wäre eine Behauptung über Arbeit, die niemand nachgesehen hat.",
+     "bildschirm": "staende"
     },
     {
      "nr": "72",
      "stern": false,
      "tun": "**Ein Volk, das es nicht mehr gibt**",
-     "soll": "Im Durchgang ein Volk über **„Volk öffnen“** aufmachen und **löschen** → zurück im Durchgang: Es fällt heraus, die Zählung oben steht auf **„… von 2“**. (Nimm dafür ein Wegwerf-Volk, nicht eines der sieben.)"
+     "soll": "Im Durchgang ein Volk über **„Volk öffnen“** aufmachen und **löschen** → zurück im Durchgang: Es fällt heraus, die Zählung oben steht auf **„… von 2“**. (Nimm dafür ein Wegwerf-Volk, nicht eines der sieben.)",
+     "bildschirm": "staende"
     },
     {
      "nr": "73",
      "stern": false,
      "tun": "**Ein Stand ohne Völker**",
-     "soll": "Mehr → Bienenstände → **Erlenbruch** (noch leer) → **Am Stand**: Der Knopf „Am Stand durchgehen“ ist **grau** und tut nichts. Kein Knopf, der ins Leere führt."
+     "soll": "Mehr → Bienenstände → **Erlenbruch** (noch leer) → **Am Stand**: Der Knopf „Am Stand durchgehen“ ist **grau** und tut nichts. Kein Knopf, der ins Leere führt.",
+     "bildschirm": "staende"
     },
     {
      "nr": "74",
@@ -723,7 +767,8 @@
      "nr": "81",
      "stern": false,
      "tun": "**Die Volksarten sind deine Liste**",
-     "soll": "Mehr → **Auswahllisten anpassen** → **„Volksarten“**: Die vier stehen da und lassen sich **umbenennen, umsortieren, ausblenden** und um eigene ergänzen — genau wie die Ablegerarten (Nr. 19). Bis Build 94 war „Art“ ein freies Textfeld ohne Liste."
+     "soll": "Mehr → **Auswahllisten anpassen** → **„Volksarten“**: Die vier stehen da und lassen sich **umbenennen, umsortieren, ausblenden** und um eigene ergänzen — genau wie die Ablegerarten (Nr. 19). Bis Build 94 war „Art“ ein freies Textfeld ohne Liste.",
+     "bildschirm": "verzeichnisse"
     },
     {
      "nr": "82",
@@ -735,7 +780,8 @@
      "nr": "83",
      "stern": false,
      "tun": "**Umsortieren ordnet die Liste um**",
-     "soll": "Zieh **MiniPlus** in den Auswahllisten **vor** Wirtschaftsvolk → am Stand Zuhause (Nr. 78) steht der Block **MINIPLUS** jetzt **oben**, Wirtschaftsvolk darunter. Zieh es zurück."
+     "soll": "Zieh **MiniPlus** in den Auswahllisten **vor** Wirtschaftsvolk → am Stand Zuhause (Nr. 78) steht der Block **MINIPLUS** jetzt **oben**, Wirtschaftsvolk darunter. Zieh es zurück.",
+     "bildschirm": "verzeichnisse"
     },
     {
      "nr": "84",
@@ -747,13 +793,15 @@
      "nr": "85",
      "stern": false,
      "tun": "**Eine benutzte Art lässt sich nicht löschen**",
-     "soll": "In den Auswahllisten → **Volksarten**: Neben **Wirtschaftsvolk** steht die Anzahl der Völker, die sie führen («4»), und **kein Mülleimer** — nur **Ausblenden**. Sonst stünde an vier Völkern eine Art, die es nicht mehr gibt."
+     "soll": "In den Auswahllisten → **Volksarten**: Neben **Wirtschaftsvolk** steht die Anzahl der Völker, die sie führen («4»), und **kein Mülleimer** — nur **Ausblenden**. Sonst stünde an vier Völkern eine Art, die es nicht mehr gibt.",
+     "bildschirm": "verzeichnisse"
     },
     {
      "nr": "86",
      "stern": false,
      "tun": "**Nach dem Update stehen deine alten Arten in der Liste**",
-     "soll": "Nur beim Update von Build 94 auf 95 zu prüfen: Hattest du irgendwo eine selbst getippte Art (etwas anderes als die vier), steht sie nach dem Update in den **Auswahllisten → Volksarten** — hinter den vieren. Die Völker behalten sie."
+     "soll": "Nur beim Update von Build 94 auf 95 zu prüfen: Hattest du irgendwo eine selbst getippte Art (etwas anderes als die vier), steht sie nach dem Update in den **Auswahllisten → Volksarten** — hinter den vieren. Die Völker behalten sie.",
+     "bildschirm": "verzeichnisse"
     },
     {
      "nr": "87",
@@ -819,7 +867,8 @@
      "nr": "96",
      "stern": false,
      "tun": "**Die alte Nummer wird frei**",
-     "soll": "Mehr → Bienenstände → **Zuhause** → **Am Stand**: Unter **Reihe 1** fehlt jetzt die Nummer des umgesetzten Volkes, und **„Frei: …“** zählt sie als Lücke. Leg ein neues Volk dort an → es bekommt genau diese Nummer vorgeschlagen."
+     "soll": "Mehr → Bienenstände → **Zuhause** → **Am Stand**: Unter **Reihe 1** fehlt jetzt die Nummer des umgesetzten Volkes, und **„Frei: …“** zählt sie als Lücke. Leg ein neues Volk dort an → es bekommt genau diese Nummer vorgeschlagen.",
+     "bildschirm": "staende"
     },
     {
      "nr": "97",
@@ -933,13 +982,15 @@
      "nr": "113",
      "stern": true,
      "tun": "**Aufkleber**",
-     "soll": "Mehr → Aufkleber → für dieses Volk einen anlegen und drucken. Dann für einen **Ort**, einen **Eimer** (sobald es einen gibt) und ein **Regal**; Nummer von Hand oder automatisch. Ausgewählte drucken oder teilen, einen Aufkleber wieder **lösen**."
+     "soll": "Mehr → Aufkleber → für dieses Volk einen anlegen und drucken. Dann für einen **Ort**, einen **Eimer** (sobald es einen gibt) und ein **Regal**; Nummer von Hand oder automatisch. Ausgewählte drucken oder teilen, einen Aufkleber wieder **lösen**.",
+     "bildschirm": "aufkleber"
     },
     {
      "nr": "114",
      "stern": false,
      "tun": "**Der Stand steht mit zur Wahl**",
-     "soll": "Beim Anlegen eines Aufklebers unter „Worauf zeigt das Schild?“: Auch der **Erlenbruch** steht da, obwohl noch kein Volk darauf steht. (Früher kamen die Stände von den Völkern — ein leerer Stand fehlte dort.)"
+     "soll": "Beim Anlegen eines Aufklebers unter „Worauf zeigt das Schild?“: Auch der **Erlenbruch** steht da, obwohl noch kein Volk darauf steht. (Früher kamen die Stände von den Völkern — ein leerer Stand fehlte dort.)",
+     "bildschirm": "aufkleber"
     },
     {
      "nr": "115",
@@ -957,7 +1008,8 @@
      "nr": "117",
      "stern": true,
      "tun": "**Schild drucken (3D)**",
-     "soll": "Mehr → Schild drucken (3D): Vorlage **Stand** → Inhalt „Zuhause“ → Befestigung (Nur Platte, Zwei Löcher, Magnet, Klemme), Maße in Millimeter → **STL-Datei teilen**. Die Datei muss im Slicer **ohne Reparatur** aufgehen. Dasselbe einmal mit Vorlage **Volk**."
+     "soll": "Mehr → Schild drucken (3D): Vorlage **Stand** → Inhalt „Zuhause“ → Befestigung (Nur Platte, Zwei Löcher, Magnet, Klemme), Maße in Millimeter → **STL-Datei teilen**. Die Datei muss im Slicer **ohne Reparatur** aufgehen. Dasselbe einmal mit Vorlage **Volk**.",
+     "bildschirm": "schild"
     },
     {
      "nr": "118",
@@ -975,7 +1027,8 @@
      "nr": "120",
      "stern": true,
      "tun": "**Dateien**",
-     "soll": "Mehr → Dateien: eine Mappe „Stände“ anlegen, das Schild-PDF und ein Foto vom Heidkamp hinterlegen → drucken, öffnen, teilen, umbenennen, Notiz, Mappe wechseln, löschen. Eine hinterlegte Datei ist eine **Kopie** — das Original bleibt, wo es war. Prüf auch, was bei einer Datei passiert, die nicht druckbar ist."
+     "soll": "Mehr → Dateien: eine Mappe „Stände“ anlegen, das Schild-PDF und ein Foto vom Heidkamp hinterlegen → drucken, öffnen, teilen, umbenennen, Notiz, Mappe wechseln, löschen. Eine hinterlegte Datei ist eine **Kopie** — das Original bleibt, wo es war. Prüf auch, was bei einer Datei passiert, die nicht druckbar ist.",
+     "bildschirm": "dateien"
     }
    ]
   },
@@ -987,7 +1040,8 @@
      "nr": "121",
      "stern": false,
      "tun": "**Jetzt im Bienenjahr**",
-     "soll": "Start-Bildschirm → Karte „Jetzt im Bienenjahr“: Für März/April müssen **Auswinterung**, **Alte Waben austauschen** und **Schiede setzen** dastehen, darunter „Als Nächstes“ die zwei Folgemonate."
+     "soll": "Start-Bildschirm → Karte „Jetzt im Bienenjahr“: Für März/April müssen **Auswinterung**, **Alte Waben austauschen** und **Schiede setzen** dastehen, darunter „Als Nächstes“ die zwei Folgemonate.",
+     "bildschirm": "start"
     },
     {
      "nr": "122",
@@ -1257,61 +1311,71 @@
      "nr": "165",
      "stern": false,
      "tun": "**Maßnahmen am Volk sind deine Liste**",
-     "soll": "Mehr → Verzeichnisse → **„Maßnahmen am Volk“**: umbenennen, umsortieren, Farbe, eigener Eintrag, ausblenden, **auf Werk zurücksetzen**. Blende eine Art aus → am Maßnahmen-Bildschirm ist der Chip weg."
+     "soll": "Mehr → Verzeichnisse → **„Maßnahmen am Volk“**: umbenennen, umsortieren, Farbe, eigener Eintrag, ausblenden, **auf Werk zurücksetzen**. Blende eine Art aus → am Maßnahmen-Bildschirm ist der Chip weg.",
+     "bildschirm": "verzeichnisse"
     },
     {
      "nr": "166",
      "stern": false,
      "tun": "**Die Lieferung**",
-     "soll": "Mehr → Lager → oben der Lastwagen → neue Lieferung. Oben im **Kopf** das Feld **„Wohin geliefert“** mit dem Satz „Ein Ort für die ganze Lieferung – Posten wie Eimer.“ → **Keller Regal**. Zwischen „Beleg“ und „Posten“ die Karte **„Honig zugekauft“** mit dem Satz „Aus jeder Zeile werden Eimer im Honiglager, jeder mit eigenem Code. Imker und Kaufdatum kommen von oben.“"
+     "soll": "Mehr → Lager → oben der Lastwagen → neue Lieferung. Oben im **Kopf** das Feld **„Wohin geliefert“** mit dem Satz „Ein Ort für die ganze Lieferung – Posten wie Eimer.“ → **Keller Regal**. Zwischen „Beleg“ und „Posten“ die Karte **„Honig zugekauft“** mit dem Satz „Aus jeder Zeile werden Eimer im Honiglager, jeder mit eigenem Code. Imker und Kaufdatum kommen von oben.“",
+     "bildschirm": "einkaeufe"
     },
     {
      "nr": "167",
      "stern": true,
      "tun": "**Honig mit Beleg eintragen**",
-     "soll": "Lieferant «Imkerei Degen», Datum heute, Betrag brutto «340», 7 %, **Beleg fotografieren** → **„Honig zugekauft“**: Sorte **Sommerblüte**, Eimer «4», kg je Eimer «24,8», Preis je Eimer «85». Unter der Zeile erscheint **„4 Eimer, zusammen 99,2 kg · 340,00 €“**."
+     "soll": "Lieferant «Imkerei Degen», Datum heute, Betrag brutto «340», 7 %, **Beleg fotografieren** → **„Honig zugekauft“**: Sorte **Sommerblüte**, Eimer «4», kg je Eimer «24,8», Preis je Eimer «85». Unter der Zeile erscheint **„4 Eimer, zusammen 99,2 kg · 340,00 €“**.",
+     "bildschirm": "einkaeufe"
     },
     {
      "nr": "1671",
      "stern": true,
      "tun": "**Den Beleg groß ansehen**",
-     "soll": "Gehört zu Nr. 167, geht aber erst, wenn der Beleg fotografiert ist. Im Bogen der Lieferung steht der Beleg 160 Punkte hoch — **tipp ihn an**: Er geht bildschirmfüllend auf, oben steht **„Beleg“**, und mit zwei Fingern lässt er sich **aufziehen**, bis du die Zeilen auf dem Lieferschein lesen kannst. **Kreuz** → zurück im Bogen. Darunter stehen weiterhin **„Anderes Foto“** und der Knopf zum Wegnehmen; beide müssen noch tun, was sie sagen."
+     "soll": "Gehört zu Nr. 167, geht aber erst, wenn der Beleg fotografiert ist. Im Bogen der Lieferung steht der Beleg 160 Punkte hoch — **tipp ihn an**: Er geht bildschirmfüllend auf, oben steht **„Beleg“**, und mit zwei Fingern lässt er sich **aufziehen**, bis du die Zeilen auf dem Lieferschein lesen kannst. **Kreuz** → zurück im Bogen. Darunter stehen weiterhin **„Anderes Foto“** und der Knopf zum Wegnehmen; beide müssen noch tun, was sie sagen.",
+     "bildschirm": "einkaeufe"
     },
     {
      "nr": "168",
      "stern": false,
      "tun": "**Die Zeilensumme zählt den Honig mit**",
-     "soll": "Unten bei den Posten steht **„Zeilen 340,00 € · Rechnung 340,00 €“**. Trag noch einen Lagerposten mit Preis dazu — die Zeilensumme muss um dessen Betrag wachsen. **Kein Gleichzwang:** der Unterschied darf stehenbleiben (Versand, Rabatt)."
+     "soll": "Unten bei den Posten steht **„Zeilen 340,00 € · Rechnung 340,00 €“**. Trag noch einen Lagerposten mit Preis dazu — die Zeilensumme muss um dessen Betrag wachsen. **Kein Gleichzwang:** der Unterschied darf stehenbleiben (Versand, Rabatt).",
+     "bildschirm": "einkaeufe"
     },
     {
      "nr": "169",
      "stern": false,
      "tun": "**Speichern macht Eimer**",
-     "soll": "Speichern → Mehr → Honiglager: **vier** Eimer, Sorte Sommerblüte, jeder **24,8 kg**, jeder mit **eigenem Code**, Herkunft **„Gekauft“**, Imker **Imkerei Degen**, Lagerplatz **Keller Regal**."
+     "soll": "Speichern → Mehr → Honiglager: **vier** Eimer, Sorte Sommerblüte, jeder **24,8 kg**, jeder mit **eigenem Code**, Herkunft **„Gekauft“**, Imker **Imkerei Degen**, Lagerplatz **Keller Regal**.",
+     "bildschirm": "honiglager"
     },
     {
      "nr": "170",
      "stern": false,
      "tun": "**Der Preis steht je Eimer**",
-     "soll": "Einen aufmachen: Unter „Honig“ steht **85,00 €** — nicht 340 €. Vier mal 85 ist die Lieferung, 85 ist der Eimer. Der Zustand ist **„Geschleudert“**, also der Anfang der Kette: Was der Kollege schon gemacht hat, weiß die App nicht und rät sie nicht."
+     "soll": "Einen aufmachen: Unter „Honig“ steht **85,00 €** — nicht 340 €. Vier mal 85 ist die Lieferung, 85 ist der Eimer. Der Zustand ist **„Geschleudert“**, also der Anfang der Kette: Was der Kollege schon gemacht hat, weiß die App nicht und rät sie nicht.",
+     "bildschirm": "honiglager"
     },
     {
      "nr": "171",
      "stern": false,
      "tun": "**Die Spur zur Lieferung**",
-     "soll": "An demselben Eimer, unter den Stammdaten: **„Aus der Lieferung von Imkerei Degen vom …“** mit Lastwagen-Symbol. Antippen → die Lieferung geht auf. Zurück → der Eimer steht wieder da."
+     "soll": "An demselben Eimer, unter den Stammdaten: **„Aus der Lieferung von Imkerei Degen vom …“** mit Lastwagen-Symbol. Antippen → die Lieferung geht auf. Zurück → der Eimer steht wieder da.",
+     "bildschirm": "honiglager"
     },
     {
      "nr": "172",
      "stern": false,
      "tun": "**Die Lieferung zeigt ihre Eimer**",
-     "soll": "Die Lieferung wieder aufmachen: In der Karte „Honig zugekauft“ steht **„Daraus sind 4 Eimer geworden, 99,2 kg:“**, darunter die vier Codes mit Sorte, Kilo und Preis, und der Satz, dass ein Eimer im Honiglager geändert wird, nicht hier. Die **Eingabezeile ist leer** — sie kommt nicht zurück."
+     "soll": "Die Lieferung wieder aufmachen: In der Karte „Honig zugekauft“ steht **„Daraus sind 4 Eimer geworden, 99,2 kg:“**, darunter die vier Codes mit Sorte, Kilo und Preis, und der Satz, dass ein Eimer im Honiglager geändert wird, nicht hier. Die **Eingabezeile ist leer** — sie kommt nicht zurück.",
+     "bildschirm": "einkaeufe"
     },
     {
      "nr": "173",
      "stern": false,
      "tun": "**Zweimal speichern legt dazu, nicht drüber**",
-     "soll": "In derselben Lieferung noch eine Honigzeile: **1** Eimer, «25» kg, **ohne Preis** → speichern → wieder aufmachen: Jetzt stehen **fünf** Eimer da, die ersten vier mit **denselben Codes**. (Anders als die Lagerposten, die beim zweiten Speichern ersetzt werden — an einem Eimer hängt der Code auf dem Deckel.)"
+     "soll": "In derselben Lieferung noch eine Honigzeile: **1** Eimer, «25» kg, **ohne Preis** → speichern → wieder aufmachen: Jetzt stehen **fünf** Eimer da, die ersten vier mit **denselben Codes**. (Anders als die Lagerposten, die beim zweiten Speichern ersetzt werden — an einem Eimer hängt der Code auf dem Deckel.)",
+     "bildschirm": "einkaeufe"
     },
     {
      "nr": "174",
@@ -1329,7 +1393,8 @@
      "nr": "176",
      "stern": false,
      "tun": "**Honig zukaufen — ohne Beleg**",
-     "soll": "Für den Honig, zu dem es keine Rechnung gibt: Mehr → Honiglager → Eimer anlegen → Herkunft **„Gekauft“**, Imker eintragen, **Gesamtpreis oder €/kg** eintippen — das andere rechnet sich. Dieser Eimer hat **keine** Lieferungs-Zeile; es gibt keinen Beleg, und die App erfindet keinen."
+     "soll": "Für den Honig, zu dem es keine Rechnung gibt: Mehr → Honiglager → Eimer anlegen → Herkunft **„Gekauft“**, Imker eintragen, **Gesamtpreis oder €/kg** eintippen — das andere rechnet sich. Dieser Eimer hat **keine** Lieferungs-Zeile; es gibt keinen Beleg, und die App erfindet keinen.",
+     "bildschirm": "honiglager"
     },
     {
      "nr": "177",
@@ -1347,31 +1412,36 @@
      "nr": "179",
      "stern": true,
      "tun": "**Ein Brief**",
-     "soll": "Reiter Briefe → neuer Brief an den Honiglieferanten: Empfänger, Zusatzzeile, Betreff, Anrede, Text, Gruß, Faltmarken **aus** → speichern → zurück → wieder aufmachen: Text **und** die Faltmarken-Einstellung müssen dastehen. Dann drucken oder als PDF senden."
+     "soll": "Reiter Briefe → neuer Brief an den Honiglieferanten: Empfänger, Zusatzzeile, Betreff, Anrede, Text, Gruß, Faltmarken **aus** → speichern → zurück → wieder aufmachen: Text **und** die Faltmarken-Einstellung müssen dastehen. Dann drucken oder als PDF senden.",
+     "bildschirm": "briefe"
     },
     {
      "nr": "1791",
      "stern": false,
      "tun": "**Ein Betreff aus Leerzeichen**",
-     "soll": "Gehört zu Nr. 179. Noch einen Brief anlegen, aber als **Betreff nur ein paar Leerzeichen** eintippen → speichern → zurück zur Liste. Die Zeile muss „**(ohne Betreff)**“ heißen. Jetzt an derselben Zeile **Löschen** antippen: In der Rückfrage muss „**„Brief“ wirklich löschen?**“ stehen — mit dem Wort **Brief** zwischen den Anführungszeichen, **nicht** eine leere Stelle. Bis Build 121 stand dort nichts. **Abbrechen** → der Brief bleibt."
+     "soll": "Gehört zu Nr. 179. Noch einen Brief anlegen, aber als **Betreff nur ein paar Leerzeichen** eintippen → speichern → zurück zur Liste. Die Zeile muss „**(ohne Betreff)**“ heißen. Jetzt an derselben Zeile **Löschen** antippen: In der Rückfrage muss „**„Brief“ wirklich löschen?**“ stehen — mit dem Wort **Brief** zwischen den Anführungszeichen, **nicht** eine leere Stelle. Bis Build 121 stand dort nichts. **Abbrechen** → der Brief bleibt.",
+     "bildschirm": "briefe"
     },
     {
      "nr": "180",
      "stern": false,
      "tun": "**Eine andere Absenderanschrift**",
-     "soll": "Mehr → Einstellungen → Firma → **„Absenderanschriften“** → unten rechts **„Absender“** → Name «Hofladen Degen», Straße «Dorfstraße 4», PLZ «26197», Ort «Großenkneten» → speichern. Die Zeile zeigt **„Dorfstraße 4 · 26197 Großenkneten“** und **„auf 0 Belegen“**."
+     "soll": "Mehr → Einstellungen → Firma → **„Absenderanschriften“** → unten rechts **„Absender“** → Name «Hofladen Degen», Straße «Dorfstraße 4», PLZ «26197», Ort «Großenkneten» → speichern. Die Zeile zeigt **„Dorfstraße 4 · 26197 Großenkneten“** und **„auf 0 Belegen“**.",
+     "bildschirm": "absender"
     },
     {
      "nr": "181",
      "stern": false,
      "tun": "**Eine halbe Anschrift geht nicht**",
-     "soll": "Noch einen anlegen, die PLZ **leer** lassen → speichern: Eine Meldung sagt, dass alle vier Felder gebraucht werden. Nichts wird angelegt."
+     "soll": "Noch einen anlegen, die PLZ **leer** lassen → speichern: Eine Meldung sagt, dass alle vier Felder gebraucht werden. Nichts wird angelegt.",
+     "bildschirm": "absender"
     },
     {
      "nr": "182",
      "stern": true,
      "tun": "**Am Brief wählbar**",
-     "soll": "Im Brief über dem Empfänger der Abschnitt **„Absender“** mit der Auswahl und der Zeile, die zeigt, was gedruckt wird. «Hofladen Degen» wählen → speichern → PDF: dieselbe Anschrift oben."
+     "soll": "Im Brief über dem Empfänger der Abschnitt **„Absender“** mit der Auswahl und der Zeile, die zeigt, was gedruckt wird. «Hofladen Degen» wählen → speichern → PDF: dieselbe Anschrift oben.",
+     "bildschirm": "briefe"
     }
    ]
   },
@@ -1395,103 +1465,120 @@
      "nr": "185",
      "stern": false,
      "tun": "**Der Kalender ist leer**",
-     "soll": "Mehr → Abschnitt **Blühkalender** → **Blühkalender öffnen**: „Noch keine Pflanze. Leg eine an – dann steht sie hier mit ihrem Balken im Jahr.“ Darüber die Karte **„Heute, 〈Datum〉“** mit „Nach deinen Einträgen blüht heute nichts.“ Keine mitgelieferte Pflanze, kein Raps, keine Linde."
+     "soll": "Mehr → Abschnitt **Blühkalender** → **Blühkalender öffnen**: „Noch keine Pflanze. Leg eine an – dann steht sie hier mit ihrem Balken im Jahr.“ Darüber die Karte **„Heute, 〈Datum〉“** mit „Nach deinen Einträgen blüht heute nichts.“ Keine mitgelieferte Pflanze, kein Raps, keine Linde.",
+     "bildschirm": "bluehkalender"
     },
     {
      "nr": "186",
      "stern": false,
      "tun": "**Eine Pflanze aufnehmen**",
-     "soll": "Unten rechts **+ Pflanze** → ein Blatt „Pflanze aufnehmen“: Feld **Trachtpflanze** (Auswahlliste, noch leer — keine Vorschläge), Feld **Stand (darf leer bleiben)**, zwei Knöpfe **blüht ab …** / **blüht bis …**, Notizfeld mit **Diktieren**."
+     "soll": "Unten rechts **+ Pflanze** → ein Blatt „Pflanze aufnehmen“: Feld **Trachtpflanze** (Auswahlliste, noch leer — keine Vorschläge), Feld **Stand (darf leer bleiben)**, zwei Knöpfe **blüht ab …** / **blüht bis …**, Notizfeld mit **Diktieren**.",
+     "bildschirm": "bluehkalender"
     },
     {
      "nr": "187",
      "stern": false,
      "tun": "**Raps am Hausstand**",
-     "soll": "Trachtpflanze **Raps** · Stand **Zuhause** · **blüht ab …** → ein Datumswähler mit der Überschrift **„Erster Blühtag – das Jahr zählt nicht“** → **28. April**. Der Knopf heißt danach **28. April**. Dann **blüht bis …** → **20. Mai** → **Speichern**."
+     "soll": "Trachtpflanze **Raps** · Stand **Zuhause** · **blüht ab …** → ein Datumswähler mit der Überschrift **„Erster Blühtag – das Jahr zählt nicht“** → **28. April**. Der Knopf heißt danach **28. April**. Dann **blüht bis …** → **20. Mai** → **Speichern**.",
+     "bildschirm": "bluehkalender"
     },
     {
      "nr": "188",
      "stern": false,
      "tun": "**Die Zeile im Kalender**",
-     "soll": "Links **Raps** und darunter der Stand, in der Mitte ein **Balken** über das Jahr (Monatsbuchstaben J F M A M J J A S O N D darüber), rechts z.B. **„blüht in 137 Tagen“**. Eine **weiße Linie** im Balken steht auf heute."
+     "soll": "Links **Raps** und darunter der Stand, in der Mitte ein **Balken** über das Jahr (Monatsbuchstaben J F M A M J J A S O N D darüber), rechts z.B. **„blüht in 137 Tagen“**. Eine **weiße Linie** im Balken steht auf heute.",
+     "bildschirm": "bluehkalender"
     },
     {
      "nr": "189",
      "stern": false,
      "tun": "**Die Pflanzenseite**",
-     "soll": "Die Zeile antippen: **Raps**, darunter **„28. April bis 20. Mai“** und die Herkunft **„von dir eingetragen“**. Darunter die Knöpfe **Zeitraum** und **Gesehen**, der Abschnitt **Beobachtungen** („Noch keine…“) und unten **Pflanze aus dem Kalender nehmen**."
+     "soll": "Die Zeile antippen: **Raps**, darunter **„28. April bis 20. Mai“** und die Herkunft **„von dir eingetragen“**. Darunter die Knöpfe **Zeitraum** und **Gesehen**, der Abschnitt **Beobachtungen** („Noch keine…“) und unten **Pflanze aus dem Kalender nehmen**.",
+     "bildschirm": "bluehkalender"
     },
     {
      "nr": "190",
      "stern": false,
      "tun": "**Eine Beobachtung schlägt den Eintrag**",
-     "soll": "**Gesehen** → Chip **blüht an** bleibt gewählt → **1. Mai dieses Jahres** → Speichern. Zurück im Kalender: die Raps-Zeile beginnt jetzt am **1. Mai** statt am 28. April — der Balken ist nach rechts gerutscht. Auf der Pflanzenseite: **„1. Mai bis 20. Mai“**, Herkunft **„beobachtet, Eintrag als Grundlage“**, darunter **„Beginn aus 1 Beobachtung“** und in der Liste **„blüht an am 1.5.〈Jahr〉 · Zuhause“**. Das **Ende** kommt weiter aus deinem Eintrag — nur den Beginn hast du gesehen."
+     "soll": "**Gesehen** → Chip **blüht an** bleibt gewählt → **1. Mai dieses Jahres** → Speichern. Zurück im Kalender: die Raps-Zeile beginnt jetzt am **1. Mai** statt am 28. April — der Balken ist nach rechts gerutscht. Auf der Pflanzenseite: **„1. Mai bis 20. Mai“**, Herkunft **„beobachtet, Eintrag als Grundlage“**, darunter **„Beginn aus 1 Beobachtung“** und in der Liste **„blüht an am 1.5.〈Jahr〉 · Zuhause“**. Das **Ende** kommt weiter aus deinem Eintrag — nur den Beginn hast du gesehen.",
+     "bildschirm": "bluehkalender"
     },
     {
      "nr": "191",
      "stern": false,
      "tun": "**Ab zwei wird gemittelt**",
-     "soll": "**Gesehen** noch einmal, **blüht an**, **11. Mai** → der Beginn steht nun auf **6. Mai**, dem Mittel. Auf der Pflanzenseite: **„Beginn aus 2 Beobachtungen, 10 Tage Streuung“**."
+     "soll": "**Gesehen** noch einmal, **blüht an**, **11. Mai** → der Beginn steht nun auf **6. Mai**, dem Mittel. Auf der Pflanzenseite: **„Beginn aus 2 Beobachtungen, 10 Tage Streuung“**.",
+     "bildschirm": "bluehkalender"
     },
     {
      "nr": "192",
      "stern": false,
      "tun": "**Auch das Ende**",
-     "soll": "**Gesehen**, Art **verblüht**, **22. Mai** → jetzt sind beide Tage beobachtet: **„6. Mai bis 22. Mai“**, und darunter stehen Beginn *und* Ende mit ihren Zahlen."
+     "soll": "**Gesehen**, Art **verblüht**, **22. Mai** → jetzt sind beide Tage beobachtet: **„6. Mai bis 22. Mai“**, und darunter stehen Beginn *und* Ende mit ihren Zahlen.",
+     "bildschirm": "bluehkalender"
     },
     {
      "nr": "193",
      "stern": false,
      "tun": "**Was noch nicht war, hast du nicht gesehen**",
-     "soll": "Im Datumswähler bei **Gesehen** nach vorn blättern: Tage **nach heute** lassen sich nicht wählen."
+     "soll": "Im Datumswähler bei **Gesehen** nach vorn blättern: Tage **nach heute** lassen sich nicht wählen.",
+     "bildschirm": "bluehkalender"
     },
     {
      "nr": "194",
      "stern": false,
      "tun": "**Zu weit auseinander wird nicht gemittelt**",
-     "soll": "**Gesehen**, **blüht an**, ein Datum **im Oktober** → der Kalender rechnet den Beginn **nicht** mehr: **„Beobachtungen liegen zu weit auseinander — es gilt dein eingetragener Zeitraum“**, und die Zeile beginnt wieder am 28. April. Eine Blüte dauert keine fünf Monate. Die Oktober-Zeile über das **×** löschen, dann stimmt es wieder."
+     "soll": "**Gesehen**, **blüht an**, ein Datum **im Oktober** → der Kalender rechnet den Beginn **nicht** mehr: **„Beobachtungen liegen zu weit auseinander — es gilt dein eingetragener Zeitraum“**, und die Zeile beginnt wieder am 28. April. Eine Blüte dauert keine fünf Monate. Die Oktober-Zeile über das **×** löschen, dann stimmt es wieder.",
+     "bildschirm": "bluehkalender"
     },
     {
      "nr": "195",
      "stern": false,
      "tun": "**Ein Winterblüher**",
-     "soll": "**+ Pflanze** → **Haselnuss**, Stand **leer**, ab **20. Dezember**, bis **20. Februar** → der Balken ist in **zwei Stücken**: rechts bis zum Jahresende, links vom Jahresanfang. Links steht nur **Haselnuss**, ohne Stand."
+     "soll": "**+ Pflanze** → **Haselnuss**, Stand **leer**, ab **20. Dezember**, bis **20. Februar** → der Balken ist in **zwei Stücken**: rechts bis zum Jahresende, links vom Jahresanfang. Links steht nur **Haselnuss**, ohne Stand.",
+     "bildschirm": "bluehkalender"
     },
     {
      "nr": "196",
      "stern": false,
      "tun": "**Ohne Stand gilt überall**",
-     "soll": "**+ Pflanze** → **Linde**, Stand **leer**, ab **20. Juni**, bis **10. Juli**. Ihr Zeitraum zählt an **jedem** Stand, an dem du für die Linde nichts eigenes eingetragen hast — die Linde für jeden Stand neu einzutragen ist nicht nötig."
+     "soll": "**+ Pflanze** → **Linde**, Stand **leer**, ab **20. Juni**, bis **10. Juli**. Ihr Zeitraum zählt an **jedem** Stand, an dem du für die Linde nichts eigenes eingetragen hast — die Linde für jeden Stand neu einzutragen ist nicht nötig.",
+     "bildschirm": "bluehkalender"
     },
     {
      "nr": "197",
      "stern": true,
      "tun": "**Die Stand-Chips**",
-     "soll": "Über der Heute-Karte eine Chip-Leiste: **alle Stände**, Zuhause, Heidkamp, Erlenbruch, Moorrand, Garten. Sie **bricht um** und wird nicht seitwärts geschoben — bei großer Schrift siehst du alle Chips."
+     "soll": "Über der Heute-Karte eine Chip-Leiste: **alle Stände**, Zuhause, Heidkamp, Erlenbruch, Moorrand, Garten. Sie **bricht um** und wird nicht seitwärts geschoben — bei großer Schrift siehst du alle Chips.",
+     "bildschirm": "bluehkalender"
     },
     {
      "nr": "198",
      "stern": false,
      "tun": "**Der Chip filtert richtig**",
-     "soll": "Chip **Heidkamp** antippen → die Liste zeigt Haselnuss und Linde (die für alle gelten), aber **Raps nicht** — den hast du nur für Zuhause eingetragen."
+     "soll": "Chip **Heidkamp** antippen → die Liste zeigt Haselnuss und Linde (die für alle gelten), aber **Raps nicht** — den hast du nur für Zuhause eingetragen.",
+     "bildschirm": "bluehkalender"
     },
     {
      "nr": "199",
      "stern": false,
      "tun": "**Der eigene Eintrag gilt**",
-     "soll": "**Linde** antippen → **Zeitraum** → Stand auf **Heidkamp** stellen, ab **25. Juni**, bis **15. Juli** → Speichern. Jetzt gibt es die Linde **zweimal**: allgemein (20.6.–10.7.) und für Heidkamp (25.6.–15.7.). Beim Chip „Heidkamp“ steht sie **einmal** da, mit **25. Juni**."
+     "soll": "**Linde** antippen → **Zeitraum** → Stand auf **Heidkamp** stellen, ab **25. Juni**, bis **15. Juli** → Speichern. Jetzt gibt es die Linde **zweimal**: allgemein (20.6.–10.7.) und für Heidkamp (25.6.–15.7.). Beim Chip „Heidkamp“ steht sie **einmal** da, mit **25. Juni**.",
+     "bildschirm": "bluehkalender"
     },
     {
      "nr": "200",
      "stern": false,
      "tun": "**Kein zweiter Zeitraum fürs selbe Paar**",
-     "soll": "Dieselbe Heidkamp-Linde → **Zeitraum** → Stand wieder **leer** machen → Speichern. Es bleibt **eine** Linde ohne Stand übrig, mit **25. Juni**. Zwei Zeiträume für dasselbe Paar gäbe es nicht — welcher dann gälte, wäre Zufall."
+     "soll": "Dieselbe Heidkamp-Linde → **Zeitraum** → Stand wieder **leer** machen → Speichern. Es bleibt **eine** Linde ohne Stand übrig, mit **25. Juni**. Zwei Zeiträume für dasselbe Paar gäbe es nicht — welcher dann gälte, wäre Zufall.",
+     "bildschirm": "bluehkalender"
     },
     {
      "nr": "201",
      "stern": false,
      "tun": "**Was heute blüht**",
-     "soll": "Eine Pflanze so anlegen, dass sie **heute** blüht (ab gestern, bis in zwei Wochen) → die Heute-Karte ist **grün umrandet** und nennt die Pflanze mit **„blüht seit 1 Tag“**. Die Zeile in der Liste hat einen **grünen** Pflanzennamen."
+     "soll": "Eine Pflanze so anlegen, dass sie **heute** blüht (ab gestern, bis in zwei Wochen) → die Heute-Karte ist **grün umrandet** und nennt die Pflanze mit **„blüht seit 1 Tag“**. Die Zeile in der Liste hat einen **grünen** Pflanzennamen.",
+     "bildschirm": "bluehkalender"
     },
     {
      "nr": "202",
@@ -1503,25 +1590,29 @@
      "nr": "203",
      "stern": false,
      "tun": "**Am Stand nachsehen**",
-     "soll": "Mehr → Bienenstände → **Zuhause** → die Karte **„Blüht hier gerade“**: Was an **diesem** Stand gerade blüht. Am **Erlenbruch**, wo du nichts eingetragen hast, steht es leer da — keine mitgelieferte Blütezeit."
+     "soll": "Mehr → Bienenstände → **Zuhause** → die Karte **„Blüht hier gerade“**: Was an **diesem** Stand gerade blüht. Am **Erlenbruch**, wo du nichts eingetragen hast, steht es leer da — keine mitgelieferte Blütezeit.",
+     "bildschirm": "staende"
     },
     {
      "nr": "204",
      "stern": false,
      "tun": "**Die Pflanzenliste**",
-     "soll": "Mehr → **Auswahllisten anpassen** → neue Liste **Trachtpflanze** mit deinen Pflanzen. Benenn **Raps** in **Winterraps** um: der Kalender zeigt danach Winterraps, Zeitraum und Beobachtungen hängen weiter dran."
+     "soll": "Mehr → **Auswahllisten anpassen** → neue Liste **Trachtpflanze** mit deinen Pflanzen. Benenn **Raps** in **Winterraps** um: der Kalender zeigt danach Winterraps, Zeitraum und Beobachtungen hängen weiter dran.",
+     "bildschirm": "verzeichnisse"
     },
     {
      "nr": "205",
      "stern": false,
      "tun": "**Gebrauchte Namen gehen nicht weg**",
-     "soll": "In derselben Liste **Winterraps löschen** versuchen → es wird **abgelehnt**, mit der Zahl: solange eine Blütezeit oder eine Beobachtung darauf steht, geht der Name nicht weg."
+     "soll": "In derselben Liste **Winterraps löschen** versuchen → es wird **abgelehnt**, mit der Zahl: solange eine Blütezeit oder eine Beobachtung darauf steht, geht der Name nicht weg.",
+     "bildschirm": "verzeichnisse"
     },
     {
      "nr": "206",
      "stern": false,
      "tun": "**Eine Pflanze herausnehmen**",
-     "soll": "Eine Pflanze antippen → **Pflanze aus dem Kalender nehmen** → eine Rückfrage, die die Zahl nennt: „Der Zeitraum und **2 Beobachtungen** gehen mit. Das lässt sich nicht zurücknehmen.“ Nach **Löschen** ist sie weg — samt Beobachtungen, nicht nur der Zeitraum."
+     "soll": "Eine Pflanze antippen → **Pflanze aus dem Kalender nehmen** → eine Rückfrage, die die Zahl nennt: „Der Zeitraum und **2 Beobachtungen** gehen mit. Das lässt sich nicht zurücknehmen.“ Nach **Löschen** ist sie weg — samt Beobachtungen, nicht nur der Zeitraum.",
+     "bildschirm": "bluehkalender"
     },
     {
      "nr": "207",
@@ -1671,7 +1762,8 @@
      "nr": "230",
      "stern": false,
      "tun": "**Das Verzeichnis der Arten**",
-     "soll": "Mehr → **Verzeichnisse** → **„Ablegerarten“**: alle acht stehen da, lassen sich umbenennen, umsortieren und ausblenden, und du kannst eigene anlegen („Ableger mit Weiselzelle“). Blende **Zwischenableger** aus → beim Bilden ist der Chip weg."
+     "soll": "Mehr → **Verzeichnisse** → **„Ablegerarten“**: alle acht stehen da, lassen sich umbenennen, umsortieren und ausblenden, und du kannst eigene anlegen („Ableger mit Weiselzelle“). Blende **Zwischenableger** aus → beim Bilden ist der Chip weg.",
+     "bildschirm": "verzeichnisse"
     },
     {
      "nr": "231",
@@ -1719,7 +1811,8 @@
      "nr": "238",
      "stern": false,
      "tun": "**Am Stand zählen**",
-     "soll": "Mehr → Bienenstände → **Erlenbruch** → **Am Stand**: drei Ableger mit den Nummern 1, 2, 3, keine Lücke. Am **Moorrand** stehen jetzt der gekaufte Ableger und — nach Nr. 250 — der Schwarm."
+     "soll": "Mehr → Bienenstände → **Erlenbruch** → **Am Stand**: drei Ableger mit den Nummern 1, 2, 3, keine Lücke. Am **Moorrand** stehen jetzt der gekaufte Ableger und — nach Nr. 250 — der Schwarm.",
+     "bildschirm": "staende"
     },
     {
      "nr": "239",
@@ -1785,7 +1878,8 @@
      "nr": "249",
      "stern": false,
      "tun": "**Die Schritte sind deine Liste**",
-     "soll": "Mehr → Verzeichnisse → **„Schritte an der Königin“**: alle acht stehen da, lassen sich umbenennen, umsortieren, ausblenden, und du kannst eigene anlegen. Blende „Zelle gegeben“ aus → am Maßnahmen-Bildschirm ist der Chip weg. **Aber:** Jahrgang und Herkunft zieht die App nur bei „zugesetzt“ und „umgeweiselt“ nach, nicht bei einem selbst angelegten Schritt — das hängt daran, was der Schritt bedeutet, nicht wie er heißt."
+     "soll": "Mehr → Verzeichnisse → **„Schritte an der Königin“**: alle acht stehen da, lassen sich umbenennen, umsortieren, ausblenden, und du kannst eigene anlegen. Blende „Zelle gegeben“ aus → am Maßnahmen-Bildschirm ist der Chip weg. **Aber:** Jahrgang und Herkunft zieht die App nur bei „zugesetzt“ und „umgeweiselt“ nach, nicht bei einem selbst angelegten Schritt — das hängt daran, was der Schritt bedeutet, nicht wie er heißt.",
+     "bildschirm": "verzeichnisse"
     },
     {
      "nr": "250",
@@ -1809,7 +1903,8 @@
      "nr": "253",
      "stern": false,
      "tun": "**Eine überfällige Schwarmkontrolle**",
-     "soll": "An „1 WS Zuhause“ eine Maßnahme **„Schwarmkontrolle“** mit Datum **vor 12 Tagen** eintragen → Start-Bildschirm → Abschnitt **„Was ist zu tun“** mit der Zeile **„1 WS Zuhause · Schwarmkontrolle“** und darunter **„zuletzt vor 12 Tagen – Takt 9 Tage“**. Antippen führt zum Volk."
+     "soll": "An „1 WS Zuhause“ eine Maßnahme **„Schwarmkontrolle“** mit Datum **vor 12 Tagen** eintragen → Start-Bildschirm → Abschnitt **„Was ist zu tun“** mit der Zeile **„1 WS Zuhause · Schwarmkontrolle“** und darunter **„zuletzt vor 12 Tagen – Takt 9 Tage“**. Antippen führt zum Volk.",
+     "bildschirm": "start"
     },
     {
      "nr": "254",
@@ -1875,13 +1970,15 @@
      "nr": "263",
      "stern": false,
      "tun": "**Der Gang „Abräumen und behandeln“**",
-     "soll": "Saison-Liste ab Juni: **„Abräumen und behandeln“** (Honigernte + Sommerbehandlung). Vor Juni ist er nicht zu finden — das ist richtig, nicht kaputt."
+     "soll": "Saison-Liste ab Juni: **„Abräumen und behandeln“** (Honigernte + Sommerbehandlung). Vor Juni ist er nicht zu finden — das ist richtig, nicht kaputt.",
+     "bildschirm": "voelker"
     },
     {
      "nr": "264",
      "stern": false,
      "tun": "**Ernte eintragen**",
-     "soll": "Am Volk → Maßnahme → Art **„Honigernte“** → Menge «18», Einheit kg → speichern. Die App muss fragen, ob sie den Honig **gleich als Eimer anlegen** soll. Ja."
+     "soll": "Am Volk → Maßnahme → Art **„Honigernte“** → Menge «18», Einheit kg → speichern. Die App muss fragen, ob sie den Honig **gleich als Eimer anlegen** soll. Ja.",
+     "bildschirm": "voelker"
     },
     {
      "nr": "265",
@@ -1923,13 +2020,15 @@
      "nr": "270",
      "stern": false,
      "tun": "**Die Zustände sind deine Liste**",
-     "soll": "Mehr → Verzeichnisse → **Zustände** und **Honigsorten**: umbenennen, umsortieren, Farbe, eigener Eintrag, ausblenden, **auf Werk zurücksetzen**."
+     "soll": "Mehr → Verzeichnisse → **Zustände** und **Honigsorten**: umbenennen, umsortieren, Farbe, eigener Eintrag, ausblenden, **auf Werk zurücksetzen**.",
+     "bildschirm": "verzeichnisse"
     },
     {
      "nr": "271",
      "stern": true,
      "tun": "**Der Stecker am Wärmeschrank**",
-     "soll": "Mehr → Stecker am Wärmeschrank: Adresse und Konto eintragen, **Verbindung prüfen**. Das Passwort wird **nicht** auf dem Handy gespeichert — prüf, dass nach dem Verlassen des Bildschirms nichts davon dasteht. Ohne Stecker kommt **keine** Meldung; andere Meldungen gibt es in der App nur noch für Zahlungen."
+     "soll": "Mehr → Stecker am Wärmeschrank: Adresse und Konto eintragen, **Verbindung prüfen**. Das Passwort wird **nicht** auf dem Handy gespeichert — prüf, dass nach dem Verlassen des Bildschirms nichts davon dasteht. Ohne Stecker kommt **keine** Meldung; andere Meldungen gibt es in der App nur noch für Zahlungen.",
+     "bildschirm": "mehr"
     },
     {
      "nr": "272",
@@ -1971,7 +2070,8 @@
      "nr": "278",
      "stern": false,
      "tun": "**Wann ein Eimer leer ist**",
-     "soll": "Mehr → Einstellungen → **Wann ein Eimer leer ist** (Tara in Gramm) und **Wärmeschrank** (Stunden erstes Mal, Stunden danach, ab wann „zu lange drin“). Ändern und am Eimer nachsehen, ob es greift."
+     "soll": "Mehr → Einstellungen → **Wann ein Eimer leer ist** (Tara in Gramm) und **Wärmeschrank** (Stunden erstes Mal, Stunden danach, ab wann „zu lange drin“). Ändern und am Eimer nachsehen, ob es greift.",
+     "bildschirm": "mehr"
     },
     {
      "nr": "279",
@@ -2001,25 +2101,29 @@
      "nr": "2801",
      "stern": true,
      "tun": "**Die Lupe aufmachen**",
-     "soll": "Mehr → ganz nach unten → **Werkzeug** → **Lupe**. Das Kamerabild steht groß da. Unten eine Leiste mit einem **Zoom-Schieber** (links ein kleines, rechts ein großes Lupenzeichen, rechts daneben die Zahl, etwa **1.0×**) und zwei Knöpfen: **„Fokus halten“** und **„Einfrieren“**. Meldet dein Handy keinen Zoombereich, steht statt des Schiebers der Satz **„Dieses Gerät meldet keinen Zoombereich.“** — dann ist das richtig so und kein Fehler. Den Schieber aufziehen: Die Zahl läuft mit, und das Bild zieht näher heran. Mitten ins Bild tippen: Oben erscheint kurz **„Scharf gestellt“**. **„Fokus halten“** antippen → der Knopf heißt jetzt **„Fokus frei“**, oben steht **„Fokus festgehalten“**, und das Bild pumpt nicht mehr. **„Einfrieren“** antippen → der Knopf heißt **„Weiter“**, oben steht **„Bild steht still“**, das Bild steht. Nochmal → es läuft wieder."
+     "soll": "Mehr → ganz nach unten → **Werkzeug** → **Lupe**. Das Kamerabild steht groß da. Unten eine Leiste mit einem **Zoom-Schieber** (links ein kleines, rechts ein großes Lupenzeichen, rechts daneben die Zahl, etwa **1.0×**) und zwei Knöpfen: **„Fokus halten“** und **„Einfrieren“**. Meldet dein Handy keinen Zoombereich, steht statt des Schiebers der Satz **„Dieses Gerät meldet keinen Zoombereich.“** — dann ist das richtig so und kein Fehler. Den Schieber aufziehen: Die Zahl läuft mit, und das Bild zieht näher heran. Mitten ins Bild tippen: Oben erscheint kurz **„Scharf gestellt“**. **„Fokus halten“** antippen → der Knopf heißt jetzt **„Fokus frei“**, oben steht **„Fokus festgehalten“**, und das Bild pumpt nicht mehr. **„Einfrieren“** antippen → der Knopf heißt **„Weiter“**, oben steht **„Bild steht still“**, das Bild steht. Nochmal → es läuft wieder.",
+     "bildschirm": "lupe"
     },
     {
      "nr": "2802",
      "stern": true,
      "tun": "**Die Linsen durchprobieren**",
-     "soll": "**Bei dir entfällt das:** Dein Handy meldet der App nur **eine** Rückkamera, also steht über dem Bild gar keine Linsenreihe. Zu prüfen ist nur, **dass** dort keine Reihe steht — dann hak die Zeile ab. Taucht bei dir doch eine auf, schreib mir, was auf den Knöpfen steht."
+     "soll": "**Bei dir entfällt das:** Dein Handy meldet der App nur **eine** Rückkamera, also steht über dem Bild gar keine Linsenreihe. Zu prüfen ist nur, **dass** dort keine Reihe steht — dann hak die Zeile ab. Taucht bei dir doch eine auf, schreib mir, was auf den Knöpfen steht.",
+     "bildschirm": "lupe"
     },
     {
      "nr": "28021",
      "stern": true,
      "tun": "**Die beiden Knöpfe unter der Lupe sind zu treffen**",
-     "soll": "Mehr → Werkzeug → **Lupe**. Ganz unten stehen **„Fokus halten“** und **„Einfrieren“**. **Drücke beide.** Sie müssen **reagieren**, nicht nur dastehen: „Einfrieren“ hält das Bild an und heißt danach **„Weiter“**, „Fokus halten“ bekommt ein **geschlossenes Schloss**. Zwischen den Knöpfen und den Systemknöpfen muss ein **schmaler schwarzer Streifen** stehen, und das Bild darüber darf **nicht kleiner** geworden sein. Hast du **Gestensteuerung** (ein Strich statt drei Knöpfe), gilt dasselbe: nicht unter dem Strich."
+     "soll": "Mehr → Werkzeug → **Lupe**. Ganz unten stehen **„Fokus halten“** und **„Einfrieren“**. **Drücke beide.** Sie müssen **reagieren**, nicht nur dastehen: „Einfrieren“ hält das Bild an und heißt danach **„Weiter“**, „Fokus halten“ bekommt ein **geschlossenes Schloss**. Zwischen den Knöpfen und den Systemknöpfen muss ein **schmaler schwarzer Streifen** stehen, und das Bild darüber darf **nicht kleiner** geworden sein. Hast du **Gestensteuerung** (ein Strich statt drei Knöpfe), gilt dasselbe: nicht unter dem Strich.",
+     "bildschirm": "lupe"
     },
     {
      "nr": "2803",
      "stern": true,
      "tun": "**Das Licht bleibt an**",
-     "soll": "Oben rechts in der Leiste das **Taschenlampen-Zeichen** antippen: Die Lampe geht an und **bleibt an** — kein Blitz, der einmal aufleuchtet. Das Zeichen ist jetzt die eingeschaltete Lampe. Mit brennender Lampe auf eine **andere Linse** umschalten: Die Lampe muss **weiterbrennen**, nicht ausgehen (dafür wird die Kamera im Hintergrund neu aufgebaut — es kann einen Augenblick flackern, aber am Ende brennt sie). Nochmal antippen → aus. Hat deine gewählte Linse gar keine Lampe, **verschwindet das Zeichen** und einmal steht **„Dieses Gerät hat kein Licht“** da — kein toter Knopf."
+     "soll": "Oben rechts in der Leiste das **Taschenlampen-Zeichen** antippen: Die Lampe geht an und **bleibt an** — kein Blitz, der einmal aufleuchtet. Das Zeichen ist jetzt die eingeschaltete Lampe. Mit brennender Lampe auf eine **andere Linse** umschalten: Die Lampe muss **weiterbrennen**, nicht ausgehen (dafür wird die Kamera im Hintergrund neu aufgebaut — es kann einen Augenblick flackern, aber am Ende brennt sie). Nochmal antippen → aus. Hat deine gewählte Linse gar keine Lampe, **verschwindet das Zeichen** und einmal steht **„Dieses Gerät hat kein Licht“** da — kein toter Knopf.",
+     "bildschirm": "lupe"
     },
     {
      "nr": "2804",
@@ -2031,85 +2135,99 @@
      "nr": "282",
      "stern": false,
      "tun": "**Ein Angebot**",
-     "soll": "Reiter Rechng. → Neu → **Angebot** → Kunde, zwei Positionen aus den Artikeln → Vorschau aufziehen → speichern. Steht es unter „Angebote“? Lässt es sich vom Start-Bildschirm aus **in eine Rechnung umwandeln**, und gehen Kunde und Positionen mit?"
+     "soll": "Reiter Rechng. → Neu → **Angebot** → Kunde, zwei Positionen aus den Artikeln → Vorschau aufziehen → speichern. Steht es unter „Angebote“? Lässt es sich vom Start-Bildschirm aus **in eine Rechnung umwandeln**, und gehen Kunde und Positionen mit?",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "283",
      "stern": false,
      "tun": "**Am Angebot kein Barhaken**",
-     "soll": "Im Angebot → Reiter „Absender“: Der Schalter **„Bar bezahlt“ darf dort nicht stehen**. Ein Angebot wird nicht bezahlt."
+     "soll": "Im Angebot → Reiter „Absender“: Der Schalter **„Bar bezahlt“ darf dort nicht stehen**. Ein Angebot wird nicht bezahlt.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "284",
      "stern": true,
      "tun": "**Eine Rechnung schreiben**",
-     "soll": "Reiter Rechng. → Neu → **Rechnung** → Kunde aus dem Adressbuch, zwei Positionen aus den Artikeln → die **Vorschau läuft mit** → aufziehen → speichern. Die App muss fragen, ob sie die **Gläser gleich abbuchen** soll. Dann die **Vorschau aufziehen**: Unten stehen genau **drei** Knöpfe mit Beschriftung — **Speichern**, **Senden**, **Drucken** —, und **jeder ist ganz zu sehen**, keiner am rechten Rand angeschnitten. Alle drei antippen. Oben neben der Rechnungsnummer steht **kein** Knopf mehr außer dem Fehlerbericht; die vier Zeichen (Diskette, Umschlag, Teilen-Pfeil, Drucker) sind dort weg, ebenso die zweite kleine Leiste über den Seiten. **Das war bis zu diesem Build falsch:** „Drucken“ lief 150 Pixel aus dem Bild. Bei der großen Schrift rutschen die drei untereinander — das ist richtig so, solange alle drei lesbar sind."
+     "soll": "Reiter Rechng. → Neu → **Rechnung** → Kunde aus dem Adressbuch, zwei Positionen aus den Artikeln → die **Vorschau läuft mit** → aufziehen → speichern. Die App muss fragen, ob sie die **Gläser gleich abbuchen** soll. Dann die **Vorschau aufziehen**: Unten stehen genau **drei** Knöpfe mit Beschriftung — **Speichern**, **Senden**, **Drucken** —, und **jeder ist ganz zu sehen**, keiner am rechten Rand angeschnitten. Alle drei antippen. Oben neben der Rechnungsnummer steht **kein** Knopf mehr außer dem Fehlerbericht; die vier Zeichen (Diskette, Umschlag, Teilen-Pfeil, Drucker) sind dort weg, ebenso die zweite kleine Leiste über den Seiten. **Das war bis zu diesem Build falsch:** „Drucken“ lief 150 Pixel aus dem Bild. Bei der großen Schrift rutschen die drei untereinander — das ist richtig so, solange alle drei lesbar sind.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "285",
      "stern": false,
      "tun": "**Keine doppelten Firmenfelder**",
-     "soll": "In derselben Rechnung → Reiter **„Absender“**: Es darf **kein** Eingabefeld für Firmenname, Straße, PLZ, Ort, Steuernummer, IBAN, BIC oder PayPal mehr geben — nur die **Anzeige** der Firmendaten und den Knopf „Firmendaten ändern“."
+     "soll": "In derselben Rechnung → Reiter **„Absender“**: Es darf **kein** Eingabefeld für Firmenname, Straße, PLZ, Ort, Steuernummer, IBAN, BIC oder PayPal mehr geben — nur die **Anzeige** der Firmendaten und den Knopf „Firmendaten ändern“.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "286",
      "stern": false,
      "tun": "**Die Absenderanschrift am Beleg**",
-     "soll": "Oben die Karte **„So steht es auf dem Beleg“**, darunter die Auswahl **„Von welcher Anschrift“** — vorbelegt mit **„Betriebsanschrift“**, in der Liste auch «Hofladen Degen» aus Nr. 180. Wählen → Reiter **„Design“**: In der Vorschau stehen oben und in der Rücksendezeile **Hofladen Degen, Dorfstraße 4, 26197 Großenkneten**."
+     "soll": "Oben die Karte **„So steht es auf dem Beleg“**, darunter die Auswahl **„Von welcher Anschrift“** — vorbelegt mit **„Betriebsanschrift“**, in der Liste auch «Hofladen Degen» aus Nr. 180. Wählen → Reiter **„Design“**: In der Vorschau stehen oben und in der Rücksendezeile **Hofladen Degen, Dorfstraße 4, 26197 Großenkneten**.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "287",
      "stern": false,
      "tun": "**Konto und Steuernummer bleiben die der Firma**",
-     "soll": "Dieselbe Vorschau weiter unten: **IBAN, BIC, PayPal und Steuernummer** sind die **des Betriebs**. Geld geht auf dein Konto, auch wenn der Umschlag von anderswo kommt."
+     "soll": "Dieselbe Vorschau weiter unten: **IBAN, BIC, PayPal und Steuernummer** sind die **des Betriebs**. Geld geht auf dein Konto, auch wenn der Umschlag von anderswo kommt.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "288",
      "stern": true,
      "tun": "**Im PDF steht es genauso**",
-     "soll": "Das PDF aufmachen: Kopfzeile, die kleine Zeile über der Empfängeranschrift **und** die Fußzeile zeigen «Hofladen Degen», die Bankzeile deine IBAN."
+     "soll": "Das PDF aufmachen: Kopfzeile, die kleine Zeile über der Empfängeranschrift **und** die Fußzeile zeigen «Hofladen Degen», die Bankzeile deine IBAN.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "289",
      "stern": true,
      "tun": "**Die Anschrift übersteht das Speichern**",
-     "soll": "Dieselbe Rechnung jetzt **speichern** (nicht „Speichern & Senden“) → aus der Liste wieder aufmachen → Reiter **„Absender“**: Die Auswahl steht weiter auf **«Hofladen Degen»**, nicht auf „Betriebsanschrift“. Das PDF zeigt sie auch noch. **Das war bis zu diesem Build falsch:** Wer bloß gespeichert hat, bekam den Beleg hinterher wieder unter der Betriebsanschrift — ohne dass irgendetwas darauf hinwies."
+     "soll": "Dieselbe Rechnung jetzt **speichern** (nicht „Speichern & Senden“) → aus der Liste wieder aufmachen → Reiter **„Absender“**: Die Auswahl steht weiter auf **«Hofladen Degen»**, nicht auf „Betriebsanschrift“. Das PDF zeigt sie auch noch. **Das war bis zu diesem Build falsch:** Wer bloß gespeichert hat, bekam den Beleg hinterher wieder unter der Betriebsanschrift — ohne dass irgendetwas darauf hinwies.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "290",
      "stern": false,
      "tun": "**Die Beträge stehen auf Deutsch — in der Vorschau**",
-     "soll": "Neue Rechnung, Schalter oben auf **Brutto**, Kunde und ein Posten: Menge «2», Preis «5,50», 7 %. Reiter **„Design“**, in die Vorschau sehen: Dort muss **«5,50 €»** und **«11,00 €»** stehen — **Komma, nicht Punkt**, und zwei Stellen hinter dem Komma. Kein «5.5 €», kein «11.0 €»."
+     "soll": "Neue Rechnung, Schalter oben auf **Brutto**, Kunde und ein Posten: Menge «2», Preis «5,50», 7 %. Reiter **„Design“**, in die Vorschau sehen: Dort muss **«5,50 €»** und **«11,00 €»** stehen — **Komma, nicht Punkt**, und zwei Stellen hinter dem Komma. Kein «5.5 €», kein «11.0 €».",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "291",
      "stern": true,
      "tun": "**Und im PDF genauso, bis über tausend**",
-     "soll": "Die Menge auf «200» stellen → speichern → PDF aufmachen. In der Zeile und unter **Gesamtbetrag** steht **«1.100,00 €»**: Punkt als Tausendertrenner, Komma vor den Cent. Kein «1100.0», kein «1100,00» ohne Punkt. **Das war bis zu diesem Build falsch** — auf dem Beleg, der zum Kunden geht. Schreib mir, wenn irgendwo noch ein Punkt statt eines Kommas steht."
+     "soll": "Die Menge auf «200» stellen → speichern → PDF aufmachen. In der Zeile und unter **Gesamtbetrag** steht **«1.100,00 €»**: Punkt als Tausendertrenner, Komma vor den Cent. Kein «1100.0», kein «1100,00» ohne Punkt. **Das war bis zu diesem Build falsch** — auf dem Beleg, der zum Kunden geht. Schreib mir, wenn irgendwo noch ein Punkt statt eines Kommas steht.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "292",
      "stern": true,
      "tun": "**Zwei Steuersätze auf einer Rechnung**",
-     "soll": "Neue Rechnung, Schalter oben auf **Netto**, zwei Posten: «10 × 7,00» mit **7 %** und «2 × 12,50» mit **19 %** → speichern. Unten im Editor und im PDF stehen drei Summenzeilen und der Gesamtbetrag: **95,00 €** netto (im Editor heißt die Zeile „Netto (eingegeben):“, im PDF schlicht „Netto:“), **MwSt. (7 %) 4,90 €**, **MwSt. (19 %) 4,75 €**, **Gesamtbetrag 104,65 €**. Die 7-%-Zeile steht **über** der 19-%-Zeile. Editor und PDF müssen **dieselben** Zahlen zeigen — stimmen sie nicht überein, schreib mir beide."
+     "soll": "Neue Rechnung, Schalter oben auf **Netto**, zwei Posten: «10 × 7,00» mit **7 %** und «2 × 12,50» mit **19 %** → speichern. Unten im Editor und im PDF stehen drei Summenzeilen und der Gesamtbetrag: **95,00 €** netto (im Editor heißt die Zeile „Netto (eingegeben):“, im PDF schlicht „Netto:“), **MwSt. (7 %) 4,90 €**, **MwSt. (19 %) 4,75 €**, **Gesamtbetrag 104,65 €**. Die 7-%-Zeile steht **über** der 19-%-Zeile. Editor und PDF müssen **dieselben** Zahlen zeigen — stimmen sie nicht überein, schreib mir beide.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "293",
      "stern": true,
      "tun": "**Krumme Mengen mit Komma**",
-     "soll": "In derselben Rechnung einen Posten mit Menge «2,5» (etwa Kilogramm Wachs) anlegen. In der Mengenspalte der Vorschau **und** des PDF steht **«2,5»**, nicht «2.5». Ganze Mengen stehen weiter ohne Nachkomma da: «10», nicht «10,0»."
+     "soll": "In derselben Rechnung einen Posten mit Menge «2,5» (etwa Kilogramm Wachs) anlegen. In der Mengenspalte der Vorschau **und** des PDF steht **«2,5»**, nicht «2.5». Ganze Mengen stehen weiter ohne Nachkomma da: «10», nicht «10,0».",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "294",
      "stern": false,
      "tun": "**Eine Zeile ohne Text zieht nichts ab**",
-     "soll": "In derselben Rechnung eine **dritte Zeile** anlegen und die **Beschreibung leer lassen** (Menge «1», Preis «1,00»). Speichern → die Frage „ins Lager buchen?“ kommt. In der Liste darf **nur der Posten stehen, dessen Name wirklich auf der Rechnung steht** — die leere Zeile darf keinem Lagerposten zugeordnet sein. Buchen → im Lager darf **kein zweiter Posten** weniger geworden sein. **Das war bis zu diesem Build falsch:** eine Zeile ohne Text fiel dem ersten Lagerposten zu und zog dort ab."
+     "soll": "In derselben Rechnung eine **dritte Zeile** anlegen und die **Beschreibung leer lassen** (Menge «1», Preis «1,00»). Speichern → die Frage „ins Lager buchen?“ kommt. In der Liste darf **nur der Posten stehen, dessen Name wirklich auf der Rechnung steht** — die leere Zeile darf keinem Lagerposten zugeordnet sein. Buchen → im Lager darf **kein zweiter Posten** weniger geworden sein. **Das war bis zu diesem Build falsch:** eine Zeile ohne Text fiel dem ersten Lagerposten zu und zog dort ab.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "295",
      "stern": false,
      "tun": "**Die Zählung stimmt**",
-     "soll": "Mehr → Einstellungen → Absenderanschriften: Bei «Hofladen Degen» steht jetzt **„auf 2 Belegen“** (eine Rechnung, ein Brief)."
+     "soll": "Mehr → Einstellungen → Absenderanschriften: Bei «Hofladen Degen» steht jetzt **„auf 2 Belegen“** (eine Rechnung, ein Brief).",
+     "bildschirm": "absender"
     },
     {
      "nr": "296",
@@ -2121,31 +2239,36 @@
      "nr": "297",
      "stern": true,
      "tun": "**Bar bezahlt**",
-     "soll": "Neue Rechnung, Kunde und ein Posten über «48,00» → Reiter „Absender“ → Schalter **„Bar bezahlt“** an → speichern. In der Liste steht die Rechnung auf **bezahlt**, nicht auf Entwurf. Im PDF rechts oben **„Bezahlt: bar“** statt „Zahlbar bis: …“, und unten statt der Bankverbindung ein Kasten **„Bar bezahlt — Der Betrag ist bar beglichen. Vielen Dank.“** Keine IBAN, kein Zahlungsziel. In der Vorschau (Reiter „Design“) steht unten **„Bar bezahlt. Vielen Dank.“**"
+     "soll": "Neue Rechnung, Kunde und ein Posten über «48,00» → Reiter „Absender“ → Schalter **„Bar bezahlt“** an → speichern. In der Liste steht die Rechnung auf **bezahlt**, nicht auf Entwurf. Im PDF rechts oben **„Bezahlt: bar“** statt „Zahlbar bis: …“, und unten statt der Bankverbindung ein Kasten **„Bar bezahlt — Der Betrag ist bar beglichen. Vielen Dank.“** Keine IBAN, kein Zahlungsziel. In der Vorschau (Reiter „Design“) steht unten **„Bar bezahlt. Vielen Dank.“**",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "298",
      "stern": false,
      "tun": "**Zurücknehmen geht in beide Richtungen**",
-     "soll": "In der Liste die Rechnung auf **„offen“** stellen → wieder aufmachen: Der Schalter **„Bar bezahlt“ ist aus**. Umgekehrt: anmachen und speichern → der Stand springt auf **bezahlt**."
+     "soll": "In der Liste die Rechnung auf **„offen“** stellen → wieder aufmachen: Der Schalter **„Bar bezahlt“ ist aus**. Umgekehrt: anmachen und speichern → der Stand springt auf **bezahlt**.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "2981",
      "stern": false,
      "tun": "**Ein leerer Filter sagt, welcher leer ist**",
-     "soll": "Reiter Rechng. → in der Filterleiste **„Bezahlt (0)“** antippen, solange keine Rechnung bezahlt ist: Es steht **„Keine Bezahlt-Rechnungen“** — nicht bloß „Keine Treffer“. Dann oben auf **„Angebote“** umschalten: Der Filter springt auf **„Alle“** zurück und die Angebote stehen da. Bliebe „Bezahlt“ stehen, wäre die Liste leer, obwohl Angebote da sind — ein Angebot kennt diesen Stand nicht."
+     "soll": "Reiter Rechng. → in der Filterleiste **„Bezahlt (0)“** antippen, solange keine Rechnung bezahlt ist: Es steht **„Keine Bezahlt-Rechnungen“** — nicht bloß „Keine Treffer“. Dann oben auf **„Angebote“** umschalten: Der Filter springt auf **„Alle“** zurück und die Angebote stehen da. Bliebe „Bezahlt“ stehen, wäre die Liste leer, obwohl Angebote da sind — ein Angebot kennt diesen Stand nicht.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "299",
      "stern": true,
      "tun": "**Der Barhaken übersteht das Bearbeiten**",
-     "soll": "Die bar bezahlte Rechnung noch einmal aufmachen, **nichts ändern**, nur **speichern**. In der Liste steht sie weiter auf **bezahlt**, der Schalter ist beim nächsten Aufmachen weiter **an**, und im PDF steht unten weiter der Kasten **„Bar bezahlt“** — **keine** IBAN. **Das war bis zu diesem Build falsch:** Speichern verlor den Haken, der Stand fiel zurück, und auf dem nächsten Ausdruck stand wieder die Bankverbindung, obwohl das Geld längst da war."
+     "soll": "Die bar bezahlte Rechnung noch einmal aufmachen, **nichts ändern**, nur **speichern**. In der Liste steht sie weiter auf **bezahlt**, der Schalter ist beim nächsten Aufmachen weiter **an**, und im PDF steht unten weiter der Kasten **„Bar bezahlt“** — **keine** IBAN. **Das war bis zu diesem Build falsch:** Speichern verlor den Haken, der Stand fiel zurück, und auf dem nächsten Ausdruck stand wieder die Bankverbindung, obwohl das Geld längst da war.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "300",
      "stern": false,
      "tun": "**Ohne Nummer wird nichts gespeichert**",
-     "soll": "In derselben Rechnung die **Nummer löschen** (Reiter „Rechnung“, oberstes Feld) → speichern: Eine Meldung sagt **„Rechnungsnummer erforderlich“**, und die App springt auf diesen Reiter. In der Liste ist **nichts** verändert. Die Nummer wieder eintippen → speichern geht. (Einen Knopf zum **neu Erzeugen** gibt es an einer schon angelegten Rechnung nicht — die Nummer ist hinausgegangen. **Am neuen Beleg** steht er seit Build 105 als Kreispfeil im Nummernfeld: Nr. 464.) **Das war bis zu diesem Build falsch:** Bei leerem Feld schrieb die App **«RE-2024-001»** auf den Beleg — eine Nummer, die sie sich ausgedacht hat und die zweimal vergeben sein kann."
+     "soll": "In derselben Rechnung die **Nummer löschen** (Reiter „Rechnung“, oberstes Feld) → speichern: Eine Meldung sagt **„Rechnungsnummer erforderlich“**, und die App springt auf diesen Reiter. In der Liste ist **nichts** verändert. Die Nummer wieder eintippen → speichern geht. (Einen Knopf zum **neu Erzeugen** gibt es an einer schon angelegten Rechnung nicht — die Nummer ist hinausgegangen. **Am neuen Beleg** steht er seit Build 105 als Kreispfeil im Nummernfeld: Nr. 464.) **Das war bis zu diesem Build falsch:** Bei leerem Feld schrieb die App **«RE-2024-001»** auf den Beleg — eine Nummer, die sie sich ausgedacht hat und die zweimal vergeben sein kann.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "301",
@@ -2157,25 +2280,29 @@
      "nr": "302",
      "stern": true,
      "tun": "**Verschicken geht in die Mail-App**",
-     "soll": "Die Rechnung in der Liste → **Verschicken**: Die **Mail-App** geht auf, mit der Adresse des Kunden im Empfängerfeld, Betreff und PDF als Anhang. Unten die Meldung **„Als Mail an …“**."
+     "soll": "Die Rechnung in der Liste → **Verschicken**: Die **Mail-App** geht auf, mit der Adresse des Kunden im Empfängerfeld, Betreff und PDF als Anhang. Unten die Meldung **„Als Mail an …“**.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "303",
      "stern": true,
      "tun": "**Ohne Adresse das Teilen-Blatt**",
-     "soll": "Eine Rechnung an den Kunden **ohne** E-Mail verschicken: Es kommt das **Teilen-Blatt** und die Meldung **„Zum Teilen gegeben – beim Kunden steht keine E-Mail-Adresse“**. Kein Knopf, der nichts tut."
+     "soll": "Eine Rechnung an den Kunden **ohne** E-Mail verschicken: Es kommt das **Teilen-Blatt** und die Meldung **„Zum Teilen gegeben – beim Kunden steht keine E-Mail-Adresse“**. Kein Knopf, der nichts tut.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "304",
      "stern": false,
      "tun": "**Ohne Firmendaten kein Beleg**",
-     "soll": "Nur in der Test-App nach einem Alles-Löschen: Rechnung anlegen und speichern wollen, **ohne** Firmendaten → **„Firmendaten fehlen – erst in den Einstellungen anlegen“**. Früher stand dann „Meine Imkerei“ auf dem Beleg. **Mach das nicht jetzt, sondern zusammen mit Nr. 448** — wenn du ohnehin löschst, wirfst du den Durchgang nicht weg."
+     "soll": "Nur in der Test-App nach einem Alles-Löschen: Rechnung anlegen und speichern wollen, **ohne** Firmendaten → **„Firmendaten fehlen – erst in den Einstellungen anlegen“**. Früher stand dann „Meine Imkerei“ auf dem Beleg. **Mach das nicht jetzt, sondern zusammen mit Nr. 448** — wenn du ohnehin löschst, wirfst du den Durchgang nicht weg.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "305",
      "stern": false,
      "tun": "**Status weiterschalten**",
-     "soll": "Rechnungen → Chips alle / Entwurf / versandt / bezahlt. Eine Rechnung von Entwurf bis bezahlt durchschalten — auch vom Start-Bildschirm aus."
+     "soll": "Rechnungen → Chips alle / Entwurf / versandt / bezahlt. Eine Rechnung von Entwurf bis bezahlt durchschalten — auch vom Start-Bildschirm aus.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "306",
@@ -2187,55 +2314,64 @@
      "nr": "307",
      "stern": false,
      "tun": "**Kunde zuerst**",
-     "soll": "Antippen → der Dialog **„Kunde auswählen“** kommt **sofort**. Ganz oben ein **Suchfeld**, darunter **„ZULETZT ABGERECHNET“** mit dem Kunden aus Nr. 284, dann **„ALLE KUNDEN“**. Zwei Buchstaben tippen → nur noch die Treffer, **eine** Liste ohne die Überschriften; das Kreuz rechts leert die Suche."
+     "soll": "Antippen → der Dialog **„Kunde auswählen“** kommt **sofort**. Ganz oben ein **Suchfeld**, darunter **„ZULETZT ABGERECHNET“** mit dem Kunden aus Nr. 284, dann **„ALLE KUNDEN“**. Zwei Buchstaben tippen → nur noch die Treffer, **eine** Liste ohne die Überschriften; das Kreuz rechts leert die Suche.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "308",
      "stern": false,
      "tun": "**Der Bildschirm**",
-     "soll": "Einen Kunden wählen → **„Schnellrechnung“**: Oben eine Karte mit dem Namen, darunter **PLZ und Ort**, rechts **„Ändern“**. Darunter **„Die üblichen Posten – 〈Kundenname〉 zuerst“** und der Satz „Antippen legt dazu. Was hier steht, kommt aus den vergangenen Rechnungen und aus der Artikelliste.“ Die verkauften Posten stehen **vor** den nie verkauften."
+     "soll": "Einen Kunden wählen → **„Schnellrechnung“**: Oben eine Karte mit dem Namen, darunter **PLZ und Ort**, rechts **„Ändern“**. Darunter **„Die üblichen Posten – 〈Kundenname〉 zuerst“** und der Satz „Antippen legt dazu. Was hier steht, kommt aus den vergangenen Rechnungen und aus der Artikelliste.“ Die verkauften Posten stehen **vor** den nie verkauften.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "309",
      "stern": false,
      "tun": "**Die Menge je Tipp**",
-     "soll": "Die Zeile **Karton Honig**: darunter **„60,00 € je Stk · ein Tipp: 12 Stk“**. Bei **Glas 500 g** steht nur **„5,50 € je Stk“** — ein Tipp ist eines, und das muss nicht dastehen."
+     "soll": "Die Zeile **Karton Honig**: darunter **„60,00 € je Stk · ein Tipp: 12 Stk“**. Bei **Glas 500 g** steht nur **„5,50 € je Stk“** — ein Tipp ist eines, und das muss nicht dastehen.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "310",
      "stern": false,
      "tun": "**Antippen legt dazu**",
-     "soll": "**Glas 500 g** antippen → die Zeile wird **grün**, rechts ein **Minus**, die Menge **„1 Stk“** und ein Plus. Unten links **„5,50 €“** und **„1 Posten · Preise brutto“**. Noch zweimal antippen → **„3 Stk“**, unten **„16,50 €“**. Dann **Karton Honig** einmal → **„12 Stk“**, unten **„76,50 €“** und **„2 Posten“**."
+     "soll": "**Glas 500 g** antippen → die Zeile wird **grün**, rechts ein **Minus**, die Menge **„1 Stk“** und ein Plus. Unten links **„5,50 €“** und **„1 Posten · Preise brutto“**. Noch zweimal antippen → **„3 Stk“**, unten **„16,50 €“**. Dann **Karton Honig** einmal → **„12 Stk“**, unten **„76,50 €“** und **„2 Posten“**.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "311",
      "stern": false,
      "tun": "**Minus bis null**",
-     "soll": "Beim Glas auf **Minus** → „2 Stk“, Summe „71,00 €“. Weiter bis **0**: Menge und Minus sind weg, die Zeile ist **nicht mehr grün**, unten steht wieder **„1 Posten“**."
+     "soll": "Beim Glas auf **Minus** → „2 Stk“, Summe „71,00 €“. Weiter bis **0**: Menge und Minus sind weg, die Zeile ist **nicht mehr grün**, unten steht wieder **„1 Posten“**.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "312",
      "stern": false,
      "tun": "**Bar bezahlt**",
-     "soll": "Haken **„Bar bezahlt“** setzen → darunter „Dann steht die Rechnung gleich auf „bezahlt“ und trägt keine Zahlungsfrist.“"
+     "soll": "Haken **„Bar bezahlt“** setzen → darunter „Dann steht die Rechnung gleich auf „bezahlt“ und trägt keine Zahlungsfrist.“",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "313",
      "stern": false,
      "tun": "**Rechnung anlegen**",
-     "soll": "**„Rechnung anlegen“** → passt ein Posten zu einem Lagerposten, kommt die gewohnte Frage **„Aus dem Lager abbuchen?“** mit Haken je Zeile. Danach unten **„✓ Rechnung 〈Nummer〉 · 〈Betrag〉“** mit dem Knopf **„Öffnen“**. Du bist wieder, wo du vorher warst."
+     "soll": "**„Rechnung anlegen“** → passt ein Posten zu einem Lagerposten, kommt die gewohnte Frage **„Aus dem Lager abbuchen?“** mit Haken je Zeile. Danach unten **„✓ Rechnung 〈Nummer〉 · 〈Betrag〉“** mit dem Knopf **„Öffnen“**. Du bist wieder, wo du vorher warst.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "314",
      "stern": false,
      "tun": "**Öffnen**",
-     "soll": "Auf **„Öffnen“** → der Rechnungs-Editor mit dieser Rechnung: Nummer, heutiges Datum, der Kunde, die Posten mit den Mengen von eben. Der Haken **„bar bezahlt“** ist gesetzt, der Stand ist **bezahlt**."
+     "soll": "Auf **„Öffnen“** → der Rechnungs-Editor mit dieser Rechnung: Nummer, heutiges Datum, der Kunde, die Posten mit den Mengen von eben. Der Haken **„bar bezahlt“** ist gesetzt, der Stand ist **bezahlt**.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "315",
      "stern": false,
      "tun": "**Der Schnellweg lernt mit**",
-     "soll": "Noch einmal Schnellrechnung, **derselbe** Kunde: Die eben verkauften Posten stehen jetzt **vorn** — ohne dass du etwas gepflegt hast. Beim **anderen** Kunden stehen dessen Posten vorn; hat er noch nichts gekauft, gilt die allgemeine Reihenfolge (häufigster zuerst, bei Gleichstand der jüngste)."
+     "soll": "Noch einmal Schnellrechnung, **derselbe** Kunde: Die eben verkauften Posten stehen jetzt **vorn** — ohne dass du etwas gepflegt hast. Beim **anderen** Kunden stehen dessen Posten vorn; hat er noch nichts gekauft, gilt die allgemeine Reihenfolge (häufigster zuerst, bei Gleichstand der jüngste).",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "316",
@@ -2247,13 +2383,15 @@
      "nr": "317",
      "stern": false,
      "tun": "**Ohne Posten keine Rechnung**",
-     "soll": "Nichts antippen → **„Rechnung anlegen“** ist **grau** und tut nichts."
+     "soll": "Nichts antippen → **„Rechnung anlegen“** ist **grau** und tut nichts.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "318",
      "stern": false,
      "tun": "**Kunde wechseln verliert nichts**",
-     "soll": "Den Kunden über **„Ändern“** wechseln → die gewählten Mengen **bleiben** stehen. Nur die Reihenfolge der Posten richtet sich neu."
+     "soll": "Den Kunden über **„Ändern“** wechseln → die gewählten Mengen **bleiben** stehen. Nur die Reihenfolge der Posten richtet sich neu.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "319",
@@ -2271,13 +2409,15 @@
      "nr": "321",
      "stern": false,
      "tun": "**Gläser je Karton**",
-     "soll": "Mehr → Einstellungen → Abschnitt **Bestellungen** → Feld **„Gläser je Karton“**: Es steht «250:20, 500:12, 1000:6» da. Lass es so und speichere. (Tipp einmal Unsinn hinein — der Hinweis darunter muss sagen, was davon gelesen wird.) Dazu das Feld, nach wie vielen Tagen „Rechnung fehlt“ angezeigt wird."
+     "soll": "Mehr → Einstellungen → Abschnitt **Bestellungen** → Feld **„Gläser je Karton“**: Es steht «250:20, 500:12, 1000:6» da. Lass es so und speichere. (Tipp einmal Unsinn hinein — der Hinweis darunter muss sagen, was davon gelesen wird.) Dazu das Feld, nach wie vielen Tagen „Rechnung fehlt“ angezeigt wird.",
+     "bildschirm": "mehr"
     },
     {
      "nr": "322",
      "stern": false,
      "tun": "**Eine Bestellung anlegen**",
-     "soll": "Mehr → Bestellungen → anlegen: Kunde, Zeilen mit Sorte und Gläsern je Größe (**12 Gläser à 500 g**), Wunschtermin (spätestens), geplanter Liefertermin, Notiz."
+     "soll": "Mehr → Bestellungen → anlegen: Kunde, Zeilen mit Sorte und Gläsern je Größe (**12 Gläser à 500 g**), Wunschtermin (spätestens), geplanter Liefertermin, Notiz.",
+     "bildschirm": "bestellungen"
     },
     {
      "nr": "323",
@@ -2289,13 +2429,15 @@
      "nr": "324",
      "stern": false,
      "tun": "**Das Blatt zeigt die Kartons**",
-     "soll": "Die Bestellung erst auf **„ausgeliefert“** (den Weg gibt es nur an einer gelieferten Bestellung), dann Knopf **„wartet auf Barzahlung“**. Im Blatt steht: „Aus dem Lager gehen 12 Gläser und 1 Karton“, darunter die Glaszeile **und** „500 g · 1 Karton für 12 Gläser“."
+     "soll": "Die Bestellung erst auf **„ausgeliefert“** (den Weg gibt es nur an einer gelieferten Bestellung), dann Knopf **„wartet auf Barzahlung“**. Im Blatt steht: „Aus dem Lager gehen 12 Gläser und 1 Karton“, darunter die Glaszeile **und** „500 g · 1 Karton für 12 Gläser“.",
+     "bildschirm": "bestellungen"
     },
     {
      "nr": "325",
      "stern": false,
      "tun": "**Aufgerundet, nicht abgeschnitten**",
-     "soll": "Dieselbe Bestellung auf **13 Gläser** ändern → wieder „wartet auf Barzahlung“: **2 Kartons**. Dreizehn Gläser passen nicht in einen, und ein halb leerer zweiter wird trotzdem vom Stapel genommen."
+     "soll": "Dieselbe Bestellung auf **13 Gläser** ändern → wieder „wartet auf Barzahlung“: **2 Kartons**. Dreizehn Gläser passen nicht in einen, und ein halb leerer zweiter wird trotzdem vom Stapel genommen.",
+     "bildschirm": "bestellungen"
     },
     {
      "nr": "326",
@@ -2307,7 +2449,8 @@
      "nr": "327",
      "stern": false,
      "tun": "**Der Zettel bleibt offen**",
-     "soll": "Bestellliste, Filter **„offen“**: Die Bestellung steht **noch da**, mit der Marke **„wartet auf Bargeld“** und **„Bargeld fehlt – seit heute“**. Sie darf **nicht** unter „erledigt“ stehen."
+     "soll": "Bestellliste, Filter **„offen“**: Die Bestellung steht **noch da**, mit der Marke **„wartet auf Bargeld“** und **„Bargeld fehlt – seit heute“**. Sie darf **nicht** unter „erledigt“ stehen.",
+     "bildschirm": "bestellungen"
     },
     {
      "nr": "328",
@@ -2325,13 +2468,15 @@
      "nr": "330",
      "stern": false,
      "tun": "**Bar bezahlt**",
-     "soll": "An der Karte **„bar bezahlt“** → sie geht nach „erledigt“, Marke **„erledigt“**. Im Lager bleiben die Buchungen **stehen** — die Gläser sind weg, das Geld ist jetzt auch da."
+     "soll": "An der Karte **„bar bezahlt“** → sie geht nach „erledigt“, Marke **„erledigt“**. Im Lager bleiben die Buchungen **stehen** — die Gläser sind weg, das Geld ist jetzt auch da.",
+     "bildschirm": "bestellungen"
     },
     {
      "nr": "331",
      "stern": false,
      "tun": "**Zurücknehmen holt beides zurück**",
-     "soll": "Noch eine Bestellung auf denselben Weg bringen → **„zurücknehmen“**: Die Meldung nennt Gläser **und** Kartons getrennt („12 Gläser und 1 Karton kommen zurück“), nicht eine Zahl daraus. Danach steht die Bestellung wieder ganz offen, und beide Lagerbestände sind wie vorher."
+     "soll": "Noch eine Bestellung auf denselben Weg bringen → **„zurücknehmen“**: Die Meldung nennt Gläser **und** Kartons getrennt („12 Gläser und 1 Karton kommen zurück“), nicht eine Zahl daraus. Danach steht die Bestellung wieder ganz offen, und beide Lagerbestände sind wie vorher.",
+     "bildschirm": "bestellungen"
     },
     {
      "nr": "332",
@@ -2343,37 +2488,43 @@
      "nr": "333",
      "stern": false,
      "tun": "**Der andere Weg bucht auch**",
-     "soll": "An einer weiteren Bestellung **„ohne Rechnung erledigt“** → die Kartons stehen genauso da und werden mitgebucht. Das „nur abhaken, nichts buchen“ darunter bucht weiter nichts."
+     "soll": "An einer weiteren Bestellung **„ohne Rechnung erledigt“** → die Kartons stehen genauso da und werden mitgebucht. Das „nur abhaken, nichts buchen“ darunter bucht weiter nichts.",
+     "bildschirm": "bestellungen"
     },
     {
      "nr": "334",
      "stern": false,
      "tun": "**Rechnung aus der Bestellung**",
-     "soll": "An einer Bestellung → **Rechnung daraus machen**: Kunde und Zeilen gehen mit. **Achtung:** Dieser Weg bucht nur die **Gläser** — die Kartons gehen hier **nicht** mit ab und stehen auch nicht als Posten auf der Rechnung."
+     "soll": "An einer Bestellung → **Rechnung daraus machen**: Kunde und Zeilen gehen mit. **Achtung:** Dieser Weg bucht nur die **Gläser** — die Kartons gehen hier **nicht** mit ab und stehen auch nicht als Posten auf der Rechnung.",
+     "bildschirm": "bestellungen"
     },
     {
      "nr": "335",
      "stern": false,
      "tun": "**Den ganzen Stand durchschalten**",
-     "soll": "An einer Bestellung: geplant → nicht geliefert → ausgeliefert → abgerechnet → erledigt."
+     "soll": "An einer Bestellung: geplant → nicht geliefert → ausgeliefert → abgerechnet → erledigt.",
+     "bildschirm": "bestellungen"
     },
     {
      "nr": "336",
      "stern": false,
      "tun": "**Eine überfällige Rechnung bauen**",
-     "soll": "Rechnung → Datum **drei Wochen zurück**, Zahlungsziel «14» Tage, Kunde **mit** E-Mail, speichern, Stand auf **gestellt**. Dann ist sie 7 Tage überfällig."
+     "soll": "Rechnung → Datum **drei Wochen zurück**, Zahlungsziel «14» Tage, Kunde **mit** E-Mail, speichern, Stand auf **gestellt**. Dann ist sie 7 Tage überfällig.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "337",
      "stern": false,
      "tun": "**Rot an der Karte**",
-     "soll": "Rechnungen, Chip **alle**: eine **rote Zeile** mit Uhr-Symbol **„überfällig seit 7 Tagen · noch nichts verschickt“** mit Pfeil rechts, und unten an der Karte ein Knopf **„Zahlungserinnerung“**."
+     "soll": "Rechnungen, Chip **alle**: eine **rote Zeile** mit Uhr-Symbol **„überfällig seit 7 Tagen · noch nichts verschickt“** mit Pfeil rechts, und unten an der Karte ein Knopf **„Zahlungserinnerung“**.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "338",
      "stern": false,
      "tun": "**Rot am Start-Bildschirm**",
-     "soll": "Unter „Rechnungen gestellt“ eine **rote Zeile „Rechnungen überfällig 1“**. Antippen führt in die Rechnungsliste. Steht keine Rechnung überfällig, ist die Zeile **gar nicht da** — keine rote Null."
+     "soll": "Unter „Rechnungen gestellt“ eine **rote Zeile „Rechnungen überfällig 1“**. Antippen führt in die Rechnungsliste. Steht keine Rechnung überfällig, ist die Zeile **gar nicht da** — keine rote Null.",
+     "bildschirm": "start"
     },
     {
      "nr": "339",
@@ -2385,49 +2536,57 @@
      "nr": "340",
      "stern": false,
      "tun": "**Der Text steht schon da**",
-     "soll": "Knopf **„Zahlungserinnerung“** → der Text steht da, **mit eingesetzten Werten**: Rechnungsnummer, Rechnungsdatum, Betrag, Fälligkeitstag und «7» als Tageszahl — keine geschweiften Klammern mehr. Darunter die Wahl **„Verschicken“ / „Von Hand“** und ein Feld **„Notiz (kommt nicht mit hinaus)“**."
+     "soll": "Knopf **„Zahlungserinnerung“** → der Text steht da, **mit eingesetzten Werten**: Rechnungsnummer, Rechnungsdatum, Betrag, Fälligkeitstag und «7» als Tageszahl — keine geschweiften Klammern mehr. Darunter die Wahl **„Verschicken“ / „Von Hand“** und ein Feld **„Notiz (kommt nicht mit hinaus)“**.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "3401",
      "stern": false,
      "tun": "**Ein leerer Mahntext geht nicht hinaus**",
-     "soll": "Im Mahn-Fenster den ganzen Text **löschen** → der Knopf unten wird **grau**. Nur **Leerzeichen** hineinschreiben → er bleibt grau. Wieder einen Satz tippen → er ist sofort wieder nutzbar. Eine leere Mahnung wäre eine leere Mail."
+     "soll": "Im Mahn-Fenster den ganzen Text **löschen** → der Knopf unten wird **grau**. Nur **Leerzeichen** hineinschreiben → er bleibt grau. Wieder einen Satz tippen → er ist sofort wieder nutzbar. Eine leere Mahnung wäre eine leere Mail.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "341",
      "stern": false,
      "tun": "**Von Hand vermerken**",
-     "soll": "Auf **„Von Hand“** stellen → der Satz wechselt zu **„Angerufen, am Stand angesprochen – die Stufe wird nur vermerkt, es geht nichts hinaus.“**, der Knopf heißt **„Vermerken“**. Notiz «am Telefon zugesagt für Freitag» → **Vermerken** → Meldung **„Zahlungserinnerung vermerkt“**. Die rote Zeile heißt jetzt **„… · Zahlungserinnerung verschickt“**, der Knopf unten **„1. Mahnung“**."
+     "soll": "Auf **„Von Hand“** stellen → der Satz wechselt zu **„Angerufen, am Stand angesprochen – die Stufe wird nur vermerkt, es geht nichts hinaus.“**, der Knopf heißt **„Vermerken“**. Notiz «am Telefon zugesagt für Freitag» → **Vermerken** → Meldung **„Zahlungserinnerung vermerkt“**. Die rote Zeile heißt jetzt **„… · Zahlungserinnerung verschickt“**, der Knopf unten **„1. Mahnung“**.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "342",
      "stern": false,
      "tun": "**Im Verlauf**",
-     "soll": "Die rote Zeile wieder antippen: **„Zahlungserinnerung · 〈heute〉 · von Hand“** und darunter deine Notiz. Unten: **„1. Mahnung steht ab 〈heute + 10 Tage〉 an.“**"
+     "soll": "Die rote Zeile wieder antippen: **„Zahlungserinnerung · 〈heute〉 · von Hand“** und darunter deine Notiz. Unten: **„1. Mahnung steht ab 〈heute + 10 Tage〉 an.“**",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "343",
      "stern": false,
      "tun": "**Zurücknehmen**",
-     "soll": "Im Verlauf den **Rückgängig-Pfeil** → Rückfrage **„Zahlungserinnerung zurücknehmen“** mit dem Datum und dem Satz, dass eine verschickte Mail dadurch nicht zurückkommt. **Zurücknehmen** → die Karte steht wieder auf **„noch nichts verschickt“**, der Knopf wieder auf „Zahlungserinnerung“."
+     "soll": "Im Verlauf den **Rückgängig-Pfeil** → Rückfrage **„Zahlungserinnerung zurücknehmen“** mit dem Datum und dem Satz, dass eine verschickte Mail dadurch nicht zurückkommt. **Zurücknehmen** → die Karte steht wieder auf **„noch nichts verschickt“**, der Knopf wieder auf „Zahlungserinnerung“.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "344",
      "stern": true,
      "tun": "**Als Mail verschicken**",
-     "soll": "Noch einmal **„Zahlungserinnerung“**, diesmal **Verschicken**: Oben **„Als Mail an 〈Adresse〉, die Rechnung im Anhang.“** Antippen → das Mail-Programm öffnet sich, Betreff **„Zahlungserinnerung zur Rechnung 〈Nummer〉“**, dein Text im Rumpf, **die Rechnung als PDF im Anhang**. Zurück in BeeBrain: die Stufe ist vermerkt, im Verlauf steht **„als Mail“**."
+     "soll": "Noch einmal **„Zahlungserinnerung“**, diesmal **Verschicken**: Oben **„Als Mail an 〈Adresse〉, die Rechnung im Anhang.“** Antippen → das Mail-Programm öffnet sich, Betreff **„Zahlungserinnerung zur Rechnung 〈Nummer〉“**, dein Text im Rumpf, **die Rechnung als PDF im Anhang**. Zurück in BeeBrain: die Stufe ist vermerkt, im Verlauf steht **„als Mail“**.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "345",
      "stern": true,
      "tun": "**Ohne Adresse geteilt**",
-     "soll": "Eine zweite überfällige Rechnung beim Kunden **ohne** E-Mail: Im Mahn-Fenster steht **„Beim Kunden steht keine E-Mail-Adresse – es geht über das Teilen-Blatt, die Rechnung liegt im Anhang.“** Verschicken → das Teilen-Blatt kommt, im Verlauf steht **„geteilt“**."
+     "soll": "Eine zweite überfällige Rechnung beim Kunden **ohne** E-Mail: Im Mahn-Fenster steht **„Beim Kunden steht keine E-Mail-Adresse – es geht über das Teilen-Blatt, die Rechnung liegt im Anhang.“** Verschicken → das Teilen-Blatt kommt, im Verlauf steht **„geteilt“**.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "346",
      "stern": false,
      "tun": "**Alle drei Stufen**",
-     "soll": "Durch **1. Mahnung** und **2. Mahnung** gehen. Nach der 2. Mahnung ist der Knopf **weg**, der Verlauf bleibt. Danach ist in der App Schluss — ein Mahnbescheid ist ein Verfahren, keine Funktion."
+     "soll": "Durch **1. Mahnung** und **2. Mahnung** gehen. Nach der 2. Mahnung ist der Knopf **weg**, der Verlauf bleibt. Danach ist in der App Schluss — ein Mahnbescheid ist ein Verfahren, keine Funktion.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "347",
@@ -2439,19 +2598,22 @@
      "nr": "348",
      "stern": false,
      "tun": "**Die Einstellungen**",
-     "soll": "Mehr → Einstellungen → Abschnitt **Mahnwesen**: **„Erinnern ab Fälligkeit“ 7 Tage** und **„Abstand zur nächsten Stufe“ 10 Tage**, darunter die drei Texte auf **„Vorgabe“** und die Zeile mit den Platzhaltern."
+     "soll": "Mehr → Einstellungen → Abschnitt **Mahnwesen**: **„Erinnern ab Fälligkeit“ 7 Tage** und **„Abstand zur nächsten Stufe“ 10 Tage**, darunter die drei Texte auf **„Vorgabe“** und die Zeile mit den Platzhaltern.",
+     "bildschirm": "mehr"
     },
     {
      "nr": "349",
      "stern": false,
      "tun": "**Die Grenzen**",
-     "soll": "„Erinnern ab Fälligkeit“ → «0» wird angenommen (am Fälligkeitstag selbst), «400» nicht: **„Zwischen 0 und 365 Tage, bitte als ganze Zahl“**. „Abstand zur nächsten Stufe“ → «0» wird **nicht** angenommen: **„Zwischen 1 und 365 Tage…“** — zwei Stufen am selben Tag gibt es nicht. Wieder auf 7 und 10 stellen."
+     "soll": "„Erinnern ab Fälligkeit“ → «0» wird angenommen (am Fälligkeitstag selbst), «400» nicht: **„Zwischen 0 und 365 Tage, bitte als ganze Zahl“**. „Abstand zur nächsten Stufe“ → «0» wird **nicht** angenommen: **„Zwischen 1 und 365 Tage…“** — zwei Stufen am selben Tag gibt es nicht. Wieder auf 7 und 10 stellen.",
+     "bildschirm": "mehr"
     },
     {
      "nr": "350",
      "stern": false,
      "tun": "**Eigener Text**",
-     "soll": "**„1. Mahnung“** in der Textliste antippen → der Standardtext steht im Feld, darunter die Platzhalter mit Erklärung. Hänge «Viele Grüße, {kunde}» an → speichern: Die Zeile sagt **„eigener Text“**, und beim nächsten Mahnen steht dein Satz da, mit dem Kundennamen eingesetzt. Dann das Feld **ganz leer** machen → **„1. Mahnung: wieder die Vorgabe“**, die Zeile steht wieder auf **„Vorgabe“**."
+     "soll": "**„1. Mahnung“** in der Textliste antippen → der Standardtext steht im Feld, darunter die Platzhalter mit Erklärung. Hänge «Viele Grüße, {kunde}» an → speichern: Die Zeile sagt **„eigener Text“**, und beim nächsten Mahnen steht dein Satz da, mit dem Kundennamen eingesetzt. Dann das Feld **ganz leer** machen → **„1. Mahnung: wieder die Vorgabe“**, die Zeile steht wieder auf **„Vorgabe“**.",
+     "bildschirm": "mehr"
     },
     {
      "nr": "351",
@@ -2541,19 +2703,22 @@
      "nr": "365",
      "stern": true,
      "tun": "**Dieselben Zahlen in der App**",
-     "soll": "Mehr → **Start-Bildschirm**, Abschnitt **Offene Rechnungen**: Dieselben Zahlen wie im Widget. Weichen sie ab, schreib mir beide."
+     "soll": "Mehr → **Start-Bildschirm**, Abschnitt **Offene Rechnungen**: Dieselben Zahlen wie im Widget. Weichen sie ab, schreib mir beide.",
+     "bildschirm": "start"
     },
     {
      "nr": "366",
      "stern": false,
      "tun": "**Einnahme eintragen**",
-     "soll": "Reiter Stats → **Einnahme eintragen**: Betrag, woher (Markt, Hofverkauf, PayPal), Notiz. Trag für **zwei Monate je zwei** Einnahmen ein."
+     "soll": "Reiter Stats → **Einnahme eintragen**: Betrag, woher (Markt, Hofverkauf, PayPal), Notiz. Trag für **zwei Monate je zwei** Einnahmen ein.",
+     "bildschirm": "statistik"
     },
     {
      "nr": "367",
      "stern": false,
      "tun": "**Die Monatsübersicht**",
-     "soll": "Unter „Zusammen“: Die Monatsübersicht zeigt Rechnungen **und** Kasse, und die beiden Monate trennen richtig."
+     "soll": "Unter „Zusammen“: Die Monatsübersicht zeigt Rechnungen **und** Kasse, und die beiden Monate trennen richtig.",
+     "bildschirm": "statistik"
     }
    ]
   },
@@ -2565,7 +2730,8 @@
      "nr": "368",
      "stern": false,
      "tun": "**Der Gang „Einwintern“**",
-     "soll": "Saison-Liste ab August: **„Einwintern“** (Einfütterung + Wintervorbereitung) mit seiner Packliste. Vor August ist er nicht zu finden."
+     "soll": "Saison-Liste ab August: **„Einwintern“** (Einfütterung + Wintervorbereitung) mit seiner Packliste. Vor August ist er nicht zu finden.",
+     "bildschirm": "voelker"
     },
     {
      "nr": "369",
@@ -2577,13 +2743,15 @@
      "nr": "370",
      "stern": false,
      "tun": "**Futterausbeute**",
-     "soll": "Mehr → **Futterausbeute** (unter Zielgewicht): Feld **„Futterausbeute in kg Gewicht je kg Futter“** mit Beispiel «0,75». Trag «0,5» ein → der Hinweis sagt **„Gelesen wird 0,5 — für 10 kg Gewicht sind das 20 kg Futter.“** Speichern."
+     "soll": "Mehr → **Futterausbeute** (unter Zielgewicht): Feld **„Futterausbeute in kg Gewicht je kg Futter“** mit Beispiel «0,75». Trag «0,5» ein → der Hinweis sagt **„Gelesen wird 0,5 — für 10 kg Gewicht sind das 20 kg Futter.“** Speichern.",
+     "bildschirm": "mehr"
     },
     {
      "nr": "371",
      "stern": false,
      "tun": "**Die Grenzen**",
-     "soll": "«2» eintragen → **„Daraus lässt sich keine Ausbeute lesen – erlaubt sind 0,1 bis 1.“** Dasselbe bei Buchstaben. Leeren → **„Leer heißt: Im Futterbedarf steht nur das fehlende Stockgewicht in kg, keine Futtermenge – die wird nicht geraten.“** Danach wieder «0,5»."
+     "soll": "«2» eintragen → **„Daraus lässt sich keine Ausbeute lesen – erlaubt sind 0,1 bis 1.“** Dasselbe bei Buchstaben. Leeren → **„Leer heißt: Im Futterbedarf steht nur das fehlende Stockgewicht in kg, keine Futtermenge – die wird nicht geraten.“** Danach wieder «0,5».",
+     "bildschirm": "mehr"
     },
     {
      "nr": "372",
@@ -2631,25 +2799,29 @@
      "nr": "377",
      "stern": false,
      "tun": "**Wintervorbereitung**",
-     "soll": "Saison-Liste → **„Wintervorbereitung“** → Packliste (Mäusegitter, Spanngurt je Volk) → je Volk eine Maßnahme „Sonstiges“ mit Notiz."
+     "soll": "Saison-Liste → **„Wintervorbereitung“** → Packliste (Mäusegitter, Spanngurt je Volk) → je Volk eine Maßnahme „Sonstiges“ mit Notiz.",
+     "bildschirm": "voelker"
     },
     {
      "nr": "378",
      "stern": false,
      "tun": "**Wiegen**",
-     "soll": "Am Volk → Maßnahme → Art **„Wiegen“** → Gewicht eintragen. Mach das an allen Völkern, **eines absichtlich ohne**."
+     "soll": "Am Volk → Maßnahme → Art **„Wiegen“** → Gewicht eintragen. Mach das an allen Völkern, **eines absichtlich ohne**.",
+     "bildschirm": "voelker"
     },
     {
      "nr": "379",
      "stern": false,
      "tun": "**Stockgewicht in der Auswertung**",
-     "soll": "Reiter Stats → **Stockgewicht**: je Volk am Jahresende, wer **am Ziel** ist und wer **darunter** (Ziel aus Nr. 52), und welche Völker **nicht gewogen** wurden — das Volk aus Nr. 378 muss dort stehen."
+     "soll": "Reiter Stats → **Stockgewicht**: je Volk am Jahresende, wer **am Ziel** ist und wer **darunter** (Ziel aus Nr. 52), und welche Völker **nicht gewogen** wurden — das Volk aus Nr. 378 muss dort stehen.",
+     "bildschirm": "statistik"
     },
     {
      "nr": "380",
      "stern": false,
      "tun": "**Ein Volk geht ein**",
-     "soll": "Setz das MiniPlus 2 auf **„eingegangen“** und eines der Wirtschaftsvölker auf **„abgegeben“**. Völker → Chip **aktiv**: jetzt **zehn**. Chip **alle**: weiterhin **zwölf**. Die beiden stehen unter ihren eigenen Chips."
+     "soll": "Setz das MiniPlus 2 auf **„eingegangen“** und eines der Wirtschaftsvölker auf **„abgegeben“**. Völker → Chip **aktiv**: jetzt **zehn**. Chip **alle**: weiterhin **zwölf**. Die beiden stehen unter ihren eigenen Chips.",
+     "bildschirm": "voelker"
     },
     {
      "nr": "381",
@@ -2661,19 +2833,22 @@
      "nr": "382",
      "stern": false,
      "tun": "**Am Bienenstand nachsehen**",
-     "soll": "Mehr → **Bienenstände** → **Zuhause** → **Am Stand**: Adresse und Koordinaten (mit „In der Karte öffnen“ und „Kopieren“), wem das Land gehört, die Absprache, die Notiz, was hier gerade blüht, und wer hier steht — je Aufstellungsort mit den Nummern, den **Lücken** dazwischen und doppelten Nummern in **rot**."
+     "soll": "Mehr → **Bienenstände** → **Zuhause** → **Am Stand**: Adresse und Koordinaten (mit „In der Karte öffnen“ und „Kopieren“), wem das Land gehört, die Absprache, die Notiz, was hier gerade blüht, und wer hier steht — je Aufstellungsort mit den Nummern, den **Lücken** dazwischen und doppelten Nummern in **rot**.",
+     "bildschirm": "staende"
     },
     {
      "nr": "383",
      "stern": false,
      "tun": "**Ein Volk umsetzen**",
-     "soll": "Ein Volk vom **Heidkamp** nach **Zuhause / Reihe 1** umsetzen (Volk → Standort ändern → speichern): Sein **Name** ändert sich sofort (aus „1 WS Heidkamp“ wird „1 WS Zuhause“). Die **Nummer bleibt** die alte — ist sie dort schon vergeben, steht sie **rot**; umnummerieren musst du von Hand. **Setz es danach zurück zum Heidkamp** — Nr. 384 braucht dort ein Volk."
+     "soll": "Ein Volk vom **Heidkamp** nach **Zuhause / Reihe 1** umsetzen (Volk → Standort ändern → speichern): Sein **Name** ändert sich sofort (aus „1 WS Heidkamp“ wird „1 WS Zuhause“). Die **Nummer bleibt** die alte — ist sie dort schon vergeben, steht sie **rot**; umnummerieren musst du von Hand. **Setz es danach zurück zum Heidkamp** — Nr. 384 braucht dort ein Volk.",
+     "bildschirm": "voelker"
     },
     {
      "nr": "384",
      "stern": false,
      "tun": "**Einen Stand löschen, auf dem Völker stehen**",
-     "soll": "Mehr → Bienenstände → **Heidkamp** löschen, solange noch ein Volk darauf steht → **geht nicht**, mit dem Satz, dass noch etwas darauf steht. Kein Volk verliert seinen Stand."
+     "soll": "Mehr → Bienenstände → **Heidkamp** löschen, solange noch ein Volk darauf steht → **geht nicht**, mit dem Satz, dass noch etwas darauf steht. Kein Volk verliert seinen Stand.",
+     "bildschirm": "staende"
     },
     {
      "nr": "385",
@@ -2781,7 +2956,8 @@
      "nr": "402",
      "stern": false,
      "tun": "**Buchungsgründe**",
-     "soll": "Mehr → Verzeichnisse → **Buchungsgründe**: umbenennen, umsortieren, eigener Eintrag, ausblenden, auf Werk zurücksetzen."
+     "soll": "Mehr → Verzeichnisse → **Buchungsgründe**: umbenennen, umsortieren, eigener Eintrag, ausblenden, auf Werk zurücksetzen.",
+     "bildschirm": "verzeichnisse"
     },
     {
      "nr": "403",
@@ -2793,7 +2969,8 @@
      "nr": "404",
      "stern": true,
      "tun": "**Am Ort nachsehen**",
-     "soll": "Mehr → Orte → „Keller Regal“ → **Am Ort**: welche Eimer hier stehen, welches Material hier liegt, welche Völker hier sind — alles gerechnet aus den Buchungen. Mit Etikett zum Drucken."
+     "soll": "Mehr → Orte → „Keller Regal“ → **Am Ort**: welche Eimer hier stehen, welches Material hier liegt, welche Völker hier sind — alles gerechnet aus den Buchungen. Mit Etikett zum Drucken.",
+     "bildschirm": "orte"
     },
     {
      "nr": "405",
@@ -2823,7 +3000,8 @@
      "nr": "406",
      "stern": false,
      "tun": "**Die Handlungen sind deine Liste**",
-     "soll": "Mehr → Verzeichnisse → **Handlungen am Lager** und **Lager-Kategorien**: dasselbe wie bei den anderen Verzeichnissen."
+     "soll": "Mehr → Verzeichnisse → **Handlungen am Lager** und **Lager-Kategorien**: dasselbe wie bei den anderen Verzeichnissen.",
+     "bildschirm": "verzeichnisse"
     }
    ]
   },
@@ -2835,7 +3013,8 @@
      "nr": "407",
      "stern": false,
      "tun": "**Restentmilbung**",
-     "soll": "Saison-Liste → **„Restentmilbung“** (brutfreie Zeit, **nur einmal je Winter**) → Packliste (Oxalsäure 50 ml je Volk) → je Volk eine Maßnahme „Varroabehandlung“ → abbuchen lassen. Sie steht **einzeln**, nicht in einem Gang — sie fällt mit keiner anderen Arbeit zusammen."
+     "soll": "Saison-Liste → **„Restentmilbung“** (brutfreie Zeit, **nur einmal je Winter**) → Packliste (Oxalsäure 50 ml je Volk) → je Volk eine Maßnahme „Varroabehandlung“ → abbuchen lassen. Sie steht **einzeln**, nicht in einem Gang — sie fällt mit keiner anderen Arbeit zusammen.",
+     "bildschirm": "voelker"
     },
     {
      "nr": "408",
@@ -2859,7 +3038,8 @@
      "nr": "411",
      "stern": false,
      "tun": "**Die Erntebilanz öffnen**",
-     "soll": "Mehr → **Erntebilanz** (unter „Wanderbuch“). Ganz oben in großer Schrift **30 kg** — die 18 kg aus Nr. 264 und die 12 kg aus Nr. 281 zusammen. Darunter **„aus 〈n〉 Volk/Völkern · 2-mal geschleudert“**, **„im Schnitt je Volk“** und **„von … bis“**. Nichts einzutragen: alles kommt aus den Maßnahmen „Honigernte“."
+     "soll": "Mehr → **Erntebilanz** (unter „Wanderbuch“). Ganz oben in großer Schrift **30 kg** — die 18 kg aus Nr. 264 und die 12 kg aus Nr. 281 zusammen. Darunter **„aus 〈n〉 Volk/Völkern · 2-mal geschleudert“**, **„im Schnitt je Volk“** und **„von … bis“**. Nichts einzutragen: alles kommt aus den Maßnahmen „Honigernte“.",
+     "bildschirm": "erntebilanz"
     },
     {
      "nr": "412",
@@ -2871,13 +3051,15 @@
      "nr": "413",
      "stern": false,
      "tun": "**Je Volk**",
-     "soll": "Abschnitt **„Je Volk“**: das ergiebigste Volk zuerst, je Zeile die Kilo und darunter **„2-mal · 〈Datum der ersten Ernte〉“**. Völker **ohne** Ernte stehen **am Ende** mit dem Vermerk **„nicht geerntet“** — nicht mit einer 0, die wie eine Messung aussieht. Eine Zeile antippen öffnet das Volk; zurück sind die Zahlen neu gerechnet."
+     "soll": "Abschnitt **„Je Volk“**: das ergiebigste Volk zuerst, je Zeile die Kilo und darunter **„2-mal · 〈Datum der ersten Ernte〉“**. Völker **ohne** Ernte stehen **am Ende** mit dem Vermerk **„nicht geerntet“** — nicht mit einer 0, die wie eine Messung aussieht. Eine Zeile antippen öffnet das Volk; zurück sind die Zahlen neu gerechnet.",
+     "bildschirm": "erntebilanz"
     },
     {
      "nr": "414",
      "stern": false,
      "tun": "**Je Stand**",
-     "soll": "Abschnitt **„Je Stand“**: der ergiebigste Stand zuerst, je Stand die Kilo und darunter **„〈n〉 Völker · 〈m〉-mal geschleudert“**. Der Stand steht **nicht** an der Ernte — er wird aus den Umzügen gelesen (Nr. 101–111). Prüf, dass die Summe über alle Stände wieder **30 kg** ergibt."
+     "soll": "Abschnitt **„Je Stand“**: der ergiebigste Stand zuerst, je Stand die Kilo und darunter **„〈n〉 Völker · 〈m〉-mal geschleudert“**. Der Stand steht **nicht** an der Ernte — er wird aus den Umzügen gelesen (Nr. 101–111). Prüf, dass die Summe über alle Stände wieder **30 kg** ergibt.",
+     "bildschirm": "erntebilanz"
     },
     {
      "nr": "415",
@@ -2901,13 +3083,15 @@
      "nr": "418",
      "stern": true,
      "tun": "**Als PDF**",
-     "soll": "Oben rechts das Druck-Symbol → **Erntebilanz-〈Jahr〉.pdf** zum Teilen: dein Firmenname und deine Anschrift im Kopf, die Kopfzahlen, beide Tabellen und unten der Satz, woher der Stand kommt. Die Fußzeile zählt **„Seite 1 von N“**."
+     "soll": "Oben rechts das Druck-Symbol → **Erntebilanz-〈Jahr〉.pdf** zum Teilen: dein Firmenname und deine Anschrift im Kopf, die Kopfzahlen, beide Tabellen und unten der Satz, woher der Stand kommt. Die Fußzeile zählt **„Seite 1 von N“**.",
+     "bildschirm": "erntebilanz"
     },
     {
      "nr": "419",
      "stern": false,
      "tun": "**Die Jahresleiste kommt erst mit dem zweiten Jahr**",
-     "soll": "Im ersten Jahr steht über der Bilanz **keine** Jahresleiste — es gibt nur ein Erntejahr, und eine Leiste mit einem einzigen Knopf wäre keine Wahl. Sie kommt in Nr. 446 dazu. Angeboten wird jedes Jahr, in dem eine Honigernte steht — auch eine in Eimern oder ohne Menge, damit du an den Hinweis aus Nr. 417 herankommst. Den leeren Fall — **„In 〈Jahr〉 ist an keinem Volk geerntet.“** und ein **graues** Druck-Symbol — prüfst du in Nr. 448: Ein leeres Blatt wird nicht gedruckt."
+     "soll": "Im ersten Jahr steht über der Bilanz **keine** Jahresleiste — es gibt nur ein Erntejahr, und eine Leiste mit einem einzigen Knopf wäre keine Wahl. Sie kommt in Nr. 446 dazu. Angeboten wird jedes Jahr, in dem eine Honigernte steht — auch eine in Eimern oder ohne Menge, damit du an den Hinweis aus Nr. 417 herankommst. Den leeren Fall — **„In 〈Jahr〉 ist an keinem Volk geerntet.“** und ein **graues** Druck-Symbol — prüfst du in Nr. 448: Ein leeres Blatt wird nicht gedruckt.",
+     "bildschirm": "erntebilanz"
     },
     {
      "nr": "420",
@@ -2925,7 +3109,8 @@
      "nr": "4221",
      "stern": false,
      "tun": "**Einkaufsliste fürs nächste Jahr**",
-     "soll": "Mehr → **Futter und Einkauf** → Reiter **Einkaufsliste**: Oben der Satz, auf dem alles beruht: **„Aus 〈Jahr〉 · 10 Völker heute · geplant 〈n〉“**, darunter zwei Felder: **„Verbrauch aus“** (Jahr) und **„Völker geplant“**."
+     "soll": "Mehr → **Futter und Einkauf** → Reiter **Einkaufsliste**: Oben der Satz, auf dem alles beruht: **„Aus 〈Jahr〉 · 10 Völker heute · geplant 〈n〉“**, darunter zwei Felder: **„Verbrauch aus“** (Jahr) und **„Völker geplant“**.",
+     "bildschirm": "futter"
     },
     {
      "nr": "423",
@@ -2979,13 +3164,15 @@
      "nr": "431",
      "stern": false,
      "tun": "**Offene Posten und Nachlegen**",
-     "soll": "Start-Bildschirm: **Offene Rechnungen, Bestellungen, Angebote** — Status mit einem Tipp weiterschalten. Außerdem **Nachlegen** und **Unter Mindestbestand** (dafür einen Posten unter den Mindestbestand buchen)."
+     "soll": "Start-Bildschirm: **Offene Rechnungen, Bestellungen, Angebote** — Status mit einem Tipp weiterschalten. Außerdem **Nachlegen** und **Unter Mindestbestand** (dafür einen Posten unter den Mindestbestand buchen).",
+     "bildschirm": "start"
     },
     {
      "nr": "432",
      "stern": true,
      "tun": "**Fehlerberichte**",
-     "soll": "Mehr → Fehlerberichte: abgelegte Berichte kopieren, per Mail schicken, löschen. Erscheint am Start-Bildschirm **„Beim Lesen schiefgegangen“**, muss dort stehen, **welche Daten** es waren."
+     "soll": "Mehr → Fehlerberichte: abgelegte Berichte kopieren, per Mail schicken, löschen. Erscheint am Start-Bildschirm **„Beim Lesen schiefgegangen“**, muss dort stehen, **welche Daten** es waren.",
+     "bildschirm": "berichte"
     },
     {
      "nr": "433",
@@ -2997,13 +3184,15 @@
      "nr": "434",
      "stern": false,
      "tun": "**Die Saison fängt von vorn an**",
-     "soll": "Saison-Liste → der Gang **„Frühjahrsvorbereitung“** steht wieder **offen** da, mit **„0 von 40 Handgriffen“** (10 Völker × 4 Arbeiten). Auch die **eigenen Schritte** aus Nr. 139 stehen wieder **offen** — ein Haken gilt für eine Saison, und „Beuten desinfizieren“ macht man jedes Jahr neu."
+     "soll": "Saison-Liste → der Gang **„Frühjahrsvorbereitung“** steht wieder **offen** da, mit **„0 von 40 Handgriffen“** (10 Völker × 4 Arbeiten). Auch die **eigenen Schritte** aus Nr. 139 stehen wieder **offen** — ein Haken gilt für eine Saison, und „Beuten desinfizieren“ macht man jedes Jahr neu.",
+     "bildschirm": "voelker"
     },
     {
      "nr": "435",
      "stern": false,
      "tun": "**Der Stichtag ist noch da**",
-     "soll": "Der Stichtag aus Nr. 133 steht weiter am Gang (15. März), jetzt mit **„heute“** oder „in N Tagen“ fürs neue Jahr. Darunter steht weiter **„Meldung am Stichtag um 8 Uhr morgens“** — die Weckzeit für das neue Jahr setzt die App beim nächsten Start von selbst, du musst nichts anfassen."
+     "soll": "Der Stichtag aus Nr. 133 steht weiter am Gang (15. März), jetzt mit **„heute“** oder „in N Tagen“ fürs neue Jahr. Darunter steht weiter **„Meldung am Stichtag um 8 Uhr morgens“** — die Weckzeit für das neue Jahr setzt die App beim nächsten Start von selbst, du musst nichts anfassen.",
+     "bildschirm": "voelker"
     },
     {
      "nr": "436",
@@ -3021,7 +3210,8 @@
      "nr": "438",
      "stern": false,
      "tun": "**Die Einkaufsliste aus echtem Verbrauch**",
-     "soll": "Mehr → Futter und Einkauf → Einkaufsliste → **„Verbrauch aus“** auf das **Vorjahr** stellen: Jetzt steht echter Verbrauch da (Mittelwände, Futtersirup, Ameisensäure, Oxalsäure), je Posten **„〈Menge〉 · 〈Menge〉 je Volk“**. **Kein Mittelwert über mehrere Jahre** — ein Jahr ist die Grundlage, du wählst welches."
+     "soll": "Mehr → Futter und Einkauf → Einkaufsliste → **„Verbrauch aus“** auf das **Vorjahr** stellen: Jetzt steht echter Verbrauch da (Mittelwände, Futtersirup, Ameisensäure, Oxalsäure), je Posten **„〈Menge〉 · 〈Menge〉 je Volk“**. **Kein Mittelwert über mehrere Jahre** — ein Jahr ist die Grundlage, du wählst welches.",
+     "bildschirm": "futter"
     },
     {
      "nr": "439",
@@ -3033,13 +3223,15 @@
      "nr": "440",
      "stern": false,
      "tun": "**Der Blühkalender mittelt über die Jahre**",
-     "soll": "Mehr → Blühkalender → **Winterraps** → **Gesehen** → **blüht an**, ein Datum **im neuen Jahr** (z.B. 4. Mai) → jetzt steht **„Beginn aus 3 Beobachtungen“** mit der Streuung, und der Balken rückt. So berichtigt sich der Kalender über die Jahre selbst — **Wetter und Vorjahresvergleich kennt er nicht**, er mittelt nur deine Tage, und ein milder und ein kalter Frühling mitteln sich gegenseitig weg."
+     "soll": "Mehr → Blühkalender → **Winterraps** → **Gesehen** → **blüht an**, ein Datum **im neuen Jahr** (z.B. 4. Mai) → jetzt steht **„Beginn aus 3 Beobachtungen“** mit der Streuung, und der Balken rückt. So berichtigt sich der Kalender über die Jahre selbst — **Wetter und Vorjahresvergleich kennt er nicht**, er mittelt nur deine Tage, und ein milder und ein kalter Frühling mitteln sich gegenseitig weg.",
+     "bildschirm": "bluehkalender"
     },
     {
      "nr": "441",
      "stern": false,
      "tun": "**Die Rechnungsnummer im neuen Jahr**",
-     "soll": "Eine Rechnung anlegen → die Nummer trägt die **neue Jahreszahl** und zählt wieder bei «001» an (wenn dein Format «{JAHR}» und «{NR}» enthält)."
+     "soll": "Eine Rechnung anlegen → die Nummer trägt die **neue Jahreszahl** und zählt wieder bei «001» an (wenn dein Format «{JAHR}» und «{NR}» enthält).",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "442",
@@ -3051,31 +3243,36 @@
      "nr": "443",
      "stern": false,
      "tun": "**Ein zweiter Ablegerjahrgang**",
-     "soll": "Im Mai des zweiten Jahres noch einen Ableger bilden, diesmal aus einem Volk, das selbst ein **Ableger** aus Jahr 1 ist: Unter seiner Abstammung steht sein eigener Spender nach oben und der neue Ableger nach unten — zwei Stufen, beide lesbar."
+     "soll": "Im Mai des zweiten Jahres noch einen Ableger bilden, diesmal aus einem Volk, das selbst ein **Ableger** aus Jahr 1 ist: Unter seiner Abstammung steht sein eigener Spender nach oben und der neue Ableger nach unten — zwei Stufen, beide lesbar.",
+     "bildschirm": "voelker"
     },
     {
      "nr": "444",
      "stern": false,
      "tun": "**Alte Ableger bleiben lesbar**",
-     "soll": "Ein Ableger, den du gebildet hattest, **bevor es die Ablegerarten gab** (falls du solche Daten noch hast): Unter Abstammung steht weiter „aus 〈Volk〉“ wie bisher. Die App trägt **keine Art nach** und erfindet keine Spenderliste — nachtragen hieße raten."
+     "soll": "Ein Ableger, den du gebildet hattest, **bevor es die Ablegerarten gab** (falls du solche Daten noch hast): Unter Abstammung steht weiter „aus 〈Volk〉“ wie bisher. Die App trägt **keine Art nach** und erfindet keine Spenderliste — nachtragen hieße raten.",
+     "bildschirm": "voelker"
     },
     {
      "nr": "445",
      "stern": true,
      "tun": "**Der Jahr-Filter im Wanderbuch**",
-     "soll": "Setz im neuen Jahr ein Volk um (Völker → auswählen → Umsetzen) → Mehr → Bienenstände → **Wanderbuch**: Jetzt steht über der Liste die Chip-Reihe **Jahr** mit **Alle** und beiden Jahreszahlen, **das neue zuerst**. Auf das Vorjahr stellen → nur die Umzüge von damals. Drucken → im Kopf steht **„Auszug: 〈Jahr〉“**."
+     "soll": "Setz im neuen Jahr ein Volk um (Völker → auswählen → Umsetzen) → Mehr → Bienenstände → **Wanderbuch**: Jetzt steht über der Liste die Chip-Reihe **Jahr** mit **Alle** und beiden Jahreszahlen, **das neue zuerst**. Auf das Vorjahr stellen → nur die Umzüge von damals. Drucken → im Kopf steht **„Auszug: 〈Jahr〉“**.",
+     "bildschirm": "wanderbuch"
     },
     {
      "nr": "4451",
      "stern": false,
      "tun": "**Eine Auswahl, auf die nichts passt, sagt das anders**",
-     "soll": "Jetzt stehen beide Chip-Reihen da. Wähle ein **Jahr** und dazu einen **Stand**, in dem in diesem Jahr nichts gefahren wurde — etwa das **neue Jahr** und einen Stand, den du nur im Vorjahr angefahren hast. Dastehen muss **„Kein Umzug, auf den die Auswahl passt.“** und **nicht** der Satz „Noch kein Umzug eingetragen“ — der gehört in eine App, in der wirklich keiner steht. Stehen die beiden Sätze vertauscht da, hält man sein Buch beim Filtern für leer: **schreib es mir.** Danach beide Reihen auf **Alle** → alle Umzüge wieder da."
+     "soll": "Jetzt stehen beide Chip-Reihen da. Wähle ein **Jahr** und dazu einen **Stand**, in dem in diesem Jahr nichts gefahren wurde — etwa das **neue Jahr** und einen Stand, den du nur im Vorjahr angefahren hast. Dastehen muss **„Kein Umzug, auf den die Auswahl passt.“** und **nicht** der Satz „Noch kein Umzug eingetragen“ — der gehört in eine App, in der wirklich keiner steht. Stehen die beiden Sätze vertauscht da, hält man sein Buch beim Filtern für leer: **schreib es mir.** Danach beide Reihen auf **Alle** → alle Umzüge wieder da.",
+     "bildschirm": "wanderbuch"
     },
     {
      "nr": "4452",
      "stern": false,
      "tun": "**Ein einziger Umzug heißt „1 Umzug“**",
-     "soll": "Wähle ein Jahr, in dem genau **ein** Umzug steht (im neuen Jahr hast du bei Nr. 445 genau einen gefahren). Über der Liste steht **„1 Umzug“** — nicht „1 Umzüge“. Dann auf **Alle** → **„N Umzüge“** mit der richtigen Zahl."
+     "soll": "Wähle ein Jahr, in dem genau **ein** Umzug steht (im neuen Jahr hast du bei Nr. 445 genau einen gefahren). Über der Liste steht **„1 Umzug“** — nicht „1 Umzüge“. Dann auf **Alle** → **„N Umzüge“** mit der richtigen Zahl.",
+     "bildschirm": "wanderbuch"
     },
     {
      "nr": "446",
@@ -3087,25 +3284,29 @@
      "nr": "447",
      "stern": true,
      "tun": "**Noch einmal sichern**",
-     "soll": "Mehr → Sichern: eine zweite Datei schreiben, diesmal mit dem vollen Durchgang. Die brauchst du, falls beim Zurücklesen etwas fehlt — dann kannst du vergleichen."
+     "soll": "Mehr → Sichern: eine zweite Datei schreiben, diesmal mit dem vollen Durchgang. Die brauchst du, falls beim Zurücklesen etwas fehlt — dann kannst du vergleichen.",
+     "bildschirm": "sicherung"
     },
     {
      "nr": "448",
      "stern": true,
      "tun": "**Alles löschen räumt deine Daten weg**",
-     "soll": "Mehr → **Alles löschen** → danach: Lager, Futterbedarf und Einkaufsliste stehen leer da, **mit dem Satz** „Noch kein Verbrauch“ bzw. „Noch keine Völker“, nicht mit einer leeren Seite. Die **eigenen Schritte** am Saisongang sind weg (sie gehören zu deinen Daten) — mitsamt ihrem **Material** und den **Haken an der Packliste** —, die **Gänge selbst** stehen wieder da. Der **Mahnverlauf** ist weg: Rechnung neu anlegen, überfällig machen → „noch nichts verschickt“. Der Stichtag ist weg — und mit ihm die Weckzeit: Am 15. März kommt **keine** Meldung mehr. Die **Erntebilanz** steht leer da, mit dem Satz, dass am Volk eine Maßnahme „Honigernte“ mit der Menge in kg zu erfassen ist, und mit grauem Druck-Symbol. **Hol jetzt Nr. 304 und Nr. 320 nach** — beide brauchen eine leere App."
+     "soll": "Mehr → **Alles löschen** → danach: Lager, Futterbedarf und Einkaufsliste stehen leer da, **mit dem Satz** „Noch kein Verbrauch“ bzw. „Noch keine Völker“, nicht mit einer leeren Seite. Die **eigenen Schritte** am Saisongang sind weg (sie gehören zu deinen Daten) — mitsamt ihrem **Material** und den **Haken an der Packliste** —, die **Gänge selbst** stehen wieder da. Der **Mahnverlauf** ist weg: Rechnung neu anlegen, überfällig machen → „noch nichts verschickt“. Der Stichtag ist weg — und mit ihm die Weckzeit: Am 15. März kommt **keine** Meldung mehr. Die **Erntebilanz** steht leer da, mit dem Satz, dass am Volk eine Maßnahme „Honigernte“ mit der Menge in kg zu erfassen ist, und mit grauem Druck-Symbol. **Hol jetzt Nr. 304 und Nr. 320 nach** — beide brauchen eine leere App.",
+     "bildschirm": "mehr"
     },
     {
      "nr": "449",
      "stern": true,
      "tun": "**Zurücklesen**",
-     "soll": "Mehr → Zurücklesen → die Datei aus Nr. 447: Es muss **vorher fragen**, dass der Bestand ersetzt wird. Danach ist alles wieder da — Völker, Stände, Rechnungen, Eimer, und der **Blühkalender** mit Zeiträumen **und** Beobachtungen. Geh in den Frühjahrsgang: Auch die **Haken an der Packliste** und das **Material der eigenen Schritte** sind wieder da. Das ist die Probe, dass die Sicherung trägt."
+     "soll": "Mehr → Zurücklesen → die Datei aus Nr. 447: Es muss **vorher fragen**, dass der Bestand ersetzt wird. Danach ist alles wieder da — Völker, Stände, Rechnungen, Eimer, und der **Blühkalender** mit Zeiträumen **und** Beobachtungen. Geh in den Frühjahrsgang: Auch die **Haken an der Packliste** und das **Material der eigenen Schritte** sind wieder da. Das ist die Probe, dass die Sicherung trägt.",
+     "bildschirm": "sicherung"
     },
     {
      "nr": "450",
      "stern": true,
      "tun": "**Die Sicherung aus Teil A**",
-     "soll": "Dann noch einmal zurücklesen, diesmal die Datei aus **Nr. 53**: Die App steht wieder im Stand von Teil A — leer bis auf den eingerichteten Betrieb. So fängt der nächste Durchgang an."
+     "soll": "Dann noch einmal zurücklesen, diesmal die Datei aus **Nr. 53**: Die App steht wieder im Stand von Teil A — leer bis auf den eingerichteten Betrieb. So fängt der nächste Durchgang an.",
+     "bildschirm": "sicherung"
     },
     {
      "nr": "451",
@@ -3123,7 +3324,8 @@
      "nr": "453",
      "stern": true,
      "tun": "**Große Schrift: „Speichern“ steht nur noch unten**",
-     "soll": "Mehr → **Firmendaten**: Oben in der Kopfzeile ist **kein** Speichern-Knopf mehr, nur noch das Zeichen für den Fehlerbericht. Gespeichert wird mit **„Firmendaten speichern“** ganz unten unter dem Formular — tipp drauf, die Meldung muss kommen. Dasselbe bei **Design und Vorlagen**: oben kein Knopf, unten **„Design speichern“**."
+     "soll": "Mehr → **Firmendaten**: Oben in der Kopfzeile ist **kein** Speichern-Knopf mehr, nur noch das Zeichen für den Fehlerbericht. Gespeichert wird mit **„Firmendaten speichern“** ganz unten unter dem Formular — tipp drauf, die Meldung muss kommen. Dasselbe bei **Design und Vorlagen**: oben kein Knopf, unten **„Design speichern“**.",
+     "bildschirm": "firmendaten"
     },
     {
      "nr": "454",
@@ -3135,19 +3337,22 @@
      "nr": "455",
      "stern": true,
      "tun": "**Große Schrift: der Rechnungseditor**",
-     "soll": "Eine Rechnung zum Bearbeiten öffnen und ganz nach unten: **„+ Position hinzufügen“**, **„📄 PDF generieren“**, **„Speichern“** und **„Speichern & Senden“** — jede Beschriftung ist ganz zu lesen, notfalls auf zwei Zeilen umgebrochen und mittig. Kein Wort ist abgeschnitten, kein Knopf steht über den Rand hinaus."
+     "soll": "Eine Rechnung zum Bearbeiten öffnen und ganz nach unten: **„+ Position hinzufügen“**, **„📄 PDF generieren“**, **„Speichern“** und **„Speichern & Senden“** — jede Beschriftung ist ganz zu lesen, notfalls auf zwei Zeilen umgebrochen und mittig. Kein Wort ist abgeschnitten, kein Knopf steht über den Rand hinaus.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "456",
      "stern": true,
      "tun": "**Große Schrift: der Saisonplan**",
-     "soll": "Noch mit der größten Schriftstufe: unten in der Leiste **Völker** → oben auf **Saison** umschalten → eine Karte unter „Jetzt dran“ oder „Als Nächstes“: Der Zeitraum rechts (z. B. „Mai – Juli“) steht **unter** dem Namen der Arbeit, ganz und ohne „…“ am Ende. Nichts läuft rechts aus dem Bild."
+     "soll": "Noch mit der größten Schriftstufe: unten in der Leiste **Völker** → oben auf **Saison** umschalten → eine Karte unter „Jetzt dran“ oder „Als Nächstes“: Der Zeitraum rechts (z. B. „Mai – Juli“) steht **unter** dem Namen der Arbeit, ganz und ohne „…“ am Ende. Nichts läuft rechts aus dem Bild.",
+     "bildschirm": "voelker"
     },
     {
      "nr": "457",
      "stern": false,
      "tun": "**Anführungszeichen in den Meldungen**",
-     "soll": "Irgendeinen Posten im Lager löschen (nicht bestätigen, nur die Rückfrage ansehen): In „〈Name〉 wirklich löschen?“ steht rechts das **geschwungene** schließende Zeichen, nicht ein gerades Zollzeichen. Dasselbe bei: Volk löschen, Blühzeit löschen, einen Code überschreiben."
+     "soll": "Irgendeinen Posten im Lager löschen (nicht bestätigen, nur die Rückfrage ansehen): In „〈Name〉 wirklich löschen?“ steht rechts das **geschwungene** schließende Zeichen, nicht ein gerades Zollzeichen. Dasselbe bei: Volk löschen, Blühzeit löschen, einen Code überschreiben.",
+     "bildschirm": "lager"
     },
     {
      "nr": "458",
@@ -3159,25 +3364,29 @@
      "nr": "459",
      "stern": false,
      "tun": "**Der Artikel bringt seinen Steuersatz mit**",
-     "soll": "Gehört zu Nr. 284, geht aber erst, wenn die Artikel aus Nr. 42 stehen. Neue Rechnung → Reiter **Rechnung** → **„Standard-MwSt.“** auf «7» setzen → **„+ Position hinzufügen“** → im Blatt **„Kerze“** antippen (die steht auf 19 %) → dann **„Leere Position“**. Jetzt stehen zwei Positionen da: die Kerze auf **19 %**, die leere auf **7 %**. Die Kerze darf **nicht** auf 7 % heruntergezogen werden — sonst ginge Wachs mit dem Honigsatz hinaus. Unten stehen dafür **zwei** MwSt-Zeilen, die 7-%-Zeile über der 19-%-Zeile."
+     "soll": "Gehört zu Nr. 284, geht aber erst, wenn die Artikel aus Nr. 42 stehen. Neue Rechnung → Reiter **Rechnung** → **„Standard-MwSt.“** auf «7» setzen → **„+ Position hinzufügen“** → im Blatt **„Kerze“** antippen (die steht auf 19 %) → dann **„Leere Position“**. Jetzt stehen zwei Positionen da: die Kerze auf **19 %**, die leere auf **7 %**. Die Kerze darf **nicht** auf 7 % heruntergezogen werden — sonst ginge Wachs mit dem Honigsatz hinaus. Unten stehen dafür **zwei** MwSt-Zeilen, die 7-%-Zeile über der 19-%-Zeile.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "460",
      "stern": false,
      "tun": "**Mehr umlagern, als am Ort liegt**",
-     "soll": "Gehört zu Nr. 403. Am 500-g-Glas-Posten am Ort „Keller Regal“ das **⋮** → **Umlagern**. Oben steht, wie viel dort wirklich liegt — **„In „Keller Regal“ liegen 〈Menge〉 Stk.“** —, und das Mengenfeld ist mit genau dieser Zahl vorbelegt. **Erst ohne Ziel:** der Knopf **„Umlagern“** ist **grau** und lässt sich nicht tippen — ein geratenes Ziel schriebe Gläser an einen Ort, an dem keine stehen. Jetzt ein Ziel wählen und die Menge auf «500» setzen → **Umlagern**: Es kommt die rote Meldung **„In „Keller Regal“ liegen nur 〈Menge〉 Stk.“** mit derselben Zahl wie oben, und in der Buchungsliste ist **keine** neue Zeile dazugekommen — auch nicht die eine Hälfte, die gegangen wäre."
+     "soll": "Gehört zu Nr. 403. Am 500-g-Glas-Posten am Ort „Keller Regal“ das **⋮** → **Umlagern**. Oben steht, wie viel dort wirklich liegt — **„In „Keller Regal“ liegen 〈Menge〉 Stk.“** —, und das Mengenfeld ist mit genau dieser Zahl vorbelegt. **Erst ohne Ziel:** der Knopf **„Umlagern“** ist **grau** und lässt sich nicht tippen — ein geratenes Ziel schriebe Gläser an einen Ort, an dem keine stehen. Jetzt ein Ziel wählen und die Menge auf «500» setzen → **Umlagern**: Es kommt die rote Meldung **„In „Keller Regal“ liegen nur 〈Menge〉 Stk.“** mit derselben Zahl wie oben, und in der Buchungsliste ist **keine** neue Zeile dazugekommen — auch nicht die eine Hälfte, die gegangen wäre.",
+     "bildschirm": "lager"
     },
     {
      "nr": "461",
      "stern": false,
      "tun": "**Verorten, Ort wegnehmen, Mindestbestand**",
-     "soll": "Gehört zu Nr. 403. **(a) Verorten:** Buch an einem Posten einen Zugang **ohne Ort** (im Buchungsblatt das Ortsfeld leer lassen) → unter „Orte“ erscheint eine Zeile **„ohne Ort“** mit dem Knopf **„Verorten“**. Tipp ihn an, wähl einen Ort, bestätige → die Zeile „ohne Ort“ ist **weg**, der Ort hat die Menge dazubekommen, und in der Buchungsliste steht «+〈Menge〉» mit der Notiz **„verortet“**. **(b) Ort wegnehmen mit Bestand:** An einem Ort, an dem noch etwas liegt, das **⋮** → **Ort wegnehmen** → **Wegnehmen**: Es kommt **„In „〈Ort〉“ liegen noch 〈Menge〉. Erst umlagern oder ausbuchen, dann den Ort wegnehmen.“**, und die Zeile **bleibt stehen**. Lager den Rest weg (Nr. 403) und nimm den Ort dann noch einmal weg → jetzt geht es, und die **Buchungen bleiben trotzdem** in der Liste. **(c) Mindestbestand am Ort:** Am Ort das **⋮** → **Fach und Mindestbestand** → Mindestbestand «100» eintragen, während dort nur 60 liegen → unter dem Ortsnamen steht **rot** „es fehlen 40 Stk.“, und die Zeile ist rot umrandet. Trag «0» ein → der Hinweis ist weg."
+     "soll": "Gehört zu Nr. 403. **(a) Verorten:** Buch an einem Posten einen Zugang **ohne Ort** (im Buchungsblatt das Ortsfeld leer lassen) → unter „Orte“ erscheint eine Zeile **„ohne Ort“** mit dem Knopf **„Verorten“**. Tipp ihn an, wähl einen Ort, bestätige → die Zeile „ohne Ort“ ist **weg**, der Ort hat die Menge dazubekommen, und in der Buchungsliste steht «+〈Menge〉» mit der Notiz **„verortet“**. **(b) Ort wegnehmen mit Bestand:** An einem Ort, an dem noch etwas liegt, das **⋮** → **Ort wegnehmen** → **Wegnehmen**: Es kommt **„In „〈Ort〉“ liegen noch 〈Menge〉. Erst umlagern oder ausbuchen, dann den Ort wegnehmen.“**, und die Zeile **bleibt stehen**. Lager den Rest weg (Nr. 403) und nimm den Ort dann noch einmal weg → jetzt geht es, und die **Buchungen bleiben trotzdem** in der Liste. **(c) Mindestbestand am Ort:** Am Ort das **⋮** → **Fach und Mindestbestand** → Mindestbestand «100» eintragen, während dort nur 60 liegen → unter dem Ortsnamen steht **rot** „es fehlen 40 Stk.“, und die Zeile ist rot umrandet. Trag «0» ein → der Hinweis ist weg.",
+     "bildschirm": "lager"
     },
     {
      "nr": "462",
      "stern": false,
      "tun": "**Die Blütezeit wieder wegnehmen**",
-     "soll": "Gehört zu Nr. 185–206. Mehr → **Blühkalender** → eine Pflanze antippen, zu der du einen Zeitraum **eingetragen** hast (z.B. Winterraps aus Nr. 186). Unten steht **„Eingetragenen Zeitraum wegnehmen“** → antippen. Die Rückfrage **„Zeitraum wegnehmen?“** nennt die beiden Tage, die weggehen, sagt **„Die Beobachtungen bleiben“** und danach, was im Kalender stehen bleibt: bei einer Pflanze mit Beobachtungen die beobachteten Tage, sonst **„kein Zeitraum mehr im Kalender“**. → **Wegnehmen**. Die Pflanze steht danach mit den beobachteten Tagen da (Herkunft **„aus deinen Beobachtungen“**) oder ist aus der Liste verschwunden — und unter **Gesehen** sind deine Beobachtungen noch alle da. Dann denselben Weg an einer Pflanze, zu der du **keinen** Zeitraum eingetragen hast (nur Beobachtungen): Dort darf der Knopf **gar nicht dastehen**."
+     "soll": "Gehört zu Nr. 185–206. Mehr → **Blühkalender** → eine Pflanze antippen, zu der du einen Zeitraum **eingetragen** hast (z.B. Winterraps aus Nr. 186). Unten steht **„Eingetragenen Zeitraum wegnehmen“** → antippen. Die Rückfrage **„Zeitraum wegnehmen?“** nennt die beiden Tage, die weggehen, sagt **„Die Beobachtungen bleiben“** und danach, was im Kalender stehen bleibt: bei einer Pflanze mit Beobachtungen die beobachteten Tage, sonst **„kein Zeitraum mehr im Kalender“**. → **Wegnehmen**. Die Pflanze steht danach mit den beobachteten Tagen da (Herkunft **„aus deinen Beobachtungen“**) oder ist aus der Liste verschwunden — und unter **Gesehen** sind deine Beobachtungen noch alle da. Dann denselben Weg an einer Pflanze, zu der du **keinen** Zeitraum eingetragen hast (nur Beobachtungen): Dort darf der Knopf **gar nicht dastehen**.",
+     "bildschirm": "bluehkalender"
     },
     {
      "nr": "463",
@@ -3189,13 +3398,15 @@
      "nr": "464",
      "stern": false,
      "tun": "**Die Belegnummer noch einmal holen**",
-     "soll": "Gehört zu Nr. 284. Neue Rechnung → Reiter **Rechnung** → im obersten Feld steht die nächste freie Nummer, und rechts darin ein **Kreispfeil**. Tipp die Nummer absichtlich kaputt (z.B. «Quatsch») → **Kreispfeil** → die nächste freie Nummer steht wieder da. Jetzt die Rechnung **speichern**, aus der Liste wieder **öffnen** und auf denselben Reiter: Der Kreispfeil ist **weg**."
+     "soll": "Gehört zu Nr. 284. Neue Rechnung → Reiter **Rechnung** → im obersten Feld steht die nächste freie Nummer, und rechts darin ein **Kreispfeil**. Tipp die Nummer absichtlich kaputt (z.B. «Quatsch») → **Kreispfeil** → die nächste freie Nummer steht wieder da. Jetzt die Rechnung **speichern**, aus der Liste wieder **öffnen** und auf denselben Reiter: Der Kreispfeil ist **weg**.",
+     "bildschirm": "rechnungen"
     },
     {
      "nr": "466",
      "stern": true,
      "tun": "**Eine alte Sicherung geht noch**",
-     "soll": "Nur wenn du noch eine Sicherungsdatei aus einem **älteren Build** (vor 106) auf dem Handy oder in der Cloud hast. Mehr → **Zurücklesen** → diese alte Datei: Sie muss **genauso durchlaufen** wie eine neue. Im Bericht danach darf bei **„unbekannt“** eine Tabelle mitgezählt sein («address_templates») — das ist richtig so, die gibt es nicht mehr. Alles andere — Völker, Stände, Rechnungen, Eimer, Blühkalender — muss vollständig dastehen. Hast du keine alte Datei mehr, **lass die Zeile aus**."
+     "soll": "Nur wenn du noch eine Sicherungsdatei aus einem **älteren Build** (vor 106) auf dem Handy oder in der Cloud hast. Mehr → **Zurücklesen** → diese alte Datei: Sie muss **genauso durchlaufen** wie eine neue. Im Bericht danach darf bei **„unbekannt“** eine Tabelle mitgezählt sein («address_templates») — das ist richtig so, die gibt es nicht mehr. Alles andere — Völker, Stände, Rechnungen, Eimer, Blühkalender — muss vollständig dastehen. Hast du keine alte Datei mehr, **lass die Zeile aus**.",
+     "bildschirm": "sicherung"
     },
     {
      "nr": "467",
@@ -3213,19 +3424,22 @@
      "nr": "469",
      "stern": false,
      "tun": "**Ein Bild im Fehlerbericht groß ansehen**",
-     "soll": "Gehört zu Nr. 467 und 468. Mehr → **Fehlerberichte** → einen Eintrag antippen, bei dem **„· 1 Bild(er)“** oder mehr dabeisteht. Oben im Blatt steht der Daumennagel → **tipp ihn an**. Das Bild geht **bildschirmfüllend auf**, schwarzer Hintergrund, oben links ein **Kreuz** zum Schließen. Steht nur **ein** Bild im Bericht, heißt die Überschrift schlicht **„Bild“**; bei mehreren steht dort **„Bild 1 von 2“**. Jetzt drei Dinge: **(a)** mit zwei Fingern **aufziehen** — das Bild muss sich vergrößern lassen und schieben, bis du die Schrift auf dem Bildschirmabzug lesen kannst; **(b)** bei mehreren Bildern nach links **wischen** — das nächste kommt, und die Überschrift springt auf **„Bild 2 von 2“** (beim letzten geht es nicht weiter, das ist richtig); **(c)** das **Kreuz** → du bist wieder im Blatt des Berichts, und der Text darunter steht noch da. Tipp dann das **zweite** Vorschaubild an: Es muss **mit dem zweiten aufgehen**, nicht wieder mit dem ersten."
+     "soll": "Gehört zu Nr. 467 und 468. Mehr → **Fehlerberichte** → einen Eintrag antippen, bei dem **„· 1 Bild(er)“** oder mehr dabeisteht. Oben im Blatt steht der Daumennagel → **tipp ihn an**. Das Bild geht **bildschirmfüllend auf**, schwarzer Hintergrund, oben links ein **Kreuz** zum Schließen. Steht nur **ein** Bild im Bericht, heißt die Überschrift schlicht **„Bild“**; bei mehreren steht dort **„Bild 1 von 2“**. Jetzt drei Dinge: **(a)** mit zwei Fingern **aufziehen** — das Bild muss sich vergrößern lassen und schieben, bis du die Schrift auf dem Bildschirmabzug lesen kannst; **(b)** bei mehreren Bildern nach links **wischen** — das nächste kommt, und die Überschrift springt auf **„Bild 2 von 2“** (beim letzten geht es nicht weiter, das ist richtig); **(c)** das **Kreuz** → du bist wieder im Blatt des Berichts, und der Text darunter steht noch da. Tipp dann das **zweite** Vorschaubild an: Es muss **mit dem zweiten aufgehen**, nicht wieder mit dem ersten.",
+     "bildschirm": "berichte"
     },
     {
      "nr": "470",
      "stern": true,
      "tun": "**Ein Bild in Dateien groß ansehen**",
-     "soll": "Gehört zu Nr. 120. Mehr → **Dateien** → eine Karte mit einem **Bild** (JPG oder PNG; hast du keins, hinterleg eines über **„+ Datei“**) → die **Karte antippen** (nicht „Öffnen / Teilen“). Es geht derselbe Betrachter auf wie in Nr. 469 — nur steht oben **der Dateiname** statt einer Zählung. Aufziehen muss gehen, das **Kreuz** bringt dich zurück in die Liste. Dasselbe bei einer **PDF**-Karte: Dort muss weiterhin die **PDF-Ansicht** aufgehen, nicht der Bildbetrachter."
+     "soll": "Gehört zu Nr. 120. Mehr → **Dateien** → eine Karte mit einem **Bild** (JPG oder PNG; hast du keins, hinterleg eines über **„+ Datei“**) → die **Karte antippen** (nicht „Öffnen / Teilen“). Es geht derselbe Betrachter auf wie in Nr. 469 — nur steht oben **der Dateiname** statt einer Zählung. Aufziehen muss gehen, das **Kreuz** bringt dich zurück in die Liste. Dasselbe bei einer **PDF**-Karte: Dort muss weiterhin die **PDF-Ansicht** aufgehen, nicht der Bildbetrachter.",
+     "bildschirm": "dateien"
     },
     {
      "nr": "471",
      "stern": false,
      "tun": "**Ein Volk, das nichts brachte, steht in den Kopfzahlen**",
-     "soll": "Gehört zu Nr. 411 und 413. Mehr → **Erntebilanz**: Unter „von … bis“ steht eine graue Zeile **„〈n〉 Völker brachten in diesem Jahr nichts.“** (bei einem einzigen: **„1 Volk brachte in diesem Jahr nichts.“**) — die Zahl muss zu den Völkern passen, die unten mit **„nicht geerntet“** stehen. Trag an einem davon eine Ernte ein («4» kg) → die Zahl geht um eins herunter; trag an allen eine ein → die Zeile verschwindet ganz. Eine **0 kg** darf dort nirgends stehen."
+     "soll": "Gehört zu Nr. 411 und 413. Mehr → **Erntebilanz**: Unter „von … bis“ steht eine graue Zeile **„〈n〉 Völker brachten in diesem Jahr nichts.“** (bei einem einzigen: **„1 Volk brachte in diesem Jahr nichts.“**) — die Zahl muss zu den Völkern passen, die unten mit **„nicht geerntet“** stehen. Trag an einem davon eine Ernte ein («4» kg) → die Zahl geht um eins herunter; trag an allen eine ein → die Zeile verschwindet ganz. Eine **0 kg** darf dort nirgends stehen.",
+     "bildschirm": "erntebilanz"
     },
     {
      "nr": "472",
@@ -3237,7 +3451,8 @@
      "nr": "473",
      "stern": false,
      "tun": "**Ein Kundenname aus Leerzeichen**",
-     "soll": "Gehört zu Nr. 47. Reiter **Kunden** → **+** → ins Feld „Firma / Name“ nur **drei Leerzeichen** tippen → **Anlegen**: Unten muss **„Name erforderlich“** kommen und die Liste **unverändert** bleiben — keine neue Zeile ohne Namen. **Das war bis zu diesem Build falsch:** Der Kunde wurde angelegt und stand als leere Zeile da. Dann denselben Weg mit «  Hofladen Degen  » (je zwei Leerzeichen davor und dahinter) → **Anlegen**: In der Liste steht **„Hofladen Degen“** ohne Lücke davor, und der Kreis links trägt das **H**, nicht ein leeres Feld. Zum Schluss bei diesem Kunden das **⋮** → **Löschen**: In der Frage steht der Name in den **deutschen** Anführungszeichen — **„Hofladen Degen“ wirklich löschen?** —, nicht in geraden Zollzeichen. → **Abbrechen**, der Kunde bleibt."
+     "soll": "Gehört zu Nr. 47. Reiter **Kunden** → **+** → ins Feld „Firma / Name“ nur **drei Leerzeichen** tippen → **Anlegen**: Unten muss **„Name erforderlich“** kommen und die Liste **unverändert** bleiben — keine neue Zeile ohne Namen. **Das war bis zu diesem Build falsch:** Der Kunde wurde angelegt und stand als leere Zeile da. Dann denselben Weg mit «  Hofladen Degen  » (je zwei Leerzeichen davor und dahinter) → **Anlegen**: In der Liste steht **„Hofladen Degen“** ohne Lücke davor, und der Kreis links trägt das **H**, nicht ein leeres Feld. Zum Schluss bei diesem Kunden das **⋮** → **Löschen**: In der Frage steht der Name in den **deutschen** Anführungszeichen — **„Hofladen Degen“ wirklich löschen?** —, nicht in geraden Zollzeichen. → **Abbrechen**, der Kunde bleibt.",
+     "bildschirm": "kunden"
     },
     {
      "nr": "465",

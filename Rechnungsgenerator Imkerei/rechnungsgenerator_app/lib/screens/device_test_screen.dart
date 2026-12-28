@@ -288,11 +288,19 @@ class _DeviceTestScreenState extends State<DeviceTestScreen>
                 : _offen.add(abschnitt.title)),
           ));
       if (!offen) continue;
-      final ziel = ScreenBuilders.all.containsKey(abschnitt.screen)
-          ? abschnitt.screen
-          : null;
+      // Das Ziel der Zeile selbst, sonst das ihres Abschnitts, sonst
+      // keines. Ein Schlüssel, den diese App nicht bauen kann, zählt wie
+      // keiner — sonst liefe der Knopf ins Leere.
+      String? zielVon(DeviceTestLine zeile) {
+        for (final k in [zeile.screen, abschnitt.screen]) {
+          if (ScreenBuilders.all.containsKey(k)) return k;
+        }
+        return null;
+      }
+
       for (final zeile in zeilen) {
         final nr = zeile.number;
+        final ziel = zielVon(zeile);
         eintraege.add(() => _DeviceTestRow(
               key: ValueKey('zeile-$nr'),
               line: zeile,

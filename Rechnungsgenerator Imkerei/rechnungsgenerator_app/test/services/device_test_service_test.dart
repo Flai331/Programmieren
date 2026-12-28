@@ -80,6 +80,13 @@ void main() {
     for (final a in liste.sections.where((a) => a.screen.isNotEmpty)) {
       expect(ScreenBuilders.all.keys, contains(a.screen), reason: a.title);
     }
+    // Seit Build 134 nennt auch die einzelne Zeile ihren Bildschirm. Ein
+    // Tippfehler in docs/pruefliste-ziele.mjs fällt sonst erst am Gerät
+    // auf — als Knopf, der nichts tut.
+    for (final z in liste.lines.where((z) => z.screen.isNotEmpty)) {
+      expect(ScreenBuilders.all.keys, contains(z.screen),
+          reason: 'Nr. ${z.number}');
+    }
   });
 
   test('zweimal speichern gibt eine Zeile', () async {
