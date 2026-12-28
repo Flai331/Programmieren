@@ -50,6 +50,8 @@ export const bildschirmJeZeile = {
   '4807': 'vorlagen',
   '4808': 'vorlagen',
   '4809': 'vorlagen',
+  '4810': 'vorlagen',
+  '4811': 'vorlagen',
   '49': 'einlesen',
   '50': 'einlesen',
   '51': 'einlesen',

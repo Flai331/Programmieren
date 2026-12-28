@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 134 · 28. Dezember 2026
+Stand: Build 135 · 28. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -82,12 +82,33 @@ aufgeklappt hast, bleibt offen, auch nach dem Schließen der App.
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
+* **Ganz neu (Build 135)** — **kleine Felder im Entwurfsbogen lassen
+  sich wieder treffen.** Zwei Dinge klemmten dort, beide hat Nr. 4809
+  beschrieben.
+  **Die orange Ecke liegt jetzt draußen**, schräg unter der Feldecke,
+  genau wie die vier Griffstriche — nicht mehr **auf** dem Feld. Bei
+  einem kleingezogenen Feld deckte sie vorher die Striche zu, bei einem
+  sehr kleinen auch die Mitte, mit der man das Feld verschiebt. Am
+  rechten oder unteren Blattrand, wo draußen kein Platz ist, klappt sie
+  wie die Striche nach innen; das orange Quadrat bleibt dabei an der
+  Feldecke kleben.
+  **Ein Tipp auf einen Griffstrich geht an das Feld darunter.** Die
+  Striche sind fingerbreit und liegen neben ihrem Feld; stand dort ein
+  Nachbarfeld, fingen sie den Tipp ab und es geschah nichts. Liegt unter
+  dem Strich kein anderes Feld, bleibt die Auswahl stehen — ein knapp
+  verfehlter Griff hebt sie nicht mehr auf.
+  **Ziehen bleibt Ziehen:** Nur ein Tipp ohne Bewegung wird
+  durchgereicht; wer zieht, ändert weiter die Größe.
+  **Neu zu prüfen am Gerät: Nr. 4810 und 4811.** **Berichtigt**:
+  **Nr. 4809** (beschrieb den Mangel), **Nr. 6** (Build #135) und
+  **Nr. 829** (Dateiname).
+
 * **Ganz neu (Build 134)** — **„Hin da“ springt auf die Zeile, die du
   angetippt hast**, nicht mehr nur auf den Abschnitt. Bisher landetest du
   bei einer Lieferungs-Zeile mitten im Völker-Abschnitt trotzdem bei den
   Völkern und musstest dich von dort durchhangeln. Jetzt trägt jede Zeile,
   bei der aus ihrem Text sicher hervorgeht, wohin sie gehört, ihr eigenes
-  Ziel — **209 der 526 Zeilen**.
+  Ziel — **211 der 528 Zeilen**.
   **Das Wichtigste zuerst:** Die übrigen 317 springen weiter auf den
   Abschnitt, und das ist kein Mangel. Bei **196** davon zeigt der Abschnitt
   ohnehin schon auf den richtigen Bildschirm; die restlichen **121** nennen
@@ -153,14 +174,14 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
   Neu zu prüfen am Gerät: **Nr. 4805 bis 4809**. **Berichtigt**, nicht
   ergänzt: **Nr. 6** (Build #131) und **Nr. 4802** — dort stand, woran es
   liegt und dass ich die Griffe breiter mache; das ist jetzt geschehen.
-  Noch nicht behoben: Bei einem **sehr kleinen** Feld (unter rund 12
-  Punkten) verdeckt die orange Ecke einen Teil der Griffe, und die Griffe
-  des ausgewählten Feldes fangen im Umkreis von 24 Punkten auch Tipper
-  ab, die dem **Nachbarfeld** gelten.
+  **Das konnte dieser Build noch nicht:** Bei einem **sehr kleinen** Feld
+  verdeckte die orange Ecke einen Teil der Griffe, und die Griffe des
+  ausgewählten Feldes fingen auch Tipper ab, die dem **Nachbarfeld**
+  galten. Beides ist seit Build 135 behoben — siehe oben.
 * **Ganz neu (Build 130)** — **diese Liste steckt jetzt in der
   Test-App.** Statt den Ausdruck mitzuschleppen, kannst du sie am Handy
   abarbeiten: Mehr → Karte **Test-App** → **Gerätetest abarbeiten**.
-  Alle 526 Zeilen stehen darin, mit denselben Nummern wie hier, nach den
+  Alle 528 Zeilen stehen darin, mit denselben Nummern wie hier, nach den
   sechzehn Abschnitten sortiert und zugeklappt. Je Zeile ein Haken, ein
   Notizfeld und ein Knopf **Bild dazu** (Kamera **oder** Galerie). Ein
   Knopf **Hin da** springt auf den Bildschirm, zu dem der Abschnitt
@@ -242,23 +263,23 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 | ★ 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | ★ 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| ★ 6 | Mehr → die Überschrift **App-Information** antippen (seit Build 126 steht sie zugeklappt da) | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #134**, **Datenbankversion 46**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| ★ 6 | Mehr → die Überschrift **App-Information** antippen (seit Build 126 steht sie zugeklappt da) | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #135**, **Datenbankversion 46**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 | ★ 701 | **Das neue Symbol** | Auf dem Startbildschirm und in der App-Übersicht nachsehen: **BeeBrain** zeigt die **Biene** auf Weiß, **BeeBrain Test** dieselbe Biene auf **hellem Orange** mit rotem Schild **„TEST“**. Beide sind auf den ersten Blick zu unterscheiden, nichts ist am Rand abgeschnitten. Steht noch „BB“ da: Handy einmal neu starten, manche Startbildschirme merken sich das alte Bild. | |
-| ★ 818 | Nur in der **Test-App**: Mehr → ganz nach unten zur Karte **Test-App** → **Gerätetest abarbeiten** | Die Prüfliste geht auf. Oben steht **0 von 526** abgehakt, davon **0 von 118** mit Stern, darunter der Schalter **„Nur die Sternzeilen“** und sechzehn orange Überschriften, alle **zugeklappt**. Das ist dieselbe Liste wie in diesem Ausdruck, mit denselben Nummern. | |
+| ★ 818 | Nur in der **Test-App**: Mehr → ganz nach unten zur Karte **Test-App** → **Gerätetest abarbeiten** | Die Prüfliste geht auf. Oben steht **0 von 528** abgehakt, davon **0 von 118** mit Stern, darunter der Schalter **„Nur die Sternzeilen“** und sechzehn orange Überschriften, alle **zugeklappt**. Das ist dieselbe Liste wie in diesem Ausdruck, mit denselben Nummern. | |
 | ★ 819 | In der **echten App** an derselben Stelle nachsehen | Die ganze Karte **Test-App** gibt es dort nicht, also auch keinen Gerätetest. Steht sie doch da, schreib mir das — die Karte gehört nur in die Test-App. | |
 | 820 | Die erste Überschrift **„Die App auf den neuesten Stand bringen“** antippen | Sie klappt auf, der Pfeil zeigt **nach oben**, und rechts steht **0/21**. Darunter stehen die einundzwanzig Zeilen dieses Abschnitts — die sieben von oben, Nr. 701 und die dreizehn neuen zum Gerätetest selbst — Nummer, fetter Text wie im Ausdruck, ein Notizfeld und die Knöpfe **Bild dazu** und **Hin da**. | |
-| ★ 821 | Bei Nr. 1 den Haken setzen, dann **die App ganz schließen** und wieder öffnen | Oben steht **1 von 526**, am Abschnitt **1/24**, und der Haken bei Nr. 1 ist noch da. Ein Haken wird **sofort** gespeichert — nicht erst beim Verlassen der Seite. | |
+| ★ 821 | Bei Nr. 1 den Haken setzen, dann **die App ganz schließen** und wieder öffnen | Oben steht **1 von 528**, am Abschnitt **1/24**, und der Haken bei Nr. 1 ist noch da. Ein Haken wird **sofort** gespeichert — nicht erst beim Verlassen der Seite. | |
 | ★ 822 | Bei Nr. 2 ins **Notizfeld** tippen, etwas schreiben, dann **neben das Feld** tippen. Danach App schließen und wieder öffnen | Die Notiz steht noch da. Auch wenn du die App **wegwischst**, ohne neben das Feld zu tippen, ist sie beim nächsten Öffnen da. Fehlt sie, schreib mir, was du getan hast, bevor sie weg war. | |
-| ★ 823 | Den Schalter **„Nur die Sternzeilen“** anschalten und die Liste von oben bis unten durchsehen | Es bleiben **elf** Überschriften statt sechzehn. Diese fünf sind ganz weg, weil sie keine einzige Sternzeile haben: **Wo was steht**, **Den Betrieb eintragen**, **Februar / März**, **Mai / Juni**, **August / September**. Die Zahl oben (**von 526**) bleibt, die Zähler an den Überschriften zählen jetzt nur die Sternzeilen. | |
+| ★ 823 | Den Schalter **„Nur die Sternzeilen“** anschalten und die Liste von oben bis unten durchsehen | Es bleiben **elf** Überschriften statt sechzehn. Diese fünf sind ganz weg, weil sie keine einzige Sternzeile haben: **Wo was steht**, **Den Betrieb eintragen**, **Februar / März**, **Mai / Juni**, **August / September**. Die Zahl oben (**von 528**) bleibt, die Zähler an den Überschriften zählen jetzt nur die Sternzeilen. | |
 | 824 | App schließen und wieder öffnen | Der Schalter steht noch auf **an**. Er merkt sich seinen Stand — du sollst nicht bei jedem Öffnen neu umschalten müssen. | |
 | ★ 825 | Den Schalter wieder ausschalten. Bei einer Zeile **Bild dazu** antippen | Zwei Möglichkeiten stehen zur Wahl: **Foto aufnehmen** und **Aus Galerie wählen**. Beides muss gehen. Nach dem Wählen steht unter der Zeile ein kleines Bild (72 Punkte im Quadrat) mit einem **schwarzen Kreuz** in der rechten oberen Ecke. | |
 | 826 | Das kleine Bild antippen (nicht das Kreuz) | Es geht groß auf, wie bei den Maßnahmenfotos: zum Zoomen und Wischen. Zurück mit dem Pfeil oben links. | |
 | ★ 827 | Jetzt das **Kreuz** antippen — erst **Behalten**, dann noch einmal und **Wegnehmen** | Bei **Behalten** passiert nichts, das Bild bleibt. Bei **Wegnehmen** verschwindet es. Ein Fehlgriff auf dem Handy darf nicht gleich löschen — darum die Zwischenfrage. | |
-| ★ 828 | Bei einer Zeile **Hin da** antippen | Die App springt auf den Bildschirm, auf dem **diese Zeile** geprüft wird. Hat die Zeile kein eigenes Ziel, ist es der ihres Abschnitts — das ist bei 317 der 526 Zeilen so und richtig. Zurück mit dem Pfeil oben links, und die Prüfliste steht wieder genauso da, aufgeklappt wie vorher. | |
+| ★ 828 | Bei einer Zeile **Hin da** antippen | Die App springt auf den Bildschirm, auf dem **diese Zeile** geprüft wird. Hat die Zeile kein eigenes Ziel, ist es der ihres Abschnitts — das ist bei 317 der 528 Zeilen so und richtig. Zurück mit dem Pfeil oben links, und die Prüfliste steht wieder genauso da, aufgeklappt wie vorher. | |
 | ★ 8281 | Im Abschnitt **März / April** die Zeile **Nr. 166 „Die Lieferung“** suchen und **Hin da** antippen — danach im Abschnitt **Juli / August** dasselbe bei **Nr. 2801 „Die Lupe aufmachen“** | Bei **166** landest du auf **Einkäufe** (Lastwagen-Symbol, Knopf „Lieferung“), **nicht** bei den Völkern, obwohl die Zeile in einem Völker-Abschnitt steht. Bei **2801** geht die **Lupe** auf. Beide Male führt der Pfeil oben links zurück in die Prüfliste, an dieselbe Stelle. Springt eine der beiden zu den Völkern, ist die Zuordnung nicht angekommen — schreib mir die Nummer. | |
-| ★ 829 | Ganz unten **Ergebnis ausgeben** antippen | Der Teilen-Dialog von Android geht auf mit einer Datei `BeeBrain-Geraetetest-Build134.txt`. Schick sie mir. Darin stehen **nur** die Zeilen, an denen etwas steht — Haken, Notiz oder Bild — mit Abschnittsüberschrift, Nummer, Haken und der Zahl der Bilder. Oben Buildnummer, Datum und der Stand. Die 500 unberührten Zeilen stehen **nicht** darin; eine Datei voller leerer Zeilen hilft keinem. | |
-| ★ 830 | Zum Schluss, **und nur in der Test-App**: ein paar Haken setzen, ein Bild dazu, dann Mehr → Test-App → **Alles zurücksetzen**. Danach wieder in den Gerätetest | Deine Haken, Notizen **und Bilder stehen noch genauso da**. Das ist Absicht: Du prüfst das Zurücksetzen selbst (Nr. 1646) — würde dabei dein Prüfstand mitgelöscht, müsstest du danach 526 Zeilen von vorn abhaken. Die Prüfbilder liegen darum in einem eigenen Ordner, den das Zurücksetzen nicht anfasst. Ist nach dem Zurücksetzen etwas weg oder zeigt ein Bild ein **kaputtes Bildsymbol**, schreib mir das sofort. | |
+| ★ 829 | Ganz unten **Ergebnis ausgeben** antippen | Der Teilen-Dialog von Android geht auf mit einer Datei `BeeBrain-Geraetetest-Build135.txt`. Schick sie mir. Darin stehen **nur** die Zeilen, an denen etwas steht — Haken, Notiz oder Bild — mit Abschnittsüberschrift, Nummer, Haken und der Zahl der Bilder. Oben Buildnummer, Datum und der Stand. Die 500 unberührten Zeilen stehen **nicht** darin; eine Datei voller leerer Zeilen hilft keinem. | |
+| ★ 830 | Zum Schluss, **und nur in der Test-App**: ein paar Haken setzen, ein Bild dazu, dann Mehr → Test-App → **Alles zurücksetzen**. Danach wieder in den Gerätetest | Deine Haken, Notizen **und Bilder stehen noch genauso da**. Das ist Absicht: Du prüfst das Zurücksetzen selbst (Nr. 1646) — würde dabei dein Prüfstand mitgelöscht, müsstest du danach 528 Zeilen von vorn abhaken. Die Prüfbilder liegen darum in einem eigenen Ordner, den das Zurücksetzen nicht anfasst. Ist nach dem Zurücksetzen etwas weg oder zeigt ein Bild ein **kaputtes Bildsymbol**, schreib mir das sofort. | |
 | ★ 831 | **Die umgebauten Dialoge, eine Runde** — fünf Stück, jeweils aufmachen, etwas eintippen, bestätigen, und **noch einmal aufmachen**: Kunden → Plus (**Neuer Kunde**) · ein Lagerposten → Glasgröße **von Hand** · Wanderbuch → **Zeile im Kopf des Ausdrucks** · Mehr → Einstellungen → ein **Mahntext** · Honiglager → **Eimer-Code von Hand** | Jedes Mal: Der Dialog geht auf, die Tastatur kommt, das Eingetippte bleibt beim Blättern im Dialog stehen, **Bestätigen** übernimmt es, und beim zweiten Aufmachen steht der Wert wieder drin. **Kein Absturz, keine rote Flimmerseite** — genau darauf kommt es hier an. | |
 | 832 | Dieselben fünf noch einmal, aber mit **Abbrechen** (oder mit dem Zurück-Wisch) statt Bestätigen | Nichts ändert sich, und jeder lässt sich **gleich danach wieder aufmachen**. Abgebrochen wird öfter als bestätigt; gerade dieser Weg war der, auf dem die App beim ersten Versuch abgebrochen wäre. | |
 
@@ -348,7 +369,9 @@ Volk.
 | ★ 4806 | **Blättern verschiebt nichts** | Gleicher Weg. **Ohne** vorher ein Feld anzutippen (oder nach einem Tipp auf den weißen Grund): Wisch mitten über den Bogen auf und ab, als wolltest du die Seite blättern — am besten über dem **Kopfbereich**, der ist fast so breit wie das Blatt. Die **Seite muss blättern**, und **kein Feld darf sich verschieben**. Sieh danach nach, ob der Bogen noch genauso aussieht wie vorher. Das ist wichtig, weil Verschobenes **sofort gespeichert** wird. | |
 | ★ 4807 | **Erst antippen, dann ziehen** | Gleicher Weg. Tipp ein Feld an, **dann** zieh es **senkrecht** ein Stück nach unten: Es muss **mitgehen**, und die Seite darf dabei **nicht blättern**. Das ging bis Build 130 gar nicht. Tipp jetzt auf den weißen Grund (Auswahl weg) und zieh an **derselben Stelle** noch einmal: Jetzt muss **die Seite** blättern und das Feld **stehen bleiben**. | |
 | 4808 | **Ein Feld ganz oben am Blattrand** | Gleicher Weg. Zieh ein Feld (z. B. den Adressblock) ganz nach **oben an den Blattrand** und lass los. Tipp es an: Der obere Strich hat dort **kein Platz draußen** und liegt deshalb **auf** dem Feld — er ist dann **schmaler**. Prüf das Wichtige: Das Feld muss sich **trotzdem noch verschieben** lassen, wenn du es in der Mitte anfasst. Dasselbe am **linken** Rand. | |
-| 4809 | **Was an kleinen Feldern noch klemmt** | Gleicher Weg. Zieh ein Feld ganz klein (an der orangen Ecke, bis es nicht kleiner wird). Erwartet, **kein Fehler**: Die orange Ecke verdeckt dann einen Teil der Striche, und bei einem sehr kleinen Feld liegt auch die Mitte darunter, wo man sonst zum Verschieben anfasst. Außerdem fangen die Striche des ausgewählten Feldes Tipper ab, die einem **dicht daneben stehenden** Feld gelten. **Schreib mir, ob dich das bei der Arbeit stört** — dann bau ich es um. | |
+| 4809 | **Die orange Ecke deckt nichts mehr zu** | Gleicher Weg wie Nr. 4802. Zieh ein Feld an der orangen Ecke ganz klein, bis es nicht kleiner wird, und lass los. Jetzt müssen **alle vier orangen Striche frei zu sehen** sein und die orange Ecke **schräg unter der rechten unteren Feldecke** stehen, nicht auf dem Feld. Fass das kleine Feld **in der Mitte** an und verschieb es: Das muss gehen — vorher lag dort die Ecke und machte es größer statt es zu verschieben. | |
+| 4810 | **Ein Tipp neben dem Feld trifft den Nachbarn** | Gleicher Weg. Schieb zwei Felder so dicht nebeneinander, dass **keine Fingerbreite** dazwischen bleibt (z. B. Adressblock und Datum). Tipp das **linke** an — seine Striche stehen jetzt teils über dem rechten. Tipp nun auf das **rechte** Feld, dort wo der Strich des linken darüberliegt: Der **Rahmen muss aufs rechte Feld springen**. Bis Build 134 geschah dort nichts. | |
+| 4811 | **Ein Fehlgriff hebt die Auswahl nicht auf** | Gleicher Weg. Tipp ein Feld an, das **ringsum frei** steht. Tipp jetzt knapp **daneben auf einen seiner Striche** — also nicht auf das Feld, aber auch nicht weit weg. Der Rahmen muss **stehen bleiben**. Tipp danach deutlich weiter weg auf den **weißen Grund**: Jetzt muss er **verschwinden**. Zieh zum Schluss noch einmal an einem Strich: Die Größe muss sich **weiterhin ändern lassen**. | |
 | ★ 49 | **Daten aus dem Rechnungsgenerator** | Mehr → Daten übernehmen: Absender, Bankdaten, Farben. Das Logo geht nur über eine Datei. | |
 | ★ 50 | **Was nicht mitkommt, steht da** | Nimm eine Datei aus dem Rechnungsgenerator, in der **Rechnungen** stehen. Nach dem Übernehmen muss unter den Hinweisen eine Zeile stehen, die die **Anzahl nennt** („3 Rechnungen stehen in der Datei – übernommen wurden sie nicht“). Der alte Satz „Rechnungen sind nicht dabei“ darf dann **nicht** mehr kommen. Bis Build 92 kam genau der, und die Rechnungen fielen still unter den Tisch. | |
 | ★ 51 | **Artikel aus der Datei** | Steht in derselben Datei eine **Artikel**-Liste, muss auch dafür eine Zeile mit Anzahl kommen und auf den Reiter **„Artikel“** verweisen. Steht keine darin, darf dazu **gar nichts** stehen. In der Kopfzeile („Übernommen: …“) dürfen Artikel und Rechnungen **nicht** auftauchen — übernommen werden sie nicht. | |

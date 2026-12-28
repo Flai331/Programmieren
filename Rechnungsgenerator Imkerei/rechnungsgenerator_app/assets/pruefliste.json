@@ -1,5 +1,5 @@
 {
- "build": 134,
+ "build": 135,
  "abschnitte": [
   {
    "titel": "Die App auf den neuesten Stand bringen",
@@ -39,7 +39,7 @@
      "nr": "6",
      "stern": true,
      "tun": "Mehr → die Überschrift **App-Information** antippen (seit Build 126 steht sie zugeklappt da)",
-     "soll": "Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #134**, **Datenbankversion 46**, dazu eine Zeile **Gerät** mit «arm64 · 64-Bit» oder «arm · 32-Bit» — Klartext, kein «android…»-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort «arm64», kann das kleine 42-MB-Paket wieder das einzige werden."
+     "soll": "Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #135**, **Datenbankversion 46**, dazu eine Zeile **Gerät** mit «arm64 · 64-Bit» oder «arm · 32-Bit» — Klartext, kein «android…»-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort «arm64», kann das kleine 42-MB-Paket wieder das einzige werden."
     },
     {
      "nr": "7",
@@ -58,7 +58,7 @@
      "nr": "818",
      "stern": true,
      "tun": "Nur in der **Test-App**: Mehr → ganz nach unten zur Karte **Test-App** → **Gerätetest abarbeiten**",
-     "soll": "Die Prüfliste geht auf. Oben steht **0 von 526** abgehakt, davon **0 von 118** mit Stern, darunter der Schalter **„Nur die Sternzeilen“** und sechzehn orange Überschriften, alle **zugeklappt**. Das ist dieselbe Liste wie in diesem Ausdruck, mit denselben Nummern."
+     "soll": "Die Prüfliste geht auf. Oben steht **0 von 528** abgehakt, davon **0 von 118** mit Stern, darunter der Schalter **„Nur die Sternzeilen“** und sechzehn orange Überschriften, alle **zugeklappt**. Das ist dieselbe Liste wie in diesem Ausdruck, mit denselben Nummern."
     },
     {
      "nr": "819",
@@ -76,7 +76,7 @@
      "nr": "821",
      "stern": true,
      "tun": "Bei Nr. 1 den Haken setzen, dann **die App ganz schließen** und wieder öffnen",
-     "soll": "Oben steht **1 von 526**, am Abschnitt **1/24**, und der Haken bei Nr. 1 ist noch da. Ein Haken wird **sofort** gespeichert — nicht erst beim Verlassen der Seite."
+     "soll": "Oben steht **1 von 528**, am Abschnitt **1/24**, und der Haken bei Nr. 1 ist noch da. Ein Haken wird **sofort** gespeichert — nicht erst beim Verlassen der Seite."
     },
     {
      "nr": "822",
@@ -88,7 +88,7 @@
      "nr": "823",
      "stern": true,
      "tun": "Den Schalter **„Nur die Sternzeilen“** anschalten und die Liste von oben bis unten durchsehen",
-     "soll": "Es bleiben **elf** Überschriften statt sechzehn. Diese fünf sind ganz weg, weil sie keine einzige Sternzeile haben: **Wo was steht**, **Den Betrieb eintragen**, **Februar / März**, **Mai / Juni**, **August / September**. Die Zahl oben (**von 526**) bleibt, die Zähler an den Überschriften zählen jetzt nur die Sternzeilen."
+     "soll": "Es bleiben **elf** Überschriften statt sechzehn. Diese fünf sind ganz weg, weil sie keine einzige Sternzeile haben: **Wo was steht**, **Den Betrieb eintragen**, **Februar / März**, **Mai / Juni**, **August / September**. Die Zahl oben (**von 528**) bleibt, die Zähler an den Überschriften zählen jetzt nur die Sternzeilen."
     },
     {
      "nr": "824",
@@ -118,7 +118,7 @@
      "nr": "828",
      "stern": true,
      "tun": "Bei einer Zeile **Hin da** antippen",
-     "soll": "Die App springt auf den Bildschirm, auf dem **diese Zeile** geprüft wird. Hat die Zeile kein eigenes Ziel, ist es der ihres Abschnitts — das ist bei 317 der 526 Zeilen so und richtig. Zurück mit dem Pfeil oben links, und die Prüfliste steht wieder genauso da, aufgeklappt wie vorher."
+     "soll": "Die App springt auf den Bildschirm, auf dem **diese Zeile** geprüft wird. Hat die Zeile kein eigenes Ziel, ist es der ihres Abschnitts — das ist bei 317 der 528 Zeilen so und richtig. Zurück mit dem Pfeil oben links, und die Prüfliste steht wieder genauso da, aufgeklappt wie vorher."
     },
     {
      "nr": "8281",
@@ -130,13 +130,13 @@
      "nr": "829",
      "stern": true,
      "tun": "Ganz unten **Ergebnis ausgeben** antippen",
-     "soll": "Der Teilen-Dialog von Android geht auf mit einer Datei «BeeBrain-Geraetetest-Build134.txt». Schick sie mir. Darin stehen **nur** die Zeilen, an denen etwas steht — Haken, Notiz oder Bild — mit Abschnittsüberschrift, Nummer, Haken und der Zahl der Bilder. Oben Buildnummer, Datum und der Stand. Die 500 unberührten Zeilen stehen **nicht** darin; eine Datei voller leerer Zeilen hilft keinem."
+     "soll": "Der Teilen-Dialog von Android geht auf mit einer Datei «BeeBrain-Geraetetest-Build135.txt». Schick sie mir. Darin stehen **nur** die Zeilen, an denen etwas steht — Haken, Notiz oder Bild — mit Abschnittsüberschrift, Nummer, Haken und der Zahl der Bilder. Oben Buildnummer, Datum und der Stand. Die 500 unberührten Zeilen stehen **nicht** darin; eine Datei voller leerer Zeilen hilft keinem."
     },
     {
      "nr": "830",
      "stern": true,
      "tun": "Zum Schluss, **und nur in der Test-App**: ein paar Haken setzen, ein Bild dazu, dann Mehr → Test-App → **Alles zurücksetzen**. Danach wieder in den Gerätetest",
-     "soll": "Deine Haken, Notizen **und Bilder stehen noch genauso da**. Das ist Absicht: Du prüfst das Zurücksetzen selbst (Nr. 1646) — würde dabei dein Prüfstand mitgelöscht, müsstest du danach 526 Zeilen von vorn abhaken. Die Prüfbilder liegen darum in einem eigenen Ordner, den das Zurücksetzen nicht anfasst. Ist nach dem Zurücksetzen etwas weg oder zeigt ein Bild ein **kaputtes Bildsymbol**, schreib mir das sofort."
+     "soll": "Deine Haken, Notizen **und Bilder stehen noch genauso da**. Das ist Absicht: Du prüfst das Zurücksetzen selbst (Nr. 1646) — würde dabei dein Prüfstand mitgelöscht, müsstest du danach 528 Zeilen von vorn abhaken. Die Prüfbilder liegen darum in einem eigenen Ordner, den das Zurücksetzen nicht anfasst. Ist nach dem Zurücksetzen etwas weg oder zeigt ein Bild ein **kaputtes Bildsymbol**, schreib mir das sofort."
     },
     {
      "nr": "831",
@@ -546,8 +546,22 @@
     {
      "nr": "4809",
      "stern": false,
-     "tun": "**Was an kleinen Feldern noch klemmt**",
-     "soll": "Gleicher Weg. Zieh ein Feld ganz klein (an der orangen Ecke, bis es nicht kleiner wird). Erwartet, **kein Fehler**: Die orange Ecke verdeckt dann einen Teil der Striche, und bei einem sehr kleinen Feld liegt auch die Mitte darunter, wo man sonst zum Verschieben anfasst. Außerdem fangen die Striche des ausgewählten Feldes Tipper ab, die einem **dicht daneben stehenden** Feld gelten. **Schreib mir, ob dich das bei der Arbeit stört** — dann bau ich es um.",
+     "tun": "**Die orange Ecke deckt nichts mehr zu**",
+     "soll": "Gleicher Weg wie Nr. 4802. Zieh ein Feld an der orangen Ecke ganz klein, bis es nicht kleiner wird, und lass los. Jetzt müssen **alle vier orangen Striche frei zu sehen** sein und die orange Ecke **schräg unter der rechten unteren Feldecke** stehen, nicht auf dem Feld. Fass das kleine Feld **in der Mitte** an und verschieb es: Das muss gehen — vorher lag dort die Ecke und machte es größer statt es zu verschieben.",
+     "bildschirm": "vorlagen"
+    },
+    {
+     "nr": "4810",
+     "stern": false,
+     "tun": "**Ein Tipp neben dem Feld trifft den Nachbarn**",
+     "soll": "Gleicher Weg. Schieb zwei Felder so dicht nebeneinander, dass **keine Fingerbreite** dazwischen bleibt (z. B. Adressblock und Datum). Tipp das **linke** an — seine Striche stehen jetzt teils über dem rechten. Tipp nun auf das **rechte** Feld, dort wo der Strich des linken darüberliegt: Der **Rahmen muss aufs rechte Feld springen**. Bis Build 134 geschah dort nichts.",
+     "bildschirm": "vorlagen"
+    },
+    {
+     "nr": "4811",
+     "stern": false,
+     "tun": "**Ein Fehlgriff hebt die Auswahl nicht auf**",
+     "soll": "Gleicher Weg. Tipp ein Feld an, das **ringsum frei** steht. Tipp jetzt knapp **daneben auf einen seiner Striche** — also nicht auf das Feld, aber auch nicht weit weg. Der Rahmen muss **stehen bleiben**. Tipp danach deutlich weiter weg auf den **weißen Grund**: Jetzt muss er **verschwinden**. Zieh zum Schluss noch einmal an einem Strich: Die Größe muss sich **weiterhin ändern lassen**.",
      "bildschirm": "vorlagen"
     },
     {

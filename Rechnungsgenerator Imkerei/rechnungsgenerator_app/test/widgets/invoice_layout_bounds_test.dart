@@ -505,4 +505,187 @@ void main() {
       expect(danach['probe']?.flipV, isTrue);
     });
   });
+
+  group('Kleine Felder lassen sich treffen (Build 135)', () {
+    // Zwei Felder nebeneinander, so dicht, dass die Griffe des einen
+    // über dem anderen liegen. Genau dort gingen bis Build 134 Tipper
+    // verloren, die dem Nachbarn galten. a liegt obenauf: Gezeichnet
+    // wird in der Reihenfolge der Liste, das letzte liegt oben.
+    Future<void> zeigeZwei(
+      WidgetTester tester, {
+      required ElementPos a,
+      required ElementPos b,
+    }) async {
+      tester.view.physicalSize = const Size(900, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: blattBreite,
+            child: InvoiceLayoutCanvas(
+              elements: [
+                for (final id in ['b', 'a'])
+                  LayoutElement(
+                    id: id,
+                    label: id,
+                    builder: (_) => Text('Feld $id'),
+                  ),
+              ],
+              initialLayout: {'a': a, 'b': b},
+              onLayoutChanged: (_) {},
+            ),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tapAt(tester.getCenter(find.text('Feld a')));
+      await tester.pumpAndSettle();
+    }
+
+    Finder griffVon(String id, String name) =>
+        find.byKey(ValueKey('griff_${name}_$id'));
+
+    // Wie weit das orange Quadrat von der oberen linken Ecke seiner
+    // Grifffläche entfernt sitzt. Die Fläche ist 24 Punkte breit, das
+    // Quadrat 16 — oben links angeschlagen liegt seine Mitte bei 8,
+    // unten rechts bei 16.
+    Offset quadratVersatz(WidgetTester tester) {
+      final feld = griff('ecke');
+      return tester.getCenter(find.descendant(
+              of: feld, matching: find.byIcon(Icons.open_in_full))) -
+          tester.getTopLeft(feld);
+    }
+
+    testWidgets('die Ecke sitzt draußen, wie die Kantengriffe',
+        (tester) async {
+      // Mitten auf dem Blatt ist ringsum Platz, also liegt jeder Griff
+      // außerhalb des Feldes — die Ecke auch. Früher saß sie 24 Punkte
+      // weiter innen und deckte ein kleines Feld zu.
+      await zeigeUndWaehle(
+          tester, const ElementPos(x: 200, y: 300, w: 60, h: 40));
+      final ecke = tester.getTopLeft(griff('ecke'));
+      expect(ecke.dx, tester.getTopLeft(griff('rechts')).dx,
+          reason: 'Die Ecke steht in derselben Spalte wie der rechte '
+              'Kantengriff — draußen an der Kante');
+      expect(ecke.dy, tester.getTopLeft(griff('unten')).dy,
+          reason: 'Und in derselben Zeile wie der untere');
+      // Das Quadrat sitzt an der Ecke des Elements, hier also oben
+      // links in seiner Fläche.
+      final versatz = quadratVersatz(tester);
+      expect(versatz.dx, lessThan(12),
+          reason: 'Das orange Quadrat klebt an der Elementecke, nicht '
+              'am äußeren Rand des Griffs');
+      expect(versatz.dy, lessThan(12));
+    });
+
+    testWidgets('am Blattrand klappt sie nach innen', (tester) async {
+      // Unten rechts ist kein Platz mehr. Dann muss sie nach innen,
+      // sonst läge sie außerhalb der Zeichenfläche und wäre nicht
+      // mehr anzufassen.
+      await zeigeUndWaehle(
+          tester, const ElementPos(x: 520, y: 780, w: 70, h: 55));
+      final bogen = find.byType(InvoiceLayoutCanvas);
+      final ecke = griff('ecke');
+      expect(tester.getBottomRight(ecke).dx,
+          lessThanOrEqualTo(tester.getBottomRight(bogen).dx),
+          reason: 'Die Ecke darf nicht über den rechten Blattrand '
+              'hinausragen');
+      expect(tester.getBottomRight(ecke).dy,
+          lessThanOrEqualTo(tester.getBottomRight(bogen).dy),
+          reason: 'Und nicht über den unteren');
+      expect(tester.getTopLeft(ecke).dx,
+          tester.getTopLeft(griff('rechts')).dx,
+          reason: 'Auch eingeklappt bleibt sie bei ihrem Kantengriff');
+      // Eingeklappt liegt die Elementecke auf der anderen Seite der
+      // Grifffläche, das Quadrat also unten rechts.
+      final versatz = quadratVersatz(tester);
+      expect(versatz.dx, greaterThan(12),
+          reason: 'Nach innen geklappt sitzt das Quadrat unten rechts — '
+              'wieder an der Elementecke');
+      expect(versatz.dy, greaterThan(12));
+    });
+
+    testWidgets('ein Tipp auf einen Griff geht an das Feld darunter',
+        (tester) async {
+      // Der rechte Griff von a ist 24 Punkte breit und liegt damit auf
+      // b. Wer dort tippt, meint b — nicht den Griff von a.
+      await zeigeZwei(
+        tester,
+        a: const ElementPos(x: 100, y: 100, w: 100, h: 50),
+        b: const ElementPos(x: 205, y: 100, w: 100, h: 50),
+      );
+      expect(griffVon('a', 'rechts'), findsOneWidget,
+          reason: 'a ist ausgewählt, also stehen seine Griffe da');
+
+      await tester.tapAt(tester.getCenter(griffVon('a', 'rechts')));
+      await tester.pumpAndSettle();
+
+      expect(griffVon('b', 'rechts'), findsOneWidget,
+          reason: 'Der Tipp lag über b — jetzt ist b ausgewählt');
+      expect(griffVon('a', 'rechts'), findsNothing);
+    });
+
+    testWidgets('über leerem Grund bleibt die Auswahl stehen',
+        (tester) async {
+      // Hier liegt unter dem Griff nichts. Die Auswahl aufzuheben, weil
+      // jemand den Griff knapp verfehlt hat, wäre ärgerlicher als gar
+      // nichts zu tun.
+      await zeigeZwei(
+        tester,
+        a: const ElementPos(x: 100, y: 100, w: 100, h: 50),
+        b: const ElementPos(x: 100, y: 600, w: 100, h: 50),
+      );
+      await tester.tapAt(tester.getCenter(griffVon('a', 'rechts')));
+      await tester.pumpAndSettle();
+
+      expect(griffVon('a', 'rechts'), findsOneWidget,
+          reason: 'a bleibt ausgewählt');
+      expect(griffVon('b', 'rechts'), findsNothing);
+    });
+
+    testWidgets('ein verdecktes Feld wird nicht hervorgeholt',
+        (tester) async {
+      // a liegt auf dem großen b und klebt am linken Blattrand, darum
+      // klappt sein linker Griff nach innen und liegt auf a selbst.
+      // Dort sieht man a, nicht b — also darf der Tipp nicht b
+      // hervorholen, nur weil b an derselben Stelle auch liegt.
+      await zeigeZwei(
+        tester,
+        a: const ElementPos(x: 0, y: 150, w: 60, h: 40),
+        b: const ElementPos(x: 0, y: 100, w: 300, h: 200),
+      );
+      await tester.tapAt(tester.getCenter(griffVon('a', 'links')));
+      await tester.pumpAndSettle();
+
+      expect(griffVon('a', 'links'), findsOneWidget,
+          reason: 'a bleibt ausgewählt — dort ist a zu sehen');
+      expect(griffVon('b', 'links'), findsNothing);
+    });
+
+    testWidgets('ziehen geht weiter, der Tipp nimmt es dem Zug nicht weg',
+        (tester) async {
+      // Der neue Tipp-Erkenner sitzt auf demselben Griff wie der Zug.
+      // Gewinnt er die Geste, ließe sich nichts mehr vergrößern.
+      await zeigeZwei(
+        tester,
+        a: const ElementPos(x: 100, y: 100, w: 100, h: 50),
+        b: const ElementPos(x: 205, y: 100, w: 100, h: 50),
+      );
+      final vorher = tester.getTopLeft(griffVon('a', 'rechts')).dx;
+      await ziehAb(tester, tester.getCenter(griffVon('a', 'rechts')),
+          const Offset(60, 0));
+
+      expect(griffVon('a', 'rechts'), findsOneWidget,
+          reason: 'Nach einem Zug ist immer noch a ausgewählt — der '
+              'Tipp-Erkenner darf die Auswahl nicht an b abgeben');
+      // Von den 60 gezogenen Punkten kommen 36 an: Die ersten Schritte
+      // gehen drauf, bis der Zug-Erkenner die Geste für sich
+      // entschieden hat. Das war vor Build 135 genauso — geprüft wird
+      // hier, dass überhaupt noch gezogen wird.
+      expect(tester.getTopLeft(griffVon('a', 'rechts')).dx,
+          greaterThan(vorher + 30),
+          reason: 'Der Griff ist mitgewandert, a also breiter geworden');
+    });
+  });
 }

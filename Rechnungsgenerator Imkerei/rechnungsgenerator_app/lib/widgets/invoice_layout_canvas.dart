@@ -471,11 +471,18 @@ class _InvoiceLayoutCanvasState extends State<InvoiceLayoutCanvas> {
     // Spiegelknöpfe an ihm vorbei.
     final obenInnen = r.top < _griffDicke;
     final linksInnen = r.left < _griffDicke;
+    // Dieselbe Frage für die andere Seite — danach richtet sich das
+    // orange Quadrat der Ecke. Abgelesen an dem, was [_griffLagen]
+    // entschieden hat: draußen fängt der Griff an der Elementkante
+    // an, eingeklappt davor.
+    final rechtsInnen = quer.nach < r.right;
+    final untenInnen = hoch.nach < r.bottom;
 
     return [
       _kantenGriff(
         name: 'oben',
         el: el,
+        scale: scale,
         rect: Rect.fromLTWH(x, hoch.vor, breite, hoch.vorDicke),
         waagrecht: true,
         onPanUpdate: (d) {
@@ -492,6 +499,7 @@ class _InvoiceLayoutCanvasState extends State<InvoiceLayoutCanvas> {
       _kantenGriff(
         name: 'unten',
         el: el,
+        scale: scale,
         rect: Rect.fromLTWH(x, hoch.nach, breite, hoch.nachDicke),
         waagrecht: true,
         onPanUpdate: (d) {
@@ -507,6 +515,7 @@ class _InvoiceLayoutCanvasState extends State<InvoiceLayoutCanvas> {
       _kantenGriff(
         name: 'links',
         el: el,
+        scale: scale,
         rect: Rect.fromLTWH(quer.vor, y, quer.vorDicke, hoehe),
         waagrecht: false,
         onPanUpdate: (d) {
@@ -523,6 +532,7 @@ class _InvoiceLayoutCanvasState extends State<InvoiceLayoutCanvas> {
       _kantenGriff(
         name: 'rechts',
         el: el,
+        scale: scale,
         rect: Rect.fromLTWH(quer.nach, y, quer.nachDicke, hoehe),
         waagrecht: false,
         onPanUpdate: (d) {
@@ -535,18 +545,20 @@ class _InvoiceLayoutCanvasState extends State<InvoiceLayoutCanvas> {
           });
         },
       ),
-      // Ecke unten rechts: liegt auf dem Element, Treffer-Gebiet 24×24.
+      // Ecke unten rechts, auf demselben Weg wie die Kantengriffe:
+      // draußen an der Ecke, und nur wo das Blatt zu Ende ist nach
+      // innen geklappt. Früher lag sie immer **auf** dem Element — bei
+      // einem kleinen Feld deckte sie dann die Griffstriche zu und bei
+      // einem sehr kleinen auch die Mitte, mit der man es verschiebt.
       Positioned(
-        left: haltZwischen(
-            r.right - _griffDicke, 0, blatt.width - _griffDicke),
-        top: haltZwischen(
-            r.bottom - _griffDicke, 0, blatt.height - _griffDicke),
-        width: _griffDicke,
-        height: _griffDicke,
+        left: quer.nach,
+        top: hoch.nach,
+        width: quer.nachDicke,
+        height: hoch.nachDicke,
         child: GestureDetector(
           key: ValueKey('griff_ecke_${el.id}'),
-          // Antippen eines Griffs soll die Auswahl nicht aufheben.
-          onTap: () {},
+          onTapUp: (d) =>
+              _tippDurch(d, el, Offset(quer.nach, hoch.nach), scale),
           child: _zugFlaeche(
             behavior: HitTestBehavior.opaque,
             onPanUpdate: (d) {
@@ -562,7 +574,13 @@ class _InvoiceLayoutCanvasState extends State<InvoiceLayoutCanvas> {
               });
             },
             child: Align(
-              alignment: Alignment.bottomRight,
+              // Das Quadrat sitzt an der Ecke des Elements: liegt der
+              // Griff draußen, ist das seine obere linke Ecke; ist er
+              // nach innen geklappt, seine untere rechte.
+              alignment: Alignment(
+                rechtsInnen ? 1 : -1,
+                untenInnen ? 1 : -1,
+              ),
               child: Container(
                 width: 16,
                 height: 16,
@@ -619,6 +637,41 @@ class _InvoiceLayoutCanvasState extends State<InvoiceLayoutCanvas> {
     ];
   }
 
+  /// Ein Tipp auf einen Griff — kein Zug — geht an das Feld darunter.
+  ///
+  /// Die Griffe sind fingerbreit und liegen meist **neben** ihrem Feld.
+  /// Dort fängt sonst eine unsichtbare Fläche Tipper ab, die dem
+  /// Nachbarfeld galten: Man tippt auf den Adressblock und nichts
+  /// geschieht, weil 24 Punkte Griff des Nachbarn darüberliegen.
+  ///
+  /// Liegt dort kein anderes Feld, bleibt es beim Nichtstun — die
+  /// Auswahl aufzuheben, weil jemand einen Griff knapp verfehlt hat,
+  /// wäre ärgerlicher als gar nichts zu tun.
+  ///
+  /// [ecke] ist die obere linke Ecke der Grifffläche in Koordinaten
+  /// der Zeichenfläche; [scale] rechnet sie aufs Blatt zurück.
+  void _tippDurch(
+      TapUpDetails d, LayoutElement el, Offset ecke, double scale) {
+    final punkt = (ecke + d.localPosition) / scale;
+    // Von oben nach unten: Gezeichnet wird in der Reihenfolge von
+    // `elements`, das letzte liegt also obenauf. Gesucht ist das
+    // **oberste** Feld an dieser Stelle — das, was man dort sieht.
+    for (final anderes in widget.elements.reversed) {
+      final pos = _layout[anderes.id];
+      if (pos == null) continue;
+      final feld = Rect.fromLTWH(pos.x, pos.y, pos.w, pos.h);
+      if (!feld.contains(punkt)) continue;
+      // Ist das oberste das eigene — der Griff ist nach innen geklappt
+      // und liegt auf seinem Feld —, bleibt alles, wie es ist. Ein Feld
+      // auszuwählen, das hier gar nicht zu sehen ist, wäre schlimmer
+      // als nichts zu tun.
+      if (anderes.id != el.id) {
+        setState(() => _selectedId = anderes.id);
+      }
+      return;
+    }
+  }
+
   /// Ein Griff an einer Kante: durchsichtige Fingerfläche mit einem
   /// schmalen Strich in der Mitte. [waagrecht] heißt obere oder untere
   /// Kante.
@@ -627,6 +680,7 @@ class _InvoiceLayoutCanvasState extends State<InvoiceLayoutCanvas> {
     required LayoutElement el,
     required Rect rect,
     required bool waagrecht,
+    required double scale,
     required GestureDragUpdateCallback onPanUpdate,
   }) {
     return Positioned.fromRect(
@@ -637,8 +691,7 @@ class _InvoiceLayoutCanvasState extends State<InvoiceLayoutCanvas> {
             : SystemMouseCursors.resizeColumn,
         child: GestureDetector(
           key: ValueKey('griff_${name}_${el.id}'),
-          // Antippen eines Griffs soll die Auswahl nicht aufheben.
-          onTap: () {},
+          onTapUp: (d) => _tippDurch(d, el, rect.topLeft, scale),
           child: _zugFlaeche(
             onPanUpdate: onPanUpdate,
             behavior: HitTestBehavior.opaque,
