@@ -6,6 +6,7 @@ import 'package:sqflite/sqflite.dart';
 import '../build_info.dart';
 import '../models/device_test_list.dart';
 import '../models/device_test_mark_model.dart';
+import '../models/screen_registry.dart';
 import '../utils/app_utils.dart';
 import 'database_service.dart';
 
@@ -71,6 +72,13 @@ class DeviceTestService {
         final bilder = marke.photos.length;
         if (bilder > 0) {
           rumpf.write(' ($bilder ${bilder == 1 ? 'Bild' : 'Bilder'})');
+        }
+        // Hat er die Zeile selbst zugeordnet, steht das mit da — mit
+        // Namen zum Lesen und mit Schlüssel, damit es sich ohne Raten in
+        // die Prüfliste übernehmen lässt.
+        if (marke.screen.isNotEmpty) {
+          rumpf.write(' → ${ScreenPlaces.labelOf(marke.screen)} '
+              '[${marke.screen}]');
         }
         rumpf.writeln();
       }

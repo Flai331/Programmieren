@@ -11,16 +11,28 @@ class DeviceTestMarkModel {
   final List<String> photos;
   final DateTime? changedAt;
 
+  /// Wohin diese Zeile gehört — selbst gesetzt, am Gerät.
+  ///
+  /// Leer heißt: nichts gesetzt, dann gilt, was in der Prüfliste steht.
+  /// Was hier steht, schlägt beides: Wer am Gerät merkt, dass eine Zeile
+  /// woanders geprüft wird, hat recht — er steht davor.
+  final String screen;
+
   const DeviceTestMarkModel({
     required this.line,
     this.checked = false,
     this.note = '',
     this.photos = const [],
     this.changedAt,
+    this.screen = '',
   });
 
   /// Steht an der Zeile gar nichts?
-  bool get isEmpty => !checked && note.trim().isEmpty && photos.isEmpty;
+  ///
+  /// Eine selbst gesetzte Zuordnung zählt mit: Sie ist eine Antwort auf
+  /// die Liste und gehört ins Ergebnis, auch ohne Haken und Notiz.
+  bool get isEmpty =>
+      !checked && note.trim().isEmpty && photos.isEmpty && screen.isEmpty;
 
   Map<String, dynamic> toMap() => {
         'line': line,
@@ -28,6 +40,7 @@ class DeviceTestMarkModel {
         'note': note.isEmpty ? null : note,
         'photos': photos.isEmpty ? null : jsonEncode(photos),
         'changed_at': changedAt?.toIso8601String(),
+        'screen': screen.isEmpty ? null : screen,
       };
 
   factory DeviceTestMarkModel.fromMap(Map<String, dynamic> m) =>
@@ -37,6 +50,7 @@ class DeviceTestMarkModel {
         note: (m['note'] as String?) ?? '',
         photos: _photosFromDb(m['photos']),
         changedAt: DateTime.tryParse((m['changed_at'] as String?) ?? ''),
+        screen: (m['screen'] as String?) ?? '',
       );
 
   static List<String> _photosFromDb(Object? raw) {
@@ -57,6 +71,7 @@ class DeviceTestMarkModel {
     String? note,
     List<String>? photos,
     DateTime? changedAt,
+    String? screen,
   }) =>
       DeviceTestMarkModel(
         line: line,
@@ -64,5 +79,6 @@ class DeviceTestMarkModel {
         note: note ?? this.note,
         photos: photos ?? this.photos,
         changedAt: changedAt ?? this.changedAt,
+        screen: screen ?? this.screen,
       );
 }

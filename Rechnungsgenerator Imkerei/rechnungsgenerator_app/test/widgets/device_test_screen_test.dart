@@ -422,6 +422,111 @@ void main() {
     expect(find.text('Hin da → Meine Leute'), findsOneWidget);
   });
 
+  // Das Ziel am Gerät setzen: Knopf „Ziel ändern“, dann den Eintrag
+  // [name] im Blatt antippen.
+  Future<void> zielSetzen(WidgetTester tester, String name) async {
+    await tester.tap(find.text('Ziel ändern').first);
+    await tester.pumpAndSettle();
+    // In der Liste selbst scrollen, nicht irgendwo im Baum: Sie baut nur
+    // Sichtbares, und was nicht gebaut ist, findet kein Finder.
+    final eintrag = find.text(name);
+    await tester.scrollUntilVisible(eintrag, 100,
+        scrollable: find.descendant(
+            of: find.byKey(const ValueKey('zielliste')),
+            matching: find.byType(Scrollable)));
+    // Erst zur Ruhe kommen lassen: Auf eine noch rollende Liste zu
+    // tippen geht daneben, ohne dass der Test es merkt.
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(eintrag);
+    await tester.pumpAndSettle();
+    await tester.tap(eintrag);
+    await tester.pumpAndSettle();
+    // Gespeichert wird nebenher; ohne das bliebe ein Timer offen.
+    await ruhe(tester);
+  }
+
+  testWidgets('selbst gesetzt schlägt das Ziel der Zeile',
+      (tester) async {
+    // Build 137: Wer am Gerät merkt, dass eine Zeile woanders geprüft
+    // wird, hat recht — er steht davor.
+    eigeneListe(abschnitt: 'staende', zeile: 'kunden');
+
+    await oeffne(tester);
+    await aufklappen(tester, 'Probe');
+    expect(find.text('Hin da → Kunden'), findsOneWidget);
+
+    await zielSetzen(tester, 'Bienenstände pflegen');
+
+    expect(find.text('Hin da → Bienenstände pflegen'), findsOneWidget,
+        reason: 'Das selbst gesetzte Ziel gilt vor dem der Zeile');
+    expect(find.text('Hin da → Kunden'), findsNothing);
+  });
+
+  testWidgets('„Wie in der Prüfliste“ nimmt es zurück', (tester) async {
+    // Ohne diesen Weg wäre eine falsch gesetzte Zuordnung nicht mehr
+    // loszuwerden.
+    eigeneListe(abschnitt: 'staende', zeile: 'kunden');
+
+    await oeffne(tester);
+    await aufklappen(tester, 'Probe');
+    await zielSetzen(tester, 'Bienenstände pflegen');
+    expect(find.text('Hin da → Bienenstände pflegen'), findsOneWidget);
+
+    await tester.tap(find.text('Ziel ändern').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Wie in der Prüfliste'));
+    await tester.pumpAndSettle();
+    await ruhe(tester);
+
+    expect(find.text('Hin da → Kunden'), findsOneWidget,
+        reason: 'Zurück auf das, was im Ausdruck steht');
+    // Am Knopf allein wäre das nicht zu sehen: Hier ist das Ziel der
+    // Zeile zufällig dasselbe. Entscheidend ist, dass nichts mehr
+    // gespeichert steht — sonst bliebe die Zuordnung hängen, sobald die
+    // Prüfliste ihr Ziel ändert.
+    final gesetzt = (await reihen(tester))
+        .where((r) => (r['screen'] as String?)?.isNotEmpty ?? false);
+    expect(gesetzt, isEmpty,
+        reason: 'Die eigene Zuordnung ist wieder weg');
+  });
+
+  testWidgets('das gesetzte Ziel überlebt das Schließen', (tester) async {
+    // Es liegt in derselben Tabelle wie die Haken, also muss es auch
+    // genauso wiederkommen.
+    eigeneListe(abschnitt: 'staende', zeile: 'kunden');
+
+    await oeffne(tester);
+    await aufklappen(tester, 'Probe');
+    await zielSetzen(tester, 'Bienenstände pflegen');
+
+    // Den Baum wegwerfen, sonst läuft initState nicht noch einmal und
+    // der Test prüfte nur, was ohnehin im Speicher steht.
+    await tester.pumpWidget(const SizedBox());
+    await oeffne(tester);
+    await aufklappen(tester, 'Probe');
+
+    expect(find.text('Hin da → Bienenstände pflegen'), findsOneWidget,
+        reason: 'Beim nächsten Öffnen steht es noch da');
+  });
+
+  testWidgets('auch eine Zeile ganz ohne Ziel lässt sich zuordnen',
+      (tester) async {
+    // Dort gibt es kein „Hin da“, an dem man ansetzen könnte — der
+    // Knopf „Ziel ändern“ muss darum immer dastehen.
+    eigeneListe(abschnitt: 'gibtsnicht', zeile: '');
+
+    await oeffne(tester);
+    await aufklappen(tester, 'Probe');
+    expect(hinDaKnopf, findsNothing,
+        reason: 'Ohne Ziel kein Sprungknopf');
+    expect(find.text('Ziel ändern'), findsOneWidget);
+
+    await zielSetzen(tester, 'Kunden');
+
+    expect(find.text('Hin da → Kunden'), findsOneWidget,
+        reason: 'Jetzt gibt es eines, also auch den Knopf');
+  });
+
   testWidgets('Ein Bild lässt sich wieder wegnehmen', (tester) async {
     const bilder = MethodChannel('plugins.flutter.io/image_picker');
     final bote =

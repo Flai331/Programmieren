@@ -203,4 +203,72 @@ void main() {
     expect(await inGruppe(db, ScreenGroups.honeyStock),
         ['lager', 'erntebilanz', 'artikel', 'statistik']);
   });
+
+  test('die Spalte screen kommt in eine Tabelle ohne sie dazu', () async {
+    final db = await databaseFactory.openDatabase(inMemoryDatabasePath);
+    addTearDown(db.close);
+    // Der Stand vor Build 137: dieselbe Tabelle, nur ohne screen.
+    await db.execute('''
+      CREATE TABLE device_test_marks (
+        line TEXT PRIMARY KEY,
+        checked INTEGER NOT NULL DEFAULT 0,
+        note TEXT,
+        photos TEXT,
+        changed_at TEXT
+      )
+    ''');
+
+    await DatabaseService().addDeviceTestMarkScreen(db);
+
+    expect(await markenSpalten(db), contains('screen'),
+        reason: 'Ohne die Spalte bricht das Speichern der Zuordnung, und '
+            'der Imker verliert seine Änderung still');
+  });
+
+  test('ein zweiter Lauf wirft nicht und legt nichts doppelt an', () async {
+    final db = await databaseFactory.openDatabase(inMemoryDatabasePath);
+    addTearDown(db.close);
+    await db.execute('''
+      CREATE TABLE device_test_marks (
+        line TEXT PRIMARY KEY,
+        checked INTEGER NOT NULL DEFAULT 0,
+        note TEXT,
+        photos TEXT,
+        changed_at TEXT
+      )
+    ''');
+
+    await DatabaseService().addDeviceTestMarkScreen(db);
+    await expectLater(
+        DatabaseService().addDeviceTestMarkScreen(db), completes,
+        reason: 'Der Schritt läuft bei jedem Start der App, wenn er schon '
+            'angewandt ist, darf er also nicht abbrechen');
+
+    expect(
+        (await markenSpalten(db)).where((s) => s == 'screen'), hasLength(1),
+        reason: 'Eine Spalte doppelt kann SQLite nicht anlegen; eine '
+            'zweite Zeile mit demselben Namen wäre ein Fehler im Schritt');
+  });
+
+  test('fehlt die Tabelle ganz, legt der Schritt sie an', () async {
+    final db = await databaseFactory.openDatabase(inMemoryDatabasePath);
+    addTearDown(db.close);
+
+    await DatabaseService().addDeviceTestMarkScreen(db);
+
+    expect(await DatabaseService.tableExists(db, 'device_test_marks'),
+        isTrue,
+        reason: 'Wer aus einer Sicherung ohne diese Tabelle kommt, muss '
+            'die Haken trotzdem speichern können');
+    expect(await markenSpalten(db), contains('screen'),
+        reason: 'Die frisch angelegte Tabelle trägt die Spalte gleich mit, '
+            'sonst wäre der nächste Schritt wieder nötig');
+  });
 }
+
+// Die Spaltennamen von `device_test_marks`, in ihrer Reihenfolge.
+Future<List<String>> markenSpalten(Database db) async => [
+      for (final s in await db.rawQuery(
+          "PRAGMA table_info('device_test_marks')"))
+        s['name'] as String,
+    ];

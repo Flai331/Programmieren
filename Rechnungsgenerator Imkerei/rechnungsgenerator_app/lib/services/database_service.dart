@@ -117,7 +117,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 46;
+  static const int _dbVersion = 47;
 
   /// Die Fassung des Schemas, die diese App anlegt und auf die sie hochzieht.
   static int get schemaVersion => _dbVersion;
@@ -285,6 +285,28 @@ class DatabaseService {
     if (oldVersion < 46) {
       await tidyBarToSix(db);
     }
+    if (oldVersion < 47) {
+      await addDeviceTestMarkScreen(db);
+    }
+  }
+
+  /// Die selbst gesetzte Zuordnung einer Prüfzeile.
+  ///
+  /// Die Tabelle gibt es erst seit Version 45, kann hier also noch fehlen:
+  /// Wer von einem älteren Stand kommt, läuft erst durch den Schritt für
+  /// 45 und hat sie dann — wer aber aus einer Sicherung zurückliest,
+  /// nicht unbedingt.
+  @visibleForTesting
+  Future<void> addDeviceTestMarkScreen(Database db) async {
+    if (!await tableExists(db, 'device_test_marks')) {
+      await addDeviceTestMarkTable(db);
+      return;
+    }
+    final spalten = await db.rawQuery(
+        "PRAGMA table_info('device_test_marks')");
+    if (spalten.any((s) => s['name'] == 'screen')) return;
+    await db
+        .execute('ALTER TABLE device_test_marks ADD COLUMN screen TEXT');
   }
 
   /// Die Leiste unten von neun Reitern auf sechs bringen.
@@ -691,7 +713,8 @@ class DatabaseService {
         checked INTEGER NOT NULL DEFAULT 0,
         note TEXT,
         photos TEXT,
-        changed_at TEXT
+        changed_at TEXT,
+        screen TEXT
       )
     ''';
 

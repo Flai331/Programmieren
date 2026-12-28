@@ -152,4 +152,58 @@ void main() {
       '4 [x]',
     ]);
   });
+
+  // Zwei Zeilen, nur die erste zugeordnet — damit ist beides zu sehen:
+  // dass die Zuordnung im Text steht und dass eine Zeile ohne jeden
+  // Vermerk fehlt.
+  String textMitZuordnung() {
+    DeviceTestLine zeile(String nr) => DeviceTestLine(
+        number: nr, star: false, action: 'tun', expected: 'soll');
+    return dienst.asText(
+      DeviceTestList(build: 1, sections: [
+        DeviceTestSection(title: 'Erstens', screen: '', lines: [
+          zeile('1'),
+          zeile('2'),
+        ]),
+      ]),
+      {'1': const DeviceTestMarkModel(line: '1', screen: 'kunden')},
+      now: DateTime(2026, 12, 27),
+    );
+  }
+
+  test('die Zuordnung zum Bildschirm kommt beim Lesen zurück', () async {
+    await dienst.saveMark(
+        const DeviceTestMarkModel(line: '1', screen: 'kunden'));
+    await dienst.saveMark(const DeviceTestMarkModel(line: '2', checked: true));
+
+    final marken = await dienst.marks();
+    expect(marken['1']!.screen, 'kunden',
+        reason: 'Die Zuordnung ist die Antwort des Imkers am Gerät und muss '
+            'nach dem Speichern unverändert wieder lesbar sein');
+    expect(marken['2']!.screen, '',
+        reason: 'Eine Marke ohne Zuordnung liest als leerer Text, sonst '
+            'müsste jeder Aufrufer eigens auf null prüfen');
+  });
+
+  test('der Text nennt den Bildschirm mit Namen und Schlüssel', () {
+    final text = textMitZuordnung();
+
+    expect(text, contains('Kunden'),
+        reason: 'Der Name ist für den Imker zum Lesen da, der Schlüssel '
+            'steht daneben, damit sich die Zuordnung ohne Raten übernehmen '
+            'lässt');
+    expect(text, contains('[kunden]'),
+        reason: 'Ohne den Schlüssel in eckigen Klammern lässt sich die '
+            'Zuordnung nicht eindeutig in die Prüfliste übernehmen');
+  });
+
+  test('eine Marke nur mit Bildschirm taucht im Text auf', () {
+    final text = textMitZuordnung();
+
+    expect(text, contains('1 [ ] → Kunden [kunden]'),
+        reason: 'Eine Zuordnung ist eine Antwort auf die Liste. Ohne sie '
+            'fehlte die Zeile im Ergebnis, obwohl der Imker sie gesetzt hat');
+    expect(text, isNot(contains('2 [ ]')),
+        reason: 'Eine Zeile ohne jeden Vermerk gehört nicht ins Ergebnis');
+  });
 }

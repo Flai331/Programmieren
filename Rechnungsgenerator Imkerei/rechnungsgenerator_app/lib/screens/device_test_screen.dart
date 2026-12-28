@@ -92,11 +92,12 @@ class _DeviceTestScreenState extends State<DeviceTestScreen>
       _marken[nr] ?? DeviceTestMarkModel(line: nr);
 
   void _aendern(String nr, {bool? checked, String? note,
-      List<String>? photos}) {
+      List<String>? photos, String? screen}) {
     _marken[nr] = _marke(nr).copyWith(
         checked: checked,
         note: note,
         photos: photos,
+        screen: screen,
         changedAt: DateTime.now());
   }
 
@@ -288,11 +289,16 @@ class _DeviceTestScreenState extends State<DeviceTestScreen>
                 : _offen.add(abschnitt.title)),
           ));
       if (!offen) continue;
-      // Das Ziel der Zeile selbst, sonst das ihres Abschnitts, sonst
-      // keines. Ein Schlüssel, den diese App nicht bauen kann, zählt wie
-      // keiner — sonst liefe der Knopf ins Leere.
+      // Was am Gerät gesetzt wurde, sonst das Ziel der Zeile selbst,
+      // sonst das ihres Abschnitts, sonst keines. Ein Schlüssel, den
+      // diese App nicht bauen kann, zählt wie keiner — sonst liefe der
+      // Knopf ins Leere.
       String? zielVon(DeviceTestLine zeile) {
-        for (final k in [zeile.screen, abschnitt.screen]) {
+        for (final k in [
+          _marke(zeile.number).screen,
+          zeile.screen,
+          abschnitt.screen,
+        ]) {
           if (ScreenBuilders.all.containsKey(k)) return k;
         }
         return null;
@@ -317,6 +323,10 @@ class _DeviceTestScreenState extends State<DeviceTestScreen>
               onNoteLeft: () => _notizSichern(nr),
               onPhoto: (quelle) => _bildDazu(nr, quelle),
               onPhotoRemoved: (name) => _bildWeg(nr, name),
+              onScreenPicked: (k) {
+                setState(() => _aendern(nr, screen: k));
+                _speichern(nr);
+              },
               // Der Knopf trägt den Namen, unter dem der Bildschirm in
               // dieser App steht — umbenannt oder ab Werk. Wer ihn in
               // „Wo was steht“ anders genannt hat, liest hier seinen
@@ -349,6 +359,10 @@ class _DeviceTestRow extends StatefulWidget {
   /// Bekommt den Dateinamen des Bildes, das weg soll.
   final ValueChanged<String> onPhotoRemoved;
 
+  /// Bekommt den Schlüssel des selbst gewählten Ziels. Ein leerer Text
+  /// heißt: wieder das, was in der Prüfliste steht.
+  final ValueChanged<String> onScreenPicked;
+
   /// Wohin „Hin da“ führt und wie das heißt. Null, wenn diese Zeile
   /// und ihr Abschnitt keinen Bildschirm nennen, den die App bauen kann.
   ///
@@ -366,6 +380,7 @@ class _DeviceTestRow extends StatefulWidget {
     required this.onNoteLeft,
     required this.onPhoto,
     required this.onPhotoRemoved,
+    required this.onScreenPicked,
     required this.ziel,
   });
 
@@ -404,6 +419,72 @@ class _DeviceTestRowState extends State<_DeviceTestRow> {
     _fokus.dispose();
     _notiz.dispose();
     super.dispose();
+  }
+
+  // Wohin diese Zeile gehört. Jeder Bildschirm, den die App bauen kann,
+  // unter dem Namen, unter dem er hier steht — nach Namen sortiert, nicht
+  // nach Schlüssel: Gesucht wird nach dem, was man liest.
+  void _zielWaehlen() {
+    final schluessel = ScreenBuilders.all.keys.toList()
+      ..sort((a, b) =>
+          ScreenPlaces.labelOf(a).compareTo(ScreenPlaces.labelOf(b)));
+    final gesetzt = widget.mark.screen;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.of(ctx).size.height * 0.7,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Text('Nr. ${widget.line.number}: Wohin gehört das?',
+                    style: Theme.of(ctx).textTheme.titleMedium),
+              ),
+              ListTile(
+                leading: Icon(
+                  gesetzt.isEmpty
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                  color: _peach,
+                ),
+                title: const Text('Wie in der Prüfliste'),
+                subtitle: const Text(
+                    'Das Ziel, das im Ausdruck zu dieser Zeile steht'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  widget.onScreenPicked('');
+                },
+              ),
+              const Divider(height: 1),
+              Expanded(
+                child: ListView.builder(
+                  key: const ValueKey('zielliste'),
+                  itemCount: schluessel.length,
+                  itemBuilder: (_, i) {
+                    final k = schluessel[i];
+                    return ListTile(
+                      leading: Icon(
+                        k == gesetzt
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_unchecked,
+                        color: _peach,
+                      ),
+                      title: Text(ScreenPlaces.labelOf(k)),
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        widget.onScreenPicked(k);
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _quelleWaehlen() {
@@ -484,6 +565,12 @@ class _DeviceTestRowState extends State<_DeviceTestRow> {
                       onPressed: _quelleWaehlen,
                       icon: const Icon(Icons.add_a_photo_outlined, size: 18),
                       label: const Text('Bild dazu'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _zielWaehlen,
+                      icon: const Icon(Icons.edit_location_alt_outlined,
+                          size: 18),
+                      label: const Text('Ziel ändern'),
                     ),
                     if (widget.ziel != null)
                       OutlinedButton.icon(
