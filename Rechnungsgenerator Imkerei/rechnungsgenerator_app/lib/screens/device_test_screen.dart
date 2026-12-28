@@ -317,7 +317,16 @@ class _DeviceTestScreenState extends State<DeviceTestScreen>
               onNoteLeft: () => _notizSichern(nr),
               onPhoto: (quelle) => _bildDazu(nr, quelle),
               onPhotoRemoved: (name) => _bildWeg(nr, name),
-              onGo: ziel == null ? null : () => goToScreen(ziel),
+              // Der Knopf trägt den Namen, unter dem der Bildschirm in
+              // dieser App steht — umbenannt oder ab Werk. Wer ihn in
+              // „Wo was steht“ anders genannt hat, liest hier seinen
+              // eigenen Namen.
+              ziel: ziel == null
+                  ? null
+                  : (
+                      hin: () => goToScreen(ziel),
+                      name: ScreenPlaces.labelOf(ziel),
+                    ),
             ));
       }
     }
@@ -340,8 +349,13 @@ class _DeviceTestRow extends StatefulWidget {
   /// Bekommt den Dateinamen des Bildes, das weg soll.
   final ValueChanged<String> onPhotoRemoved;
 
-  /// Null heißt: Zu diesem Abschnitt gibt es keinen Bildschirm.
-  final VoidCallback? onGo;
+  /// Wohin „Hin da“ führt und wie das heißt. Null, wenn diese Zeile
+  /// und ihr Abschnitt keinen Bildschirm nennen, den die App bauen kann.
+  ///
+  /// Beides in einem Feld, weil es nur zusammen stimmt: ein Knopf ohne
+  /// Namen oder ein Name ohne Knopf wäre ein Versprechen, das ins Leere
+  /// führt.
+  final ({VoidCallback hin, String name})? ziel;
 
   const _DeviceTestRow({
     super.key,
@@ -352,7 +366,7 @@ class _DeviceTestRow extends StatefulWidget {
     required this.onNoteLeft,
     required this.onPhoto,
     required this.onPhotoRemoved,
-    required this.onGo,
+    required this.ziel,
   });
 
   @override
@@ -471,11 +485,16 @@ class _DeviceTestRowState extends State<_DeviceTestRow> {
                       icon: const Icon(Icons.add_a_photo_outlined, size: 18),
                       label: const Text('Bild dazu'),
                     ),
-                    if (widget.onGo != null)
+                    if (widget.ziel != null)
                       OutlinedButton.icon(
-                        onPressed: widget.onGo,
+                        onPressed: widget.ziel!.hin,
                         icon: const Icon(Icons.arrow_forward, size: 18),
-                        label: const Text('Hin da'),
+                        // Wohin es springt, steht am Knopf. Vorher stand
+                        // dort nur „Hin da“ — man musste tippen, um zu
+                        // sehen, wo man landet, und bei einer Liste
+                        // dieser Länge ist das jedes Mal ein Weg
+                        // zurück.
+                        label: Text('Hin da → ${widget.ziel!.name}'),
                       ),
                   ],
                 ),

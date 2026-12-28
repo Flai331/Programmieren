@@ -1,5 +1,5 @@
 {
- "build": 135,
+ "build": 136,
  "abschnitte": [
   {
    "titel": "Die App auf den neuesten Stand bringen",
@@ -39,7 +39,7 @@
      "nr": "6",
      "stern": true,
      "tun": "Mehr → die Überschrift **App-Information** antippen (seit Build 126 steht sie zugeklappt da)",
-     "soll": "Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #135**, **Datenbankversion 46**, dazu eine Zeile **Gerät** mit «arm64 · 64-Bit» oder «arm · 32-Bit» — Klartext, kein «android…»-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort «arm64», kann das kleine 42-MB-Paket wieder das einzige werden."
+     "soll": "Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #136**, **Datenbankversion 46**, dazu eine Zeile **Gerät** mit «arm64 · 64-Bit» oder «arm · 32-Bit» — Klartext, kein «android…»-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort «arm64», kann das kleine 42-MB-Paket wieder das einzige werden."
     },
     {
      "nr": "7",
@@ -58,7 +58,7 @@
      "nr": "818",
      "stern": true,
      "tun": "Nur in der **Test-App**: Mehr → ganz nach unten zur Karte **Test-App** → **Gerätetest abarbeiten**",
-     "soll": "Die Prüfliste geht auf. Oben steht **0 von 528** abgehakt, davon **0 von 118** mit Stern, darunter der Schalter **„Nur die Sternzeilen“** und sechzehn orange Überschriften, alle **zugeklappt**. Das ist dieselbe Liste wie in diesem Ausdruck, mit denselben Nummern."
+     "soll": "Die Prüfliste geht auf. Oben steht **0 von 529** abgehakt, davon **0 von 119** mit Stern, darunter der Schalter **„Nur die Sternzeilen“** und sechzehn orange Überschriften, alle **zugeklappt**. Das ist dieselbe Liste wie in diesem Ausdruck, mit denselben Nummern."
     },
     {
      "nr": "819",
@@ -76,7 +76,7 @@
      "nr": "821",
      "stern": true,
      "tun": "Bei Nr. 1 den Haken setzen, dann **die App ganz schließen** und wieder öffnen",
-     "soll": "Oben steht **1 von 528**, am Abschnitt **1/24**, und der Haken bei Nr. 1 ist noch da. Ein Haken wird **sofort** gespeichert — nicht erst beim Verlassen der Seite."
+     "soll": "Oben steht **1 von 529**, am Abschnitt **1/24**, und der Haken bei Nr. 1 ist noch da. Ein Haken wird **sofort** gespeichert — nicht erst beim Verlassen der Seite."
     },
     {
      "nr": "822",
@@ -88,7 +88,7 @@
      "nr": "823",
      "stern": true,
      "tun": "Den Schalter **„Nur die Sternzeilen“** anschalten und die Liste von oben bis unten durchsehen",
-     "soll": "Es bleiben **elf** Überschriften statt sechzehn. Diese fünf sind ganz weg, weil sie keine einzige Sternzeile haben: **Wo was steht**, **Den Betrieb eintragen**, **Februar / März**, **Mai / Juni**, **August / September**. Die Zahl oben (**von 528**) bleibt, die Zähler an den Überschriften zählen jetzt nur die Sternzeilen."
+     "soll": "Es bleiben **elf** Überschriften statt sechzehn. Diese fünf sind ganz weg, weil sie keine einzige Sternzeile haben: **Wo was steht**, **Den Betrieb eintragen**, **Februar / März**, **Mai / Juni**, **August / September**. Die Zahl oben (**von 529**) bleibt, die Zähler an den Überschriften zählen jetzt nur die Sternzeilen."
     },
     {
      "nr": "824",
@@ -117,8 +117,8 @@
     {
      "nr": "828",
      "stern": true,
-     "tun": "Bei einer Zeile **Hin da** antippen",
-     "soll": "Die App springt auf den Bildschirm, auf dem **diese Zeile** geprüft wird. Hat die Zeile kein eigenes Ziel, ist es der ihres Abschnitts — das ist bei 317 der 528 Zeilen so und richtig. Zurück mit dem Pfeil oben links, und die Prüfliste steht wieder genauso da, aufgeklappt wie vorher."
+     "tun": "Bei einer Zeile den Knopf **Hin da → …** antippen",
+     "soll": "Am Knopf steht das Ziel mit Namen, z. B. „**Hin da → Einkäufe**“ — nie nur „Hin da“ und nie ein Schlüssel in Kleinbuchstaben. Die App springt auf den Bildschirm, auf dem **diese Zeile** geprüft wird. Hat die Zeile kein eigenes Ziel, ist es der ihres Abschnitts — das ist bei 318 der 529 Zeilen so und richtig. Zurück mit dem Pfeil oben links, und die Prüfliste steht wieder genauso da, aufgeklappt wie vorher."
     },
     {
      "nr": "8281",
@@ -127,16 +127,22 @@
      "soll": "Bei **166** landest du auf **Einkäufe** (Lastwagen-Symbol, Knopf „Lieferung“), **nicht** bei den Völkern, obwohl die Zeile in einem Völker-Abschnitt steht. Bei **2801** geht die **Lupe** auf. Beide Male führt der Pfeil oben links zurück in die Prüfliste, an dieselbe Stelle. Springt eine der beiden zu den Völkern, ist die Zuordnung nicht angekommen — schreib mir die Nummer."
     },
     {
+     "nr": "8282",
+     "stern": true,
+     "tun": "Dieselben zwei Zeilen noch einmal ansehen, **ohne** zu tippen",
+     "soll": "An **Nr. 166** steht „**Hin da → Einkäufe**“, an **Nr. 2801** „**Hin da → Lupe**“. Geh danach in *Wo was steht*, **benenn Einkäufe um** (z. B. in „Lieferungen“), und sieh bei Nr. 166 wieder nach: Dort muss jetzt „**Hin da → Lieferungen**“ stehen. Benenn es danach zurück."
+    },
+    {
      "nr": "829",
      "stern": true,
      "tun": "Ganz unten **Ergebnis ausgeben** antippen",
-     "soll": "Der Teilen-Dialog von Android geht auf mit einer Datei «BeeBrain-Geraetetest-Build135.txt». Schick sie mir. Darin stehen **nur** die Zeilen, an denen etwas steht — Haken, Notiz oder Bild — mit Abschnittsüberschrift, Nummer, Haken und der Zahl der Bilder. Oben Buildnummer, Datum und der Stand. Die 500 unberührten Zeilen stehen **nicht** darin; eine Datei voller leerer Zeilen hilft keinem."
+     "soll": "Der Teilen-Dialog von Android geht auf mit einer Datei «BeeBrain-Geraetetest-Build136.txt». Schick sie mir. Darin stehen **nur** die Zeilen, an denen etwas steht — Haken, Notiz oder Bild — mit Abschnittsüberschrift, Nummer, Haken und der Zahl der Bilder. Oben Buildnummer, Datum und der Stand. Die 500 unberührten Zeilen stehen **nicht** darin; eine Datei voller leerer Zeilen hilft keinem."
     },
     {
      "nr": "830",
      "stern": true,
      "tun": "Zum Schluss, **und nur in der Test-App**: ein paar Haken setzen, ein Bild dazu, dann Mehr → Test-App → **Alles zurücksetzen**. Danach wieder in den Gerätetest",
-     "soll": "Deine Haken, Notizen **und Bilder stehen noch genauso da**. Das ist Absicht: Du prüfst das Zurücksetzen selbst (Nr. 1646) — würde dabei dein Prüfstand mitgelöscht, müsstest du danach 528 Zeilen von vorn abhaken. Die Prüfbilder liegen darum in einem eigenen Ordner, den das Zurücksetzen nicht anfasst. Ist nach dem Zurücksetzen etwas weg oder zeigt ein Bild ein **kaputtes Bildsymbol**, schreib mir das sofort."
+     "soll": "Deine Haken, Notizen **und Bilder stehen noch genauso da**. Das ist Absicht: Du prüfst das Zurücksetzen selbst (Nr. 1646) — würde dabei dein Prüfstand mitgelöscht, müsstest du danach 529 Zeilen von vorn abhaken. Die Prüfbilder liegen darum in einem eigenen Ordner, den das Zurücksetzen nicht anfasst. Ist nach dem Zurücksetzen etwas weg oder zeigt ein Bild ein **kaputtes Bildsymbol**, schreib mir das sofort."
     },
     {
      "nr": "831",

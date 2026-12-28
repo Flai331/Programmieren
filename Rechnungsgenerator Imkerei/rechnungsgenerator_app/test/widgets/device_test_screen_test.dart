@@ -4,6 +4,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:beebrain/models/catalog_entry_model.dart';
+import 'package:beebrain/models/screen_registry.dart';
 import 'package:beebrain/screens/address_book_screen.dart';
 import 'package:beebrain/screens/apiaries_screen.dart';
 import 'package:beebrain/screens/device_test_screen.dart';
@@ -19,6 +21,11 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 void main() {
   final datenbank = DatabaseService();
   final einstellungen = PersonalizationService();
+
+  // Seit Build 136 steht das Ziel am Knopf: „Hin da → Einkäufe“. Auf den
+  // ganzen Text zu prüfen hieße, hier jeden Bildschirmnamen zu
+  // wiederholen — gesucht wird darum der Anfang.
+  final hinDaKnopf = find.textContaining('Hin da →');
   late Database db;
   late Directory ordner;
 
@@ -292,7 +299,7 @@ void main() {
     await aufklappen(tester, 'Fremd');
 
     expect(find.text('Bild dazu'), findsNWidgets(2));
-    expect(find.text('Hin da'), findsNothing);
+    expect(hinDaKnopf, findsNothing);
   });
 
   testWidgets('Hin da führt auf den Bildschirm des Abschnitts',
@@ -304,7 +311,7 @@ void main() {
     await tester.scrollUntilVisible(find.text(a['titel'] as String), 100,
         scrollable: find.byType(Scrollable).first);
     await aufklappen(tester, a['titel'] as String);
-    final knopf = find.text('Hin da').first;
+    final knopf = hinDaKnopf.first;
     await tester.scrollUntilVisible(knopf, 100,
         scrollable: find.byType(Scrollable).first);
     await tester.ensureVisible(knopf);
@@ -348,7 +355,7 @@ void main() {
   Future<void> hinDa(WidgetTester tester) async {
     await oeffne(tester);
     await aufklappen(tester, 'Probe');
-    final knopf = find.text('Hin da').first;
+    final knopf = hinDaKnopf.first;
     await tester.ensureVisible(knopf);
     await tester.pumpAndSettle();
     await tester.tap(knopf);
@@ -376,6 +383,43 @@ void main() {
     await hinDa(tester);
 
     expect(find.byType(ApiariesScreen), findsOneWidget);
+  });
+
+  testWidgets('am Knopf steht, wohin er springt', (tester) async {
+    // Build 136: Wer die ganze Liste durchgeht, soll nicht erst tippen
+    // müssen, um zu sehen, wo er landet.
+    eigeneListe(abschnitt: 'staende', zeile: 'kunden');
+
+    await oeffne(tester);
+    await aufklappen(tester, 'Probe');
+
+    expect(find.text('Hin da → Kunden'), findsOneWidget,
+        reason: 'Das Ziel der Zeile, nicht das des Abschnitts — und '
+            'unter seinem Namen, nicht unter seinem Schlüssel');
+    expect(find.textContaining('kunden'), findsNothing,
+        reason: 'Der Schlüssel selbst gehört nicht auf den Knopf');
+  });
+
+  testWidgets('ein umbenannter Bildschirm steht mit seinem Namen da',
+      (tester) async {
+    // Wer in „Wo was steht“ umbenennt, liest seinen eigenen Namen.
+    // Die Regel dafür steht in ScreenPlaces.labelOf — der Knopf fragt
+    // sie, statt sie noch einmal hinzuschreiben.
+    ScreenPlaces.apply(const [], [
+      CatalogEntry(
+        catalog: Catalogs.screen,
+        key: 'kunden',
+        label: 'Meine Leute',
+        sortOrder: 0,
+      ),
+    ]);
+    addTearDown(ScreenPlaces.useDefaults);
+    eigeneListe(abschnitt: 'staende', zeile: 'kunden');
+
+    await oeffne(tester);
+    await aufklappen(tester, 'Probe');
+
+    expect(find.text('Hin da → Meine Leute'), findsOneWidget);
   });
 
   testWidgets('Ein Bild lässt sich wieder wegnehmen', (tester) async {
