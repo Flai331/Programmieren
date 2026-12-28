@@ -453,14 +453,35 @@ class PersonalizationService {
   /// Oberfläche vorher nach.
   Future<void> resetToDefaults(String catalog) async {
     final db = await _datenbank;
-    await db
-        .delete('catalog_entries', where: 'catalog = ?', whereArgs: [catalog]);
     final batch = db.batch();
+    _werkseinstellungIn(batch, catalog);
+    await batch.commit(noResult: true);
+    await _reload();
+  }
+
+  /// Die Anordnung der Bildschirme **und** die Gruppen zusammen auf die
+  /// Werkseinstellung.
+  ///
+  /// Beides in einem Zug, aus demselben Grund wie bei [saveScreenPlaces]:
+  /// Zwei Aufrufe hintereinander hinterließen zwischendurch einen Stand,
+  /// den es nie gab — die Werksbildschirme in selbst angelegten Gruppen,
+  /// oder umgekehrt eigene Bildschirmplätze in Werksgruppen.
+  Future<void> resetScreenPlaces() async {
+    final db = await _datenbank;
+    final batch = db.batch();
+    _werkseinstellungIn(batch, Catalogs.screen);
+    _werkseinstellungIn(batch, Catalogs.screenGroup);
+    await batch.commit(noResult: true);
+    await _reload();
+  }
+
+  /// Ein Verzeichnis im Stapel leeren und mit der Werkseinstellung füllen.
+  void _werkseinstellungIn(Batch batch, String catalog) {
+    batch.delete('catalog_entries',
+        where: 'catalog = ?', whereArgs: [catalog]);
     for (final eintrag in CatalogDefaults.of(catalog)) {
       batch.insert('catalog_entries', eintrag.toMap());
     }
-    await batch.commit(noResult: true);
-    await _reload();
   }
 
   /// Eine einstellbare Zahl setzen.

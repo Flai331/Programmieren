@@ -1,5 +1,5 @@
 {
- "build": 137,
+ "build": 138,
  "abschnitte": [
   {
    "titel": "Die App auf den neuesten Stand bringen",
@@ -39,7 +39,7 @@
      "nr": "6",
      "stern": true,
      "tun": "Mehr → die Überschrift **App-Information** antippen (seit Build 126 steht sie zugeklappt da)",
-     "soll": "Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #137**, **Datenbankversion 47**, dazu eine Zeile **Gerät** mit «arm64 · 64-Bit» oder «arm · 32-Bit» — Klartext, kein «android…»-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort «arm64», kann das kleine 42-MB-Paket wieder das einzige werden."
+     "soll": "Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #138**, **Datenbankversion 47**, dazu eine Zeile **Gerät** mit «arm64 · 64-Bit» oder «arm · 32-Bit» — Klartext, kein «android…»-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort «arm64», kann das kleine 42-MB-Paket wieder das einzige werden."
     },
     {
      "nr": "7",
@@ -58,7 +58,7 @@
      "nr": "818",
      "stern": true,
      "tun": "Nur in der **Test-App**: Mehr → ganz nach unten zur Karte **Test-App** → **Gerätetest abarbeiten**",
-     "soll": "Die Prüfliste geht auf. Oben steht **0 von 532** abgehakt, davon **0 von 122** mit Stern, darunter der Schalter **„Nur die Sternzeilen“** und sechzehn orange Überschriften, alle **zugeklappt**. Das ist dieselbe Liste wie in diesem Ausdruck, mit denselben Nummern."
+     "soll": "Die Prüfliste geht auf. Oben steht **0 von 535** abgehakt, davon **0 von 122** mit Stern, darunter der Schalter **„Nur die Sternzeilen“** und sechzehn orange Überschriften, alle **zugeklappt**. Das ist dieselbe Liste wie in diesem Ausdruck, mit denselben Nummern."
     },
     {
      "nr": "819",
@@ -76,7 +76,7 @@
      "nr": "821",
      "stern": true,
      "tun": "Bei Nr. 1 den Haken setzen, dann **die App ganz schließen** und wieder öffnen",
-     "soll": "Oben steht **1 von 532**, am Abschnitt **1/24**, und der Haken bei Nr. 1 ist noch da. Ein Haken wird **sofort** gespeichert — nicht erst beim Verlassen der Seite."
+     "soll": "Oben steht **1 von 535**, am Abschnitt **1/24**, und der Haken bei Nr. 1 ist noch da. Ein Haken wird **sofort** gespeichert — nicht erst beim Verlassen der Seite."
     },
     {
      "nr": "822",
@@ -88,7 +88,7 @@
      "nr": "823",
      "stern": true,
      "tun": "Den Schalter **„Nur die Sternzeilen“** anschalten und die Liste von oben bis unten durchsehen",
-     "soll": "Es bleiben **elf** Überschriften statt sechzehn. Diese fünf sind ganz weg, weil sie keine einzige Sternzeile haben: **Wo was steht**, **Den Betrieb eintragen**, **Februar / März**, **Mai / Juni**, **August / September**. Die Zahl oben (**von 532**) bleibt, die Zähler an den Überschriften zählen jetzt nur die Sternzeilen."
+     "soll": "Es bleiben **elf** Überschriften statt sechzehn. Diese fünf sind ganz weg, weil sie keine einzige Sternzeile haben: **Wo was steht**, **Den Betrieb eintragen**, **Februar / März**, **Mai / Juni**, **August / September**. Die Zahl oben (**von 535**) bleibt, die Zähler an den Überschriften zählen jetzt nur die Sternzeilen."
     },
     {
      "nr": "824",
@@ -118,7 +118,7 @@
      "nr": "828",
      "stern": true,
      "tun": "Bei einer Zeile den Knopf **Hin da → …** antippen",
-     "soll": "Am Knopf steht das Ziel mit Namen, z. B. „**Hin da → Einkäufe**“ — nie nur „Hin da“ und nie ein Schlüssel in Kleinbuchstaben. Die App springt auf den Bildschirm, auf dem **diese Zeile** geprüft wird. Hat die Zeile kein eigenes Ziel, ist es der ihres Abschnitts — das ist bei 321 der 532 Zeilen so und richtig. Zurück mit dem Pfeil oben links, und die Prüfliste steht wieder genauso da, aufgeklappt wie vorher."
+     "soll": "Am Knopf steht das Ziel mit Namen, z. B. „**Hin da → Einkäufe**“ — nie nur „Hin da“ und nie ein Schlüssel in Kleinbuchstaben. Die App springt auf den Bildschirm, auf dem **diese Zeile** geprüft wird. Hat die Zeile kein eigenes Ziel, ist es der ihres Abschnitts — das ist bei 324 der 535 Zeilen so und richtig. Zurück mit dem Pfeil oben links, und die Prüfliste steht wieder genauso da, aufgeklappt wie vorher."
     },
     {
      "nr": "8281",
@@ -154,13 +154,13 @@
      "nr": "829",
      "stern": true,
      "tun": "Ganz unten **Ergebnis ausgeben** antippen",
-     "soll": "Der Teilen-Dialog von Android geht auf mit einer Datei «BeeBrain-Geraetetest-Build137.txt». Schick sie mir. Darin stehen **nur** die Zeilen, an denen etwas steht — Haken, Notiz oder Bild — mit Abschnittsüberschrift, Nummer, Haken und der Zahl der Bilder. Hast du eine Zeile selbst zugeordnet (Nr. 8283), steht dahinter « → Kunden [kunden]» — Name und Schlüssel. Oben Buildnummer, Datum und der Stand. Die 500 unberührten Zeilen stehen **nicht** darin; eine Datei voller leerer Zeilen hilft keinem."
+     "soll": "Der Teilen-Dialog von Android geht auf mit einer Datei «BeeBrain-Geraetetest-Build138.txt». Schick sie mir. Darin stehen **nur** die Zeilen, an denen etwas steht — Haken, Notiz oder Bild — mit Abschnittsüberschrift, Nummer, Haken und der Zahl der Bilder. Hast du eine Zeile selbst zugeordnet (Nr. 8283), steht dahinter « → Kunden [kunden]» — Name und Schlüssel. Oben Buildnummer, Datum und der Stand. Die 500 unberührten Zeilen stehen **nicht** darin; eine Datei voller leerer Zeilen hilft keinem."
     },
     {
      "nr": "830",
      "stern": true,
      "tun": "Zum Schluss, **und nur in der Test-App**: ein paar Haken setzen, ein Bild dazu, dann Mehr → Test-App → **Alles zurücksetzen**. Danach wieder in den Gerätetest",
-     "soll": "Deine Haken, Notizen, **Bilder und selbst gesetzten Ziele stehen noch genauso da**. Das ist Absicht: Du prüfst das Zurücksetzen selbst (Nr. 1646) — würde dabei dein Prüfstand mitgelöscht, müsstest du danach 532 Zeilen von vorn abhaken. Die Prüfbilder liegen darum in einem eigenen Ordner, den das Zurücksetzen nicht anfasst. Ist nach dem Zurücksetzen etwas weg oder zeigt ein Bild ein **kaputtes Bildsymbol**, schreib mir das sofort."
+     "soll": "Deine Haken, Notizen, **Bilder und selbst gesetzten Ziele stehen noch genauso da**. Das ist Absicht: Du prüfst das Zurücksetzen selbst (Nr. 1646) — würde dabei dein Prüfstand mitgelöscht, müsstest du danach 535 Zeilen von vorn abhaken. Die Prüfbilder liegen darum in einem eigenen Ordner, den das Zurücksetzen nicht anfasst. Ist nach dem Zurücksetzen etwas weg oder zeigt ein Bild ein **kaputtes Bildsymbol**, schreib mir das sofort."
     },
     {
      "nr": "831",
@@ -232,7 +232,7 @@
      "nr": "9",
      "stern": false,
      "tun": "Den Knopf antippen",
-     "soll": "Der Bildschirm **„Wo was steht“**: sechs Überschriften (Leiste unten, Honig und Lager, Bienen, Papier, Werkzeug, Nicht anzeigen) mit allen 30 Bildschirmen darunter. Neben **Leiste unten** steht **„6 von 9“** — sechs stehen drin, neun ist das Höchste. Unter **Leiste unten** in dieser Reihenfolge: **Start, Völker, Honiglager, Rechnungen, Kunden, Mehr**. Ganz unten im Bild die Leiste als **Vorschau**."
+     "soll": "Der Bildschirm **„Wo was steht“**: sechs Überschriften (Leiste unten, Honig und Lager, Bienen, Papier, Werkzeug, Nicht anzeigen) mit allen 30 Bildschirmen darunter. Neben **Leiste unten** steht **„6 von 9“** — sechs stehen drin, neun ist das Höchste. Unter **Leiste unten** in dieser Reihenfolge: **Start, Völker, Honiglager, Rechnungen, Kunden, Mehr**. Ganz unten im Bild die Leiste als **Vorschau**. Oben rechts **zwei** Symbole: der Pfeil im Kreis („Wieder wie ab Werk“, seit Build 138) und der Ordner („Gruppe anlegen“)."
     },
     {
      "nr": "10",
@@ -287,6 +287,24 @@
      "stern": false,
      "tun": "Die App ganz schließen und neu öffnen",
      "soll": "Deine Ordnung steht noch genauso da — Leiste, Überschriften, Namen."
+    },
+    {
+     "nr": "1801",
+     "stern": false,
+     "tun": "Oben rechts den **Pfeil im Kreis** antippen",
+     "soll": "Es kommt eine Frage: „**Wieder wie ab Werk?**“ Darin steht, dass Leiste, Gruppen und Reihenfolge danach so stehen wie ab Werk, dass eigene Gruppen und eigene Namen weg sind — und ausdrücklich, dass **Völker, Rechnungen und Lager** nicht angefasst werden. Tipp **Abbrechen**: Deine Ordnung von Nr. 10 bis 17 steht unverändert da, auch der Name „Keller“ und die Gruppe „Markttag“."
+    },
+    {
+     "nr": "1802",
+     "stern": false,
+     "tun": "Denselben Knopf noch einmal, diesmal **Wieder wie ab Werk**",
+     "soll": "Unten in der Leiste stehen wieder **Start, Völker, Honiglager, Rechnungen, Kunden, Mehr** — „6 von 9“. Die Gruppe **Markttag** ist weg, **Keller** heißt wieder **Honiglager**, **Keller und Lager** wieder **Honig und Lager**, und **Schild drucken (3D)** steht nicht mehr unter *Nicht anzeigen*. Unten erscheint kurz „Wieder wie ab Werk.“ Schließ die App ganz und sieh noch einmal nach: Es steht immer noch so da."
+    },
+    {
+     "nr": "1803",
+     "stern": false,
+     "tun": "Mehr → **Auswahllisten anpassen** → **Honigzustände**",
+     "soll": "Hast du dort vorher etwas umbenannt, steht **dein** Name noch da: Das Zurücksetzen in „Wo was steht“ rührt die anderen Verzeichnisse **nicht** an. (Hast du dort noch nichts geändert, benenn jetzt einen Zustand um, geh zurück in *Wo was steht*, setz noch einmal zurück und sieh wieder nach.)"
     },
     {
      "nr": "19",

@@ -276,7 +276,7 @@ void main() {
     });
 
     test('Zurücksetzen holt die Werkseinstellung zurück', () async {
-      await frischeDb();
+      final db = await frischeDb();
       await dienst.load();
       final geimpft = dienst.entry(Catalogs.honeyState, HoneyStates.seeded)!;
       await dienst.save(geimpft.copyWith(label: 'irgendwas'));
@@ -292,6 +292,26 @@ void main() {
       expect(HoneyStates.labelOf(HoneyStates.seeded),
           'geimpft – täglich rühren');
       expect(HoneyStates.steps, HoneyStates.defaultSteps);
+      // Nicht nur das, was die Modelle ohne Einträge ohnehin sagen:
+      // Die Werkseinträge müssen wirklich wieder in der Datenbank
+      // stehen. Sät das Zurücksetzen nichts nach, fände der Imker beim
+      // nächsten Öffnen eine leere Liste vor.
+      expect(dienst.entries(Catalogs.honeyState).map((e) => e.key),
+          CatalogDefaults.of(Catalogs.honeyState).map((e) => e.key),
+          reason: 'Nach dem Zurücksetzen steht jeder Werkseintrag wieder '
+              'da, in seiner Reihenfolge');
+      // Und zwar als Zeile in der Datenbank, nicht nur als Rückfall der
+      // Modelle: Ohne Zeile griffe das nächste Umbenennen ins Leere, und
+      // der Imker sähe seinen neuen Namen nirgends.
+      final reihen = await db.query('catalog_entries',
+          where: 'catalog = ?', whereArgs: [Catalogs.honeyState]);
+      expect(reihen.length, CatalogDefaults.of(Catalogs.honeyState).length,
+          reason: 'Jeder Werkseintrag steht wieder als Zeile da — ohne '
+              'Zeile gälte zwar die Werkseinstellung, aber ein Umbenennen '
+              'legte eine Zeile an, die niemand gesehen hat');
+      expect(reihen.any((r) => r['entry_key'] == 'erfunden'), isFalse,
+          reason: 'Und das selbst Angelegte ist wirklich weg, nicht nur '
+              'unsichtbar');
     });
   });
 
@@ -671,6 +691,86 @@ void main() {
 
       expect(await dienst.remove(Catalogs.honeyVariety, eintrag.key), isTrue);
       expect(dienst.entry(Catalogs.honeyVariety, eintrag.key), isNull);
+    });
+  });
+
+  group('Bildschirme zurücksetzen', () {
+    test('ein Bildschirm kommt an seinen Werksplatz zurück', () async {
+      // Der Imker hat die Völker ausgeblendet. Nach dem Zurücksetzen muss
+      // der Knopf wieder unten in der Leiste stehen, sonst findet er ihn nur
+      // noch über „Mehr" – oder gar nicht.
+      await frischeDb();
+      await dienst.load();
+      final werk = CatalogDefaults.of(Catalogs.screen)
+          .firstWhere((e) => e.key == ScreenRegistry.hives);
+
+      await dienst.saveScreenPlaces([
+        (key: ScreenRegistry.hives, group: ScreenGroups.hidden),
+      ]);
+      expect(ScreenPlaces.groupOf(ScreenRegistry.hives), ScreenGroups.hidden);
+
+      await dienst.resetScreenPlaces();
+
+      final nachher = dienst.entry(Catalogs.screen, ScreenRegistry.hives)!;
+      expect(nachher.grouping, werk.grouping,
+          reason: 'die Völker müssen wieder unten in der Leiste stehen, '
+              'sonst fehlt der Knopf dort und steht nur noch in „Mehr“');
+      expect(nachher.sortOrder, werk.sortOrder,
+          reason: 'an der Stelle innerhalb der Leiste, nicht irgendwo '
+              'dahinter');
+    });
+
+    test('ein eigener Name am Bildschirm ist danach weg', () async {
+      // Am Gerät: „Meine Völker" steht unten in der Leiste. Nach dem
+      // Zurücksetzen soll wieder der Werksname dastehen, damit der Imker
+      // ihn in der Anleitung findet.
+      await frischeDb();
+      await dienst.load();
+      final werk = CatalogDefaults.of(Catalogs.screen)
+          .firstWhere((e) => e.key == ScreenRegistry.hives);
+      final eigener = dienst.entry(Catalogs.screen, ScreenRegistry.hives)!;
+      await dienst.save(eigener.copyWith(label: 'Meine Völker'));
+      expect(ScreenPlaces.labelOf(ScreenRegistry.hives), 'Meine Völker');
+
+      await dienst.resetScreenPlaces();
+
+      expect(ScreenPlaces.labelOf(ScreenRegistry.hives), werk.label,
+          reason: 'sonst steht unten ein Name, den die Anleitung nicht kennt');
+    });
+
+    test('eine selbst angelegte Gruppe verschwindet', () async {
+      // Am Gerät: „Meins" steht als Überschrift in „Mehr". Nach dem
+      // Zurücksetzen darf sie nicht mehr da sein, sonst gäbe es zwei
+      // Stände der Gruppen – einen eingerichteten und einen vergessenen.
+      await frischeDb();
+      await dienst.load();
+      await dienst.add(Catalogs.screenGroup, label: 'Meins');
+      expect(
+          dienst.entries(Catalogs.screenGroup).map((e) => e.key),
+          contains('meins'));
+
+      await dienst.resetScreenPlaces();
+
+      expect(
+          dienst.entries(Catalogs.screenGroup).map((e) => e.key),
+          CatalogDefaults.of(Catalogs.screenGroup).map((e) => e.key),
+          reason: 'nur die Werksgruppen dürfen nach dem Zurücksetzen da '
+              'sein, eine eigene Überschrift bliebe als Rest stehen');
+    });
+
+    test('andere Verzeichnisse bleiben unberührt', () async {
+      // Wer die Bildschirme zurücksetzt, will nicht seine Honigzustände
+      // verlieren – die hat er mühsam eingerichtet.
+      await frischeDb();
+      await dienst.load();
+      final geimpft = dienst.entry(Catalogs.honeyState, HoneyStates.seeded)!;
+      await dienst.save(geimpft.copyWith(label: 'Honig rührt sich'));
+
+      await dienst.resetScreenPlaces();
+
+      expect(HoneyStates.labelOf(HoneyStates.seeded), 'Honig rührt sich',
+          reason: 'das Zurücksetzen der Bildschirme löschte sonst die '
+              'eigenen Honigzustände');
     });
   });
 }

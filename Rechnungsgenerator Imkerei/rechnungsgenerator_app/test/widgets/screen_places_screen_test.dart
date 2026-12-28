@@ -224,4 +224,86 @@ void main() {
     expect(ScreenPlaces.groups[ScreenPlaces.groups.length - 2],
         isNot(ScreenGroups.hidden));
   });
+
+  group('Wieder wie ab Werk (Build 138)', () {
+    // Den Knopf in der Kopfzeile antippen und im Dialog [bestaetigen]
+    // oder abbrechen.
+    Future<void> abWerk(WidgetTester tester,
+        {required bool bestaetigen}) async {
+      await tester.tap(find.byIcon(Icons.settings_backup_restore));
+      await tester.pumpAndSettle();
+      final knopf = bestaetigen ? 'Wieder wie ab Werk' : 'Abbrechen';
+      await tester.tap(find.text(knopf).last);
+      await tester.pumpAndSettle();
+      await warten(tester);
+    }
+
+    testWidgets('der Knopf fragt erst nach', (tester) async {
+      await leer(tester);
+      await oeffnen(tester);
+
+      await tester.tap(find.byIcon(Icons.settings_backup_restore));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Wieder wie ab Werk?'), findsOneWidget,
+          reason: 'Ohne Rückfrage wären eigene Gruppen und Namen mit '
+              'einem Fehlgriff weg, und niemand bekäme sie zurück');
+      expect(find.textContaining('Völker, Rechnungen, Lager'), findsOneWidget,
+          reason: 'Der Dialog muss sagen, dass die Daten bleiben — sonst '
+              'traut sich niemand, den Knopf zu drücken');
+    });
+
+    testWidgets('Abbrechen lässt alles stehen', (tester) async {
+      await leer(tester);
+      await oeffnen(tester);
+      await ziehen(tester, 'Briefe', 'Futter und Einkauf');
+      await warten(tester);
+
+      await abWerk(tester, bestaetigen: false);
+
+      expect(ScreenPlaces.groupOf('briefe'), ScreenGroups.honeyStock,
+          reason: 'Wer abbricht, will nichts ändern — ein Dialog, der '
+              'trotzdem zurücksetzt, ist schlimmer als gar keiner');
+    });
+
+    testWidgets('bestätigt holt die Werksanordnung zurück', (tester) async {
+      await leer(tester);
+      await oeffnen(tester);
+      await ziehen(tester, 'Briefe', 'Futter und Einkauf');
+      await warten(tester);
+      expect(ScreenPlaces.groupOf('briefe'), ScreenGroups.honeyStock);
+
+      await abWerk(tester, bestaetigen: true);
+
+      // Nicht nur „nicht mehr dort“, sondern genau dort, wo die App
+      // ihn ausliefert — Briefe gehören ab Werk unter „Papier“.
+      expect(ScreenPlaces.groupOf('briefe'), ScreenGroups.paper,
+          reason: 'Nach dem Zurücksetzen steht jeder Bildschirm wieder '
+              'dort, wo die App ihn ausliefert');
+      expect(einstellungen.entry(Catalogs.screen, 'briefe')!.grouping,
+          ScreenGroups.paper,
+          reason: 'Auch gespeichert, nicht nur im Bild — sonst wäre die '
+              'alte Anordnung beim nächsten Start wieder da');
+    });
+
+    testWidgets('ein eigener Name ist danach weg', (tester) async {
+      await leer(tester);
+      // Vor dem Öffnen umbenennen: Der Bildschirm liest die Namen in
+      // initState, ein zweites pumpWidget baut ihn nicht neu.
+      await tester.runAsync(() async {
+        final eintrag = einstellungen.entry(Catalogs.screen, 'kunden')!;
+        await einstellungen.save(eintrag.copyWith(label: 'Meine Leute'));
+      });
+      await oeffnen(tester);
+      expect(find.text('Meine Leute'), findsWidgets);
+
+      await abWerk(tester, bestaetigen: true);
+
+      expect(find.text('Meine Leute'), findsNothing,
+          reason: 'Wer alles zurücksetzt, erwartet auch die Namen zurück '
+              '— ein eigener Name, der bleibt, sieht aus wie ein Fehler');
+      expect(find.text('Kunden'), findsWidgets,
+          reason: 'Und zwar unter dem Namen, den die App ausliefert');
+    });
+  });
 }

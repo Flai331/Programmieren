@@ -164,6 +164,39 @@ class _ScreenPlacesScreenState extends State<ScreenPlacesScreen> {
     _ausLesen();
   }
 
+  /// Alles hier wieder so, wie die App es ausliefert.
+  ///
+  /// Wer sich verzogen hat — die Leiste leer, ein Bildschirm in einer
+  /// Gruppe, in der er nicht zu finden ist — kommt sonst nur zurück,
+  /// indem er jeden Platz einzeln zurücksucht. Es wird vorher gefragt,
+  /// weil eigene Gruppen und eigene Namen dabei verschwinden.
+  Future<void> _abWerk() async {
+    final ja = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Wieder wie ab Werk?'),
+        content: const Text(
+            'Die Leiste unten, die Gruppen und die Reihenfolge stehen '
+            'danach so, wie die App sie ausliefert. Eigene Gruppen und '
+            'eigene Namen für Bildschirme und Gruppen sind dann weg. '
+            'Deine Daten — Völker, Rechnungen, Lager — rührt das nicht an.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Abbrechen')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Wieder wie ab Werk')),
+        ],
+      ),
+    );
+    if (ja != true) return;
+    await _einstellungen.resetScreenPlaces();
+    if (!mounted) return;
+    _ausLesen();
+    _sagen('Wieder wie ab Werk.');
+  }
+
   Future<String?> _nameFragen(String frage, String vorgabe) async {
     final feld = TextEditingController(text: vorgabe);
     return await showFieldDialog<String>(
@@ -195,6 +228,11 @@ class _ScreenPlacesScreenState extends State<ScreenPlacesScreen> {
         title: const Text('Wo was steht'),
         actions: [
           IconButton(
+            tooltip: 'Wieder wie ab Werk',
+            onPressed: _abWerk,
+            icon: const Icon(Icons.settings_backup_restore),
+          ),
+          IconButton(
             tooltip: 'Gruppe anlegen',
             onPressed: _gruppeAnlegen,
             icon: const Icon(Icons.create_new_folder_outlined),
@@ -210,7 +248,9 @@ class _ScreenPlacesScreenState extends State<ScreenPlacesScreen> {
               'Was unter „Leiste unten“ liegt, steht unten im Bild; alles '
               'andere findest du unter „Mehr“. Antippen benennt um – eine '
               'Überschrift auch. Eine eigene Gruppe legst du oben rechts '
-              'an und ziehst dann hinein, was zusammengehört.',
+              'an und ziehst dann hinein, was zusammengehört. Hast du dich '
+              'verzogen, stellt der Pfeil daneben alles wieder so, wie die '
+              'App es ausliefert.',
               style: TextStyle(fontSize: 12, color: Color(0xFF8a8a94)),
             ),
           ),

@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 137 · 28. Dezember 2026
+Stand: Build 138 · 28. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -82,6 +82,26 @@ aufgeklappt hast, bleibt offen, auch nach dem Schließen der App.
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
+* **Ganz neu (Build 138)** — **„Wo was steht“ lässt sich wieder auf
+  Werkseinstellung stellen.** Oben rechts steht jetzt ein zweites Symbol,
+  der Pfeil im Kreis, neben dem Ordner. Er fragt erst nach und stellt dann
+  **Leiste, Gruppen, Reihenfolge und alle Namen** so, wie die App sie
+  ausliefert.
+  **Warum das fehlte:** Wer sich verzogen hatte — die Leiste halb leer,
+  ein Bildschirm in einer Gruppe, in der man ihn nicht sucht — musste
+  jeden Platz einzeln zurücksuchen, und wenn man nicht mehr weiß, wo was
+  ab Werk stand, geht das gar nicht.
+  **Der Dialog sagt, was bleibt:** Völker, Rechnungen und Lager rührt es
+  nicht an — nur die Ordnung der Bildschirme.
+  **Was dieser Build noch nicht kann:** Die anderen Verzeichnisse
+  (Honigzustände, Ablegerarten und so fort) haben ihren eigenen
+  Zurücksetzen-Knopf unter *Auswahllisten anpassen*; dieser hier rührt
+  sie nicht an. Das ist Absicht — wer seine Leiste geraderückt, will
+  nicht seine Honigzustände verlieren.
+  **Neu zu prüfen am Gerät: Nr. 1801, Nr. 1802, Nr. 1803.**
+  **Berichtigt**: **Nr. 6** (Build #138) und **Nr. 9** (nennt das zweite
+  Symbol oben rechts).
+
 * **Ganz neu (Build 137)** — **du kannst eine Prüfzeile selbst
   zuordnen.** An jeder Zeile steht jetzt ein dritter Knopf **Ziel ändern**.
   Er geht auf mit einer Liste aller Bildschirme, die die App bauen kann —
@@ -110,7 +130,7 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 * **Ganz neu (Build 136)** — **am Knopf steht, wohin er springt.** Statt
   nur „Hin da“ liest du jetzt „**Hin da → Einkäufe**“, „**Hin da →
   Honiglager**“ und so fort. Bisher musstest du tippen, um zu sehen, wo
-  du landest, und bei 532 Zeilen ist das jedes Mal ein Weg zurück.
+  du landest, und bei 535 Zeilen ist das jedes Mal ein Weg zurück.
   **Es steht der Name da, nicht der Schlüssel.** Hast du einen Bildschirm
   in *Wo was steht* umbenannt, steht hier **dein** Name — dieselbe Regel
   wie überall sonst in der App, nicht noch einmal hingeschrieben.
@@ -146,9 +166,9 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
   bei einer Lieferungs-Zeile mitten im Völker-Abschnitt trotzdem bei den
   Völkern und musstest dich von dort durchhangeln. Jetzt trägt jede Zeile,
   bei der aus ihrem Text sicher hervorgeht, wohin sie gehört, ihr eigenes
-  Ziel — **211 der 532 Zeilen**.
-  **Das Wichtigste zuerst:** Die übrigen 321 springen weiter auf den
-  Abschnitt, und das ist kein Mangel. Bei **200** davon zeigt der Abschnitt
+  Ziel — **211 der 535 Zeilen**.
+  **Das Wichtigste zuerst:** Die übrigen 324 springen weiter auf den
+  Abschnitt, und das ist kein Mangel. Bei **203** davon zeigt der Abschnitt
   ohnehin schon auf den richtigen Bildschirm; die restlichen **121** nennen
   in ihrem Text keinen, den man sicher erkennen kann — und **geraten wird
   hier nicht**. Lieber der Abschnitt als die falsche Seite.
@@ -219,7 +239,7 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 * **Ganz neu (Build 130)** — **diese Liste steckt jetzt in der
   Test-App.** Statt den Ausdruck mitzuschleppen, kannst du sie am Handy
   abarbeiten: Mehr → Karte **Test-App** → **Gerätetest abarbeiten**.
-  Alle 532 Zeilen stehen darin, mit denselben Nummern wie hier, nach den
+  Alle 535 Zeilen stehen darin, mit denselben Nummern wie hier, nach den
   sechzehn Abschnitten sortiert und zugeklappt. Je Zeile ein Haken, ein
   Notizfeld und ein Knopf **Bild dazu** (Kamera **oder** Galerie). Ein
   Knopf **Hin da** springt auf den Bildschirm, zu dem der Abschnitt
@@ -301,27 +321,27 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 | ★ 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | ★ 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| ★ 6 | Mehr → die Überschrift **App-Information** antippen (seit Build 126 steht sie zugeklappt da) | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #137**, **Datenbankversion 47**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| ★ 6 | Mehr → die Überschrift **App-Information** antippen (seit Build 126 steht sie zugeklappt da) | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #138**, **Datenbankversion 47**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 | ★ 701 | **Das neue Symbol** | Auf dem Startbildschirm und in der App-Übersicht nachsehen: **BeeBrain** zeigt die **Biene** auf Weiß, **BeeBrain Test** dieselbe Biene auf **hellem Orange** mit rotem Schild **„TEST“**. Beide sind auf den ersten Blick zu unterscheiden, nichts ist am Rand abgeschnitten. Steht noch „BB“ da: Handy einmal neu starten, manche Startbildschirme merken sich das alte Bild. | |
-| ★ 818 | Nur in der **Test-App**: Mehr → ganz nach unten zur Karte **Test-App** → **Gerätetest abarbeiten** | Die Prüfliste geht auf. Oben steht **0 von 532** abgehakt, davon **0 von 122** mit Stern, darunter der Schalter **„Nur die Sternzeilen“** und sechzehn orange Überschriften, alle **zugeklappt**. Das ist dieselbe Liste wie in diesem Ausdruck, mit denselben Nummern. | |
+| ★ 818 | Nur in der **Test-App**: Mehr → ganz nach unten zur Karte **Test-App** → **Gerätetest abarbeiten** | Die Prüfliste geht auf. Oben steht **0 von 535** abgehakt, davon **0 von 122** mit Stern, darunter der Schalter **„Nur die Sternzeilen“** und sechzehn orange Überschriften, alle **zugeklappt**. Das ist dieselbe Liste wie in diesem Ausdruck, mit denselben Nummern. | |
 | ★ 819 | In der **echten App** an derselben Stelle nachsehen | Die ganze Karte **Test-App** gibt es dort nicht, also auch keinen Gerätetest. Steht sie doch da, schreib mir das — die Karte gehört nur in die Test-App. | |
 | 820 | Die erste Überschrift **„Die App auf den neuesten Stand bringen“** antippen | Sie klappt auf, der Pfeil zeigt **nach oben**, und rechts steht **0/21**. Darunter stehen die einundzwanzig Zeilen dieses Abschnitts — die sieben von oben, Nr. 701 und die dreizehn neuen zum Gerätetest selbst — Nummer, fetter Text wie im Ausdruck, ein Notizfeld und die Knöpfe **Bild dazu** und **Hin da**. | |
-| ★ 821 | Bei Nr. 1 den Haken setzen, dann **die App ganz schließen** und wieder öffnen | Oben steht **1 von 532**, am Abschnitt **1/24**, und der Haken bei Nr. 1 ist noch da. Ein Haken wird **sofort** gespeichert — nicht erst beim Verlassen der Seite. | |
+| ★ 821 | Bei Nr. 1 den Haken setzen, dann **die App ganz schließen** und wieder öffnen | Oben steht **1 von 535**, am Abschnitt **1/24**, und der Haken bei Nr. 1 ist noch da. Ein Haken wird **sofort** gespeichert — nicht erst beim Verlassen der Seite. | |
 | ★ 822 | Bei Nr. 2 ins **Notizfeld** tippen, etwas schreiben, dann **neben das Feld** tippen. Danach App schließen und wieder öffnen | Die Notiz steht noch da. Auch wenn du die App **wegwischst**, ohne neben das Feld zu tippen, ist sie beim nächsten Öffnen da. Fehlt sie, schreib mir, was du getan hast, bevor sie weg war. | |
-| ★ 823 | Den Schalter **„Nur die Sternzeilen“** anschalten und die Liste von oben bis unten durchsehen | Es bleiben **elf** Überschriften statt sechzehn. Diese fünf sind ganz weg, weil sie keine einzige Sternzeile haben: **Wo was steht**, **Den Betrieb eintragen**, **Februar / März**, **Mai / Juni**, **August / September**. Die Zahl oben (**von 532**) bleibt, die Zähler an den Überschriften zählen jetzt nur die Sternzeilen. | |
+| ★ 823 | Den Schalter **„Nur die Sternzeilen“** anschalten und die Liste von oben bis unten durchsehen | Es bleiben **elf** Überschriften statt sechzehn. Diese fünf sind ganz weg, weil sie keine einzige Sternzeile haben: **Wo was steht**, **Den Betrieb eintragen**, **Februar / März**, **Mai / Juni**, **August / September**. Die Zahl oben (**von 535**) bleibt, die Zähler an den Überschriften zählen jetzt nur die Sternzeilen. | |
 | 824 | App schließen und wieder öffnen | Der Schalter steht noch auf **an**. Er merkt sich seinen Stand — du sollst nicht bei jedem Öffnen neu umschalten müssen. | |
 | ★ 825 | Den Schalter wieder ausschalten. Bei einer Zeile **Bild dazu** antippen | Zwei Möglichkeiten stehen zur Wahl: **Foto aufnehmen** und **Aus Galerie wählen**. Beides muss gehen. Nach dem Wählen steht unter der Zeile ein kleines Bild (72 Punkte im Quadrat) mit einem **schwarzen Kreuz** in der rechten oberen Ecke. | |
 | 826 | Das kleine Bild antippen (nicht das Kreuz) | Es geht groß auf, wie bei den Maßnahmenfotos: zum Zoomen und Wischen. Zurück mit dem Pfeil oben links. | |
 | ★ 827 | Jetzt das **Kreuz** antippen — erst **Behalten**, dann noch einmal und **Wegnehmen** | Bei **Behalten** passiert nichts, das Bild bleibt. Bei **Wegnehmen** verschwindet es. Ein Fehlgriff auf dem Handy darf nicht gleich löschen — darum die Zwischenfrage. | |
-| ★ 828 | Bei einer Zeile den Knopf **Hin da → …** antippen | Am Knopf steht das Ziel mit Namen, z. B. „**Hin da → Einkäufe**“ — nie nur „Hin da“ und nie ein Schlüssel in Kleinbuchstaben. Die App springt auf den Bildschirm, auf dem **diese Zeile** geprüft wird. Hat die Zeile kein eigenes Ziel, ist es der ihres Abschnitts — das ist bei 321 der 532 Zeilen so und richtig. Zurück mit dem Pfeil oben links, und die Prüfliste steht wieder genauso da, aufgeklappt wie vorher. | |
+| ★ 828 | Bei einer Zeile den Knopf **Hin da → …** antippen | Am Knopf steht das Ziel mit Namen, z. B. „**Hin da → Einkäufe**“ — nie nur „Hin da“ und nie ein Schlüssel in Kleinbuchstaben. Die App springt auf den Bildschirm, auf dem **diese Zeile** geprüft wird. Hat die Zeile kein eigenes Ziel, ist es der ihres Abschnitts — das ist bei 324 der 535 Zeilen so und richtig. Zurück mit dem Pfeil oben links, und die Prüfliste steht wieder genauso da, aufgeklappt wie vorher. | |
 | ★ 8281 | Im Abschnitt **März / April** die Zeile **Nr. 166 „Die Lieferung“** suchen und **Hin da** antippen — danach im Abschnitt **Juli / August** dasselbe bei **Nr. 2801 „Die Lupe aufmachen“** | Bei **166** landest du auf **Einkäufe** (Lastwagen-Symbol, Knopf „Lieferung“), **nicht** bei den Völkern, obwohl die Zeile in einem Völker-Abschnitt steht. Bei **2801** geht die **Lupe** auf. Beide Male führt der Pfeil oben links zurück in die Prüfliste, an dieselbe Stelle. Springt eine der beiden zu den Völkern, ist die Zuordnung nicht angekommen — schreib mir die Nummer. | |
 | ★ 8282 | Dieselben zwei Zeilen noch einmal ansehen, **ohne** zu tippen | An **Nr. 166** steht „**Hin da → Einkäufe**“, an **Nr. 2801** „**Hin da → Lupe**“. Geh danach in *Wo was steht*, **benenn Einkäufe um** (z. B. in „Lieferungen“), und sieh bei Nr. 166 wieder nach: Dort muss jetzt „**Hin da → Lieferungen**“ stehen. Benenn es danach zurück. | |
 | ★ 8283 | Bei **Nr. 166** auf **Ziel ändern** tippen | Ein Blatt geht von unten auf mit der Überschrift „**Nr. 166: Wohin gehört das?**“. Ganz oben steht „**Wie in der Prüfliste**“ mit gefülltem Punkt davor, darunter ein Strich und dann alle Bildschirme der App, **nach Namen von A bis Z** — also „Abgelegte Berichte“, „Absenderanschriften“, „Artikel“ …, nicht in irgendeiner Reihenfolge. Wähl **Kunden**. Das Blatt geht zu, und am Knopf steht jetzt „**Hin da → Kunden**“ statt dem, was vorher dastand. | |
 | ★ 8284 | Bei derselben Nr. 166 wieder **Ziel ändern**, dann **Wie in der Prüfliste** | Vor „Kunden“ steht jetzt der gefüllte Punkt — daran siehst du, was gesetzt ist. Nach dem Tippen auf „Wie in der Prüfliste“ steht am Knopf wieder „**Hin da → Einkäufe**“, also das Ziel aus dem Ausdruck. Schließ danach die App ganz (aus der Übersicht wischen), öffne sie wieder und sieh nach: Es steht immer noch „Hin da → Einkäufe“. | |
 | ★ 8285 | Eine Zeile nehmen, deren Ziel **nur vom Abschnitt** kommt — im Abschnitt *Gerätetest* zeigt jede Zeile ohne eigenes Ziel auf den Gerätetest selbst — und ihr mit **Ziel ändern** das **Honiglager** geben | Danach steht an dieser Zeile „**Hin da → Honiglager**“ statt des Abschnittsziels, und der Knopf springt auch dorthin. An den **anderen** Zeilen desselben Abschnitts ändert sich **nichts** — du ordnest eine Zeile zu, nicht den Abschnitt. | |
-| ★ 829 | Ganz unten **Ergebnis ausgeben** antippen | Der Teilen-Dialog von Android geht auf mit einer Datei `BeeBrain-Geraetetest-Build137.txt`. Schick sie mir. Darin stehen **nur** die Zeilen, an denen etwas steht — Haken, Notiz oder Bild — mit Abschnittsüberschrift, Nummer, Haken und der Zahl der Bilder. Hast du eine Zeile selbst zugeordnet (Nr. 8283), steht dahinter ` → Kunden [kunden]` — Name und Schlüssel. Oben Buildnummer, Datum und der Stand. Die 500 unberührten Zeilen stehen **nicht** darin; eine Datei voller leerer Zeilen hilft keinem. | |
-| ★ 830 | Zum Schluss, **und nur in der Test-App**: ein paar Haken setzen, ein Bild dazu, dann Mehr → Test-App → **Alles zurücksetzen**. Danach wieder in den Gerätetest | Deine Haken, Notizen, **Bilder und selbst gesetzten Ziele stehen noch genauso da**. Das ist Absicht: Du prüfst das Zurücksetzen selbst (Nr. 1646) — würde dabei dein Prüfstand mitgelöscht, müsstest du danach 532 Zeilen von vorn abhaken. Die Prüfbilder liegen darum in einem eigenen Ordner, den das Zurücksetzen nicht anfasst. Ist nach dem Zurücksetzen etwas weg oder zeigt ein Bild ein **kaputtes Bildsymbol**, schreib mir das sofort. | |
+| ★ 829 | Ganz unten **Ergebnis ausgeben** antippen | Der Teilen-Dialog von Android geht auf mit einer Datei `BeeBrain-Geraetetest-Build138.txt`. Schick sie mir. Darin stehen **nur** die Zeilen, an denen etwas steht — Haken, Notiz oder Bild — mit Abschnittsüberschrift, Nummer, Haken und der Zahl der Bilder. Hast du eine Zeile selbst zugeordnet (Nr. 8283), steht dahinter ` → Kunden [kunden]` — Name und Schlüssel. Oben Buildnummer, Datum und der Stand. Die 500 unberührten Zeilen stehen **nicht** darin; eine Datei voller leerer Zeilen hilft keinem. | |
+| ★ 830 | Zum Schluss, **und nur in der Test-App**: ein paar Haken setzen, ein Bild dazu, dann Mehr → Test-App → **Alles zurücksetzen**. Danach wieder in den Gerätetest | Deine Haken, Notizen, **Bilder und selbst gesetzten Ziele stehen noch genauso da**. Das ist Absicht: Du prüfst das Zurücksetzen selbst (Nr. 1646) — würde dabei dein Prüfstand mitgelöscht, müsstest du danach 535 Zeilen von vorn abhaken. Die Prüfbilder liegen darum in einem eigenen Ordner, den das Zurücksetzen nicht anfasst. Ist nach dem Zurücksetzen etwas weg oder zeigt ein Bild ein **kaputtes Bildsymbol**, schreib mir das sofort. | |
 | ★ 831 | **Die umgebauten Dialoge, eine Runde** — fünf Stück, jeweils aufmachen, etwas eintippen, bestätigen, und **noch einmal aufmachen**: Kunden → Plus (**Neuer Kunde**) · ein Lagerposten → Glasgröße **von Hand** · Wanderbuch → **Zeile im Kopf des Ausdrucks** · Mehr → Einstellungen → ein **Mahntext** · Honiglager → **Eimer-Code von Hand** | Jedes Mal: Der Dialog geht auf, die Tastatur kommt, das Eingetippte bleibt beim Blättern im Dialog stehen, **Bestätigen** übernimmt es, und beim zweiten Aufmachen steht der Wert wieder drin. **Kein Absturz, keine rote Flimmerseite** — genau darauf kommt es hier an. | |
 | 832 | Dieselben fünf noch einmal, aber mit **Abbrechen** (oder mit dem Zurück-Wisch) statt Bestätigen | Nichts ändert sich, und jeder lässt sich **gleich danach wieder aufmachen**. Abgebrochen wird öfter als bestätigt; gerade dieser Weg war der, auf dem die App beim ersten Versuch abgebrochen wäre. | |
 
@@ -342,7 +362,7 @@ das kein Fehler, sondern deine Ordnung.
 | 815 | **Wärmeschrank** und **Völker** aufklappen, dann die App **ganz schließen und neu öffnen**, Mehr öffnen | **Beide** stehen wieder offen, die anderen sechs zu. | |
 | 816 | Bei offenem **Wärmeschrank** nach unten zu den Kategorien und **„Bienen“** aufklappen | Die Kategorie geht auf, **Wärmeschrank bleibt offen**, und die übrigen Abschnitte bleiben zu. Umgekehrt genauso: Abschnitte und Kategorien werden **getrennt** gemerkt. | |
 | 817 | Nur solange **noch keine Firmendaten** angelegt sind: Mehr öffnen | Die Überschrift **„Unternehmen“** steht da, und der gelb hinterlegte Hinweis „Firmendaten sind noch nicht angelegt…“ steht **gleich darunter — ohne Aufklappen**, ohne Pfeil. Eine Warnung, die man erst aufklappen muss, wäre keine. Sind die Firmendaten angelegt, ist die Überschrift ganz weg. | |
-| 9 | Den Knopf antippen | Der Bildschirm **„Wo was steht“**: sechs Überschriften (Leiste unten, Honig und Lager, Bienen, Papier, Werkzeug, Nicht anzeigen) mit allen 30 Bildschirmen darunter. Neben **Leiste unten** steht **„6 von 9“** — sechs stehen drin, neun ist das Höchste. Unter **Leiste unten** in dieser Reihenfolge: **Start, Völker, Honiglager, Rechnungen, Kunden, Mehr**. Ganz unten im Bild die Leiste als **Vorschau**. | |
+| 9 | Den Knopf antippen | Der Bildschirm **„Wo was steht“**: sechs Überschriften (Leiste unten, Honig und Lager, Bienen, Papier, Werkzeug, Nicht anzeigen) mit allen 30 Bildschirmen darunter. Neben **Leiste unten** steht **„6 von 9“** — sechs stehen drin, neun ist das Höchste. Unter **Leiste unten** in dieser Reihenfolge: **Start, Völker, Honiglager, Rechnungen, Kunden, Mehr**. Ganz unten im Bild die Leiste als **Vorschau**. Oben rechts **zwei** Symbole: der Pfeil im Kreis („Wieder wie ab Werk“, seit Build 138) und der Ordner („Gruppe anlegen“). | |
 | 10 | **Artikel** (unter *Honig und Lager*), dann **Vorlagen** und **Briefe** (unter *Papier*) am Griff rechts anfassen und nach oben unter **Leiste unten** ziehen. Danach **Statistiken** ebenso | Die ersten drei gehen: neben **Leiste unten** steht jetzt **„9 von 9“**. Beim vierten geht es **nicht**: unten erscheint **„In die Leiste passen 9 Reiter. Nimm erst einen heraus.“** Statistiken bleibt, wo es war. Zieh die drei danach wieder in ihre Gruppen zurück, sonst passen die folgenden Zeilen nicht. | |
 | 11 | Erst **„Honiglager“** aus der Leiste nach **Honig und Lager** ziehen, dann **„Briefe“** in die **Leiste unten** | Beides geht. Die Vorschau unten zeigt jetzt **Briefe** statt Honiglager. Zurück zu Mehr → auch die Leiste unten am Bildschirmrand trägt jetzt Briefe. **Honiglager** findest du unter **Honig und Lager** — die Gruppe erst **aufklappen**. Tausch danach wieder zurück: Honiglager in die Leiste, Briefe nach Papier — die nächsten Zeilen brauchen Honiglager unten. | |
 | 12 | **„Start“** aus der Leiste ziehen | Geht nicht: **„Start bleibt in der Leiste — sonst käme man von manchen Bildschirmen nicht mehr zurück.“** Dasselbe bei **Mehr**. Bei beiden steht als Untertitel **„bleibt in der Leiste“**. | |
@@ -352,6 +372,9 @@ das kein Fehler, sondern deine Ordnung.
 | 16 | Bei **Markttag** nach einem Löschknopf suchen (das Mülleimer-Symbol rechts in der Überschrift) | Solange etwas darin steht: **kein** Löschknopf. Zieh beide wieder heraus → der Löschknopf erscheint. Antippen → die Gruppe ist weg, Artikel und Kunden sind noch da. Bei den sechs mitgelieferten Überschriften gibt es **nie** einen Löschknopf. | |
 | 17 | **„Schild drucken (3D)“** nach **Nicht anzeigen** ziehen | In „Wo was steht“ steht es grau und **durchgestrichen**. In Mehr taucht es **nicht mehr** auf — auch nicht, wenn du **Werkzeug** aufklappst; die Anzahl neben der Überschrift ist um eins kleiner. Zurückziehen bringt es wieder. | |
 | 18 | Die App ganz schließen und neu öffnen | Deine Ordnung steht noch genauso da — Leiste, Überschriften, Namen. | |
+| 1801 | Oben rechts den **Pfeil im Kreis** antippen | Es kommt eine Frage: „**Wieder wie ab Werk?**“ Darin steht, dass Leiste, Gruppen und Reihenfolge danach so stehen wie ab Werk, dass eigene Gruppen und eigene Namen weg sind — und ausdrücklich, dass **Völker, Rechnungen und Lager** nicht angefasst werden. Tipp **Abbrechen**: Deine Ordnung von Nr. 10 bis 17 steht unverändert da, auch der Name „Keller“ und die Gruppe „Markttag“. | |
+| 1802 | Denselben Knopf noch einmal, diesmal **Wieder wie ab Werk** | Unten in der Leiste stehen wieder **Start, Völker, Honiglager, Rechnungen, Kunden, Mehr** — „6 von 9“. Die Gruppe **Markttag** ist weg, **Keller** heißt wieder **Honiglager**, **Keller und Lager** wieder **Honig und Lager**, und **Schild drucken (3D)** steht nicht mehr unter *Nicht anzeigen*. Unten erscheint kurz „Wieder wie ab Werk.“ Schließ die App ganz und sieh noch einmal nach: Es steht immer noch so da. | |
+| 1803 | Mehr → **Auswahllisten anpassen** → **Honigzustände** | Hast du dort vorher etwas umbenannt, steht **dein** Name noch da: Das Zurücksetzen in „Wo was steht“ rührt die anderen Verzeichnisse **nicht** an. (Hast du dort noch nichts geändert, benenn jetzt einen Zustand um, geh zurück in *Wo was steht*, setz noch einmal zurück und sieh wieder nach.) | |
 | 19 | Mehr → **Auswahllisten anpassen** → **Ablegerarten** | Die acht Arten (Brutableger, Sammelbrutableger, Fegling (Kunstschwarm), Flugling, Brutling, Schröpfableger, Zwischenableger, Begattungskästchen) stehen jetzt da und lassen sich **umbenennen, umsortieren und ausblenden**. Bis Build 93 war diese Liste leer. | |
 
 ## Den Betrieb eintragen
