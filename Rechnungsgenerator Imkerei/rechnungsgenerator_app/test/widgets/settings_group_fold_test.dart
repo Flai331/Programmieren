@@ -179,7 +179,7 @@ void main() {
 
     expect(find.text(honig), findsOneWidget,
         reason: 'die Überschrift „Honig und Lager“ muss sichtbar sein');
-    expect(find.text('Honiglager'), findsNothing,
+    expect(find.text('Gläser und Material'), findsNothing,
         reason: 'zugeklappt darf kein Weg aus der Kategorie zu sehen sein');
   });
 
@@ -188,14 +188,15 @@ void main() {
 
     await tippeKopf(tester, honig);
 
-    expect(find.text('Honiglager'), findsOneWidget,
-        reason: 'nach dem Antippen muss der Weg „Honiglager“ erscheinen');
+    expect(find.text('Gläser und Material'), findsOneWidget,
+        reason: 'nach dem Antippen muss der Weg „Gläser und Material“ '
+            'erscheinen');
   });
 
   testWidgets('nochmal antippen klappt wieder zu', (tester) async {
     await zeige(tester);
     await tippeKopf(tester, honig);
-    expect(find.text('Honiglager'), findsOneWidget);
+    expect(find.text('Gläser und Material'), findsOneWidget);
     // Ein Mensch tippt nicht schneller, als das Merken dauert. Der zweite
     // Tipp soll auf den gemerkten Stand treffen, nicht auf den alten.
     await warteBis(
@@ -207,7 +208,7 @@ void main() {
 
     await tippeKopf(tester, honig);
 
-    expect(find.text('Honiglager'), findsNothing,
+    expect(find.text('Gläser und Material'), findsNothing,
         reason: 'das zweite Antippen muss die Kategorie wieder schließen');
   });
 
@@ -270,7 +271,7 @@ void main() {
 
     await oeffneNeu(tester);
 
-    expect(find.text('Honiglager'), findsOneWidget,
+    expect(find.text('Gläser und Material'), findsOneWidget,
         reason: 'nach dem Neuaufbau muss die gemerkte Gruppe offen stehen, '
             'sonst verliert der Imker seine Auswahl beim Verlassen');
   });
@@ -279,7 +280,7 @@ void main() {
     await zeige(tester, gemerkt: ScreenGroups.bees);
 
     expect(find.text(bienen), findsOneWidget);
-    expect(find.text('Honiglager'), findsNothing,
+    expect(find.text('Gläser und Material'), findsNothing,
         reason: 'nur die gemerkte Gruppe darf offen sein');
   });
 
@@ -288,13 +289,13 @@ void main() {
     // dass sie zu **bleiben**. Wer „Bienen“ sucht, während „Honig und
     // Lager“ offen steht, soll nicht erst wieder zuklappen müssen.
     await zeige(tester, gemerkt: ScreenGroups.honeyStock);
-    expect(find.text('Honiglager'), findsOneWidget);
+    expect(find.text('Gläser und Material'), findsOneWidget);
 
     await tippeKopf(tester, bienen);
 
     expect(find.text('Orte pflegen'), findsOneWidget,
         reason: 'die angetippte Gruppe muss aufgehen');
-    expect(find.text('Honiglager'), findsOneWidget,
+    expect(find.text('Gläser und Material'), findsOneWidget,
         reason: 'die vorher offene Gruppe muss offen bleiben – sonst klappt '
             'einem beim Suchen ständig zu, was man gerade offen hatte');
     expect(find.text('Firmendaten'), findsNothing,
@@ -323,7 +324,7 @@ void main() {
           'zweite Tipp hat die Gruppe wieder aufgeklappt',
     );
 
-    expect(find.text('Honiglager'), findsNothing,
+    expect(find.text('Gläser und Material'), findsNothing,
         reason: 'zweimal tippen schließt die Gruppe, auch wenn das Merken '
             'noch unterwegs ist');
 

@@ -78,17 +78,35 @@ void main() {
     test('gilt die Werkseinstellung', () {
       ScreenPlaces.useDefaults();
       expect(ScreenPlaces.groups, ScreenGroups.defaults);
+      // Sechs seit Build 133, in dieser Reihenfolge. Artikel, Vorlagen,
+      // Briefe und Statistiken stehen seither in ihren Gruppen unter
+      // „Mehr“; Honiglager ist aus „Honig und Lager“ hereingekommen. Neun
+      // Namen nebeneinander waren nicht mehr zu lesen.
       expect(ScreenPlaces.bar, [
         'start',
         'voelker',
+        'honiglager',
         'rechnungen',
         'kunden',
-        'artikel',
-        'vorlagen',
-        'briefe',
-        'statistik',
         'mehr',
       ]);
+    });
+
+    test('die vier aus der Leiste stehen in ihren Gruppen', () {
+      ScreenPlaces.useDefaults();
+      // Wohin die vier gewandert sind, steht sonst nirgends geprüft:
+      // „an seinem Werksplatz“ darunter liest seine Erwartung aus
+      // derselben Zeile, die es prüft, und fängt eine falsche Einordnung
+      // darum nie.
+      expect(ScreenPlaces.groupOf('artikel'), ScreenGroups.honeyStock,
+          reason: 'Was du verkaufst, steht bei Gläsern und Material');
+      expect(ScreenPlaces.groupOf('statistik'), ScreenGroups.honeyStock,
+          reason: 'Jahreszahlen, wie die Erntebilanz gleich darüber');
+      expect(ScreenPlaces.groupOf('vorlagen'), ScreenGroups.paper,
+          reason: 'Wie Rechnung und Brief aussehen, gehört aufs Papier');
+      expect(ScreenPlaces.groupOf('briefe'), ScreenGroups.paper);
+      expect(ScreenPlaces.groupOf('honiglager'), ScreenGroups.bar,
+          reason: 'Dafür ist das Honiglager in die Leiste gekommen');
     });
 
     test('steht jeder Bildschirm an seinem Werksplatz', () {
@@ -244,7 +262,9 @@ void main() {
       await dienst
           .saveScreenPlaces([(key: 'kunden', group: ScreenGroups.tools)]);
 
-      expect(ScreenPlaces.groupOf('artikel'), ScreenGroups.bar);
+      expect(ScreenPlaces.groupOf('artikel'), ScreenGroups.honeyStock);
+      expect(ScreenPlaces.groupOf('honiglager'), ScreenGroups.bar,
+          reason: 'auch einer aus der Leiste bleibt, wo er war');
     });
   });
 

@@ -88,14 +88,18 @@ void main() {
           findsOneWidget,
           reason: gruppe);
     }
-    expect(find.text('9 von 9'), findsOneWidget);
+    // Ab Werk sechs: Start, Völker, Honiglager, Rechnungen, Kunden,
+    // Mehr. Neun ist, was sie höchstens trägt — drei Plätze sind frei.
+    expect(find.text('6 von 9'), findsOneWidget);
   });
 
   testWidgets('ein Bildschirm wandert in eine andere Gruppe', (tester) async {
     await leer(tester);
     await oeffnen(tester);
 
-    await ziehen(tester, 'Briefe', 'Honiglager');
+    // Ziel ist „Futter und Einkauf“: Honiglager steht seit Build 133
+    // selbst in der Leiste und taugt als Ziel nicht mehr.
+    await ziehen(tester, 'Briefe', 'Futter und Einkauf');
     await warten(tester);
 
     expect(ScreenPlaces.groupOf('briefe'), ScreenGroups.honeyStock);
@@ -119,12 +123,20 @@ void main() {
     await leer(tester);
     await oeffnen(tester);
 
-    // Die Leiste ist ab Werk voll: neun. Ein zehnter wird abgewiesen.
-    await ziehen(tester, 'Honiglager', 'Briefe');
+    // Ab Werk stehen sechs in der Leiste, seit Build 133. Erst drei dazu,
+    // dann ist sie voll — und der zehnte wird abgewiesen.
+    for (final name in ['Artikel', 'Vorlagen', 'Briefe']) {
+      await ziehen(tester, name, 'Start');
+      await warten(tester);
+    }
+    expect(ScreenPlaces.bar, hasLength(ScreenRegistry.maxInBar),
+        reason: 'Jetzt muss die Leiste voll sein');
+
+    await ziehen(tester, 'Statistiken', 'Start');
     await warten(tester);
 
     expect(find.textContaining('passen 9 Reiter'), findsOneWidget);
-    expect(ScreenPlaces.groupOf('honiglager'), ScreenGroups.honeyStock);
+    expect(ScreenPlaces.groupOf('statistik'), ScreenGroups.honeyStock);
     expect(ScreenPlaces.bar, hasLength(ScreenRegistry.maxInBar));
   });
 

@@ -132,6 +132,16 @@ class ScreenRegistry {
       group: ScreenGroups.bar,
     ),
     ScreenInfo(
+      key: 'honiglager',
+      label: 'Honiglager',
+      icon: Icons.inventory_2_outlined,
+      selectedIcon: Icons.inventory_2,
+      hint: 'Honig in Eimern mit Zustand und Lagerplatz. Was dazugekauft '
+          'wird, kommt über die Einkäufe herein – mit Beleg, Preis und '
+          'Vorsteuer.',
+      group: ScreenGroups.bar,
+    ),
+    ScreenInfo(
       key: invoices,
       label: 'Rechnungen',
       shortLabel: 'Rechng.',
@@ -149,38 +159,6 @@ class ScreenRegistry {
       group: ScreenGroups.bar,
     ),
     ScreenInfo(
-      key: 'artikel',
-      label: 'Artikel',
-      icon: Icons.shopping_bag_outlined,
-      selectedIcon: Icons.shopping_bag,
-      hint: 'Was du verkaufst, mit Preis',
-      group: ScreenGroups.bar,
-    ),
-    ScreenInfo(
-      key: 'vorlagen',
-      label: 'Vorlagen',
-      icon: Icons.design_services_outlined,
-      selectedIcon: Icons.design_services,
-      hint: 'Wie Rechnung und Brief aussehen',
-      group: ScreenGroups.bar,
-    ),
-    ScreenInfo(
-      key: 'briefe',
-      label: 'Briefe',
-      icon: Icons.mail_outline,
-      selectedIcon: Icons.mail,
-      group: ScreenGroups.bar,
-    ),
-    ScreenInfo(
-      key: 'statistik',
-      label: 'Statistiken',
-      shortLabel: 'Stats',
-      icon: Icons.bar_chart_outlined,
-      selectedIcon: Icons.bar_chart,
-      hint: 'Jahreszahlen zu Honig, Geld und Völkern',
-      group: ScreenGroups.bar,
-    ),
-    ScreenInfo(
       key: more,
       label: 'Mehr',
       icon: Icons.settings_outlined,
@@ -191,16 +169,6 @@ class ScreenRegistry {
 
     // ── Honig und Lager ───────────────────────────────────────────
     ScreenInfo(
-      key: 'honiglager',
-      label: 'Honiglager',
-      icon: Icons.inventory_2_outlined,
-      selectedIcon: Icons.inventory_2,
-      hint: 'Honig in Eimern mit Zustand und Lagerplatz. Was dazugekauft '
-          'wird, kommt über die Einkäufe herein – mit Beleg, Preis und '
-          'Vorsteuer.',
-      group: ScreenGroups.honeyStock,
-    ),
-    ScreenInfo(
       key: 'lager',
       label: 'Gläser und Material',
       shortLabel: 'Lager',
@@ -208,6 +176,14 @@ class ScreenRegistry {
       selectedIcon: Icons.widgets,
       hint: 'Gläser, Futter, Mittelwände und Behandlungsmittel mit '
           'Mindestbestand.',
+      group: ScreenGroups.honeyStock,
+    ),
+    ScreenInfo(
+      key: 'artikel',
+      label: 'Artikel',
+      icon: Icons.shopping_bag_outlined,
+      selectedIcon: Icons.shopping_bag,
+      hint: 'Was du verkaufst, mit Preis',
       group: ScreenGroups.honeyStock,
     ),
     ScreenInfo(
@@ -243,6 +219,15 @@ class ScreenRegistry {
       icon: Icons.scale_outlined,
       selectedIcon: Icons.scale,
       hint: 'Was jedes Volk und jeder Stand gebracht hat.',
+      group: ScreenGroups.honeyStock,
+    ),
+    ScreenInfo(
+      key: 'statistik',
+      label: 'Statistiken',
+      shortLabel: 'Stats',
+      icon: Icons.bar_chart_outlined,
+      selectedIcon: Icons.bar_chart,
+      hint: 'Jahreszahlen zu Honig, Geld und Völkern',
       group: ScreenGroups.honeyStock,
     ),
 
@@ -307,6 +292,21 @@ class ScreenRegistry {
           '– ein zweiter Standort, ein Verein –, steht die hier und lässt '
           'sich an Rechnung und Brief auswählen. Konto und Steuernummer '
           'bleiben die des Betriebs.',
+      group: ScreenGroups.paper,
+    ),
+    ScreenInfo(
+      key: 'vorlagen',
+      label: 'Vorlagen',
+      icon: Icons.design_services_outlined,
+      selectedIcon: Icons.design_services,
+      hint: 'Wie Rechnung und Brief aussehen',
+      group: ScreenGroups.paper,
+    ),
+    ScreenInfo(
+      key: 'briefe',
+      label: 'Briefe',
+      icon: Icons.mail_outline,
+      selectedIcon: Icons.mail,
       group: ScreenGroups.paper,
     ),
     ScreenInfo(

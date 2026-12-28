@@ -1,5 +1,5 @@
 {
- "build": 132,
+ "build": 133,
  "abschnitte": [
   {
    "titel": "Die App auf den neuesten Stand bringen",
@@ -39,7 +39,7 @@
      "nr": "6",
      "stern": true,
      "tun": "Mehr → die Überschrift **App-Information** antippen (seit Build 126 steht sie zugeklappt da)",
-     "soll": "Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #132**, **Datenbankversion 45**, dazu eine Zeile **Gerät** mit «arm64 · 64-Bit» oder «arm · 32-Bit» — Klartext, kein «android…»-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort «arm64», kann das kleine 42-MB-Paket wieder das einzige werden."
+     "soll": "Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #133**, **Datenbankversion 46**, dazu eine Zeile **Gerät** mit «arm64 · 64-Bit» oder «arm · 32-Bit» — Klartext, kein «android…»-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort «arm64», kann das kleine 42-MB-Paket wieder das einzige werden."
     },
     {
      "nr": "7",
@@ -123,7 +123,7 @@
      "nr": "829",
      "stern": true,
      "tun": "Ganz unten **Ergebnis ausgeben** antippen",
-     "soll": "Der Teilen-Dialog von Android geht auf mit einer Datei «BeeBrain-Geraetetest-Build132.txt». Schick sie mir. Darin stehen **nur** die Zeilen, an denen etwas steht — Haken, Notiz oder Bild — mit Abschnittsüberschrift, Nummer, Haken und der Zahl der Bilder. Oben Buildnummer, Datum und der Stand. Die 500 unberührten Zeilen stehen **nicht** darin; eine Datei voller leerer Zeilen hilft keinem."
+     "soll": "Der Teilen-Dialog von Android geht auf mit einer Datei «BeeBrain-Geraetetest-Build133.txt». Schick sie mir. Darin stehen **nur** die Zeilen, an denen etwas steht — Haken, Notiz oder Bild — mit Abschnittsüberschrift, Nummer, Haken und der Zahl der Bilder. Oben Buildnummer, Datum und der Stand. Die 500 unberührten Zeilen stehen **nicht** darin; eine Datei voller leerer Zeilen hilft keinem."
     },
     {
      "nr": "830",
@@ -201,19 +201,19 @@
      "nr": "9",
      "stern": false,
      "tun": "Den Knopf antippen",
-     "soll": "Der Bildschirm **„Wo was steht“**: sechs Überschriften (Leiste unten, Honig und Lager, Bienen, Papier, Werkzeug, Nicht anzeigen) mit allen 30 Bildschirmen darunter. Neben **Leiste unten** steht **„9 von 9“**. Ganz unten im Bild die Leiste als **Vorschau**."
+     "soll": "Der Bildschirm **„Wo was steht“**: sechs Überschriften (Leiste unten, Honig und Lager, Bienen, Papier, Werkzeug, Nicht anzeigen) mit allen 30 Bildschirmen darunter. Neben **Leiste unten** steht **„6 von 9“** — sechs stehen drin, neun ist das Höchste. Unter **Leiste unten** in dieser Reihenfolge: **Start, Völker, Honiglager, Rechnungen, Kunden, Mehr**. Ganz unten im Bild die Leiste als **Vorschau**."
     },
     {
      "nr": "10",
      "stern": false,
-     "tun": "**„Honiglager“** am Griff rechts anfassen und nach oben unter **Leiste unten** ziehen",
-     "soll": "Es geht **nicht**: unten erscheint **„In die Leiste passen 9 Reiter. Nimm erst einen heraus.“** Honiglager bleibt, wo es war."
+     "tun": "**Artikel** (unter *Honig und Lager*), dann **Vorlagen** und **Briefe** (unter *Papier*) am Griff rechts anfassen und nach oben unter **Leiste unten** ziehen. Danach **Statistiken** ebenso",
+     "soll": "Die ersten drei gehen: neben **Leiste unten** steht jetzt **„9 von 9“**. Beim vierten geht es **nicht**: unten erscheint **„In die Leiste passen 9 Reiter. Nimm erst einen heraus.“** Statistiken bleibt, wo es war. Zieh die drei danach wieder in ihre Gruppen zurück, sonst passen die folgenden Zeilen nicht."
     },
     {
      "nr": "11",
      "stern": false,
-     "tun": "Erst **„Briefe“** aus der Leiste nach **Papier** ziehen, dann **„Honiglager“** in die **Leiste unten**",
-     "soll": "Beides geht. Die Vorschau unten zeigt jetzt **Honiglager** statt Briefe. Zurück zu Mehr → auch die Leiste unten am Bildschirmrand trägt jetzt Honiglager. **Briefe** findest du unter **Papier** — die Gruppe erst **aufklappen**."
+     "tun": "Erst **„Honiglager“** aus der Leiste nach **Honig und Lager** ziehen, dann **„Briefe“** in die **Leiste unten**",
+     "soll": "Beides geht. Die Vorschau unten zeigt jetzt **Briefe** statt Honiglager. Zurück zu Mehr → auch die Leiste unten am Bildschirmrand trägt jetzt Briefe. **Honiglager** findest du unter **Honig und Lager** — die Gruppe erst **aufklappen**. Tausch danach wieder zurück: Honiglager in die Leiste, Briefe nach Papier — die nächsten Zeilen brauchen Honiglager unten."
     },
     {
      "nr": "12",

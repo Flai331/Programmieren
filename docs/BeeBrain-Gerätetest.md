@@ -1,6 +1,6 @@
 # BeeBrain am Gerät prüfen
 
-Stand: Build 129 · 27. Dezember 2026
+Stand: Build 133 · 28. Dezember 2026
 
 **Dieses Blatt ist ein Betrieb, kein Inhaltsverzeichnis.** Du fängst mit
 einer leeren App an, richtest fünf Bienenstände ein, stellst sieben Völker
@@ -82,6 +82,25 @@ aufgeklappt hast, bleibt offen, auch nach dem Schließen der App.
 Damit du zuerst prüfen kannst, was sich geändert hat — die Zeilen stehen
 trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 
+* **Ganz neu (Build 133)** — **die Leiste unten trägt sechs Reiter statt
+  neun.** Neun Namen nebeneinander waren auf keinem Handy zu lesen; jetzt
+  stehen dort **Start, Völker, Honiglager, Rechnungen, Kunden, Mehr**.
+  **Artikel** und **Statistiken** sind nach *Honig und Lager* gewandert,
+  **Vorlagen** und **Briefe** nach *Papier* — in „Mehr“, unter ihrer
+  Gruppenüberschrift, die du erst aufklappen musst. Das **Honiglager** ist
+  dafür von dort in die Leiste gekommen.
+  **Das Wichtigste zuerst:** Deine bestehende App stellt beim ersten Start
+  nach dem Update selbst um — aber **nur, wenn du die Leiste noch nie
+  angefasst hast.** Hast du in „Wo was steht“ schon etwas verschoben
+  (beim Durchgehen von Nr. 10 bis Nr. 18 zum Beispiel), bleibt deine
+  Anordnung stehen, und du siehst weiter neun. Das ist Absicht: Dir in
+  deine eigene Ordnung hineinzuregieren wäre schlimmer als neun Reiter.
+  **Dann räumst du selbst um** — Nr. 10 und Nr. 11 zeigen, wie.
+  **Neun ist weiter die Obergrenze**, nicht sechs: Du kannst dir bis zu drei
+  weitere Reiter hineinziehen.
+  **Berichtigt**, nicht ergänzt: **Nr. 9**, **Nr. 10**, **Nr. 11** (die
+  beiden letzten prüften, was ab Werk nicht mehr dasteht) und **Nr. 6**
+  (Build #133, Datenbankversion 46).
 * **Ganz neu (Build 132)** — **elf Dialoge geben ihren Speicher wieder her.**
   Jedes Eingabefeld in einem Dialog braucht einen Verwalter, und elf davon wurden
   angelegt und nie wieder hergegeben. Bei einem Dialog, den du an einem
@@ -205,7 +224,7 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 | ★ 3 | Noch einmal **Nach Aktualisierung suchen** | **„Du bist auf dem neuesten Stand.“** | |
 | ★ 4 | In der **Test-App** dasselbe | Sie bietet ausschließlich ihr eigenes Paket an (`-Test-` im Namen), nie das echte. Umgekehrt genauso. | |
 | 5 | Auf GitHub die neueste Veröffentlichung öffnen | **Zwei** Dateien, nicht drei: `BeeBrain-build-N.apk` (~72 MB) und `BeeBrain-Test-build-N.apk`. Kein `BeeBrain-64bit-…` — das kleine Paket gibt es nicht mehr. | |
-| ★ 6 | Mehr → die Überschrift **App-Information** antippen (seit Build 126 steht sie zugeklappt da) | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #132**, **Datenbankversion 45**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
+| ★ 6 | Mehr → die Überschrift **App-Information** antippen (seit Build 126 steht sie zugeklappt da) | Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #133**, **Datenbankversion 46**, dazu eine Zeile **Gerät** mit `arm64 · 64-Bit` oder `arm · 32-Bit` — Klartext, kein `android…`-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort `arm64`, kann das kleine 42-MB-Paket wieder das einzige werden. | |
 | 7 | Nach dem Update den **Start** ansehen und einmal zu **Völkern** und **Honiglager** gehen | Alles sieht aus wie vorher: die Kopfzeile **dunkel** (nicht orange), der runde Knopf unten rechts **orange**, die Karten dunkelgrau mit runden Ecken, die Schrift so groß wie bisher. **Build 96 hat am Aussehen nichts geändert** — das Thema ist im Code nur umgezogen. Sieht etwas anders aus als in Build 95, ist beim Umzug etwas verlorengegangen: schreib, was. | |
 | ★ 701 | **Das neue Symbol** | Auf dem Startbildschirm und in der App-Übersicht nachsehen: **BeeBrain** zeigt die **Biene** auf Weiß, **BeeBrain Test** dieselbe Biene auf **hellem Orange** mit rotem Schild **„TEST“**. Beide sind auf den ersten Blick zu unterscheiden, nichts ist am Rand abgeschnitten. Steht noch „BB“ da: Handy einmal neu starten, manche Startbildschirme merken sich das alte Bild. | |
 | ★ 818 | Nur in der **Test-App**: Mehr → ganz nach unten zur Karte **Test-App** → **Gerätetest abarbeiten** | Die Prüfliste geht auf. Oben steht **0 von 525** abgehakt, davon **0 von 117** mit Stern, darunter der Schalter **„Nur die Sternzeilen“** und sechzehn orange Überschriften, alle **zugeklappt**. Das ist dieselbe Liste wie in diesem Ausdruck, mit denselben Nummern. | |
@@ -219,7 +238,7 @@ trotzdem an ihrer Stelle im Jahr und nicht noch einmal hier.
 | 826 | Das kleine Bild antippen (nicht das Kreuz) | Es geht groß auf, wie bei den Maßnahmenfotos: zum Zoomen und Wischen. Zurück mit dem Pfeil oben links. | |
 | ★ 827 | Jetzt das **Kreuz** antippen — erst **Behalten**, dann noch einmal und **Wegnehmen** | Bei **Behalten** passiert nichts, das Bild bleibt. Bei **Wegnehmen** verschwindet es. Ein Fehlgriff auf dem Handy darf nicht gleich löschen — darum die Zwischenfrage. | |
 | ★ 828 | Bei einer Zeile **Hin da** antippen | Die App springt auf den Bildschirm, zu dem der **Abschnitt** gehört — nicht die einzelne Zeile, sondern der ganze Abschnitt. Zurück mit dem Pfeil oben links, und die Prüfliste steht wieder genauso da, aufgeklappt wie vorher. **Was dieser Build noch nicht kann:** je Zeile ein eigenes Ziel. Dafür müsste in jeder der 525 Zeilen stehen, wohin sie gehört; heute steht das nur in etwa jeder sechsten. | |
-| ★ 829 | Ganz unten **Ergebnis ausgeben** antippen | Der Teilen-Dialog von Android geht auf mit einer Datei `BeeBrain-Geraetetest-Build132.txt`. Schick sie mir. Darin stehen **nur** die Zeilen, an denen etwas steht — Haken, Notiz oder Bild — mit Abschnittsüberschrift, Nummer, Haken und der Zahl der Bilder. Oben Buildnummer, Datum und der Stand. Die 500 unberührten Zeilen stehen **nicht** darin; eine Datei voller leerer Zeilen hilft keinem. | |
+| ★ 829 | Ganz unten **Ergebnis ausgeben** antippen | Der Teilen-Dialog von Android geht auf mit einer Datei `BeeBrain-Geraetetest-Build133.txt`. Schick sie mir. Darin stehen **nur** die Zeilen, an denen etwas steht — Haken, Notiz oder Bild — mit Abschnittsüberschrift, Nummer, Haken und der Zahl der Bilder. Oben Buildnummer, Datum und der Stand. Die 500 unberührten Zeilen stehen **nicht** darin; eine Datei voller leerer Zeilen hilft keinem. | |
 | ★ 830 | Zum Schluss, **und nur in der Test-App**: ein paar Haken setzen, ein Bild dazu, dann Mehr → Test-App → **Alles zurücksetzen**. Danach wieder in den Gerätetest | Deine Haken, Notizen **und Bilder stehen noch genauso da**. Das ist Absicht: Du prüfst das Zurücksetzen selbst (Nr. 1646) — würde dabei dein Prüfstand mitgelöscht, müsstest du danach 525 Zeilen von vorn abhaken. Die Prüfbilder liegen darum in einem eigenen Ordner, den das Zurücksetzen nicht anfasst. Ist nach dem Zurücksetzen etwas weg oder zeigt ein Bild ein **kaputtes Bildsymbol**, schreib mir das sofort. | |
 | ★ 831 | **Die umgebauten Dialoge, eine Runde** — fünf Stück, jeweils aufmachen, etwas eintippen, bestätigen, und **noch einmal aufmachen**: Kunden → Plus (**Neuer Kunde**) · ein Lagerposten → Glasgröße **von Hand** · Wanderbuch → **Zeile im Kopf des Ausdrucks** · Mehr → Einstellungen → ein **Mahntext** · Honiglager → **Eimer-Code von Hand** | Jedes Mal: Der Dialog geht auf, die Tastatur kommt, das Eingetippte bleibt beim Blättern im Dialog stehen, **Bestätigen** übernimmt es, und beim zweiten Aufmachen steht der Wert wieder drin. **Kein Absturz, keine rote Flimmerseite** — genau darauf kommt es hier an. | |
 | 832 | Dieselben fünf noch einmal, aber mit **Abbrechen** (oder mit dem Zurück-Wisch) statt Bestätigen | Nichts ändert sich, und jeder lässt sich **gleich danach wieder aufmachen**. Abgebrochen wird öfter als bestätigt; gerade dieser Weg war der, auf dem die App beim ersten Versuch abgebrochen wäre. | |
@@ -241,9 +260,9 @@ das kein Fehler, sondern deine Ordnung.
 | 815 | **Wärmeschrank** und **Völker** aufklappen, dann die App **ganz schließen und neu öffnen**, Mehr öffnen | **Beide** stehen wieder offen, die anderen sechs zu. | |
 | 816 | Bei offenem **Wärmeschrank** nach unten zu den Kategorien und **„Bienen“** aufklappen | Die Kategorie geht auf, **Wärmeschrank bleibt offen**, und die übrigen Abschnitte bleiben zu. Umgekehrt genauso: Abschnitte und Kategorien werden **getrennt** gemerkt. | |
 | 817 | Nur solange **noch keine Firmendaten** angelegt sind: Mehr öffnen | Die Überschrift **„Unternehmen“** steht da, und der gelb hinterlegte Hinweis „Firmendaten sind noch nicht angelegt…“ steht **gleich darunter — ohne Aufklappen**, ohne Pfeil. Eine Warnung, die man erst aufklappen muss, wäre keine. Sind die Firmendaten angelegt, ist die Überschrift ganz weg. | |
-| 9 | Den Knopf antippen | Der Bildschirm **„Wo was steht“**: sechs Überschriften (Leiste unten, Honig und Lager, Bienen, Papier, Werkzeug, Nicht anzeigen) mit allen 30 Bildschirmen darunter. Neben **Leiste unten** steht **„9 von 9“**. Ganz unten im Bild die Leiste als **Vorschau**. | |
-| 10 | **„Honiglager“** am Griff rechts anfassen und nach oben unter **Leiste unten** ziehen | Es geht **nicht**: unten erscheint **„In die Leiste passen 9 Reiter. Nimm erst einen heraus.“** Honiglager bleibt, wo es war. | |
-| 11 | Erst **„Briefe“** aus der Leiste nach **Papier** ziehen, dann **„Honiglager“** in die **Leiste unten** | Beides geht. Die Vorschau unten zeigt jetzt **Honiglager** statt Briefe. Zurück zu Mehr → auch die Leiste unten am Bildschirmrand trägt jetzt Honiglager. **Briefe** findest du unter **Papier** — die Gruppe erst **aufklappen**. | |
+| 9 | Den Knopf antippen | Der Bildschirm **„Wo was steht“**: sechs Überschriften (Leiste unten, Honig und Lager, Bienen, Papier, Werkzeug, Nicht anzeigen) mit allen 30 Bildschirmen darunter. Neben **Leiste unten** steht **„6 von 9“** — sechs stehen drin, neun ist das Höchste. Unter **Leiste unten** in dieser Reihenfolge: **Start, Völker, Honiglager, Rechnungen, Kunden, Mehr**. Ganz unten im Bild die Leiste als **Vorschau**. | |
+| 10 | **Artikel** (unter *Honig und Lager*), dann **Vorlagen** und **Briefe** (unter *Papier*) am Griff rechts anfassen und nach oben unter **Leiste unten** ziehen. Danach **Statistiken** ebenso | Die ersten drei gehen: neben **Leiste unten** steht jetzt **„9 von 9“**. Beim vierten geht es **nicht**: unten erscheint **„In die Leiste passen 9 Reiter. Nimm erst einen heraus.“** Statistiken bleibt, wo es war. Zieh die drei danach wieder in ihre Gruppen zurück, sonst passen die folgenden Zeilen nicht. | |
+| 11 | Erst **„Honiglager“** aus der Leiste nach **Honig und Lager** ziehen, dann **„Briefe“** in die **Leiste unten** | Beides geht. Die Vorschau unten zeigt jetzt **Briefe** statt Honiglager. Zurück zu Mehr → auch die Leiste unten am Bildschirmrand trägt jetzt Briefe. **Honiglager** findest du unter **Honig und Lager** — die Gruppe erst **aufklappen**. Tausch danach wieder zurück: Honiglager in die Leiste, Briefe nach Papier — die nächsten Zeilen brauchen Honiglager unten. | |
 | 12 | **„Start“** aus der Leiste ziehen | Geht nicht: **„Start bleibt in der Leiste — sonst käme man von manchen Bildschirmen nicht mehr zurück.“** Dasselbe bei **Mehr**. Bei beiden steht als Untertitel **„bleibt in der Leiste“**. | |
 | 13 | **„Honiglager“** antippen (nicht ziehen) → Name auf **„Keller“** ändern → Speichern | Die Zeile heißt jetzt Keller — in der Liste, in Mehr **und** unten in der Leiste. Die Eimer darin sind unverändert. | |
 | 14 | Die Überschrift **„Honig und Lager“** antippen → auf **„Keller und Lager“** ändern | Die Überschrift ändert sich hier und in Mehr. | |

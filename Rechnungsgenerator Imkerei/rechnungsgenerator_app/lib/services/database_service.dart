@@ -117,7 +117,7 @@ class DatabaseService {
 
   /// Schema-Version. Bei Erhöhung immer auch [_onUpgrade] ergänzen, sonst
   /// verlieren bestehende Installationen beim Update ihre Tabellen.
-  static const int _dbVersion = 45;
+  static const int _dbVersion = 46;
 
   /// Die Fassung des Schemas, die diese App anlegt und auf die sie hochzieht.
   static int get schemaVersion => _dbVersion;
@@ -282,6 +282,93 @@ class DatabaseService {
     if (oldVersion < 45) {
       await addDeviceTestMarkTable(db);
     }
+    if (oldVersion < 46) {
+      await tidyBarToSix(db);
+    }
+  }
+
+  /// Die Leiste unten von neun Reitern auf sechs bringen.
+  ///
+  /// Die Werkseinstellung im Code ([CatalogDefaults]) wird mit
+  /// `INSERT OR IGNORE` nachgesät: Wer die App schon hat, behält seine
+  /// Zeilen und bekommt von der neuen Ordnung nichts mit. Darum dieser
+  /// Schritt.
+  ///
+  /// Er greift **nur**, solange die Leiste noch genau so dasteht, wie sie
+  /// ab Werk war — dieselben neun Namen in derselben Reihenfolge. Wer sie
+  /// in „Wo was steht“ selbst angeordnet hat, behält seine Anordnung;
+  /// ihm hier hineinzuregieren wäre schlimmer als neun Reiter.
+  @visibleForTesting
+  static Future<void> tidyBarToSix(Database db) async {
+    // Fehlt die Tabelle, ist nichts umzustellen — wie bei den anderen
+    // Schritten hinter [tableExists]. Ein Schritt, der am Start der App
+    // auf eine fehlende Tabelle läuft, nimmt sie ganz mit.
+    if (!await tableExists(db, 'catalog_entries')) return;
+    // Gruppen- und Bildschirmkennungen stehen hier ausgeschrieben, nicht
+    // als Konstante: Ein Wanderungsschritt beschreibt einen Zustand von
+    // damals. Wird eine Kennung später umbenannt, darf er nicht mitwandern
+    // — sonst fände er die Zeilen nicht mehr, die er meint.
+    const leiste = 'leiste';
+    const honigLager = 'honig_lager';
+    const papier = 'papier';
+    // So stand die Leiste ab Werk bis Build 132. Die Reihenfolge ist Teil
+    // der Bedingung: eine andere heißt, dass jemand sie angefasst hat.
+    const vorher = <String>[
+      'start',
+      'voelker',
+      'rechnungen',
+      'kunden',
+      'artikel',
+      'vorlagen',
+      'briefe',
+      'statistik',
+      'mehr',
+    ];
+    final reihen = await db.query(
+      'catalog_entries',
+      columns: ['entry_key'],
+      where: 'catalog = ? AND grouping = ?',
+      whereArgs: [Catalogs.screen, leiste],
+      orderBy: 'sort_order',
+    );
+    final steht = [for (final r in reihen) r['entry_key'] as String];
+    if (steht.length != vorher.length) return;
+    for (var i = 0; i < vorher.length; i++) {
+      if (steht[i] != vorher[i]) return;
+    }
+
+    Future<void> setze(String schluessel, String gruppe, int platz) async {
+      await db.update(
+        'catalog_entries',
+        {'grouping': gruppe, 'sort_order': platz},
+        where: 'catalog = ? AND entry_key = ?',
+        whereArgs: [Catalogs.screen, schluessel],
+      );
+    }
+
+    /// Ans Ende seiner neuen Gruppe, damit eine eigene Sortierung dort
+    /// unangetastet bleibt.
+    Future<void> ansEnde(String schluessel, String gruppe) async {
+      final letzte = await db.rawQuery(
+        'SELECT MAX(sort_order) AS m FROM catalog_entries '
+        'WHERE catalog = ? AND grouping = ?',
+        [Catalogs.screen, gruppe],
+      );
+      final m = letzte.first['m'];
+      await setze(schluessel, gruppe, (m is int ? m : -1) + 1);
+    }
+
+    await ansEnde('artikel', honigLager);
+    await ansEnde('statistik', honigLager);
+    await ansEnde('vorlagen', papier);
+    await ansEnde('briefe', papier);
+
+    // Die sechs, die bleiben, in der neuen Reihenfolge. Die alten Plätze
+    // sind durch die Bedingung oben bekannt, darum stehen sie fest.
+    await setze('honiglager', leiste, 2);
+    await setze('rechnungen', leiste, 3);
+    await setze('kunden', leiste, 4);
+    await setze('mehr', leiste, 5);
   }
 
   /// Die Tabelle `address_templates` wegräumen.
