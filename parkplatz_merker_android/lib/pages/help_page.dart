@@ -178,9 +178,12 @@ const _sections = <_Section>[
     'Navigation zum Auto öffnet den Fußweg in Google Maps (sonst eine andere Karten-App).',
   ]),
   _Section(HelpTopic.problems, Icons.bug_report_outlined, 'Probleme? Diagnose', [
-    'App aktualisieren: Einstellungen → ganz unten „App aktualisieren“. Der Browser lädt die neueste '
-        'Version; die Datei öffnen → „Aktualisieren“. Deine Parkplätze und Einstellungen bleiben erhalten. '
-        'Welche Version installiert ist, steht unter dem Knopf.',
+    'App aktualisieren: Einstellungen → ganz unten „App aktualisieren“. Die neueste Version wird direkt '
+        'in der App geladen und installiert. Beim ersten Mal einmal „Apps aus dieser Quelle installieren“ '
+        'erlauben und „Aktualisieren“ bestätigen – danach aktualisiert Android meist ohne Nachfrage '
+        '(ab Android 12). Deine Parkplätze und Einstellungen bleiben erhalten. Blockiert Google Play '
+        'Protect die Installation: Play Store → Profilbild → Play Protect → Zahnrad → „Apps mit Play '
+        'Protect scannen“ kurz aus, danach wieder an. Welche Version installiert ist, steht unter dem Knopf.',
     'Einstellungen → Diagnose zeigt die letzten 100 Ereignisse (Fahrten, Suchen mit Signalstärke, '
         'Ladekabel, Standorte), die Berechtigungen und ob dein Transmitter gesehen wurde.',
     'Oben rechts „Kopieren“ tippen und den Text weiterschicken – daran lässt sich fast jedes Problem erkennen.',

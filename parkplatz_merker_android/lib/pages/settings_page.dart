@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
@@ -129,6 +131,73 @@ class _SettingsPageState extends State<SettingsPage>
       'https://github.com/Flai331/Programmieren/releases/download/parkplatz-merker-android/Parkplatz-Merker.apk';
 
   Future<void> _update() async {
+    final navigator = Navigator.of(context, rootNavigator: true);
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const _UpdateDialog(),
+    );
+    final result = await NativeBridge.startUpdate();
+    if (!mounted) return;
+    navigator.pop();
+
+    if (result == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Installation gestartet – bestätige ggf. „Aktualisieren“. Die App startet danach neu.',
+          ),
+        ),
+      );
+    } else if (result == 'install_permission') {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Erlaubnis nötig'),
+          content: const Text(
+            'Damit sich die App selbst aktualisieren kann, erlaube einmal '
+            '„Apps aus dieser Quelle installieren“. Danach nochmal „App aktualisieren“ tippen.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Abbrechen'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                NativeBridge.openInstallPermission();
+              },
+              child: const Text('Einstellung öffnen'),
+            ),
+          ],
+        ),
+      );
+    } else {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('App aktualisieren'),
+          content: Text(result),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Schließen'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                _openInBrowser();
+              },
+              child: const Text('Im Browser laden'),
+            ),
+          ],
+        ),
+      );
+    }
+  }
+
+  Future<void> _openInBrowser() async {
     final ok = await NativeBridge.openUrl(_apkUrl);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -343,9 +412,9 @@ class _SettingsPageState extends State<SettingsPage>
                 title: const Text('App aktualisieren'),
                 subtitle: Text(
                   '${version != null ? 'Installiert: $version · ' : ''}'
-                  'lädt die neueste Version herunter',
+                  'lädt und installiert die neueste Version',
                 ),
-                trailing: const Icon(Icons.open_in_new),
+                trailing: const Icon(Icons.download),
                 onTap: _update,
               );
             },
@@ -363,6 +432,55 @@ class _SettingsPageState extends State<SettingsPage>
           ),
           const SizedBox(height: 24),
         ],
+      ),
+    );
+  }
+}
+
+/// Fortschrittsanzeige während des Updates; wird von außen geschlossen.
+class _UpdateDialog extends StatefulWidget {
+  const _UpdateDialog();
+
+  @override
+  State<_UpdateDialog> createState() => _UpdateDialogState();
+}
+
+class _UpdateDialogState extends State<_UpdateDialog> {
+  Timer? _timer;
+  int _progress = -1;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(milliseconds: 500), (_) async {
+      final progress = await NativeBridge.updateProgress();
+      if (!mounted) return;
+      setState(() => _progress = progress);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final known = _progress > 0;
+    return PopScope(
+      canPop: false,
+      child: AlertDialog(
+        title: const Text('App aktualisieren'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            LinearProgressIndicator(value: known ? _progress / 100 : null),
+            const SizedBox(height: 12),
+            Text('Lädt neueste Version …${known ? ' $_progress %' : ''}'),
+          ],
+        ),
       ),
     );
   }
