@@ -10,7 +10,7 @@ enum class VoiceCommand { YES, NO, AGAIN, EDIT, NONE }
  * (der Test test/voice_words_test.dart vergleicht beide).
  */
 object VoiceWords {
-    val YES = listOf("ja", "jo", "jap", "klar", "okay", "ok", "antworten", "senden", "ja bitte")
+    val YES = listOf("ja", "jo", "jap", "jep", "jawohl", "jaja", "yes", "yeah", "klar", "okay", "ok", "antworten", "senden", "ja bitte")
     val NO = listOf("nein", "nee", "stopp", "stop", "abbrechen", "nicht")
     val AGAIN = listOf("nochmal", "noch mal", "wiederholen")
     val EDIT = listOf("ändern", "neu", "korrigieren")

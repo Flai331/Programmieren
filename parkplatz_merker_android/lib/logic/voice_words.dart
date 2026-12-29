@@ -2,7 +2,7 @@
 /// `VoiceWords.kt` (dort läuft die Erkennung), hier für die Tests.
 enum VoiceCommand { yes, no, again, edit, none }
 
-const voiceYes = ['ja', 'jo', 'jap', 'klar', 'okay', 'ok', 'antworten', 'senden', 'ja bitte'];
+const voiceYes = ['ja', 'jo', 'jap', 'jep', 'jawohl', 'jaja', 'yes', 'yeah', 'klar', 'okay', 'ok', 'antworten', 'senden', 'ja bitte'];
 const voiceNo = ['nein', 'nee', 'stopp', 'stop', 'abbrechen', 'nicht'];
 const voiceAgain = ['nochmal', 'noch mal', 'wiederholen'];
 const voiceEdit = ['ändern', 'neu', 'korrigieren'];

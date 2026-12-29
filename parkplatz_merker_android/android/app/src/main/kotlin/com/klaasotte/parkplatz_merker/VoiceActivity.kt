@@ -232,6 +232,7 @@ class VoiceActivity : Activity() {
     override fun onStop() {
         super.onStop()
         // Nicht mehr sichtbar: ohne Mikrofon geht es nicht weiter.
+        if (!done) log(applicationContext, "Antworten-Fenster wurde verdeckt")
         abort()
     }
 
@@ -501,6 +502,7 @@ class VoiceActivity : Activity() {
     private fun micOpen(kind: Listen, mine: Int, seconds: Int) {
         if (ready || stopping) return
         ready = true
+        log(applicationContext, "Mikrofon bereit (${stepName(kind)}, ${if (onDevice) "auf dem Handy" else "online"})")
         armTimeUp(kind, mine, seconds)
         try {
             releaseTone()
@@ -590,7 +592,21 @@ class VoiceActivity : Activity() {
     private fun partialResult(kind: Listen, found: List<String>) {
         val first = found.firstOrNull() ?: return
         partial = first
-        if (kind == Listen.DICTATE) status(first)
+        when (kind) {
+            Listen.DICTATE -> status(first)
+            Listen.ASK -> status("Antworten? Gehört: $first")
+            Listen.CONFIRM -> status("$answer\nSenden? Gehört: $first")
+            Listen.COUNTDOWN -> Unit
+        }
+        // Bei "Antworten?" sofort annehmen: manche Erkennung liefert nur Zwischenergebnisse.
+        if (kind == Listen.ASK) {
+            val command = VoiceWords.classify(first)
+            if (command != VoiceCommand.NONE) {
+                stopListening()
+                heard(kind, command)
+                return
+            }
+        }
         // "Stopp" beim Herunterzählen sofort annehmen.
         if (kind == Listen.COUNTDOWN && VoiceWords.classify(first) == VoiceCommand.NO) abort()
     }
@@ -608,14 +624,15 @@ class VoiceActivity : Activity() {
     }
 
     private fun results(kind: Listen, mine: Int, seconds: Int, found: List<String>) {
-        val first = found.firstOrNull() ?: ""
+        // Leeres Endergebnis: das zuletzt gehoerte Zwischenergebnis zaehlt.
+        val first = found.firstOrNull() ?: partial
         if (kind == Listen.DICTATE) {
             if (first.isEmpty()) nothing(kind) else dictated(first)
             return
         }
         // Beim Herunterzählen zählt jede Deutung, die nach Abbrechen klingt.
         val command = if (kind == Listen.COUNTDOWN) {
-            val all = found.map { VoiceWords.classify(it) }
+            val all = (found + partial).map { VoiceWords.classify(it) }
             when {
                 VoiceCommand.EDIT in all -> VoiceCommand.EDIT
                 VoiceCommand.NO in all -> VoiceCommand.NO
@@ -626,6 +643,8 @@ class VoiceActivity : Activity() {
         }
         if (command == VoiceCommand.NONE) {
             // Etwas anderes (z. B. Gespräch): bis zum Zeitende weiter zuhören.
+            // Das Endergebnis gilt, nicht ein frueheres Zwischenergebnis ("ja" in "ja schau mal").
+            partial = first
             if (timeLeft()) restart(kind, mine, seconds) else nothing(kind)
             return
         }
@@ -674,8 +693,19 @@ class VoiceActivity : Activity() {
     private fun nothing(kind: Listen) {
         val last = partial
         stopListening()
+        // Auch ein Befehl, der nur als Zwischenergebnis ankam, zaehlt.
+        if (kind == Listen.ASK || kind == Listen.CONFIRM) {
+            val command = VoiceWords.classify(last)
+            if (command != VoiceCommand.NONE) {
+                heard(kind, command)
+                return
+            }
+        }
         if (last.isEmpty()) {
             log(applicationContext, "Nichts verstanden (${stepName(kind)})" + if (ready) "" else ", Mikrofon war nicht bereit")
+        } else if (kind != Listen.DICTATE) {
+            // Nur die Anzahl, nie den Inhalt.
+            log(applicationContext, "Kein Befehl erkannt (${stepName(kind)}), Woerter: ${last.trim().split(" ").size}")
         }
         when (kind) {
             // Ohne Widerspruch wird gesendet.
