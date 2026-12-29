@@ -4,6 +4,7 @@ import android.app.Notification
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
 
@@ -36,7 +37,7 @@ object DriveMode {
     private val main = Handler(Looper.getMainLooper())
 
     /** Angezeigte Nachricht für die Fahransicht. */
-    private class Shown(val app: String, val message: DriveMessage, val time: Long)
+    private class Shown(val app: String, val message: DriveMessage, val time: Long, var reply: DriveReply?)
 
     /** Neueste zuerst. Nur im Speicher: nie speichern, nie protokollieren. */
     private val history = ArrayList<Shown>()
@@ -69,6 +70,7 @@ object DriveMode {
         if (paused) {
             val app = ctx.applicationContext
             onMain {
+                VoiceActivity.cancel()
                 DriveOverlay.hide(app)
                 Speaker.stop(app)
             }
@@ -78,7 +80,13 @@ object DriveMode {
     /** Letzte Nachrichten für den MethodChannel, neueste zuerst. */
     fun messages(): List<Map<String, Any>> = synchronized(history) {
         history.map {
-            mapOf("app" to it.app, "from" to it.message.from, "text" to it.message.text, "time" to it.time)
+            mapOf(
+                "app" to it.app,
+                "from" to it.message.from,
+                "text" to it.message.text,
+                "time" to it.time,
+                "canReply" to (it.reply != null),
+            )
         }
     }
 
@@ -90,7 +98,21 @@ object DriveMode {
         val entry = synchronized(history) {
             if (time != null) history.firstOrNull { it.time == time } else history.getOrNull(index)
         } ?: return
+        VoiceActivity.cancel()
         Speaker.speak(ctx.applicationContext, DriveConfig.load(), entry.message.spoken, flush = true)
+    }
+
+    /** Knopf "Antworten" (Karte bzw. Fahransicht): gleich diktieren. */
+    fun reply(ctx: Context, time: Long) {
+        val entry = synchronized(history) { history.firstOrNull { it.time == time } } ?: return
+        val app = ctx.applicationContext
+        val config = DriveConfig.load()
+        val reply = entry.reply
+        if (reply == null) {
+            Speaker.speak(app, config, "Bei ${entry.app} kann ich nicht antworten.", flush = true)
+            return
+        }
+        VoiceActivity.start(app, config, VoiceActivity.Request(entry.app, entry.message, reply, false))
     }
 
     fun clearMessages() {
@@ -114,10 +136,17 @@ object DriveMode {
         val now = System.currentTimeMillis()
         recent.entries.removeAll { now - it.value >= DEDUP_MS }
         val key = "${message.pkg}|${message.sender}|${message.text}"
-        if (recent.containsKey(key)) return
+        val reply = DriveReply.from(n)
+        if (recent.containsKey(key)) {
+            // Neu eingeblendet: die frischere Antworten-Funktion übernehmen.
+            if (reply != null) {
+                synchronized(history) { history.firstOrNull { it.message == message }?.reply = reply }
+            }
+            return
+        }
         recent[key] = now
 
-        handle(ctx.applicationContext, message)
+        handle(ctx.applicationContext, message, reply)
     }
 
     private fun read(pkg: String, n: Notification): DriveMessage? {
@@ -152,10 +181,10 @@ object DriveMode {
         val message = DriveMessage(
             "com.whatsapp", "Anna", "Bin gleich da, wartest du am Eingang?", false, "",
         )
-        return handle(ctx.applicationContext, message)
+        return handle(ctx.applicationContext, message, DriveReply.test())
     }
 
-    private fun handle(ctx: Context, message: DriveMessage): String {
+    private fun handle(ctx: Context, message: DriveMessage, reply: DriveReply?): String {
         val config = DriveConfig.load()
         val output = DriveConfig.outputKind(ctx)
         val level = DriveConfig.levelFor(config, message.pkg, message.sender, message.isGroup, output)
@@ -165,17 +194,40 @@ object DriveMode {
         EventLog.info(ctx, "Fahrmodus: Nachricht von $app (Stufe $level, Ausgabe $output)")
         if (level == DriveConfig.MUTE) return level
 
+        val time = System.currentTimeMillis()
         synchronized(history) {
-            history.add(0, Shown(app, message, System.currentTimeMillis()))
+            history.add(0, Shown(app, message, time, reply))
             while (history.size > MAX_HISTORY) history.removeAt(history.size - 1)
         }
-        DriveOverlay.show(ctx, config, app, message)
+        DriveOverlay.show(ctx, config, app, message, time, reply != null)
+        // Während eines Dialogs nichts überlagern: nur Karte und Liste.
+        if (VoiceActivity.running) return level
         when (level) {
-            DriveConfig.FULL -> Speaker.speak(ctx, config, message.spoken)
-            DriveConfig.SENDER -> Speaker.speak(ctx, config, "Nachricht von ${message.sender}")
+            DriveConfig.FULL -> {
+                // Eine neue Ansage ersetzt eine noch nicht gestellte Frage.
+                VoiceActivity.cancelPending()
+                if (reply != null && mayAsk(ctx, config)) {
+                    val request = VoiceActivity.Request(app, message, reply, true)
+                    VoiceActivity.askAfterReading(ctx, config, request, message.spoken)
+                } else {
+                    Speaker.speak(ctx, config, message.spoken)
+                }
+            }
+            DriveConfig.SENDER -> {
+                VoiceActivity.cancelPending()
+                Speaker.speak(ctx, config, "Nachricht von ${message.sender}")
+            }
             DriveConfig.SOUND -> Speaker.sound(ctx, config)
         }
         return level
+    }
+
+    /** Freihändig fragen: braucht das Einblenden (Start aus dem Hintergrund) und das Mikrofon. */
+    private fun mayAsk(ctx: Context, config: DriveSettings): Boolean {
+        if (!config.handsFree || !Settings.canDrawOverlays(ctx)) return false
+        if (VoiceActivity.hasMicrophone(ctx)) return true
+        EventLog.info(ctx, "Fahrmodus: Mikrofon nicht erlaubt")
+        return false
     }
 
     /** Karte weg, Vorlesen beenden, Liste leeren (Sitzungs- bzw. Testende). */
@@ -184,6 +236,7 @@ object DriveMode {
         clearMessages()
         onMain {
             recent.clear()
+            VoiceActivity.cancel()
             DriveOverlay.hide(app)
             Speaker.stop(app)
         }

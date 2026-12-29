@@ -33,6 +33,8 @@ object DriveOverlay {
     private var config: DriveSettings? = null
     private var appName = ""
     private var message: DriveMessage? = null
+    private var messageTime = 0L
+    private var canReply = false
 
     /** Nutzer hat die Blase angetippt. */
     private var expanded = false
@@ -59,7 +61,14 @@ object DriveOverlay {
         }
     }
 
-    fun show(ctx: Context, settings: DriveSettings, app: String, msg: DriveMessage) {
+    fun show(
+        ctx: Context,
+        settings: DriveSettings,
+        app: String,
+        msg: DriveMessage,
+        time: Long,
+        replyable: Boolean,
+    ) {
         try {
             val context = ctx.applicationContext
             if (!Settings.canDrawOverlays(context)) return
@@ -67,6 +76,8 @@ object DriveOverlay {
             config = settings
             appName = app
             message = msg
+            messageTime = time
+            canReply = replyable
             expanded = false
             val current = context.resources.configuration
             orientation = current.orientation
@@ -93,6 +104,11 @@ object DriveOverlay {
             // schon entfernt
         }
         message = null
+    }
+
+    /** Karte unten würde die Leiste des Sprach-Dialogs verdecken. */
+    fun makeRoom(ctx: Context) {
+        if (position() == "bottom") hide(ctx)
     }
 
     private fun windowManager(ctx: Context): WindowManager =
@@ -240,6 +256,7 @@ object DriveOverlay {
         val text = card.findViewById<TextView>(R.id.drive_text)
         val read = card.findViewById<TextView>(R.id.drive_read)
         val close = card.findViewById<TextView>(R.id.drive_close)
+        val answer = card.findViewById<TextView>(R.id.drive_reply)
 
         title.text = "$appName · ${msg?.from ?: ""}"
         text.text = msg?.text ?: ""
@@ -248,6 +265,18 @@ object DriveOverlay {
         text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * factor)
         read.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * factor)
         close.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f * factor)
+        answer.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * factor)
+        answer.visibility = if (canReply) View.VISIBLE else View.GONE
+        answer.background = background(Color.parseColor("#FF555555"), dp(ctx, 12).toFloat())
+        val time = messageTime
+        answer.setOnClickListener {
+            try {
+                DriveMode.reply(ctx, time)
+                restartTimer()
+            } catch (e: Exception) {
+                hide(ctx)
+            }
+        }
 
         card.background = background(Color.parseColor("#F2333333"), dp(ctx, 16).toFloat())
         read.background = background(Color.parseColor("#FF555555"), dp(ctx, 12).toFloat())
@@ -256,11 +285,13 @@ object DriveOverlay {
         read.setOnClickListener {
             val c = config
             if (c != null && msg != null) {
+                VoiceActivity.cancel()
                 Speaker.speak(ctx, c, msg.spoken, flush = true)
                 restartTimer()
             }
         }
         close.setOnClickListener {
+            VoiceActivity.cancel()
             Speaker.stop(ctx)
             hide(ctx)
         }

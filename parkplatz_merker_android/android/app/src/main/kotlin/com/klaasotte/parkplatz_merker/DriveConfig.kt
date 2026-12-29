@@ -25,6 +25,9 @@ data class DriveSettings(
     val landscape: String,
     val seconds: Int,
     val large: Boolean,
+    val handsFree: Boolean,
+    val send: String,
+    val listenSeconds: Int,
 )
 
 /** Lesen/Schreiben der Fahrmodus-Einstellungen und die Regeln für die Stufe einer Nachricht. */
@@ -113,6 +116,8 @@ object DriveConfig {
         } ?: DEFAULT_PAUSE_APPS
 
         val overlay = root.optJSONObject("overlay") ?: JSONObject()
+        val reply = root.optJSONObject("reply") ?: JSONObject()
+        val send = reply.optString("send", "confirm")
         val media = root.optString("media", "auto")
         val portrait = overlay.optString("portrait", "top")
         val landscape = overlay.optString("landscape", "right")
@@ -128,6 +133,9 @@ object DriveConfig {
             landscape = if (landscape in listOf("left", "right", "top", "bubble")) landscape else "right",
             seconds = overlay.optInt("seconds", 10).coerceIn(5, 30),
             large = overlay.optBoolean("large", false),
+            handsFree = reply.optBoolean("handsFree", true),
+            send = if (send in listOf("confirm", "countdown", "direct")) send else "confirm",
+            listenSeconds = reply.optInt("listenSeconds", 5).coerceIn(3, 10),
         )
     }
 
@@ -146,6 +154,11 @@ object DriveConfig {
                 "landscape" to c.landscape,
                 "seconds" to c.seconds,
                 "large" to c.large,
+            ),
+            "reply" to mapOf(
+                "handsFree" to c.handsFree,
+                "send" to c.send,
+                "listenSeconds" to c.listenSeconds,
             ),
         )
     }

@@ -341,6 +341,11 @@ class MainActivity : FlutterActivity() {
                             DriveMode.speakMessage(this, index, time)
                             result.success(null)
                         }
+                        "driveReply" -> {
+                            val time = (call.argument<Any>("time") as? Number)?.toLong()
+                            if (time != null) DriveMode.reply(this, time)
+                            result.success(null)
+                        }
                         "openApp" -> {
                             val pkg = call.argument<String>("package") ?: ""
                             result.success(AppLauncher.open(this, pkg))

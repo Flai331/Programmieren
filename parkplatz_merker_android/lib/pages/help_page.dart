@@ -120,11 +120,23 @@ const _sections = <_Section>[
   _Section(HelpTopic.drive, Icons.record_voice_over_outlined, 'Fahrmodus (Nachrichten vorlesen)', [
     'Kommt im Auto eine Nachricht, liest die App sie vor und zeigt eine Karte über der Navigation. '
         'Der Fahrmodus startet, wenn dein Transmitter erkannt ist, und endet beim Aussteigen. '
-        'Antworten per Sprache gibt es noch nicht.',
+        'Du kannst per Sprache antworten.',
     '1. Einstellungen → „Fahrmodus“ → Schalter „Fahrmodus“ an.\n'
         '2. „Benachrichtigungszugriff“ erlauben (so erkennt die App die Nachrichten).\n'
         '3. „Über anderen Apps einblenden“ erlauben (für die Karte).\n'
         '4. Google Maps öffnen und „Testnachricht“ tippen. Stell dafür z. B. die Anzeigedauer höher.',
+    'Antworten einrichten: Einstellungen → „Fahrmodus“ → „Mikrofon“ → „Erlauben“. Geantwortet wird '
+        'als normaler Text über die Messenger-App. Geht das bei einer App nicht, fehlt der Knopf '
+        '„Antworten“.',
+    'Freihändig: Nach dem Vorlesen fragt die App „Antworten?“ (nur bei „komplett vorlesen“ und mit '
+        '„Über anderen Apps einblenden“). Sag „Ja“, dann deine Antwort. Ohne „Freihändig fragen“ '
+        'tippst du auf „Antworten“ (Karte oder Fahransicht) und diktierst gleich.',
+    'Senden: „Bestätigen“ liest deine Antwort vor und fragt „Senden?“. „5 s zum Abbrechen“ sendet, '
+        'wenn du nicht „Stopp“ sagst. „sofort“ sendet direkt nach dem Diktat.',
+    'Sprachbefehle: „Ja“, „Okay“, „Senden“ – „Nein“, „Stopp“, „Abbrechen“ – „Nochmal“ (noch mal '
+        'vorlesen) – „Ändern“ (neu diktieren). Sagst du beim Diktieren nur „Stopp“ oder „Abbrechen“, '
+        'wird nichts gesendet. Beim Sprechen erscheint unten eine kleine Leiste mit „Abbrechen“; '
+        'nach dem Ton hört die App zu. Nach spätestens 60 Sekunden endet der Dialog.',
     'Fahransicht: Läuft der Fahrmodus im Auto, zeigt der Startbildschirm der App statt des Parkplatzes '
         'große Knöpfe (Google Maps, deine Apps beim Einsteigen, „Testnachricht“) und die letzten '
         'Nachrichten – hochkant untereinander, quer in zwei Spalten. Antippen liest eine Nachricht '
@@ -148,6 +160,8 @@ const _sections = <_Section>[
     'Karte: Hochkant oben, unten oder als Blase, quer links, rechts, oben oder als Blase. '
         'Sie passt sich beim Drehen an. „Vorlesen“ liest den ganzen Text, „✕“ schließt die Karte '
         'und beendet das Vorlesen.',
+    'Keine Frage nach dem Vorlesen? Prüfe Mikrofon, „Über anderen Apps einblenden“, den Schalter '
+        '„Freihändig fragen“ und ob eine Spracherkennung (z. B. Google) installiert ist.',
     'Kommt nichts? Prüfe die beiden Berechtigungen und die Medienlautstärke. Die Nachricht muss '
         'auch als Benachrichtigung ankommen (in der Messenger-App nicht stummgeschaltet oder '
         'abgeschaltet). Ist die Vorschau ausgeblendet, kann die App den Text nicht lesen.',

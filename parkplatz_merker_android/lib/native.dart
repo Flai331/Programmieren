@@ -763,6 +763,11 @@ class NativeBridge {
       'seconds': 10,
       'large': false,
     },
+    'reply': <String, dynamic>{
+      'handsFree': true,
+      'send': 'confirm',
+      'listenSeconds': 5,
+    },
   };
 
   static Map<String, dynamic> _deepMap(Map<dynamic, dynamic> map) =>
@@ -838,6 +843,9 @@ class NativeBridge {
   /// Liest eine Nachricht der Liste vor; `time` findet sie auch, wenn neue dazukamen.
   static Future<void> driveSpeak(int index, {int? time}) =>
       _call('driveSpeak', {'index': index, 'time': time});
+
+  /// Antwort per Sprache auf die Nachricht mit diesem Zeitstempel starten.
+  static Future<void> driveReply(int time) => _call('driveReply', {'time': time});
 
   /// Öffnet eine andere App. false = nicht möglich.
   static Future<bool> openApp(String package) async {

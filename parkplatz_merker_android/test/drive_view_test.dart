@@ -11,9 +11,15 @@ Map<String, dynamic> _message(int i) => {
       'from': 'Ein sehr langer Absendername in einer langen Gruppe $i',
       'text': 'Bin gleich da, wartest du am Eingang? ' * 5,
       'time': DateTime(2026, 1, 1, 8, i).millisecondsSinceEpoch,
+      'canReply': i == 0,
     };
 
-Widget _view(int count, {bool testing = false, void Function(int)? onSpeak}) =>
+Widget _view(
+  int count, {
+  bool testing = false,
+  void Function(int)? onSpeak,
+  void Function(int)? onReply,
+}) =>
     MaterialApp(
       home: DriveView(
         testing: testing,
@@ -24,6 +30,7 @@ Widget _view(int count, {bool testing = false, void Function(int)? onSpeak}) =>
         onEnd: () {},
         onShowParking: () {},
         onSpeak: onSpeak ?? (_) {},
+        onReply: onReply ?? (_) {},
       ),
     );
 
@@ -58,6 +65,18 @@ void main() {
       });
     }
   }
+
+  testWidgets('„Antworten“ nur bei Nachrichten mit Antwort-Funktion', (tester) async {
+    var replied = -1;
+    await tester.pumpWidget(_view(2, onReply: (i) => replied = i));
+    final button = find.text('Antworten');
+    await tester.scrollUntilVisible(button, 100, scrollable: find.byType(Scrollable).last);
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    expect(button, findsOneWidget);
+    await tester.tap(button);
+    expect(replied, 0);
+  });
 
   testWidgets('DriveView zeigt im Test „Test beenden“', (tester) async {
     await tester.pumpWidget(_view(0, testing: true));

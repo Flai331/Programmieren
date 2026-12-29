@@ -173,7 +173,7 @@ Mit dem Lautstärke-Profil stellst du dich automatisch auf feste Lautstärken um
 
 Ist dein Transmitter erkannt, liest die App neue Nachrichten (WhatsApp, SMS/RCS, Signal,
 Telegram, Threema u. a.) vor und zeigt eine Karte über der Navigation – hochkant und quer.
-Antworten per Sprache gibt es noch nicht.
+Du kannst per Sprache antworten.
 
 **Einrichtung:** Einstellungen → **„Fahrmodus“** → Schalter an → **Benachrichtigungszugriff**
 und **„Über anderen Apps einblenden“** erlauben → mit geöffnetem Google Maps
@@ -182,6 +182,13 @@ und **„Über anderen Apps einblenden“** erlauben → mit geöffnetem Google 
 Einstellbar: Stufe je App, Gruppe und Absender (komplett / nur Absender / nur Ton / stumm),
 Höchststufe je Audio-Ausgabe, ob Hörbuch/Musik pausiert oder leiser wird, Lage der Karte,
 Anzeigedauer und große Schrift.
+
+**Antworten per Sprache:** Mikrofon erlauben (Einstellungen → „Fahrmodus“ → „Mikrofon“).
+Freihändig fragt die App nach dem Vorlesen „Antworten?“; sonst über den Knopf **„Antworten“**
+auf der Karte oder in der Fahransicht. Senden wahlweise mit Bestätigung (Standard), nach 5 s
+(außer du sagst „Stopp“) oder sofort; Zuhörzeit 3–10 s. Befehle: „Ja“/„Senden“,
+„Nein“/„Stopp“/„Abbrechen“, „Nochmal“, „Ändern“. Gesendet wird als Text über die
+Antworten-Funktion der Messenger-App; fehlt sie, gibt es keinen Knopf.
 
 **Fahransicht:** Läuft der Fahrmodus, zeigt der Startbildschirm der App statt des Parkplatzes
 große Knöpfe (Google Maps, deine Apps beim Einsteigen, „Testnachricht“, „Für diese Fahrt aus“,

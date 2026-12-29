@@ -26,8 +26,14 @@ object Speaker {
     private var appContext: Context? = null
     private var settings: DriveSettings? = null
 
-    /** Sätze, die auf das Ende der Initialisierung warten. */
-    private val pending = ArrayList<String>()
+    /** Sätze, die auf das Ende der Initialisierung warten, mit ihrem Rückruf. */
+    private val pending = ArrayList<Pair<String, (() -> Unit)?>>()
+
+    /** Rückrufe der Sätze in [speaking]. */
+    private val callbacks = HashMap<String, () -> Unit>()
+
+    /** Während eines Sprach-Dialogs bleibt der Audiofokus erhalten. */
+    private var held = false
 
     /** Kennungen der Sätze, die noch gesprochen werden. */
     private val speaking = HashSet<String>()
@@ -36,9 +42,9 @@ object Speaker {
     private var focus: AudioFocusRequest? = null
 
     private val safety = Runnable {
-        speaking.clear()
+        dropSpeaking()
         releaseTone()
-        abandonFocus()
+        if (!held) abandonFocus()
     }
 
     private val toneEnd = Runnable {
@@ -53,25 +59,86 @@ object Speaker {
             .build()
     }
 
-    /** [flush] bricht laufende Sätze ab (Knopf "Vorlesen"). */
-    fun speak(ctx: Context, config: DriveSettings, text: String, flush: Boolean = false) {
+    /**
+     * [flush] bricht laufende Sätze ab (Knopf "Vorlesen"). [onDone] wird genau einmal auf dem
+     * Hauptthread aufgerufen, auch bei Fehler oder Abbruch.
+     */
+    fun speak(
+        ctx: Context,
+        config: DriveSettings,
+        text: String,
+        flush: Boolean = false,
+        onDone: (() -> Unit)? = null,
+    ) {
         try {
             appContext = ctx.applicationContext
             settings = config
             if (flush) {
-                pending.clear()
-                speaking.clear()
+                dropPending()
+                dropSpeaking()
                 tts?.stop()
             }
             if (ready) {
-                say(text)
+                say(text, onDone)
                 return
             }
-            pending.add(text)
+            pending.add(text to onDone)
             if (tts == null) init(ctx.applicationContext)
         } catch (e: Exception) {
+            // Schon eingereihte Rückrufe löst stop() aus.
+            val queued = pending.any { it.second === onDone } || callbacks.values.any { it === onDone }
+            if (!queued) fire(onDone)
             stop(ctx)
         }
+    }
+
+    /** Audiofokus bis [release] bzw. [stop] halten (Hörbuch bleibt pausiert). */
+    fun hold(ctx: Context, config: DriveSettings) {
+        appContext = ctx.applicationContext
+        settings = config
+        held = true
+        requestFocus()
+    }
+
+    fun release() {
+        held = false
+        finishIfIdle()
+    }
+
+    /** Laufende Sätze abbrechen, die Sprachausgabe bleibt bereit. */
+    fun silence() {
+        dropPending()
+        dropSpeaking()
+        try {
+            tts?.stop()
+        } catch (e: Exception) {
+            // schon beendet
+        }
+        finishIfIdle()
+    }
+
+    private fun fire(callback: (() -> Unit)?) {
+        if (callback == null) return
+        main.post {
+            try {
+                callback()
+            } catch (e: Exception) {
+                appContext?.let { EventLog.info(it, "Fahrmodus: Fehler nach der Ansage") }
+            }
+        }
+    }
+
+    private fun dropPending() {
+        val dropped = pending.map { it.second }
+        pending.clear()
+        dropped.forEach { fire(it) }
+    }
+
+    private fun dropSpeaking() {
+        val dropped = callbacks.values.toList()
+        callbacks.clear()
+        speaking.clear()
+        dropped.forEach { fire(it) }
     }
 
     private fun init(ctx: Context) {
@@ -91,7 +158,7 @@ object Speaker {
             if (status != TextToSpeech.SUCCESS) {
                 appContext?.let { EventLog.info(it, "Fahrmodus: Sprachausgabe nicht verfügbar") }
                 shutdown()
-                pending.clear()
+                dropPending()
                 finishIfIdle()
                 return
             }
@@ -112,24 +179,28 @@ object Speaker {
             ready = true
             val queued = ArrayList(pending)
             pending.clear()
-            for (text in queued) say(text)
+            for ((text, onDone) in queued) say(text, onDone)
         } catch (e: Exception) {
             shutdown()
-            pending.clear()
+            dropPending()
             finishIfIdle()
         }
     }
 
-    private fun say(text: String) {
-        val engine = tts ?: return
+    private fun say(text: String, onDone: (() -> Unit)?) {
+        val engine = tts
+        if (engine == null) {
+            fire(onDone)
+            return
+        }
         requestFocus()
         counter++
         val id = "drive$counter"
         speaking.add(id)
+        if (onDone != null) callbacks[id] = onDone
         armSafety()
         val result = engine.speak(text.take(MAX_CHARS), TextToSpeech.QUEUE_ADD, null, id)
         if (result != TextToSpeech.SUCCESS) {
-            speaking.remove(id)
             shutdown()
             finishIfIdle()
         }
@@ -138,7 +209,10 @@ object Speaker {
     /** Rückrufe kommen aus einem anderen Thread. */
     private fun finished(utteranceId: String?) {
         main.post {
-            if (utteranceId != null) speaking.remove(utteranceId)
+            if (utteranceId != null) {
+                speaking.remove(utteranceId)
+                fire(callbacks.remove(utteranceId))
+            }
             finishIfIdle()
         }
     }
@@ -164,8 +238,9 @@ object Speaker {
 
     fun stop(ctx: Context) {
         appContext = ctx.applicationContext
-        pending.clear()
-        speaking.clear()
+        held = false
+        dropPending()
+        dropSpeaking()
         main.removeCallbacks(safety)
         main.removeCallbacks(toneEnd)
         shutdown()
@@ -175,7 +250,7 @@ object Speaker {
 
     private fun shutdown() {
         ready = false
-        speaking.clear()
+        dropSpeaking()
         try {
             tts?.stop()
             tts?.shutdown()
@@ -202,7 +277,7 @@ object Speaker {
     private fun finishIfIdle() {
         if (speaking.isEmpty() && pending.isEmpty() && tone == null) {
             main.removeCallbacks(safety)
-            abandonFocus()
+            if (!held) abandonFocus()
         }
     }
 

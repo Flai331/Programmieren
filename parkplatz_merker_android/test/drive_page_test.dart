@@ -32,6 +32,13 @@ void main() {
     await tester.pumpAndSettle();
     expect((saved as Map)['enabled'], true);
 
+    await tester.scrollUntilVisible(find.text('Freihändig fragen'), 200);
+    await tester.ensureVisible(find.text('Freihändig fragen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Freihändig fragen'));
+    await tester.pumpAndSettle();
+    expect(((saved as Map)['reply'] as Map)['handsFree'], false);
+
     await tester.scrollUntilVisible(find.text('Große Schrift'), 300);
     expect(tester.takeException(), isNull);
   });

@@ -137,6 +137,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         index,
         time: (messages[index]['time'] as num?)?.toInt(),
       ),
+      onReply: (index) {
+        final time = (messages[index]['time'] as num?)?.toInt();
+        if (time != null) NativeBridge.driveReply(time);
+      },
     );
   }
 
