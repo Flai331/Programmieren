@@ -36,7 +36,9 @@ const _sections = <_Section>[
         '3. Aktivitätserkennung („Körperliche Aktivität“).\n'
         '4. Bluetooth-Suche („Geräte in der Nähe“) – nur mit Transmitter/Beacon nötig.\n'
         '5. Benachrichtigungen.\n'
-        '6. Akku „Nicht eingeschränkt“. Bei Samsung die App außerdem nicht unter „Apps im Standby“ eintragen.',
+        '6. Akku „Nicht eingeschränkt“. Bei Samsung die App außerdem nicht unter „Apps im Standby“ eintragen.\n'
+        '7. + 8. Nur wenn sich im Auto Apps öffnen/beenden sollen: „Über anderen Apps einblenden“ und '
+        '„Benachrichtigungszugriff“. Beide sind „eingeschränkte Einstellungen“ – erst wie unten freigeben.',
     'Schalter ausgegraut oder „Eingeschränkte Einstellung“? Einstellungen → „App-Info öffnen“ → '
         'oben rechts ⋮ → „Eingeschränkte Einstellungen zulassen“, dann den Schritt wiederholen.',
     'Wenn auf der Startseite kein Hinweis „Einrichtung unvollständig“ mehr steht, einfach losfahren.',
