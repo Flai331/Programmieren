@@ -37,5 +37,6 @@ object CarSession {
         EventLog.info(ctx, "Im Auto: Sitzung endet")
         if (Config.closeOnGone) AppLauncher.closeAll(ctx)
         VolumeProfile.restore(ctx)
+        DriveMode.stop(ctx)
     }
 }

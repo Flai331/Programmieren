@@ -8,6 +8,7 @@ enum HelpTopic {
   appInCar,
   routineTest,
   closeApp,
+  drive,
   volume,
   powerSaving,
   widgets,
@@ -115,6 +116,30 @@ const _sections = <_Section>[
         'Installierte Apps). Die App öffnet dann kurz die App-Info und drückt „Beenden erzwingen“. '
         'Klappt nur bei entsperrtem Handy – sonst beim nächsten Entsperren.',
     'Die Bedienungshilfe drückt ausschließlich Knöpfe, auf denen wirklich „Beenden erzwingen“ steht.',
+  ]),
+  _Section(HelpTopic.drive, Icons.record_voice_over_outlined, 'Fahrmodus (Nachrichten vorlesen)', [
+    'Kommt im Auto eine Nachricht, liest die App sie vor und zeigt eine Karte über der Navigation. '
+        'Der Fahrmodus startet, wenn dein Transmitter erkannt ist, und endet beim Aussteigen. '
+        'Antworten per Sprache gibt es noch nicht.',
+    '1. Einstellungen → „Fahrmodus“ → Schalter „Fahrmodus“ an.\n'
+        '2. „Benachrichtigungszugriff“ erlauben (so erkennt die App die Nachrichten).\n'
+        '3. „Über anderen Apps einblenden“ erlauben (für die Karte).\n'
+        '4. Google Maps öffnen und „Testnachricht“ tippen. Stell dafür z. B. die Anzeigedauer höher.',
+    'Stufen: „komplett vorlesen“ (Absender und Text), „nur Absender“, „nur Ton“ oder „stumm“. '
+        'Du stellst sie je App ein, für Gruppenchats getrennt. Eine Regel für einen Absender '
+        '(Name genau wie in der Nachricht) geht vor.',
+    'Audio-Ausgabe: Für Kopfhörer, Bluetooth im Auto und Lautsprecher kannst du eine Höchststufe '
+        'festlegen, z. B. über Lautsprecher „nur Absender“. Als Kopfhörer zählen Kabel-Headsets und '
+        'die unter „Kopfhörer wiederfinden“ gewählten Geräte.',
+    'Musik und Hörbücher: „automatisch“ pausiert Hörbücher und Podcasts (Liste „Diese Apps '
+        'pausieren“) und macht Musik leiser. Danach geht es weiter. Du kannst auch immer pausieren, '
+        'immer leiser stellen oder nichts ändern.',
+    'Karte: Hochkant oben, unten oder als Blase, quer links, rechts, oben oder als Blase. '
+        'Sie passt sich beim Drehen an. „Vorlesen“ liest den ganzen Text, „✕“ schließt die Karte '
+        'und beendet das Vorlesen.',
+    'Kommt nichts? Prüfe die beiden Berechtigungen und die Medienlautstärke. Die Nachricht muss '
+        'auch als Benachrichtigung ankommen (in der Messenger-App nicht stummgeschaltet oder '
+        'abgeschaltet). Ist die Vorschau ausgeblendet, kann die App den Text nicht lesen.',
   ]),
   _Section(HelpTopic.volume, Icons.volume_up_outlined, 'Lautstärke im Auto anpassen', [
     'Mit dem Lautstärke-Profil stellst du Medien, Klingelton und Benachrichtigungen auf feste Werte um, '

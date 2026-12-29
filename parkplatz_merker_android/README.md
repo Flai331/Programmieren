@@ -169,6 +169,20 @@ Mit dem Lautstärke-Profil stellst du dich automatisch auf feste Lautstärken um
 
 **Ohne Transmitter/Beacon:** Das Profil gilt für jede erkannte Fahrt – auch Bus oder Taxi.
 
+## Fahrmodus (Nachrichten vorlesen)
+
+Ist dein Transmitter erkannt, liest die App neue Nachrichten (WhatsApp, SMS/RCS, Signal,
+Telegram, Threema u. a.) vor und zeigt eine Karte über der Navigation – hochkant und quer.
+Antworten per Sprache gibt es noch nicht.
+
+**Einrichtung:** Einstellungen → **„Fahrmodus“** → Schalter an → **Benachrichtigungszugriff**
+und **„Über anderen Apps einblenden“** erlauben → mit geöffnetem Google Maps
+**„Testnachricht“** tippen.
+
+Einstellbar: Stufe je App, Gruppe und Absender (komplett / nur Absender / nur Ton / stumm),
+Höchststufe je Audio-Ausgabe, ob Hörbuch/Musik pausiert oder leiser wird, Lage der Karte,
+Anzeigedauer und große Schrift.
+
 ## Widget und Schnelleinstellung
 
 - **Widget „Hier geparkt“:** Startbildschirm lange drücken → Widgets → Parkplatz-Merker →

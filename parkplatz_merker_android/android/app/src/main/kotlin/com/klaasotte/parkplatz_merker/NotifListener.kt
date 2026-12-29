@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
 
 class NotifListener : NotificationListenerService() {
@@ -157,5 +158,15 @@ class NotifListener : NotificationListenerService() {
     override fun onDestroy() {
         instance = null
         super.onDestroy()
+    }
+
+    /** Neue Benachrichtigung: an den Fahrmodus weitergeben (läuft auf dem Hauptthread). */
+    override fun onNotificationPosted(sbn: StatusBarNotification?) {
+        if (sbn == null) return
+        try {
+            DriveMode.onPosted(applicationContext, sbn)
+        } catch (e: Exception) {
+            // Ein Fehler darf den Benachrichtigungszugriff nie abstürzen lassen.
+        }
     }
 }

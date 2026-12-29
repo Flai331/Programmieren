@@ -39,6 +39,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Anleitung enthält Abschnitt Fahrmodus', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: HelpPage(open: HelpTopic.drive)));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Fahrmodus (Nachrichten vorlesen)'), 200);
+    expect(find.textContaining('Testnachricht'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Anleitung enthält Abschnitt „Ganze Routine testen"', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: HelpPage(open: HelpTopic.routineTest)));
     await tester.pumpAndSettle();
