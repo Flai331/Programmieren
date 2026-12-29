@@ -50,7 +50,8 @@ class VoiceActivity : Activity() {
         private const val EXPIRE_MS = 80_000L
         private const val LAUNCH_MS = 5_000L
         private const val TOTAL_MS = 60_000L
-        private const val TONE_MS = 250L
+        private const val START_MS = 100L
+        private const val READY_SECONDS = 4
         private const val GRACE_MS = 2_500L
         private const val RESTART_MS = 200L
         private const val DICTATE_SECONDS = 15
@@ -181,6 +182,14 @@ class VoiceActivity : Activity() {
     private var deadline = 0L
     private var stopping = false
     private var retries = 0
+    /** Erkennung direkt auf dem Handy (ohne Netz) verwenden. */
+    private var onDevice = false
+
+    /** Nach einem Fehler wurde schon einmal die andere Erkennung versucht. */
+    private var switched = false
+
+    /** Das Mikrofon war in diesem Schritt schon offen (Ton gespielt, Zeit laeuft). */
+    private var ready = false
     private var startTimer: Runnable? = null
     private var timeUpTimer: Runnable? = null
     private var graceTimer: Runnable? = null
@@ -202,6 +211,7 @@ class VoiceActivity : Activity() {
         handler.postDelayed(total, TOTAL_MS)
         try {
             settings = DriveConfig.load()
+            onDevice = onDeviceAvailable()
             setFinishOnTouchOutside(false)
             buildViews(taken)
             place()
@@ -468,6 +478,30 @@ class VoiceActivity : Activity() {
                 Listen.COUNTDOWN -> "$answer\nWird gesendet – sag „Stopp“ zum Abbrechen."
             },
         )
+        ready = false
+        deadline = 0L
+        startTimer = Runnable {
+            if (done || mine != step) return@Runnable
+            releaseTone()
+            // Sicherung, falls das Mikrofon nie bereit meldet.
+            armTimeUp(kind, mine, seconds + READY_SECONDS)
+            guard { startRecognizer(kind, mine, seconds) }
+        }.also { handler.postDelayed(it, START_MS) }
+    }
+
+    private fun armTimeUp(kind: Listen, mine: Int, seconds: Int) {
+        timeUpTimer?.let { handler.removeCallbacks(it) }
+        deadline = SystemClock.elapsedRealtime() + seconds * 1000L
+        val expired = Runnable { timeUp(kind, mine) }
+        timeUpTimer = expired
+        handler.postDelayed(expired, seconds * 1000L)
+    }
+
+    /** Das Mikrofon ist offen: jetzt Ton spielen und die Zuhoerzeit starten. */
+    private fun micOpen(kind: Listen, mine: Int, seconds: Int) {
+        if (ready || stopping) return
+        ready = true
+        armTimeUp(kind, mine, seconds)
         try {
             releaseTone()
             tone = ToneGenerator(AudioManager.STREAM_MUSIC, 90).also {
@@ -476,16 +510,11 @@ class VoiceActivity : Activity() {
         } catch (e: Exception) {
             releaseTone()
         }
-        startTimer = Runnable {
-            if (done || mine != step) return@Runnable
-            releaseTone()
-            deadline = SystemClock.elapsedRealtime() + seconds * 1000L
-            val expired = Runnable { timeUp(kind, mine) }
-            timeUpTimer = expired
-            handler.postDelayed(expired, seconds * 1000L)
-            guard { startRecognizer(kind, mine) }
-        }.also { handler.postDelayed(it, TONE_MS) }
     }
+
+    private fun onDeviceAvailable(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            SpeechRecognizer.isOnDeviceRecognitionAvailable(this)
 
     /** Zeit abgelaufen: noch kurz auf das Ergebnis des bereits Gesagten warten. */
     private fun timeUp(kind: Listen, mine: Int) {
@@ -503,14 +532,20 @@ class VoiceActivity : Activity() {
         handler.postDelayed(grace, GRACE_MS)
     }
 
-    private fun startRecognizer(kind: Listen, mine: Int) {
+    private fun startRecognizer(kind: Listen, mine: Int, seconds: Int) {
         destroyRecognizer()
         val own = session
-        val created = SpeechRecognizer.createSpeechRecognizer(this)
+        val created = if (onDevice && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
+        } else {
+            SpeechRecognizer.createSpeechRecognizer(this)
+        }
         recognizer = created
         fun valid() = !done && mine == step && own == session
         created.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) {}
+            override fun onReadyForSpeech(params: Bundle?) {
+                if (valid()) guard { micOpen(kind, mine, seconds) }
+            }
 
             override fun onBeginningOfSpeech() {}
 
@@ -523,11 +558,11 @@ class VoiceActivity : Activity() {
             override fun onEvent(eventType: Int, params: Bundle?) {}
 
             override fun onError(error: Int) {
-                if (valid()) guard { failed(kind, mine, error) }
+                if (valid()) guard { failed(kind, mine, seconds, error) }
             }
 
             override fun onResults(results: Bundle?) {
-                if (valid()) guard { results(kind, mine, words(results)) }
+                if (valid()) guard { results(kind, mine, seconds, words(results)) }
             }
 
             override fun onPartialResults(partialResults: Bundle?) {
@@ -563,16 +598,16 @@ class VoiceActivity : Activity() {
     /** Kann noch einmal neu zugehört werden? */
     private fun timeLeft(): Boolean = !stopping && deadline - SystemClock.elapsedRealtime() > 1000L
 
-    private fun restart(kind: Listen, mine: Int) {
+    private fun restart(kind: Listen, mine: Int, seconds: Int) {
         destroyRecognizer()
         val again = Runnable {
-            if (!done && mine == step && !stopping) guard { startRecognizer(kind, mine) }
+            if (!done && mine == step && !stopping) guard { startRecognizer(kind, mine, seconds) }
         }
         startTimer = again
         handler.postDelayed(again, RESTART_MS)
     }
 
-    private fun results(kind: Listen, mine: Int, found: List<String>) {
+    private fun results(kind: Listen, mine: Int, seconds: Int, found: List<String>) {
         val first = found.firstOrNull() ?: ""
         if (kind == Listen.DICTATE) {
             if (first.isEmpty()) nothing(kind) else dictated(first)
@@ -591,14 +626,30 @@ class VoiceActivity : Activity() {
         }
         if (command == VoiceCommand.NONE) {
             // Etwas anderes (z. B. Gespräch): bis zum Zeitende weiter zuhören.
-            if (timeLeft()) restart(kind, mine) else nothing(kind)
+            if (timeLeft()) restart(kind, mine, seconds) else nothing(kind)
             return
         }
         stopListening()
         heard(kind, command)
     }
 
+    /** Fuers Protokoll, ohne Inhalt. */
+    private fun stepName(kind: Listen): String = when (kind) {
+        Listen.ASK -> "Frage"
+        Listen.DICTATE -> "Diktat"
+        Listen.CONFIRM -> "Senden?"
+        Listen.COUNTDOWN -> "Abbruchzeit"
+    }
+
     private fun heard(kind: Listen, command: VoiceCommand) {
+        val word = when (command) {
+            VoiceCommand.YES -> "ja"
+            VoiceCommand.NO -> "nein"
+            VoiceCommand.AGAIN -> "nochmal"
+            VoiceCommand.EDIT -> "aendern"
+            VoiceCommand.NONE -> "nichts"
+        }
+        log(applicationContext, "Verstanden (${stepName(kind)}): $word")
         when (kind) {
             Listen.ASK -> when (command) {
                 VoiceCommand.YES -> prompt()
@@ -623,6 +674,9 @@ class VoiceActivity : Activity() {
     private fun nothing(kind: Listen) {
         val last = partial
         stopListening()
+        if (last.isEmpty()) {
+            log(applicationContext, "Nichts verstanden (${stepName(kind)})" + if (ready) "" else ", Mikrofon war nicht bereit")
+        }
         when (kind) {
             // Ohne Widerspruch wird gesendet.
             Listen.COUNTDOWN -> if (VoiceWords.classify(last) == VoiceCommand.EDIT) prompt() else send()
@@ -632,25 +686,58 @@ class VoiceActivity : Activity() {
         }
     }
 
-    private fun failed(kind: Listen, mine: Int, error: Int) {
+    /** Netz-, Server- oder Sprachpaket-Fehler: die andere Erkennung kann helfen. */
+    private fun otherRecognizerMayHelp(error: Int): Boolean =
+        error == SpeechRecognizer.ERROR_NETWORK ||
+            error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT ||
+            error == SpeechRecognizer.ERROR_SERVER ||
+            error == SpeechRecognizer.ERROR_SERVER_DISCONNECTED ||
+            error == SpeechRecognizer.ERROR_TOO_MANY_REQUESTS ||
+            error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
+            error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE
+
+    /** Deutsches Sprachpaket fuer die Erkennung ohne Netz anfordern (ab Android 13). */
+    private fun requestLanguagePack(kind: Listen) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        try {
+            recognizer?.triggerModelDownload(recognizeIntent(kind))
+            log(applicationContext, "Deutsches Sprachpaket angefordert")
+        } catch (e: Exception) {
+            // Download bietet dieses Handy nicht an
+        }
+    }
+
+    private fun failed(kind: Listen, mine: Int, seconds: Int, error: Int) {
+        val used = if (onDevice) "auf dem Handy" else "online"
+        val otherAvailable = onDevice || onDeviceAvailable()
         when {
             error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> {
                 log(applicationContext, "Mikrofon nicht erlaubt")
                 abort()
             }
             stopping -> nothing(kind)
+            otherRecognizerMayHelp(error) && !switched && otherAvailable -> {
+                log(applicationContext, "Spracherkennung $used: Code $error, versuche die andere")
+                if (onDevice && error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE) requestLanguagePack(kind)
+                switched = true
+                onDevice = !onDevice
+                // Neue Erkennung braucht wieder Zeit zum Starten.
+                ready = false
+                armTimeUp(kind, mine, seconds + READY_SECONDS)
+                restart(kind, mine, seconds)
+            }
             error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> {
                 val heardSomething = kind == Listen.DICTATE && partial.isNotEmpty()
-                if (!heardSomething && timeLeft()) restart(kind, mine) else nothing(kind)
+                if (!heardSomething && timeLeft()) restart(kind, mine, seconds) else nothing(kind)
             }
             (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || error == SpeechRecognizer.ERROR_CLIENT) &&
                 retries < 2 -> {
                 retries++
-                restart(kind, mine)
+                restart(kind, mine, seconds)
             }
             // Ohne funktionierendes Mikrofon nie senden (auch kein "Stopp" möglich).
             else -> {
-                log(applicationContext, "Spracherkennung fehlgeschlagen (Code $error)")
+                log(applicationContext, "Spracherkennung $used fehlgeschlagen (Code $error)")
                 abort()
             }
         }
