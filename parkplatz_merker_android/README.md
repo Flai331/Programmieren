@@ -193,6 +193,9 @@ Antworten-Funktion der Messenger-App; fehlt sie, gibt es keinen Knopf.
 **Google Maps:** Beim Einsteigen öffnet sich Maps (abschaltbar), Nachrichten liegen als Karte
 darüber (Antippen liest vor, „Antworten“, „✕“). Die Startseite zeigt solange „Fahrmodus läuft“.
 
+**Bildschirm teilen** (Standard an, braucht die Bedienungshilfe): oben Maps, unten die Nachrichten
+der Fahrt. Klappt das automatische Teilen nicht, einmal per Hand über die App-Übersicht.
+
 **Ohne Auto testen:** Einstellungen → „Fahrmodus“ → **„Fahrmodus testen“** bzw.
 **„Test beenden“** (endet spätestens nach 2 Stunden). Echte Nachrichten werden dann auch ohne
 Auto vorgelesen.

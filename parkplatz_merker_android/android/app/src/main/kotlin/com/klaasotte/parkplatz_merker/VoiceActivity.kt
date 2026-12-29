@@ -165,6 +165,7 @@ class VoiceActivity : Activity() {
     private var request: Request? = null
     private lateinit var settings: DriveSettings
     private lateinit var statusView: TextView
+    private lateinit var barView: LinearLayout
 
     /** Grosser Knopf fuer den naechsten Schritt ("Antworten" bzw. "Senden"). */
     private lateinit var primaryView: TextView
@@ -325,6 +326,7 @@ class VoiceActivity : Activity() {
         cancelParams.marginStart = dp(8)
         row.addView(cancel, cancelParams)
         bar.addView(row)
+        barView = bar
         setContentView(bar)
     }
 
@@ -340,6 +342,15 @@ class VoiceActivity : Activity() {
             val params = window.attributes
             params.setFitInsetsTypes(WindowInsets.Type.systemBars())
             window.attributes = params
+            // Seit Android 15 zeichnet das Fenster hinter die Navigationsleiste: Platz lassen.
+            val nav = windowManager.currentWindowMetrics.windowInsets
+                .getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars())
+            barView.setPadding(
+                dp(12),
+                dp(12),
+                dp(12) + if (landscape) nav.right else 0,
+                dp(12) + nav.bottom,
+            )
         }
         window.setGravity(if (landscape) Gravity.BOTTOM or Gravity.END else Gravity.BOTTOM)
         window.setLayout(

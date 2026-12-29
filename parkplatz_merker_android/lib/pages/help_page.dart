@@ -137,6 +137,10 @@ const _sections = <_Section>[
         'vorlesen) – „Ändern“ (neu diktieren). Sagst du beim Diktieren nur „Stopp“ oder „Abbrechen“, '
         'wird nichts gesendet. Beim Sprechen erscheint unten eine kleine Leiste; „✕“ bricht ab, '
         'nach dem Ton hört die App zu. Nach spätestens 60 Sekunden endet der Dialog.',
+    'Bildschirm teilen: Oben Google Maps, unten (quer: daneben) deine Nachrichten; die neueste hat den '
+        'Knopf „Antworten“, Antippen liest vor. Dafür muss die Bedienungshilfe an sein. Teilt dein '
+        'Handy nicht von selbst: Übersicht öffnen, bei Maps auf das App-Symbol tippen, „Splitscreen“ '
+        'und Parkplatz-Merker wählen.',
     'Google Maps: Beim Einsteigen öffnet sich Maps (abschaltbar: „Google Maps beim Start öffnen“), '
         'Nachrichten liegen als Karte darüber. Die Startseite der App zeigt „Fahrmodus läuft“ mit '
         '„Google Maps“ und „Für diese Fahrt aus“.',

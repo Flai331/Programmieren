@@ -24,7 +24,7 @@ void main() {
       return null;
     });
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-    tester.view.physicalSize = const Size(360, 640);
+    tester.view.physicalSize = const Size(360, 340);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
@@ -40,20 +40,24 @@ void main() {
     }
 
     await settle();
+    expect(find.text('Noch keine Nachrichten auf dieser Fahrt.'), findsOneWidget);
+    await tester.tap(find.byType(PopupMenuButton<VoidCallback>));
+    await settle();
+    await tester.tap(find.text('Parkplatz anzeigen'));
+    await settle();
     expect(find.text('Fahrmodus läuft'), findsOneWidget);
-    expect(find.text('Google Maps'), findsOneWidget);
 
     await tester.tap(find.text('Für diese Fahrt aus'));
     await settle();
     expect(find.text('Fahrmodus für diese Fahrt aus'), findsOneWidget);
     await tester.tap(find.text('Wieder an'));
     await settle();
-    expect(find.text('Fahrmodus läuft'), findsOneWidget);
+    expect(find.text('Noch keine Nachrichten auf dieser Fahrt.'), findsOneWidget);
 
     active = false;
     await tester.pump(const Duration(seconds: 2));
     await settle();
-    expect(find.text('Fahrmodus läuft'), findsNothing);
+    expect(find.text('Noch keine Nachrichten auf dieser Fahrt.'), findsNothing);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox());

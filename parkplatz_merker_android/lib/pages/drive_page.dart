@@ -209,6 +209,22 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
         value: config['openMaps'] != false,
         onChanged: (v) => _change((c) => c['openMaps'] = v),
       ),
+      SwitchListTile(
+        title: const Text('Bildschirm teilen'),
+        subtitle: const Text(
+          'Oben Maps, unten deine Nachrichten. Braucht die Bedienungshilfe.',
+        ),
+        value: config['split'] != false,
+        onChanged: config['openMaps'] == false
+            ? null
+            : (v) => _change((c) => c['split'] = v),
+      ),
+      PermTile(
+        title: 'Bedienungshilfe',
+        hint: 'Einstellungen → Bedienungshilfen → „Parkplatz-Merker: App beenden“ einschalten.',
+        ok: _status['accessibility'] == true,
+        onFix: () => NativeBridge.openAccessibilitySettings(),
+      ),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
         child: FilledButton.icon(

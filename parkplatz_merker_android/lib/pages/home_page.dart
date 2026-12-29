@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../controller.dart';
 import '../native.dart';
+import 'drive_view.dart';
 import 'enter_spot_page.dart';
 import 'headphones_page.dart';
 import 'help_page.dart';
@@ -26,6 +27,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// Zustand des Fahrmodus (siehe [NativeBridge.driveState]).
   Map<String, dynamic> _drive = {};
   Timer? _driveTimer;
+
+  /// „Parkplatz anzeigen“ in der Nachrichten-Ansicht gewählt.
+  bool _showParking = false;
 
   @override
   void initState() {
@@ -67,11 +71,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _loadDrive() async {
     final drive = await NativeBridge.driveState();
     if (!mounted) return;
-    final changed = drive['active'] != _drive['active'] ||
+    // Im Fahrmodus immer neu zeichnen: die Nachrichtenliste ändert sich.
+    final changed = drive['active'] == true ||
+        drive['active'] != _drive['active'] ||
         drive['testing'] != _drive['testing'] ||
         drive['paused'] != _drive['paused'] ||
         drive['session'] != _drive['session'];
-    if (changed) setState(() => _drive = drive);
+    if (!changed) return;
+    setState(() {
+      _drive = drive;
+      if (drive['active'] != true) _showParking = false;
+    });
   }
 
   Future<void> _setPaused(bool paused) async {
@@ -105,6 +115,28 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (mounted) _snack('Google Maps lässt sich nicht öffnen.');
   }
 
+  Widget _driveView() {
+    final testing = _drive['testing'] == true;
+    final messages = ((_drive['messages'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((m) => Map<String, dynamic>.from(m))
+        .toList();
+    int? time(int i) => (messages[i]['time'] as num?)?.toInt();
+    return DriveView(
+      testing: testing,
+      messages: messages,
+      onTest: _driveTest,
+      onEnd: testing ? _stopTest : () => _setPaused(true),
+      onShowParking: () => setState(() => _showParking = true),
+      onOpenMaps: _openMaps,
+      onSpeak: (i) => NativeBridge.driveSpeak(i, time: time(i)),
+      onReply: (i) {
+        final t = time(i);
+        if (t != null) NativeBridge.driveReply(t);
+      },
+    );
+  }
+
   /// Hinweis mit den wichtigsten Knöpfen, solange der Fahrmodus läuft.
   Widget _driveBanner(ThemeData theme) {
     final testing = _drive['testing'] == true;
@@ -118,6 +150,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             Text(
               testing ? 'Fahrmodus-Test läuft' : 'Fahrmodus läuft',
               style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => setState(() => _showParking = false),
+              icon: const Icon(Icons.forum_outlined),
+              label: const Text('Zurück zu den Nachrichten'),
             ),
             const SizedBox(height: 8),
             FilledButton.icon(
@@ -176,6 +214,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final latest = controller.latest;
     final setup = _setup;
     final theme = Theme.of(context);
+
+    if (_drive['active'] == true && !_showParking) return _driveView();
 
     return Scaffold(
       appBar: AppBar(
