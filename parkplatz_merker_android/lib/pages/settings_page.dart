@@ -150,6 +150,7 @@ class _SettingsPageState extends State<SettingsPage>
     final deviceAddress = config['deviceAddress'] as String?;
     final deviceName = config['deviceName'] as String?;
     final setup = _setup;
+    final hasLaunchApps = ((config['launchApps'] as List?) ?? const []).isNotEmpty;
     final kind = deviceMode == 'beacon' ? 'Beacon' : 'Transmitter';
 
     return Scaffold(
@@ -292,6 +293,22 @@ class _SettingsPageState extends State<SettingsPage>
               ok: setup.battery,
               onFix: () => NativeBridge.openBatterySettings(),
             ),
+            // Nur nötig, wenn im Auto Apps geöffnet/beendet werden sollen.
+            if (hasLaunchApps) ...[
+              PermTile(
+                title: '7. Über anderen Apps einblenden',
+                hint: 'Damit sich deine Apps im Auto von selbst öffnen.',
+                ok: setup.overlay,
+                onFix: () => NativeBridge.openOverlaySettings(),
+              ),
+              if ((config['closeOnGone'] as bool?) ?? true)
+                PermTile(
+                  title: '8. Benachrichtigungszugriff',
+                  hint: 'Damit die App deine Apps beim Aussteigen über ihren Ausschaltknopf beendet.',
+                  ok: setup.notificationListener,
+                  onFix: () => NativeBridge.openNotificationListenerSettings(),
+                ),
+            ],
           ],
           Padding(
             padding: const EdgeInsets.all(16),
