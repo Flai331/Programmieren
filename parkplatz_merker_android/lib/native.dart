@@ -231,6 +231,45 @@ class NativeBridge {
     }
   }
 
+  /// Lädt die neueste APK und übergibt sie an den Installer (dauert 10–60 s).
+  /// `null` = Installation gestartet, `'install_permission'` = Erlaubnis fehlt,
+  /// sonst ein Fehlertext.
+  static Future<String?> startUpdate() async {
+    try {
+      final result = await _channel.invokeMethod('startUpdate');
+      return result is String ? result : null;
+    } on PlatformException catch (e) {
+      print('startUpdate error: ${e.message}');
+      return e.message ?? 'Update fehlgeschlagen';
+    } on MissingPluginException {
+      return 'Nicht verfügbar';
+    }
+  }
+
+  /// Fortschritt des Downloads in Prozent (0–100), -1 wenn keiner läuft.
+  static Future<int> updateProgress() async {
+    try {
+      final result = await _channel.invokeMethod('updateProgress');
+      return result is int ? result : -1;
+    } on PlatformException catch (e) {
+      print('updateProgress error: ${e.message}');
+      return -1;
+    } on MissingPluginException {
+      return -1;
+    }
+  }
+
+  /// Öffnet die Einstellung „Unbekannte Apps installieren“ für diese App.
+  static Future<void> openInstallPermission() async {
+    try {
+      await _channel.invokeMethod('openInstallPermission');
+    } on PlatformException catch (e) {
+      debugPrint('openInstallPermission error: ${e.message}');
+    } on MissingPluginException {
+      debugPrint('openInstallPermission: platform not available');
+    }
+  }
+
   static Future<bool> openNavigation(double lat, double lng) async {
     try {
       final result = await _channel.invokeMethod('openNavigation', {

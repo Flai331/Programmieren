@@ -92,6 +92,16 @@ class MainActivity : FlutterActivity() {
                         "backgroundDone" -> {
                             result.success(null)
                         }
+                        "startUpdate" -> {
+                            Updater.start(this@MainActivity) { error -> result.success(error) }
+                        }
+                        "updateProgress" -> {
+                            result.success(Updater.progress)
+                        }
+                        "openInstallPermission" -> {
+                            Updater.openInstallPermission(this@MainActivity)
+                            result.success(null)
+                        }
                         "openUrl" -> {
                             val url = call.argument<String>("url") ?: ""
                             val ok = try {
