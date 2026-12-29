@@ -130,23 +130,20 @@ const _sections = <_Section>[
         '„Antworten“.',
     'Freihändig: Nach dem Vorlesen fragt die App „Antworten?“ (nur bei „komplett vorlesen“ und mit '
         '„Über anderen Apps einblenden“). Sag „Ja“, dann deine Antwort. Ohne „Freihändig fragen“ '
-        'tippst du auf „Antworten“ (Karte oder Fahransicht) und diktierst gleich.',
+        'tippst du auf „Antworten“ (auf der Karte) und diktierst gleich.',
     'Senden: „Bestätigen“ liest deine Antwort vor und fragt „Senden?“. „5 s zum Abbrechen“ sendet, '
         'wenn du nicht „Stopp“ sagst. „sofort“ sendet direkt nach dem Diktat.',
     'Sprachbefehle: „Ja“, „Okay“, „Senden“ – „Nein“, „Stopp“, „Abbrechen“ – „Nochmal“ (noch mal '
         'vorlesen) – „Ändern“ (neu diktieren). Sagst du beim Diktieren nur „Stopp“ oder „Abbrechen“, '
-        'wird nichts gesendet. Beim Sprechen erscheint unten eine kleine Leiste mit „Abbrechen“; '
+        'wird nichts gesendet. Beim Sprechen erscheint unten eine kleine Leiste; „✕“ bricht ab, '
         'nach dem Ton hört die App zu. Nach spätestens 60 Sekunden endet der Dialog.',
-    'Fahransicht: Läuft der Fahrmodus im Auto, zeigt der Startbildschirm der App statt des Parkplatzes '
-        'große Knöpfe (Google Maps, deine Apps beim Einsteigen, „Testnachricht“) und die letzten '
-        'Nachrichten – hochkant untereinander, quer in zwei Spalten. Antippen liest eine Nachricht '
-        'vor. Die Liste wird nicht gespeichert und nach der Fahrt geleert.',
-    '„Parkplatz anzeigen“ zeigt kurz die normale Ansicht („Zurück“ führt wieder zur Fahransicht). '
-        '„Für diese Fahrt aus“ schaltet den Fahrmodus bis zum Aussteigen ab; oben kannst du ihn '
-        'mit „Wieder an“ erneut einschalten.',
+    'Google Maps: Beim Einsteigen öffnet sich Maps (abschaltbar: „Google Maps beim Start öffnen“), '
+        'Nachrichten liegen als Karte darüber. Die Startseite der App zeigt „Fahrmodus läuft“ mit '
+        '„Google Maps“ und „Für diese Fahrt aus“.',
     'Ohne Auto ausprobieren: Einstellungen → „Fahrmodus“ → „Fahrmodus testen“. Dann gilt der '
         'Fahrmodus auch ohne Transmitter und bei ausgeschaltetem Schalter, echte Nachrichten werden '
-        'vorgelesen. Es werden keine Apps geöffnet und keine Lautstärke geändert. Beenden mit '
+        'vorgelesen. Google Maps öffnet sich und nach ein paar Sekunden kommt eine Testnachricht; deine anderen Apps '
+        'und die Lautstärke bleiben unberührt. Beenden mit '
         '„Test beenden“; spätestens nach 2 Stunden endet der Test von selbst.',
     'Stufen: „komplett vorlesen“ (Absender und Text), „nur Absender“, „nur Ton“ oder „stumm“. '
         'Du stellst sie je App ein, für Gruppenchats getrennt. Eine Regel für einen Absender '
@@ -158,8 +155,8 @@ const _sections = <_Section>[
         'pausieren“) und macht Musik leiser. Danach geht es weiter. Du kannst auch immer pausieren, '
         'immer leiser stellen oder nichts ändern.',
     'Karte: Hochkant oben, unten oder als Blase, quer links, rechts, oben oder als Blase. '
-        'Sie passt sich beim Drehen an. „Vorlesen“ liest den ganzen Text, „✕“ schließt die Karte '
-        'und beendet das Vorlesen.',
+        'Sie passt sich beim Drehen an. Antippen der Nachricht liest sie vor, „Antworten“ diktiert eine '
+        'Antwort (geht das nicht, steht dort „Vorlesen“), „✕“ schließt die Karte.',
     'In der Leiste gibt es zusätzlich einen großen Knopf „Antworten“ bzw. „Senden“. Hört die App bei '
         '„Senden?“ nichts, fragt sie einmal nach.',
     'Zuhören: Sprich erst nach dem Piepton. Die App nutzt möglichst die Spracherkennung direkt auf '

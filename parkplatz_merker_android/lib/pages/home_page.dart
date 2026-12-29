@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 
 import '../controller.dart';
 import '../native.dart';
-import 'drive_view.dart';
 import 'enter_spot_page.dart';
 import 'headphones_page.dart';
 import 'help_page.dart';
@@ -28,9 +27,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Map<String, dynamic> _drive = {};
   Timer? _driveTimer;
 
-  /// „Parkplatz anzeigen“ in der Fahransicht gewählt.
-  bool _showParking = false;
-
   @override
   void initState() {
     super.initState();
@@ -52,7 +48,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       controller.resumedRefresh();
       _checkSetup();
-      setState(() => _showParking = false);
       _startDrivePolling();
     } else if (state == AppLifecycleState.paused) {
       _driveTimer?.cancel();
@@ -72,16 +67,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _loadDrive() async {
     final drive = await NativeBridge.driveState();
     if (!mounted) return;
-    final active = drive['active'] == true;
-    // Ohne Fahrmodus nur bei Änderungen neu zeichnen; mit ihm läuft die Uhr mit.
-    final changed = active != (_drive['active'] == true) ||
+    final changed = drive['active'] != _drive['active'] ||
+        drive['testing'] != _drive['testing'] ||
         drive['paused'] != _drive['paused'] ||
         drive['session'] != _drive['session'];
-    if (!active && !changed) return;
-    setState(() {
-      _drive = drive;
-      if (!active) _showParking = false;
-    });
+    if (changed) setState(() => _drive = drive);
   }
 
   Future<void> _setPaused(bool paused) async {
@@ -110,37 +100,51 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _openApp(String package, String label) async {
-    if (await NativeBridge.openApp(package)) return;
-    if (mounted) _snack('$label lässt sich nicht öffnen.');
+  Future<void> _openMaps() async {
+    if (await NativeBridge.openApp('com.google.android.apps.maps')) return;
+    if (mounted) _snack('Google Maps lässt sich nicht öffnen.');
   }
 
-  Widget _driveView(AppController controller) {
-    final apps = ((controller.config['launchApps'] as List?) ?? const [])
-        .whereType<Map>()
-        .map((a) => (package: '${a['package']}', label: '${a['label']}'))
-        .where((a) => a.package != DriveView.mapsPackage)
-        .toList();
-    final messages = ((_drive['messages'] as List?) ?? const [])
-        .whereType<Map>()
-        .map((m) => Map<String, dynamic>.from(m))
-        .toList();
-    return DriveView(
-      testing: _drive['testing'] == true,
-      apps: apps,
-      messages: messages,
-      onOpenApp: _openApp,
-      onTest: _driveTest,
-      onEnd: _drive['testing'] == true ? _stopTest : () => _setPaused(true),
-      onShowParking: () => setState(() => _showParking = true),
-      onSpeak: (index) => NativeBridge.driveSpeak(
-        index,
-        time: (messages[index]['time'] as num?)?.toInt(),
+  /// Hinweis mit den wichtigsten Knöpfen, solange der Fahrmodus läuft.
+  Widget _driveBanner(ThemeData theme) {
+    final testing = _drive['testing'] == true;
+    return Card(
+      color: theme.colorScheme.primaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              testing ? 'Fahrmodus-Test läuft' : 'Fahrmodus läuft',
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(56),
+              ),
+              onPressed: _openMaps,
+              icon: const Icon(Icons.map_outlined),
+              label: const Text('Google Maps'),
+            ),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              children: [
+                if (testing)
+                  TextButton(
+                    onPressed: _driveTest,
+                    child: const Text('Testnachricht'),
+                  ),
+                TextButton(
+                  onPressed: testing ? _stopTest : () => _setPaused(true),
+                  child: Text(testing ? 'Test beenden' : 'Für diese Fahrt aus'),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
-      onReply: (index) {
-        final time = (messages[index]['time'] as num?)?.toInt();
-        if (time != null) NativeBridge.driveReply(time);
-      },
     );
   }
 
@@ -172,11 +176,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final latest = controller.latest;
     final setup = _setup;
     final theme = Theme.of(context);
-    final driveActive = _drive['active'] == true;
 
-    if (driveActive && !_showParking) return _driveView(controller);
-
-    final page = Scaffold(
+    return Scaffold(
       appBar: AppBar(
         title: const Text('Parkplatz-Merker'),
         actions: [
@@ -211,18 +212,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            if (driveActive && _showParking)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(64),
-                  ),
-                  onPressed: () => setState(() => _showParking = false),
-                  icon: const Icon(Icons.directions_car),
-                  label: const Text('Zurück zur Fahransicht'),
-                ),
-              ),
+            if (_drive['active'] == true) _driveBanner(theme),
             if (_drive['paused'] == true && _drive['session'] == true)
               Card(
                 color: theme.colorScheme.secondaryContainer,
@@ -331,15 +321,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           ),
         ),
       ),
-    );
-
-    // „Zurück“ führt aus der Parkplatz-Ansicht wieder in die Fahransicht.
-    return PopScope(
-      canPop: !(driveActive && _showParking),
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) setState(() => _showParking = false);
-      },
-      child: page,
     );
   }
 }

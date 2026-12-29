@@ -42,6 +42,21 @@ object DriveMode {
     /** Neueste zuerst. Nur im Speicher: nie speichern, nie protokollieren. */
     private val history = ArrayList<Shown>()
 
+    /** Testnachricht kurz nach dem Start des Tests, sobald Maps offen ist. */
+    private var testMessage: Runnable? = null
+
+    /** Einsteigen: Maps nach den anderen Apps öffnen, damit es vorne liegt. */
+    fun onCarStart(ctx: Context) {
+        val config = DriveConfig.load()
+        if (!config.enabled || !config.openMaps) return
+        val others = try {
+            org.json.JSONArray(Config.launchApps.ifEmpty { "[]" }).length()
+        } catch (e: Exception) {
+            0
+        }
+        AppLauncher.launchMaps(ctx, others * 1500L + 500L, false)
+    }
+
     fun isTesting(): Boolean = Config.driveTestUntil > System.currentTimeMillis()
 
     /** Im Test auch ohne Sitzung und bei ausgeschaltetem Hauptschalter aktiv. */
@@ -57,6 +72,12 @@ object DriveMode {
             Config.drivePaused = false
             Config.driveTestUntil = System.currentTimeMillis() + TEST_MS
             EventLog.info(ctx, "Fahrmodus-Test: gestartet")
+            if (DriveConfig.load().openMaps) {
+                AppLauncher.launchMaps(ctx, 300L, true)
+                val app = ctx.applicationContext
+                testMessage?.let { main.removeCallbacks(it) }
+                testMessage = Runnable { if (isTesting()) test(app) }.also { main.postDelayed(it, 5000L) }
+            }
         } else {
             Config.driveTestUntil = 0L
             EventLog.info(ctx, "Fahrmodus-Test: beendet")
@@ -235,6 +256,8 @@ object DriveMode {
         val app = ctx.applicationContext
         clearMessages()
         onMain {
+            testMessage?.let { main.removeCallbacks(it) }
+            testMessage = null
             recent.clear()
             VoiceActivity.cancel()
             DriveOverlay.hide(app)

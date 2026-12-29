@@ -258,16 +258,18 @@ object DriveOverlay {
         val close = card.findViewById<TextView>(R.id.drive_close)
         val answer = card.findViewById<TextView>(R.id.drive_reply)
 
-        title.text = "$appName · ${msg?.from ?: ""}"
+        title.text = "${msg?.from ?: ""} · $appName"
         text.text = msg?.text ?: ""
         val factor = if (config?.large == true) 1.3f else 1f
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * factor)
-        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * factor)
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f * factor)
         read.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * factor)
         close.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f * factor)
         answer.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * factor)
         answer.visibility = if (canReply) View.VISIBLE else View.GONE
-        answer.background = background(Color.parseColor("#FF555555"), dp(ctx, 12).toFloat())
+        // Ohne Antworten-Funktion steht an der Stelle "Vorlesen"; Antippen des Textes liest immer vor.
+        read.visibility = if (canReply) View.GONE else View.VISIBLE
+        answer.background = background(Color.parseColor("#FF2F4BD6"), dp(ctx, 14).toFloat())
         val time = messageTime
         answer.setOnClickListener {
             try {
@@ -278,11 +280,11 @@ object DriveOverlay {
             }
         }
 
-        card.background = background(Color.parseColor("#F2333333"), dp(ctx, 16).toFloat())
-        read.background = background(Color.parseColor("#FF555555"), dp(ctx, 12).toFloat())
-        close.background = background(Color.parseColor("#FF555555"), dp(ctx, 12).toFloat())
+        card.background = background(Color.parseColor("#F51B222D"), dp(ctx, 20).toFloat())
+        read.background = background(Color.parseColor("#FF2F4BD6"), dp(ctx, 14).toFloat())
+        close.background = background(Color.parseColor("#FF2A3342"), dp(ctx, 14).toFloat())
 
-        read.setOnClickListener {
+        val readAloud = View.OnClickListener {
             val c = config
             if (c != null && msg != null) {
                 VoiceActivity.cancel()
@@ -290,6 +292,9 @@ object DriveOverlay {
                 restartTimer()
             }
         }
+        read.setOnClickListener(readAloud)
+        title.setOnClickListener(readAloud)
+        text.setOnClickListener(readAloud)
         close.setOnClickListener {
             VoiceActivity.cancel()
             Speaker.stop(ctx)

@@ -185,15 +185,13 @@ Anzeigedauer und große Schrift.
 
 **Antworten per Sprache:** Mikrofon erlauben (Einstellungen → „Fahrmodus“ → „Mikrofon“).
 Freihändig fragt die App nach dem Vorlesen „Antworten?“; sonst über den Knopf **„Antworten“**
-auf der Karte oder in der Fahransicht. Senden wahlweise mit Bestätigung (Standard), nach 5 s
+auf der Karte. Senden wahlweise mit Bestätigung (Standard), nach 5 s
 (außer du sagst „Stopp“) oder sofort; Zuhörzeit 3–10 s. Befehle: „Ja“/„Senden“,
 „Nein“/„Stopp“/„Abbrechen“, „Nochmal“, „Ändern“. Gesendet wird als Text über die
 Antworten-Funktion der Messenger-App; fehlt sie, gibt es keinen Knopf.
 
-**Fahransicht:** Läuft der Fahrmodus, zeigt der Startbildschirm der App statt des Parkplatzes
-große Knöpfe (Google Maps, deine Apps beim Einsteigen, „Testnachricht“, „Für diese Fahrt aus“,
-„Parkplatz anzeigen“) und die letzten 10 Nachrichten (hochkant und quer; Antippen liest vor;
-nichts davon wird gespeichert). Nach dem Aussteigen erscheint wieder die normale Ansicht.
+**Google Maps:** Beim Einsteigen öffnet sich Maps (abschaltbar), Nachrichten liegen als Karte
+darüber (Antippen liest vor, „Antworten“, „✕“). Die Startseite zeigt solange „Fahrmodus läuft“.
 
 **Ohne Auto testen:** Einstellungen → „Fahrmodus“ → **„Fahrmodus testen“** bzw.
 **„Test beenden“** (endet spätestens nach 2 Stunden). Echte Nachrichten werden dann auch ohne
