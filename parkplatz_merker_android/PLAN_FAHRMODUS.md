@@ -29,8 +29,12 @@ liegt über der Navigation, und du antwortest per Sprache – verschickt wird ga
   - **Immer pausieren** / **Immer leiser** / **Nichts ändern**.
 
 ## Karte über der Navigation (Overlay)
-- Einstellbar: schmale Karte **oben** / **unten** / kleine **Blase** am Rand; Dauer bis zum
-  Ausblenden (Standard 10 s); Schriftgröße.
+- **Hochkant und quer**: Die Karte passt sich an, wie das Handy in der Halterung steht.
+  - Hochkant: schmale Karte **oben** (Standard) / **unten** / kleine **Blase** am Rand – volle Breite.
+  - Quer: schmale Karte **links** / **rechts** (Standard) / **oben** / **Blase** – nur ca. 40 % der
+    Breite, damit die Karte von Maps sichtbar bleibt.
+  - Dreht sich das Handy, während die Karte zu sehen ist, springt sie an die passende Stelle.
+- Dauer bis zum Ausblenden (Standard 10 s); Schriftgröße (normal / groß).
 - Inhalt: App-Symbol, Absender, Text, große Knöpfe **Vorlesen**, **Antworten**, **X**.
 - Google Maps bleibt darunter sichtbar und bedienbar.
 

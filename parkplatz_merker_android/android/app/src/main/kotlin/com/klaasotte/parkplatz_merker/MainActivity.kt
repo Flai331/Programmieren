@@ -304,6 +304,19 @@ class MainActivity : FlutterActivity() {
                                 "dndAccess" to dndAccess
                             ))
                         }
+                        "getDriveConfig" -> {
+                            result.success(DriveConfig.toMap())
+                        }
+                        "setDriveConfig" -> {
+                            DriveConfig.save(call.arguments as? Map<*, *> ?: emptyMap<String, Any?>())
+                            result.success(null)
+                        }
+                        "driveApps" -> {
+                            result.success(DriveConfig.installedMessengers(this))
+                        }
+                        "driveTest" -> {
+                            result.success(DriveMode.test(this))
+                        }
                         "openAppDetails" -> {
                             val uri = Uri.fromParts("package", packageName, null)
                             val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri)

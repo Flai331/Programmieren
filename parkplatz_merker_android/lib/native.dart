@@ -735,4 +735,82 @@ class NativeBridge {
       debugPrint('forgetHeadphone: platform not available');
     }
   }
+
+  /// Fahrmodus-Einstellungen (Aufbau siehe PLAN_FAHRMODUS_SCHRITT1.md).
+  static Future<Map<String, dynamic>> getDriveConfig() async {
+    try {
+      final result = await _channel.invokeMethod('getDriveConfig');
+      if (result is Map) return _deepMap(result);
+      return defaultDriveConfig();
+    } on PlatformException catch (e) {
+      debugPrint('getDriveConfig error: ${e.message}');
+      return defaultDriveConfig();
+    } on MissingPluginException {
+      return defaultDriveConfig();
+    }
+  }
+
+  static Map<String, dynamic> defaultDriveConfig() => {
+    'enabled': false,
+    'apps': <String, dynamic>{},
+    'senders': <dynamic>[],
+    'audio': <String, dynamic>{'headphones': '', 'bluetooth': '', 'speaker': ''},
+    'media': 'auto',
+    'pauseApps': <dynamic>[],
+    'overlay': <String, dynamic>{
+      'portrait': 'top',
+      'landscape': 'right',
+      'seconds': 10,
+      'large': false,
+    },
+  };
+
+  static Map<String, dynamic> _deepMap(Map<dynamic, dynamic> map) =>
+      map.map((k, v) => MapEntry(k.toString(), _deepValue(v)));
+
+  static dynamic _deepValue(dynamic value) {
+    if (value is Map) return _deepMap(value);
+    if (value is List) return value.map(_deepValue).toList();
+    return value;
+  }
+
+  static Future<void> setDriveConfig(Map<String, dynamic> config) async {
+    try {
+      await _channel.invokeMethod('setDriveConfig', config);
+    } on PlatformException catch (e) {
+      debugPrint('setDriveConfig error: ${e.message}');
+    } on MissingPluginException {
+      debugPrint('setDriveConfig: platform not available');
+    }
+  }
+
+  /// Installierte bekannte Messenger: `package` und `label`.
+  static Future<List<Map<String, String>>> driveApps() async {
+    try {
+      final result = await _channel.invokeMethod('driveApps');
+      if (result is! List) return [];
+      return result
+          .whereType<Map>()
+          .map((m) => m.map((k, v) => MapEntry(k.toString(), v.toString())))
+          .toList();
+    } on PlatformException catch (e) {
+      debugPrint('driveApps error: ${e.message}');
+      return [];
+    } on MissingPluginException {
+      return [];
+    }
+  }
+
+  /// Testnachricht; liefert die angewendete Stufe bzw. `off`.
+  static Future<String?> driveTest() async {
+    try {
+      final result = await _channel.invokeMethod('driveTest');
+      return result is String ? result : null;
+    } on PlatformException catch (e) {
+      debugPrint('driveTest error: ${e.message}');
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
 }

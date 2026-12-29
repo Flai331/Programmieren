@@ -156,6 +156,11 @@ object Config {
         get() = prefs().getString("savedVolumes", "") ?: ""
         set(value) = prefs().edit().putString("savedVolumes", value).apply()
 
+    /** Einstellungen des Fahrmodus als JSON-Objekt (siehe [DriveConfig]). */
+    var drive: String
+        get() = prefs().getString("drive", "") ?: ""
+        set(value) = prefs().edit().putString("drive", value).apply()
+
     var sessionActive: Boolean
         get() = prefs().getBoolean("sessionActive", false)
         set(value) = prefs().edit().putBoolean("sessionActive", value).apply()

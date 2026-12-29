@@ -9,6 +9,7 @@ import '../native.dart';
 import 'car_page.dart';
 import 'common_widgets.dart';
 import 'diagnostics_page.dart';
+import 'drive_page.dart';
 import 'headphones_page.dart';
 import 'help_page.dart';
 import 'search_page.dart';
@@ -299,6 +300,17 @@ class _SettingsPageState extends State<SettingsPage>
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const CarPage()),
+            ),
+          ),
+          const Divider(),
+          SectionHeader('Fahrmodus', help: HelpTopic.drive),
+          ListTile(
+            leading: const Icon(Icons.record_voice_over_outlined),
+            title: const Text('Fahrmodus'),
+            subtitle: const Text('Nachrichten im Auto vorlesen'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const DrivePage()),
             ),
           ),
           const Divider(),
