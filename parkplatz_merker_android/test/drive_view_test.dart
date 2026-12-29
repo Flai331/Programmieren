@@ -128,6 +128,12 @@ void main() {
     await settle();
     expect(find.byType(DriveView), findsOneWidget);
 
+    await tester.tap(find.text('Parkplatz anzeigen'));
+    await settle();
+    await tester.tap(find.text('Zurück zur Fahransicht'));
+    await settle();
+    expect(find.byType(DriveView), findsOneWidget);
+
     await tester.tap(find.text('Für diese Fahrt aus'));
     await settle();
     expect(find.text('Fahrmodus für diese Fahrt aus'), findsOneWidget);

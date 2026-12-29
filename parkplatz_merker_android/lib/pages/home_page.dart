@@ -211,6 +211,18 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (driveActive && _showParking)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(64),
+                  ),
+                  onPressed: () => setState(() => _showParking = false),
+                  icon: const Icon(Icons.directions_car),
+                  label: const Text('Zurück zur Fahransicht'),
+                ),
+              ),
             if (_drive['paused'] == true && _drive['session'] == true)
               Card(
                 color: theme.colorScheme.secondaryContainer,
