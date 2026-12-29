@@ -1,0 +1,91 @@
+name: Vorleser APK Build
+
+# Baut die APK auf einem GitHub-Runner (lokal gibt es kein Android-SDK).
+# Auf main und claude/** wird zusätzlich das Vorab-Release "vorlese-app" aktualisiert:
+# https://github.com/Flai331/Programmieren/releases/download/vorlese-app/Vorleser.apk
+
+on:
+  push:
+    branches:
+      - main
+      - claude/**
+    paths:
+      - 'vorlese_app/**'
+      - '.github/workflows/vorlese-app-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.1'
+          channel: stable
+          cache: true
+
+      - name: Get dependencies
+        working-directory: vorlese_app
+        run: flutter pub get
+
+      - name: Run analyzer
+        working-directory: vorlese_app
+        run: flutter analyze --no-fatal-warnings --no-fatal-infos
+
+      - name: Run tests
+        working-directory: vorlese_app
+        run: flutter test
+
+      - name: Build APK
+        working-directory: vorlese_app
+        env:
+          MERKER_KEYSTORE_PASSWORD: ${{ secrets.MERKER_KEYSTORE_PASSWORD }}
+        # Fortlaufende Versionsnummer, damit Android jede neue APK als Update sieht.
+        run: flutter build apk --release --build-number=${{ github.run_number }}
+
+      - name: Upload APK to artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vorleser-${{ github.sha }}
+          path: vorlese_app/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Signatur prüfen
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/claude/')
+        env:
+          MERKER_KEYSTORE_PASSWORD: ${{ secrets.MERKER_KEYSTORE_PASSWORD }}
+        run: |
+          # Ohne festen Schlüssel ließe sich die APK nicht als Update installieren –
+          # dann lieber kein Release als ein unbrauchbares.
+          if [ -z "$MERKER_KEYSTORE_PASSWORD" ]; then
+            echo "::error::Secret MERKER_KEYSTORE_PASSWORD fehlt – Release wird nicht aktualisiert."
+            exit 1
+          fi
+
+      - name: Create or update GitHub release
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/claude/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp vorlese_app/build/app/outputs/flutter-apk/app-release.apk Vorleser.apk
+          if gh release view vorlese-app > /dev/null 2>&1; then
+            gh release upload vorlese-app Vorleser.apk --clobber
+          else
+            gh release create vorlese-app Vorleser.apk --prerelease --target "$GITHUB_SHA" \
+              --title "Vorleser (Prototyp)" --notes "Automatisch gebaut. Installation: siehe vorlese_app/README.md"
+          fi
