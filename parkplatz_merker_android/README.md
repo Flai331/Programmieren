@@ -183,6 +183,15 @@ Einstellbar: Stufe je App, Gruppe und Absender (komplett / nur Absender / nur To
 Höchststufe je Audio-Ausgabe, ob Hörbuch/Musik pausiert oder leiser wird, Lage der Karte,
 Anzeigedauer und große Schrift.
 
+**Fahransicht:** Läuft der Fahrmodus, zeigt der Startbildschirm der App statt des Parkplatzes
+große Knöpfe (Google Maps, deine Apps beim Einsteigen, „Testnachricht“, „Für diese Fahrt aus“,
+„Parkplatz anzeigen“) und die letzten 10 Nachrichten (hochkant und quer; Antippen liest vor;
+nichts davon wird gespeichert). Nach dem Aussteigen erscheint wieder die normale Ansicht.
+
+**Ohne Auto testen:** Einstellungen → „Fahrmodus“ → **„Fahrmodus testen“** bzw.
+**„Test beenden“** (endet spätestens nach 2 Stunden). Echte Nachrichten werden dann auch ohne
+Auto vorgelesen.
+
 ## Widget und Schnelleinstellung
 
 - **Widget „Hier geparkt“:** Startbildschirm lange drücken → Widgets → Parkplatz-Merker →

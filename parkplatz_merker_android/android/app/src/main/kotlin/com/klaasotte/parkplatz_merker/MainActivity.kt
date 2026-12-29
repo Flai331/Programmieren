@@ -317,6 +317,34 @@ class MainActivity : FlutterActivity() {
                         "driveTest" -> {
                             result.success(DriveMode.test(this))
                         }
+                        "driveState" -> {
+                            result.success(mapOf(
+                                "enabled" to DriveConfig.load().enabled,
+                                "session" to Config.sessionActive,
+                                "paused" to Config.drivePaused,
+                                "testing" to DriveMode.isTesting(),
+                                "active" to DriveMode.isActive(),
+                                "messages" to DriveMode.messages(),
+                            ))
+                        }
+                        "drivePause" -> {
+                            DriveMode.setPaused(this, call.arguments as? Boolean ?: false)
+                            result.success(null)
+                        }
+                        "driveTestMode" -> {
+                            DriveMode.setTesting(this, call.arguments as? Boolean ?: false)
+                            result.success(null)
+                        }
+                        "driveSpeak" -> {
+                            val index = (call.argument<Any>("index") as? Number)?.toInt() ?: -1
+                            val time = (call.argument<Any>("time") as? Number)?.toLong()
+                            DriveMode.speakMessage(this, index, time)
+                            result.success(null)
+                        }
+                        "openApp" -> {
+                            val pkg = call.argument<String>("package") ?: ""
+                            result.success(AppLauncher.open(this, pkg))
+                        }
                         "openAppDetails" -> {
                             val uri = Uri.fromParts("package", packageName, null)
                             val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri)

@@ -30,10 +30,76 @@ object DriveMode {
 
     /** Ältere Nachrichten sind nur neu eingeblendet (z. B. nach dem Lesen am anderen Gerät). */
     private const val MAX_AGE_MS = 2 * 60_000L
+    private const val TEST_MS = 2 * 60 * 60_000L
+    private const val MAX_HISTORY = 10
     private val recent = HashMap<String, Long>()
     private val main = Handler(Looper.getMainLooper())
 
-    fun isActive(): Boolean = Config.sessionActive && DriveConfig.load().enabled
+    /** Angezeigte Nachricht für die Fahransicht. */
+    private class Shown(val app: String, val message: DriveMessage, val time: Long)
+
+    /** Neueste zuerst. Nur im Speicher: nie speichern, nie protokollieren. */
+    private val history = ArrayList<Shown>()
+
+    fun isTesting(): Boolean = Config.driveTestUntil > System.currentTimeMillis()
+
+    /** Im Test auch ohne Sitzung und bei ausgeschaltetem Hauptschalter aktiv. */
+    fun isActive(): Boolean =
+        !Config.drivePaused && (isTesting() || (DriveConfig.load().enabled && Config.sessionActive))
+
+    /**
+     * Test starten bzw. beenden. Die Auto-Sitzung bleibt unberührt. Nach 2 Stunden
+     * endet der Test von selbst, falls man das Beenden vergisst.
+     */
+    fun setTesting(ctx: Context, on: Boolean) {
+        if (on) {
+            Config.drivePaused = false
+            Config.driveTestUntil = System.currentTimeMillis() + TEST_MS
+            EventLog.info(ctx, "Fahrmodus-Test: gestartet")
+        } else {
+            Config.driveTestUntil = 0L
+            EventLog.info(ctx, "Fahrmodus-Test: beendet")
+            stop(ctx)
+        }
+    }
+
+    /** Für diese Fahrt aus bzw. wieder an. Die Nachrichtenliste bleibt erhalten. */
+    fun setPaused(ctx: Context, paused: Boolean) {
+        Config.drivePaused = paused
+        if (paused) {
+            val app = ctx.applicationContext
+            onMain {
+                DriveOverlay.hide(app)
+                Speaker.stop(app)
+            }
+        }
+    }
+
+    /** Letzte Nachrichten für den MethodChannel, neueste zuerst. */
+    fun messages(): List<Map<String, Any>> = synchronized(history) {
+        history.map {
+            mapOf("app" to it.app, "from" to it.message.from, "text" to it.message.text, "time" to it.time)
+        }
+    }
+
+    /**
+     * Liest eine Nachricht der Liste komplett vor. [time] geht vor [index], falls inzwischen
+     * neue Nachrichten dazugekommen sind.
+     */
+    fun speakMessage(ctx: Context, index: Int, time: Long?) {
+        val entry = synchronized(history) {
+            if (time != null) history.firstOrNull { it.time == time } else history.getOrNull(index)
+        } ?: return
+        Speaker.speak(ctx.applicationContext, DriveConfig.load(), entry.message.spoken, flush = true)
+    }
+
+    fun clearMessages() {
+        synchronized(history) { history.clear() }
+    }
+
+    private fun onMain(block: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) block() else main.post { block() }
+    }
 
     /** Von [NotifListener] auf dem Hauptthread aufgerufen. */
     fun onPosted(ctx: Context, sbn: StatusBarNotification) {
@@ -99,6 +165,10 @@ object DriveMode {
         EventLog.info(ctx, "Fahrmodus: Nachricht von $app (Stufe $level, Ausgabe $output)")
         if (level == DriveConfig.MUTE) return level
 
+        synchronized(history) {
+            history.add(0, Shown(app, message, System.currentTimeMillis()))
+            while (history.size > MAX_HISTORY) history.removeAt(history.size - 1)
+        }
         DriveOverlay.show(ctx, config, app, message)
         when (level) {
             DriveConfig.FULL -> Speaker.speak(ctx, config, message.spoken)
@@ -108,14 +178,14 @@ object DriveMode {
         return level
     }
 
-    /** Karte weg und Vorlesen beenden (Sitzungsende). */
+    /** Karte weg, Vorlesen beenden, Liste leeren (Sitzungs- bzw. Testende). */
     fun stop(ctx: Context) {
         val app = ctx.applicationContext
-        val run = Runnable {
+        clearMessages()
+        onMain {
             recent.clear()
             DriveOverlay.hide(app)
             Speaker.stop(app)
         }
-        if (Looper.myLooper() == Looper.getMainLooper()) run.run() else main.post(run)
     }
 }

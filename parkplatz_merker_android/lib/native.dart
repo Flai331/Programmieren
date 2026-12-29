@@ -813,4 +813,52 @@ class NativeBridge {
       return null;
     }
   }
+
+  /// Zustand für die Fahransicht: `enabled`, `session`, `paused`, `testing`,
+  /// `active` und `messages` (neueste zuerst). Leer, wenn nicht verfügbar.
+  static Future<Map<String, dynamic>> driveState() async {
+    try {
+      final result = await _channel.invokeMethod('driveState');
+      if (result is Map) return _deepMap(result);
+      return {};
+    } on PlatformException catch (e) {
+      debugPrint('driveState error: ${e.message}');
+      return {};
+    } on MissingPluginException {
+      return {};
+    }
+  }
+
+  /// Fahrmodus für diese Fahrt aus (true) bzw. wieder an.
+  static Future<void> drivePause(bool paused) => _call('drivePause', paused);
+
+  /// Fahrmodus-Test ohne Auto starten bzw. beenden.
+  static Future<void> driveTestMode(bool on) => _call('driveTestMode', on);
+
+  /// Liest eine Nachricht der Liste vor; `time` findet sie auch, wenn neue dazukamen.
+  static Future<void> driveSpeak(int index, {int? time}) =>
+      _call('driveSpeak', {'index': index, 'time': time});
+
+  /// Öffnet eine andere App. false = nicht möglich.
+  static Future<bool> openApp(String package) async {
+    try {
+      final result = await _channel.invokeMethod('openApp', {'package': package});
+      return result == true;
+    } on PlatformException catch (e) {
+      debugPrint('openApp error: ${e.message}');
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  static Future<void> _call(String method, Object argument) async {
+    try {
+      await _channel.invokeMethod(method, argument);
+    } on PlatformException catch (e) {
+      debugPrint('$method error: ${e.message}');
+    } on MissingPluginException {
+      debugPrint('$method: platform not available');
+    }
+  }
 }
