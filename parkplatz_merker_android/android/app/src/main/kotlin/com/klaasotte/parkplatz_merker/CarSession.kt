@@ -17,6 +17,7 @@ object CarSession {
         DriveMode.clearMessages()
         VolumeProfile.apply(ctx)
         AppLauncher.launchAll(ctx)
+        DriveMode.onCarStart(ctx)
     }
 
     /** Routine-Test aus der App: Sitzung neu beginnen, auch wenn schon eine läuft. */

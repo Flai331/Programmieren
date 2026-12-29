@@ -112,6 +112,14 @@ object AppLauncher {
         }
     }
 
+    /** Google Maps nach [delayMs] nach vorne holen (Fahrmodus). */
+    fun launchMaps(ctx: Context, delayMs: Long, fromForeground: Boolean) {
+        val appCtx = ctx.applicationContext
+        Handler(Looper.getMainLooper()).postDelayed({
+            launchOne(appCtx, "com.google.android.apps.maps", "Google Maps", -1, "", fromForeground, 20)
+        }, delayMs)
+    }
+
     /**
      * Start-Intent für [pkg]. Erst der normale Weg, dann jede Startbildschirm-Aktivität
      * der App (manche Apps schalten ihr Symbol per Alias um). Ohne Treffer steht der

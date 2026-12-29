@@ -287,10 +287,11 @@ class VoiceActivity : Activity() {
         val bar = LinearLayout(this)
         bar.orientation = LinearLayout.VERTICAL
         bar.setPadding(dp(12), dp(12), dp(12), dp(12))
-        bar.background = rounded("#F2333333", 16)
+        bar.background = rounded("#F51B222D", 20)
 
         val title = text(16f)
-        title.text = "Antwort an ${taken.message.from} (${taken.app})"
+        title.text = "Antwort an ${taken.message.from}"
+        title.setTextColor(Color.parseColor("#FF9FB0C8"))
         title.maxLines = 2
         bar.addView(title)
 
@@ -301,28 +302,29 @@ class VoiceActivity : Activity() {
 
         primaryView = text(20f)
         primaryView.gravity = Gravity.CENTER
-        primaryView.minHeight = dp(64)
-        primaryView.background = rounded("#FF2E7D32", 12)
-        primaryView.visibility = View.GONE
+        primaryView.minHeight = dp(56)
+        primaryView.background = rounded("#FF2E7D32", 14)
+        primaryView.visibility = View.INVISIBLE
         primaryView.setOnClickListener {
             val action = primaryAction
             if (!done && action != null) guard(action)
         }
-        val primaryParams =
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        primaryParams.bottomMargin = dp(8)
-        bar.addView(primaryView, primaryParams)
 
-        val cancel = text(18f)
-        cancel.text = "Abbrechen"
+        val cancel = text(20f)
+        cancel.text = "✕"
+        cancel.contentDescription = "Abbrechen"
         cancel.gravity = Gravity.CENTER
         cancel.minHeight = dp(56)
-        cancel.background = rounded("#FF555555", 12)
+        cancel.background = rounded("#FF2A3342", 14)
         cancel.setOnClickListener { abort() }
-        bar.addView(
-            cancel,
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
-        )
+
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.addView(primaryView, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val cancelParams = LinearLayout.LayoutParams(dp(64), ViewGroup.LayoutParams.WRAP_CONTENT)
+        cancelParams.marginStart = dp(8)
+        row.addView(cancel, cancelParams)
+        bar.addView(row)
         setContentView(bar)
     }
 
@@ -354,7 +356,7 @@ class VoiceActivity : Activity() {
     private fun offer(label: String?, action: (() -> Unit)? = null) {
         primaryAction = action
         primaryView.text = label ?: ""
-        primaryView.visibility = if (label == null) View.GONE else View.VISIBLE
+        primaryView.visibility = if (label == null) View.INVISIBLE else View.VISIBLE
     }
 
     // --- Ablauf ---
@@ -391,7 +393,7 @@ class VoiceActivity : Activity() {
     }
 
     private fun readBack() {
-        status(answer)
+        status("„$answer“ Senden?")
         offer("Senden") { send() }
         say("Deine Antwort: $answer. Senden?") { listen(Listen.CONFIRM, confirmSeconds()) }
     }
@@ -518,7 +520,7 @@ class VoiceActivity : Activity() {
             when (kind) {
                 Listen.ASK -> "Antworten? Hört zu …"
                 Listen.DICTATE -> "Hört zu …"
-                Listen.CONFIRM -> "$answer\nSenden? Hört zu …"
+                Listen.CONFIRM -> "„$answer“ Senden?\nHört zu …"
                 Listen.COUNTDOWN -> "$answer\nWird gesendet – sag „Stopp“ zum Abbrechen."
             },
         )

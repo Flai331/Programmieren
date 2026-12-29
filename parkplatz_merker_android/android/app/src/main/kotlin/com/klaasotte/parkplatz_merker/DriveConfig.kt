@@ -25,6 +25,7 @@ data class DriveSettings(
     val landscape: String,
     val seconds: Int,
     val large: Boolean,
+    val openMaps: Boolean,
     val handsFree: Boolean,
     val send: String,
     val listenSeconds: Int,
@@ -133,6 +134,7 @@ object DriveConfig {
             landscape = if (landscape in listOf("left", "right", "top", "bubble")) landscape else "right",
             seconds = overlay.optInt("seconds", 10).coerceIn(5, 30),
             large = overlay.optBoolean("large", false),
+            openMaps = root.optBoolean("openMaps", true),
             handsFree = reply.optBoolean("handsFree", true),
             send = if (send in listOf("confirm", "countdown", "direct")) send else "confirm",
             listenSeconds = reply.optInt("listenSeconds", 5).coerceIn(3, 10),
@@ -144,6 +146,7 @@ object DriveConfig {
         val c = load()
         return mapOf(
             "enabled" to c.enabled,
+            "openMaps" to c.openMaps,
             "apps" to c.apps.mapValues { (_, a) -> mapOf("on" to a.on, "level" to a.level, "group" to a.group) },
             "senders" to c.senders.map { mapOf("name" to it.name, "level" to it.level) },
             "audio" to c.audio,

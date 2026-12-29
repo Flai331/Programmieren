@@ -11,9 +11,8 @@
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:maxLines="2"
-        android:textColor="#FFFFFF"
-        android:textSize="16sp"
-        android:textStyle="bold" />
+        android:textColor="#9FB0C8"
+        android:textSize="16sp" />
 
     <TextView
         android:id="@+id/drive_text"
@@ -23,7 +22,7 @@
         android:ellipsize="end"
         android:maxLines="4"
         android:textColor="#FFFFFF"
-        android:textSize="16sp" />
+        android:textSize="18sp" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -37,7 +36,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:minHeight="48dp"
+            android:minHeight="56dp"
             android:text="Vorlesen"
             android:textColor="#FFFFFF"
             android:textSize="16sp" />
@@ -49,7 +48,7 @@
             android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:gravity="center"
-            android:minHeight="48dp"
+            android:minHeight="56dp"
             android:text="Antworten"
             android:textColor="#FFFFFF"
             android:textSize="16sp"
@@ -62,7 +61,7 @@
             android:layout_marginStart="8dp"
             android:contentDescription="Schließen"
             android:gravity="center"
-            android:minHeight="48dp"
+            android:minHeight="56dp"
             android:text="✕"
             android:textColor="#FFFFFF"
             android:textSize="18sp" />

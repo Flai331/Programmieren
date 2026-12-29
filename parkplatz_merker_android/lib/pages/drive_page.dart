@@ -68,7 +68,7 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
     await _loadTesting();
     if (!mounted || !start || !_testing) return;
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-      content: Text('Test läuft – der Startbildschirm zeigt jetzt die Fahransicht.'),
+      content: Text('Test läuft. Google Maps öffnet sich, gleich kommt eine Testnachricht.'),
     ));
   }
 
@@ -203,9 +203,11 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
         value: config['enabled'] == true,
         onChanged: (v) => _change((c) => c['enabled'] = v),
       ),
-      const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 16),
-        child: Text('Im Auto wird der Startbildschirm der App zur Fahransicht.'),
+      SwitchListTile(
+        title: const Text('Google Maps beim Start öffnen'),
+        subtitle: const Text('Nachrichten liegen als Karte darüber'),
+        value: config['openMaps'] != false,
+        onChanged: (v) => _change((c) => c['openMaps'] = v),
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),

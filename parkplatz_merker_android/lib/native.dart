@@ -752,6 +752,7 @@ class NativeBridge {
 
   static Map<String, dynamic> defaultDriveConfig() => {
     'enabled': false,
+    'openMaps': true,
     'apps': <String, dynamic>{},
     'senders': <dynamic>[],
     'audio': <String, dynamic>{'headphones': '', 'bluetooth': '', 'speaker': ''},
