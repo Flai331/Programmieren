@@ -160,6 +160,9 @@ const _sections = <_Section>[
     'Karte: Hochkant oben, unten oder als Blase, quer links, rechts, oben oder als Blase. '
         'Sie passt sich beim Drehen an. „Vorlesen“ liest den ganzen Text, „✕“ schließt die Karte '
         'und beendet das Vorlesen.',
+    'Zuhören: Sprich erst nach dem Piepton. Die App nutzt möglichst die Spracherkennung direkt auf '
+        'dem Handy (ohne Netz). Fehlt das deutsche Sprachpaket, hilft in den Handy-Einstellungen '
+        'unter „Spracherkennung“ bzw. „Offline-Spracherkennung“ der Download für Deutsch.',
     'Keine Frage nach dem Vorlesen? Prüfe Mikrofon, „Über anderen Apps einblenden“, den Schalter '
         '„Freihändig fragen“ und ob eine Spracherkennung (z. B. Google) installiert ist.',
     'Kommt nichts? Prüfe die beiden Berechtigungen und die Medienlautstärke. Die Nachricht muss '
