@@ -17,10 +17,16 @@ liegt über der Navigation, und du antwortest per Sprache – verschickt wird ga
 ## Ankündigung (alles optional einstellbar)
 - Standard für jede App: **komplett vorlesen** („Nachricht von Anna: Bin gleich da.“) + Karte.
 - Stufen: komplett vorlesen / nur Absender („Nachricht von Anna“, Text auf „Vorlesen“) / nur Ton / stumm.
-- Einstellbar **pro App** und **pro Absender** (Absender überschreibt App), Gruppen getrennt.
+- Einstellbar **pro App** und **pro Absender** (Absender überschreibt App).
+- **Gruppenchats**: pro App eigene Stufe; Standard wie Einzelchats (also **an**), auf Wunsch aus.
 - Optional **je Audio-Ausgabe**: z. B. „nur vorlesen, wenn Kopfhörer verbunden“, „über Lautsprecher
   nur Absender“. Ohne Regel gilt die Stufe der App.
-- Musik/Hörbuch wird beim Vorlesen leiser und danach wieder lauter.
+- **Musik/Hörbuch beim Vorlesen** – einstellbar:
+  - **Automatisch** (Standard): Hörbuch/Podcast wird **pausiert**, Musik wird **leiser**; danach geht es weiter.
+    Erkannt über die gerade spielende App (z. B. Audible, Storytel, BookBeat, Nextory, Podimo,
+    Pocket Casts, Google Podcasts-Nachfolger) und – wo die App es meldet – ob gerade Sprache läuft.
+    Die Liste „Diese Apps pausieren“ ist einstellbar (z. B. Spotify bei Hörbüchern hinzufügen).
+  - **Immer pausieren** / **Immer leiser** / **Nichts ändern**.
 
 ## Karte über der Navigation (Overlay)
 - Einstellbar: schmale Karte **oben** / **unten** / kleine **Blase** am Rand; Dauer bis zum
@@ -44,7 +50,7 @@ liegt über der Navigation, und du antwortest per Sprache – verschickt wird ga
    stören“), an/aus mit der Auto-Sitzung. Die gewählten Messenger liest die App selbst vor.
    (Erlaubnis „Bitte nicht stören“ hat die App schon.)
 2. **Automatische Antwort**: einmal pro Chat und Fahrt, Text einstellbar („Ich fahre gerade,
-   melde mich später.“), pro App/Absender an/aus, Gruppen standardmäßig aus.
+   melde mich später.“), pro App/Absender an/aus; Gruppen einstellbar, Standard **an**.
 3. **Anrufe ansagen**: „Anruf von Anna“ vorlesen; annehmen/ablehnen per Sprache oder großem Knopf.
    Neue Berechtigungen: Telefon und Kontakte (für den Namen).
 
