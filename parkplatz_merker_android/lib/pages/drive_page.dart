@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../native.dart';
 import 'app_picker_page.dart';
@@ -28,6 +30,8 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
   Map<String, String> _labels = {};
   Map<String, dynamic> _status = {};
   double? _seconds;
+  double? _listen;
+  bool _microphone = false;
   bool _testing = false;
 
   @override
@@ -89,6 +93,25 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
     final status = await NativeBridge.getNativeStatus();
     if (!mounted) return;
     setState(() => _status = status);
+    await _loadMicrophone();
+  }
+
+  Future<void> _loadMicrophone() async {
+    var granted = false;
+    try {
+      granted = await Permission.microphone.isGranted;
+    } on MissingPluginException {
+      // Ohne Plattform (Tests) gilt: nicht erlaubt.
+    }
+    if (!mounted) return;
+    setState(() => _microphone = granted);
+  }
+
+  Future<void> _requestMicrophone() async {
+    var status = await Permission.microphone.status;
+    if (!status.isGranted) status = await Permission.microphone.request();
+    if (status.isPermanentlyDenied) await openAppSettings();
+    await _loadMicrophone();
   }
 
   void _change(void Function(Map<String, dynamic> config) edit) {
@@ -167,6 +190,9 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
     final overlay = _section(config, 'overlay');
     final media = (config['media'] as String?) ?? 'auto';
     final senders = _list(config, 'senders');
+    final reply = _section(config, 'reply');
+    final listen = _listen ??
+        ((reply['listenSeconds'] as num?)?.toDouble() ?? 5).clamp(3.0, 10.0);
     final seconds =
         _seconds ?? ((overlay['seconds'] as num?)?.toDouble() ?? 10).clamp(5.0, 30.0);
 
@@ -219,6 +245,47 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
         hint: 'Damit die Karte über der Navigation erscheint.',
         ok: _status['overlayAllowed'] == true,
         onFix: () => NativeBridge.openOverlaySettings(),
+      ),
+      const Divider(),
+      const SectionHeader('Antworten'),
+      SwitchListTile(
+        title: const Text('Freihändig fragen'),
+        subtitle: const Text(
+          'Nach dem Vorlesen „Antworten?“ fragen. Aus: nur über den Knopf „Antworten“.',
+        ),
+        value: reply['handsFree'] != false,
+        onChanged: (v) => _change((c) => _section(c, 'reply')['handsFree'] = v),
+      ),
+      _DropTile(
+        label: 'Senden',
+        value: (reply['send'] as String?) ?? 'confirm',
+        options: const {
+          'confirm': 'Bestätigen',
+          'countdown': '5 s zum Abbrechen',
+          'direct': 'sofort',
+        },
+        onChanged: (v) => _change((c) => _section(c, 'reply')['send'] = v),
+      ),
+      ListTile(
+        title: Text('Zuhörzeit für Ja/Nein: ${listen.round()} s'),
+        subtitle: Slider(
+          value: listen,
+          min: 3,
+          max: 10,
+          divisions: 7,
+          label: '${listen.round()} s',
+          onChanged: (v) => setState(() => _listen = v),
+          onChangeEnd: (v) {
+            _listen = null;
+            _change((c) => _section(c, 'reply')['listenSeconds'] = v.round());
+          },
+        ),
+      ),
+      PermTile(
+        title: 'Mikrofon',
+        hint: 'Damit du per Sprache antworten kannst.',
+        ok: _microphone,
+        onFix: _requestMicrophone,
       ),
       const Divider(),
       const SectionHeader('Apps'),

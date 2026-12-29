@@ -21,6 +21,7 @@ class DriveView extends StatelessWidget {
   final VoidCallback onEnd;
   final VoidCallback onShowParking;
   final void Function(int index) onSpeak;
+  final void Function(int index) onReply;
 
   const DriveView({
     super.key,
@@ -32,6 +33,7 @@ class DriveView extends StatelessWidget {
     required this.onEnd,
     required this.onShowParking,
     required this.onSpeak,
+    required this.onReply,
   });
 
   static String _time(DateTime t) =>
@@ -224,6 +226,21 @@ class DriveView extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: Colors.white, fontSize: 20),
                   ),
+                  if (message['canReply'] == true) ...[
+                    const SizedBox(height: 8),
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(64),
+                        textStyle: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      onPressed: () => onReply(index),
+                      icon: const Icon(Icons.mic),
+                      label: const Text('Antworten'),
+                    ),
+                  ],
                 ],
               ),
             ),
