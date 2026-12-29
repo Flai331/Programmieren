@@ -45,6 +45,29 @@ object DriveMode {
     /** Testnachricht kurz nach dem Start des Tests, sobald Maps offen ist. */
     private var testMessage: Runnable? = null
 
+    /** Die App ist gerade in einer Bildschirmhaelfte zu sehen; dann keine Karte. */
+    @Volatile var panelInSplit = false
+
+    /** Maps nach vorne holen, mit Teilung falls gewuenscht und moeglich. */
+    private fun showMaps(ctx: Context, config: DriveSettings, delayMs: Long, fromForeground: Boolean) {
+        val service = ForceStopService.instance
+        if (config.split && !panelInSplit && service != null) {
+            main.postDelayed({
+                try {
+                    service.splitWithMaps()
+                } catch (e: Exception) {
+                    EventLog.info(service, "Splitscreen: Fehler ${e.javaClass.simpleName}")
+                }
+            }, delayMs)
+        } else {
+            if (config.split && service == null) {
+                EventLog.info(ctx, "Splitscreen: Bedienungshilfe nicht aktiv")
+            }
+            // Schon geteilt: nichts oeffnen, sonst wuerde eine Haelfte ersetzt.
+            if (!panelInSplit) AppLauncher.launchMaps(ctx, delayMs, fromForeground)
+        }
+    }
+
     /** Einsteigen: Maps nach den anderen Apps öffnen, damit es vorne liegt. */
     fun onCarStart(ctx: Context) {
         val config = DriveConfig.load()
@@ -54,7 +77,7 @@ object DriveMode {
         } catch (e: Exception) {
             0
         }
-        AppLauncher.launchMaps(ctx, others * 1500L + 500L, false)
+        showMaps(ctx.applicationContext, config, others * 1500L + 500L, false)
     }
 
     fun isTesting(): Boolean = Config.driveTestUntil > System.currentTimeMillis()
@@ -72,11 +95,12 @@ object DriveMode {
             Config.drivePaused = false
             Config.driveTestUntil = System.currentTimeMillis() + TEST_MS
             EventLog.info(ctx, "Fahrmodus-Test: gestartet")
-            if (DriveConfig.load().openMaps) {
-                AppLauncher.launchMaps(ctx, 300L, true)
+            val config = DriveConfig.load()
+            if (config.openMaps) {
+                showMaps(ctx.applicationContext, config, 300L, true)
                 val app = ctx.applicationContext
                 testMessage?.let { main.removeCallbacks(it) }
-                testMessage = Runnable { if (isTesting()) test(app) }.also { main.postDelayed(it, 5000L) }
+                testMessage = Runnable { if (isTesting()) test(app) }.also { main.postDelayed(it, if (config.split) 9000L else 5000L) }
             }
         } else {
             Config.driveTestUntil = 0L
@@ -220,7 +244,8 @@ object DriveMode {
             history.add(0, Shown(app, message, time, reply))
             while (history.size > MAX_HISTORY) history.removeAt(history.size - 1)
         }
-        DriveOverlay.show(ctx, config, app, message, time, reply != null)
+        // In der geteilten Ansicht steht die Nachricht schon unten.
+        if (!panelInSplit) DriveOverlay.show(ctx, config, app, message, time, reply != null)
         // Während eines Dialogs nichts überlagern: nur Karte und Liste.
         if (VoiceActivity.running) return level
         when (level) {

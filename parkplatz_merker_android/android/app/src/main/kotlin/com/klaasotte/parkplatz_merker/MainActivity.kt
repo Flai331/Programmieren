@@ -18,6 +18,21 @@ import java.util.Locale
 private const val CHANNEL = "parkplatz_merker/native"
 
 class MainActivity : FlutterActivity() {
+    override fun onStart() {
+        super.onStart()
+        DriveMode.panelInSplit = isInMultiWindowMode
+    }
+
+    override fun onStop() {
+        DriveMode.panelInSplit = false
+        super.onStop()
+    }
+
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: android.content.res.Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        DriveMode.panelInSplit = isInMultiWindowMode
+    }
+
 
     companion object {
         @Volatile var visible = false

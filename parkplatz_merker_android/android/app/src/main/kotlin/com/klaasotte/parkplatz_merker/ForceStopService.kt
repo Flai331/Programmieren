@@ -44,6 +44,45 @@ class ForceStopService : AccessibilityService() {
         }
     }
 
+    /**
+     * Fahrmodus: Google Maps oeffnen, Bildschirm teilen und Parkplatz-Merker in die
+     * andere Haelfte setzen. Jeder Schritt steht im Protokoll.
+     */
+    fun splitWithMaps() {
+        val maps = packageManager.getLaunchIntentForPackage("com.google.android.apps.maps")
+        if (maps == null) {
+            EventLog.info(this, "Splitscreen: Google Maps nicht gefunden")
+            return
+        }
+        try {
+            startActivity(maps.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: Exception) {
+            EventLog.info(this, "Splitscreen: Maps nicht geoeffnet (${e.javaClass.simpleName})")
+            return
+        }
+        handler.postDelayed({
+            val toggled = performGlobalAction(GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)
+            EventLog.info(this, "Splitscreen: Teilung ${if (toggled) "ausgeloest" else "abgelehnt"}")
+            handler.postDelayed({
+                try {
+                    startActivity(
+                        Intent(this, MainActivity::class.java).addFlags(
+                            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT,
+                        ),
+                    )
+                } catch (e: Exception) {
+                    EventLog.info(this, "Splitscreen: App nicht geoeffnet (${e.javaClass.simpleName})")
+                }
+                handler.postDelayed({
+                    EventLog.info(
+                        this,
+                        if (DriveMode.panelInSplit) "Splitscreen: geklappt" else "Splitscreen: nicht geteilt",
+                    )
+                }, 2500L)
+            }, 1200L)
+        }, 2500L)
+    }
+
     private val FORCE_TEXTS = listOf("beenden erzwingen", "stopp erzwingen", "erzwungenes beenden",
         "erzwungener stopp", "force stop", "stoppen erzwingen")
     private val FORCE_IDS = listOf("com.android.settings:id/force_stop_button",
