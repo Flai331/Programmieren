@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/models.dart';
+import '../services/guided_test_service.dart';
 import '../services/home_widget_service.dart';
 import '../services/personalization_service.dart';
 import '../utils/app_utils.dart';
@@ -61,6 +62,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     super.initState();
     FeedbackService.logScreenLoad('MainNavigation');
     WidgetsBinding.instance.addObserver(this);
+    // Das Band des geführten Durchgangs liegt außerhalb jedes
+    // Bildschirms und käme sonst nirgendwo hin. Hier hat es den, der
+    // Reiter umschalten und Bildschirme öffnen kann.
+    GuidedTestService.instance.setHost(this);
     // Kam der Start von einem Schnellknopf auf dem Startbildschirm, wartet
     // dort ein Tipp. Erst nach dem ersten Bild, damit der Navigator steht.
     WidgetsBinding.instance.addPostFrameCallback((_) => _widgetTipp());
@@ -68,6 +73,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
 
   @override
   void dispose() {
+    GuidedTestService.instance.removeHost(this);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }

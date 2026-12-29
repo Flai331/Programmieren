@@ -10,6 +10,7 @@ import 'package:beebrain/screens/address_book_screen.dart';
 import 'package:beebrain/screens/apiaries_screen.dart';
 import 'package:beebrain/screens/device_test_screen.dart';
 import 'package:beebrain/services/database_service.dart';
+import 'package:beebrain/services/guided_test_service.dart';
 import 'package:beebrain/services/personalization_service.dart';
 import 'package:beebrain/utils/photo_storage.dart';
 import 'package:beebrain/widgets/photo_viewer.dart';
@@ -86,6 +87,41 @@ void main() {
           () => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pump();
       if (find.byType(SwitchListTile).evaluate().isNotEmpty) return;
+    }
+    fail('Die Prüfliste ist nicht erschienen');
+  }
+
+  /// Wie [oeffne], aber mit einer Seite darunter: Der geführte
+  /// Durchgang schließt die Liste hinter sich, und ohne etwas darunter
+  /// stünde der Test vor einem leeren Baum.
+  Future<void> oeffneGestapelt(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() => tester.pumpWidget(MaterialApp(
+          home: Builder(
+            builder: (ctx) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(ctx).push(
+                    MaterialPageRoute<void>(
+                        builder: (_) => const DeviceTestScreen())),
+                child: const Text('Zur Liste'),
+              ),
+            ),
+          ),
+        )));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Zur Liste'));
+    for (var i = 0; i < 100; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+      if (find.byType(SwitchListTile).evaluate().isNotEmpty) {
+        // Die Seite schiebt sich noch herein: Auf eine Seite in
+        // Bewegung zu tippen geht lautlos daneben.
+        await tester.pumpAndSettle();
+        return;
+      }
     }
     fail('Die Prüfliste ist nicht erschienen');
   }
@@ -633,5 +669,84 @@ void main() {
                 '„$titel“ hat Sternzeilen und muss bleiben');
       }
     }
+  });
+
+  group('Geführt durchgehen (Build 139)', () {
+    final gefuehrt = GuidedTestService.instance;
+
+    // Der Bildschirm greift auf den einen Durchgang der App zu. Bleibt
+    // der nach einem Test an, liefe der nächste in einen Rest.
+    tearDown(gefuehrt.beenden);
+
+    Future<void> starten(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('Geführt durchgehen'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Der Knopf steht oben', (tester) async {
+      await oeffne(tester);
+      expect(find.byTooltip('Geführt durchgehen'), findsOneWidget,
+          reason: 'Ohne Knopf käme er nie in den Durchgang');
+    });
+
+    testWidgets('Er führt durch alle Zeilen, in der Reihenfolge der '
+        'Liste', (tester) async {
+      await oeffneGestapelt(tester);
+      await starten(tester);
+      expect(gefuehrt.laeuft, isTrue,
+          reason: 'Der Knopf wirft den Durchgang an');
+      expect(gefuehrt.anzahl, alle.length,
+          reason: 'Ohne Filter geht er durch jede Zeile der Liste');
+      expect(gefuehrt.schritt!.line.number, zeilen(erster).first['nr'],
+          reason: 'Und fängt vorn an: Das Bienenjahr ist die '
+              'Reihenfolge, nicht der Bildschirm');
+    });
+
+    testWidgets('Mit dem Filter führt er nur durch die Sternzeilen',
+        (tester) async {
+      await oeffneGestapelt(tester);
+      await tester.tap(find.byType(SwitchListTile));
+      await ruhe(tester);
+      await starten(tester);
+      expect(gefuehrt.anzahl, sterne,
+          reason: 'Steht der Schalter auf „nur die Sternzeilen", führt '
+              'er auch nur durch die — sonst wäre der Schalter im '
+              'Durchgang wirkungslos');
+    });
+
+    testWidgets('Er steigt bei der ersten Zeile ohne Haken ein',
+        (tester) async {
+      final zweite = zeilen(erster)[1]['nr'] as String;
+      await tester.runAsync(() => db.insert('device_test_marks', {
+            'line': zeilen(erster).first['nr'],
+            'checked': 1,
+          }));
+      await oeffneGestapelt(tester);
+      await starten(tester);
+      expect(gefuehrt.schritt!.line.number, zweite,
+          reason: 'Was schon abgehakt ist, braucht er nicht noch '
+              'einmal vorgelegt zu bekommen');
+    });
+
+    testWidgets('Ein gemerkter Stand schlägt den Haken', (tester) async {
+      final dritte = zeilen(erster)[2]['nr'] as String;
+      await tester.runAsync(() async {
+        await einstellungen.setText(AppTexts.guidedTestAt, dritte);
+      });
+      await oeffneGestapelt(tester);
+      await starten(tester);
+      expect(gefuehrt.schritt!.line.number, dritte,
+          reason: 'Wer mitten im Durchgang aufgehört hat, steht beim '
+              'nächsten Mal wieder da — das ist der Sinn des Merkens');
+    });
+
+    testWidgets('Die Liste geht zu, wenn der Durchgang anläuft',
+        (tester) async {
+      await oeffneGestapelt(tester);
+      await starten(tester);
+      expect(find.byType(DeviceTestScreen), findsNothing,
+          reason: 'Das Band stünde sonst unter der Liste statt unter '
+              'dem Bildschirm, um den es geht');
+    });
   });
 }

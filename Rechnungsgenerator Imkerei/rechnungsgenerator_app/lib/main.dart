@@ -10,6 +10,7 @@ import 'build_info.dart';
 import 'services/services.dart';
 import 'screens/screens.dart';
 import 'utils/feedback_service.dart';
+import 'widgets/guided_test_band.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -155,6 +156,16 @@ class _MyAppState extends State<MyApp> {
           darkTheme: BeeBrainTheme.dunkel(),
           themeMode: ThemeMode.dark,
           home: const MainNavigationScreen(),
+          // Das Band des geführten Durchgangs steht unter der App,
+          // nicht darüber: So wird die App kürzer, statt dass ihre
+          // Leiste unten verschwindet. Läuft kein Durchgang, baut das
+          // Band nichts und die App hat den ganzen Platz.
+          builder: (_, kind) => Column(
+            children: [
+              Expanded(child: kind ?? const SizedBox.shrink()),
+              GuidedTestBand(),
+            ],
+          ),
           debugShowCheckedModeBanner: false,
         ),
       ),

@@ -178,4 +178,11 @@ class AppTexts {
 
   /// Zeigt der Gerätetest nur die Sternzeilen? „1“ heißt ja.
   static const String deviceTestStarsOnly = 'geraetetest_nur_sterne';
+
+  /// Die Prüfnummer, an der der geführte Durchgang zuletzt stand.
+  ///
+  /// Leer heißt: Er lief noch nicht, oder er ist durch. Dann fängt er
+  /// bei der ersten Zeile ohne Haken an — wer die App neu aufspielt,
+  /// soll nicht erst suchen müssen, wo er war.
+  static const String guidedTestAt = 'geraetetest_gefuehrt_bei';
 }

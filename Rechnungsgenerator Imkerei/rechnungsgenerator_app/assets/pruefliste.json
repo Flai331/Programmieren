@@ -1,5 +1,5 @@
 {
- "build": 138,
+ "build": 139,
  "abschnitte": [
   {
    "titel": "Die App auf den neuesten Stand bringen",
@@ -39,7 +39,7 @@
      "nr": "6",
      "stern": true,
      "tun": "Mehr → die Überschrift **App-Information** antippen (seit Build 126 steht sie zugeklappt da)",
-     "soll": "Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #138**, **Datenbankversion 47**, dazu eine Zeile **Gerät** mit «arm64 · 64-Bit» oder «arm · 32-Bit» — Klartext, kein «android…»-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort «arm64», kann das kleine 42-MB-Paket wieder das einzige werden."
+     "soll": "Name **BeeBrain** (in der Test-App „BeeBrain Test“), Version **1.0.0**, **Build #139**, **Datenbankversion 47**, dazu eine Zeile **Gerät** mit «arm64 · 64-Bit» oder «arm · 32-Bit» — Klartext, kein «android…»-Kürzel. Die Zeilen „API-Version“ und „Status“ gibt es nicht mehr. **Schreib mir, was bei „Gerät“ steht:** steht dort «arm64», kann das kleine 42-MB-Paket wieder das einzige werden."
     },
     {
      "nr": "7",
@@ -58,7 +58,7 @@
      "nr": "818",
      "stern": true,
      "tun": "Nur in der **Test-App**: Mehr → ganz nach unten zur Karte **Test-App** → **Gerätetest abarbeiten**",
-     "soll": "Die Prüfliste geht auf. Oben steht **0 von 535** abgehakt, davon **0 von 122** mit Stern, darunter der Schalter **„Nur die Sternzeilen“** und sechzehn orange Überschriften, alle **zugeklappt**. Das ist dieselbe Liste wie in diesem Ausdruck, mit denselben Nummern."
+     "soll": "Die Prüfliste geht auf. Oben steht **0 von 542** abgehakt, davon **0 von 127** mit Stern, darunter der Schalter **„Nur die Sternzeilen“** und sechzehn orange Überschriften, alle **zugeklappt**. Das ist dieselbe Liste wie in diesem Ausdruck, mit denselben Nummern."
     },
     {
      "nr": "819",
@@ -76,7 +76,7 @@
      "nr": "821",
      "stern": true,
      "tun": "Bei Nr. 1 den Haken setzen, dann **die App ganz schließen** und wieder öffnen",
-     "soll": "Oben steht **1 von 535**, am Abschnitt **1/24**, und der Haken bei Nr. 1 ist noch da. Ein Haken wird **sofort** gespeichert — nicht erst beim Verlassen der Seite."
+     "soll": "Oben steht **1 von 542**, am Abschnitt **1/24**, und der Haken bei Nr. 1 ist noch da. Ein Haken wird **sofort** gespeichert — nicht erst beim Verlassen der Seite."
     },
     {
      "nr": "822",
@@ -88,7 +88,7 @@
      "nr": "823",
      "stern": true,
      "tun": "Den Schalter **„Nur die Sternzeilen“** anschalten und die Liste von oben bis unten durchsehen",
-     "soll": "Es bleiben **elf** Überschriften statt sechzehn. Diese fünf sind ganz weg, weil sie keine einzige Sternzeile haben: **Wo was steht**, **Den Betrieb eintragen**, **Februar / März**, **Mai / Juni**, **August / September**. Die Zahl oben (**von 535**) bleibt, die Zähler an den Überschriften zählen jetzt nur die Sternzeilen."
+     "soll": "Es bleiben **elf** Überschriften statt sechzehn. Diese fünf sind ganz weg, weil sie keine einzige Sternzeile haben: **Wo was steht**, **Den Betrieb eintragen**, **Februar / März**, **Mai / Juni**, **August / September**. Die Zahl oben (**von 542**) bleibt, die Zähler an den Überschriften zählen jetzt nur die Sternzeilen."
     },
     {
      "nr": "824",
@@ -118,7 +118,7 @@
      "nr": "828",
      "stern": true,
      "tun": "Bei einer Zeile den Knopf **Hin da → …** antippen",
-     "soll": "Am Knopf steht das Ziel mit Namen, z. B. „**Hin da → Einkäufe**“ — nie nur „Hin da“ und nie ein Schlüssel in Kleinbuchstaben. Die App springt auf den Bildschirm, auf dem **diese Zeile** geprüft wird. Hat die Zeile kein eigenes Ziel, ist es der ihres Abschnitts — das ist bei 324 der 535 Zeilen so und richtig. Zurück mit dem Pfeil oben links, und die Prüfliste steht wieder genauso da, aufgeklappt wie vorher."
+     "soll": "Am Knopf steht das Ziel mit Namen, z. B. „**Hin da → Einkäufe**“ — nie nur „Hin da“ und nie ein Schlüssel in Kleinbuchstaben. Die App springt auf den Bildschirm, auf dem **diese Zeile** geprüft wird. Hat die Zeile kein eigenes Ziel, ist es der ihres Abschnitts — das ist bei 331 der 542 Zeilen so und richtig. Zurück mit dem Pfeil oben links, und die Prüfliste steht wieder genauso da, aufgeklappt wie vorher."
     },
     {
      "nr": "8281",
@@ -151,16 +151,58 @@
      "soll": "Danach steht an dieser Zeile „**Hin da → Honiglager**“ statt des Abschnittsziels, und der Knopf springt auch dorthin. An den **anderen** Zeilen desselben Abschnitts ändert sich **nichts** — du ordnest eine Zeile zu, nicht den Abschnitt."
     },
     {
+     "nr": "8286",
+     "stern": true,
+     "tun": "Oben rechts im Gerätetest das **Dreieck im Kreis** antippen",
+     "soll": "Die Prüfliste geht zu, und **unten steht ein Band**: oben „**Nr. …**\", der Name des Bildschirms, auf dem geprüft wird, und rechts der Stand („**1 von 542**\"). Darunter steht, was zu tun ist und was dastehen muss, dann ein Notizfeld und eine Reihe: Haken mit **Stimmt**, Kamera, Kreuz und rechts **Weiter**. Wichtig: Die **Leiste unten mit Start, Völker, Honiglager …** ist noch zu sehen — das Band hat seinen **eigenen** Platz und verdeckt nichts."
+    },
+    {
+     "nr": "8287",
+     "stern": true,
+     "tun": "So oft **Weiter** antippen, bis sich oben im Band der Bildschirmname ändert",
+     "soll": "Die App **wechselt selbst** dorthin — du musst nichts antippen. Der Name oben im Band und der Bildschirm, auf dem du stehst, sind dieselben. Prüf das zweimal hintereinander: Beim zweiten Wechsel darf **kein Rest** des vorigen Bildschirms stehenbleiben. Bleibst du irgendwo hängen, obwohl oben ein anderer Name steht, schreib mir die Nummer der Zeile."
+    },
+    {
+     "nr": "8288",
+     "stern": true,
+     "tun": "An einer Zeile den **Haken** setzen, ins Notizfeld „**Probe 139**\" tippen, **Weiter**, dann den **Pfeil nach links** (zurück)",
+     "soll": "Du stehst wieder an derselben Zeile, der **Haken ist gesetzt** und „**Probe 139**\" steht im Feld. Beides muss auch dann noch da sein, wenn du die App **ganz schließt** und neu aufmachst."
+    },
+    {
+     "nr": "8289",
+     "stern": false,
+     "tun": "Im Band den **Pfeil nach unten** antippen",
+     "soll": "Das Band wird schmal: Nummer, der Text zum Tun (höchstens zwei Zeilen) und **Weiter** bleiben, **Notizfeld und Bilder sind weg**. Du siehst mehr von der App. Der **Pfeil nach oben** holt alles zurück, Notiz und Haken unverändert."
+    },
+    {
+     "nr": "8290",
+     "stern": true,
+     "tun": "Das **Kreuz** im Band antippen, dann über Mehr → Test-App → Gerätetest wieder hinein und den Durchgang **neu starten**",
+     "soll": "Beim Kreuz ist das Band sofort weg und die App hat wieder die ganze Höhe. Beim Neustart stehst du **an derselben Zeile**, an der du aufgehört hast — nicht wieder bei Nr. 1. Das ist der Sinn: Wer zwischen zwei Völkern aufhört, soll da weitermachen, wo er war."
+    },
+    {
+     "nr": "8291",
+     "stern": false,
+     "tun": "Den Schalter **Nur die Sternzeilen** anmachen, den Durchgang starten und so lange **Weiter** drücken, bis nichts mehr kommt",
+     "soll": "Der Stand zählt gegen **127**, nicht gegen 542 — der Schalter gilt auch im Durchgang. Am Ende steht im Band „**Durch.**\" mit dem Hinweis, wo das Ergebnis liegt, dazu **Zur letzten Zeile** und **Fertig**. Kein „Weiter\" mehr, das ins Leere führte. **Fertig** räumt das Band weg."
+    },
+    {
+     "nr": "8292",
+     "stern": true,
+     "tun": "Im Band auf das **Kamerasymbol** tippen, ein Foto machen, dann das Bildchen im Band **lang drücken**",
+     "soll": "Nach dem Auslösen steht ein kleines Bild unter der Notiz. **Antippen** macht es groß, der Pfeil zurück bringt dich ins Band — an dieselbe Zeile, nicht an den Anfang. **Lang drücken** nimmt es wieder weg. Geh dann **Weiter** und mit dem Pfeil **zurück**: Das Bild (oder sein Fehlen) steht noch so da. Dieselben Bilder liegen auch in der Prüfliste an der Zeile — sieh unter Mehr → Test-App → Gerätetest bei dieser Nummer nach."
+    },
+    {
      "nr": "829",
      "stern": true,
      "tun": "Ganz unten **Ergebnis ausgeben** antippen",
-     "soll": "Der Teilen-Dialog von Android geht auf mit einer Datei «BeeBrain-Geraetetest-Build138.txt». Schick sie mir. Darin stehen **nur** die Zeilen, an denen etwas steht — Haken, Notiz oder Bild — mit Abschnittsüberschrift, Nummer, Haken und der Zahl der Bilder. Hast du eine Zeile selbst zugeordnet (Nr. 8283), steht dahinter « → Kunden [kunden]» — Name und Schlüssel. Oben Buildnummer, Datum und der Stand. Die 500 unberührten Zeilen stehen **nicht** darin; eine Datei voller leerer Zeilen hilft keinem."
+     "soll": "Der Teilen-Dialog von Android geht auf mit einer Datei «BeeBrain-Geraetetest-Build139.txt». Schick sie mir. Darin stehen **nur** die Zeilen, an denen etwas steht — Haken, Notiz oder Bild — mit Abschnittsüberschrift, Nummer, Haken und der Zahl der Bilder. Hast du eine Zeile selbst zugeordnet (Nr. 8283), steht dahinter « → Kunden [kunden]» — Name und Schlüssel. Oben Buildnummer, Datum und der Stand. Die 507 unberührten Zeilen stehen **nicht** darin; eine Datei voller leerer Zeilen hilft keinem."
     },
     {
      "nr": "830",
      "stern": true,
      "tun": "Zum Schluss, **und nur in der Test-App**: ein paar Haken setzen, ein Bild dazu, dann Mehr → Test-App → **Alles zurücksetzen**. Danach wieder in den Gerätetest",
-     "soll": "Deine Haken, Notizen, **Bilder und selbst gesetzten Ziele stehen noch genauso da**. Das ist Absicht: Du prüfst das Zurücksetzen selbst (Nr. 1646) — würde dabei dein Prüfstand mitgelöscht, müsstest du danach 535 Zeilen von vorn abhaken. Die Prüfbilder liegen darum in einem eigenen Ordner, den das Zurücksetzen nicht anfasst. Ist nach dem Zurücksetzen etwas weg oder zeigt ein Bild ein **kaputtes Bildsymbol**, schreib mir das sofort."
+     "soll": "Deine Haken, Notizen, **Bilder und selbst gesetzten Ziele stehen noch genauso da**. Das ist Absicht: Du prüfst das Zurücksetzen selbst (Nr. 1646) — würde dabei dein Prüfstand mitgelöscht, müsstest du danach 542 Zeilen von vorn abhaken. Die Prüfbilder liegen darum in einem eigenen Ordner, den das Zurücksetzen nicht anfasst. Ist nach dem Zurücksetzen etwas weg oder zeigt ein Bild ein **kaputtes Bildsymbol**, schreib mir das sofort."
     },
     {
      "nr": "831",

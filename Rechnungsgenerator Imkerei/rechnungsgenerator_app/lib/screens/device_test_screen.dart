@@ -11,6 +11,7 @@ import '../models/device_test_list.dart';
 import '../models/device_test_mark_model.dart';
 import '../models/screen_registry.dart';
 import '../services/device_test_service.dart';
+import '../services/guided_test_service.dart';
 import '../services/personalization_service.dart';
 import '../utils/bold_markup.dart';
 import '../utils/feedback_service.dart';
@@ -36,6 +37,7 @@ class _DeviceTestScreenState extends State<DeviceTestScreen>
     with WidgetsBindingObserver
     implements ScreenHost {
   final _dienst = DeviceTestService();
+  final _gefuehrt = GuidedTestService.instance;
 
   DeviceTestList? _liste;
   String? _fehler;
@@ -91,12 +93,13 @@ class _DeviceTestScreenState extends State<DeviceTestScreen>
   DeviceTestMarkModel _marke(String nr) =>
       _marken[nr] ?? DeviceTestMarkModel(line: nr);
 
-  void _aendern(String nr, {bool? checked, String? note,
-      List<String>? photos, String? screen}) {
+  // Bilder nicht: Die gehen über addPhoto und removePhoto im Dienst,
+  // weil sie außer dem Vermerk auch die Platte anfassen.
+  void _aendern(String nr,
+      {bool? checked, String? note, String? screen}) {
     _marken[nr] = _marke(nr).copyWith(
         checked: checked,
         note: note,
-        photos: photos,
         screen: screen,
         changedAt: DateTime.now());
   }
@@ -123,30 +126,22 @@ class _DeviceTestScreenState extends State<DeviceTestScreen>
 
   Future<void> _bildDazu(String nr, ImageSource quelle) async {
     try {
-      final bild = await ImagePicker()
-          .pickImage(source: quelle, maxWidth: 1600, imageQuality: 80);
-      if (bild == null) return;
-      final name = await PhotoStorage.save(bild.path,
-          folder: PhotoStorage.deviceTestFolder);
-      _aendern(nr, photos: [..._marke(nr).photos, name]);
+      final neu = await _dienst.addPhoto(_marke(nr), quelle);
+      if (neu == null) return;
+      _marken[nr] = neu;
       if (mounted) setState(() {});
-      await _speichern(nr);
     } catch (e) {
       _melden('Foto konnte nicht übernommen werden: $e');
     }
   }
 
-  /// Nimmt ein Bild wieder weg — aus der Zeile und von der Platte.
-  ///
-  /// Ohne das wäre ein versehentliches Foto eine Sackgasse: Wer im
-  /// Bienenstand danebengreift, hätte es für immer an der Prüfzeile.
   Future<void> _bildWeg(String nr, String name) async {
-    final rest = [..._marke(nr).photos]..remove(name);
-    _aendern(nr, photos: rest);
-    if (mounted) setState(() {});
-    await _speichern(nr);
-    await PhotoStorage.delete(name,
-        folder: PhotoStorage.deviceTestFolder);
+    try {
+      _marken[nr] = await _dienst.removePhoto(_marke(nr), name);
+      if (mounted) setState(() {});
+    } catch (e) {
+      _melden('Bild wurde nicht weggenommen: $e');
+    }
   }
 
   void _melden(String text) {
@@ -208,7 +203,17 @@ class _DeviceTestScreenState extends State<DeviceTestScreen>
   Widget build(BuildContext context) {
     final liste = _liste;
     return Scaffold(
-      appBar: AppBar(title: const Text('Gerätetest')),
+      appBar: AppBar(
+        title: const Text('Gerätetest'),
+        actions: [
+          if (liste != null)
+            IconButton(
+              onPressed: () => _gefuehrtStarten(liste),
+              tooltip: 'Geführt durchgehen',
+              icon: const Icon(Icons.play_circle_outline),
+            ),
+        ],
+      ),
       body: liste == null
           ? Center(
               child: _fehler == null
@@ -255,6 +260,56 @@ class _DeviceTestScreenState extends State<DeviceTestScreen>
     );
   }
 
+  /// Den geführten Durchgang anwerfen.
+  ///
+  /// Die Reihenfolge ist die der Prüfliste — das Bienenjahr, so wie er
+  /// es abarbeitet. Steht der Schalter auf „nur die Sternzeilen", führt
+  /// er auch nur durch die.
+  ///
+  /// Er steigt dort ein, wo er zuletzt aufgehört hat; beim allerersten
+  /// Mal bei der ersten Zeile ohne Haken. Steht überall ein Haken,
+  /// fängt er vorn an — ein zweiter Durchgang ist dann gewollt.
+  void _gefuehrtStarten(DeviceTestList liste) {
+    final schritte = <GuidedTestStep>[];
+    for (final abschnitt in liste.sections) {
+      for (final zeile in abschnitt.lines) {
+        if (_nurSterne && !zeile.star) continue;
+        schritte.add(
+            GuidedTestStep(zeile, _zielVon(zeile, abschnitt) ?? ''));
+      }
+    }
+    if (schritte.isEmpty) return;
+    final gemerkt = _gefuehrt.letzterStand();
+    final ab = gemerkt.isNotEmpty
+        ? gemerkt
+        : schritte
+            .firstWhere((s) => !_abgehakt(s.line),
+                orElse: () => schritte.first)
+            .line
+            .number;
+    _gefuehrt.starten(schritte, abNummer: ab);
+    // Aus der Liste heraus: Sonst stünde das Band unter einem
+    // Bildschirm, der mit der ersten Zeile nichts zu tun hat.
+    Navigator.of(context).pop();
+  }
+
+  /// Wohin eine Zeile gehört.
+  ///
+  /// Was am Gerät gesetzt wurde, sonst das Ziel der Zeile selbst, sonst
+  /// das ihres Abschnitts, sonst keines. Ein Schlüssel, den diese App
+  /// nicht bauen kann, zählt wie keiner — sonst liefe der Knopf ins
+  /// Leere.
+  String? _zielVon(DeviceTestLine zeile, DeviceTestSection abschnitt) {
+    for (final k in [
+      _marke(zeile.number).screen,
+      zeile.screen,
+      abschnitt.screen,
+    ]) {
+      if (ScreenBuilders.all.containsKey(k)) return k;
+    }
+    return null;
+  }
+
   Widget _zeilen(DeviceTestList liste) {
     // Flach statt geschachtelt: So baut die Liste nur, was zu sehen ist –
     // ein Abschnitt hat bis zu 95 Zeilen mit je einem Textfeld.
@@ -289,24 +344,9 @@ class _DeviceTestScreenState extends State<DeviceTestScreen>
                 : _offen.add(abschnitt.title)),
           ));
       if (!offen) continue;
-      // Was am Gerät gesetzt wurde, sonst das Ziel der Zeile selbst,
-      // sonst das ihres Abschnitts, sonst keines. Ein Schlüssel, den
-      // diese App nicht bauen kann, zählt wie keiner — sonst liefe der
-      // Knopf ins Leere.
-      String? zielVon(DeviceTestLine zeile) {
-        for (final k in [
-          _marke(zeile.number).screen,
-          zeile.screen,
-          abschnitt.screen,
-        ]) {
-          if (ScreenBuilders.all.containsKey(k)) return k;
-        }
-        return null;
-      }
-
       for (final zeile in zeilen) {
         final nr = zeile.number;
-        final ziel = zielVon(zeile);
+        final ziel = _zielVon(zeile, abschnitt);
         eintraege.add(() => _DeviceTestRow(
               key: ValueKey('zeile-$nr'),
               line: zeile,
