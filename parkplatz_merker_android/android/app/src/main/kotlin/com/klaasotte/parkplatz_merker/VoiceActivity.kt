@@ -21,6 +21,7 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowManager
@@ -56,6 +57,7 @@ class VoiceActivity : Activity() {
         private const val RESTART_MS = 200L
         private const val DICTATE_SECONDS = 15
         private const val COUNTDOWN_SECONDS = 5
+        private const val CONFIRM_SECONDS = 8
 
         private val main = Handler(Looper.getMainLooper())
         private var appContext: Context? = null
@@ -163,6 +165,16 @@ class VoiceActivity : Activity() {
     private var request: Request? = null
     private lateinit var settings: DriveSettings
     private lateinit var statusView: TextView
+
+    /** Grosser Knopf fuer den naechsten Schritt ("Antworten" bzw. "Senden"). */
+    private lateinit var primaryView: TextView
+    private var primaryAction: (() -> Unit)? = null
+
+    /** Bei "Senden?" wurde schon einmal nachgefragt. */
+    private var askedAgain = false
+
+    /** Letzter Fehler der Erkennung in diesem Schritt, 0 = keiner. */
+    private var lastError = 0
 
     private var started = false
     private var done = false
@@ -287,6 +299,20 @@ class VoiceActivity : Activity() {
         statusView.setPadding(0, dp(6), 0, dp(10))
         bar.addView(statusView)
 
+        primaryView = text(20f)
+        primaryView.gravity = Gravity.CENTER
+        primaryView.minHeight = dp(64)
+        primaryView.background = rounded("#FF2E7D32", 12)
+        primaryView.visibility = View.GONE
+        primaryView.setOnClickListener {
+            val action = primaryAction
+            if (!done && action != null) guard(action)
+        }
+        val primaryParams =
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        primaryParams.bottomMargin = dp(8)
+        bar.addView(primaryView, primaryParams)
+
         val cancel = text(18f)
         cancel.text = "Abbrechen"
         cancel.gravity = Gravity.CENTER
@@ -324,6 +350,13 @@ class VoiceActivity : Activity() {
         statusView.text = text
     }
 
+    /** Zeigt den grossen Knopf; ohne [label] wird er ausgeblendet. */
+    private fun offer(label: String?, action: (() -> Unit)? = null) {
+        primaryAction = action
+        primaryView.text = label ?: ""
+        primaryView.visibility = if (label == null) View.GONE else View.VISIBLE
+    }
+
     // --- Ablauf ---
 
     private fun guard(block: () -> Unit) {
@@ -345,19 +378,26 @@ class VoiceActivity : Activity() {
 
     private fun ask(flush: Boolean = false) {
         status("Antworten?")
+        offer("Antworten") { prompt(flush = true) }
         say("Antworten?", flush) { listen(Listen.ASK, settings.listenSeconds) }
     }
 
     private fun prompt(flush: Boolean = false) {
         answering = true
+        askedAgain = false
+        offer(null)
         status("Was möchtest du antworten?")
         say("Was möchtest du antworten?", flush) { listen(Listen.DICTATE, DICTATE_SECONDS) }
     }
 
     private fun readBack() {
         status(answer)
-        say("Deine Antwort: $answer. Senden?") { listen(Listen.CONFIRM, settings.listenSeconds) }
+        offer("Senden") { send() }
+        say("Deine Antwort: $answer. Senden?") { listen(Listen.CONFIRM, confirmSeconds()) }
     }
+
+    /** Bei "Senden?" laenger zuhoeren: ein verpasstes "Ja" kostet die ganze Antwort. */
+    private fun confirmSeconds(): Int = maxOf(settings.listenSeconds, CONFIRM_SECONDS)
 
     private fun dictated(text: String) {
         answer = text.trim()
@@ -368,8 +408,11 @@ class VoiceActivity : Activity() {
         status(answer)
         when (settings.send) {
             "direct" -> send()
-            "countdown" -> say("Deine Antwort: $answer. Wird gesendet.") {
-                listen(Listen.COUNTDOWN, COUNTDOWN_SECONDS)
+            "countdown" -> {
+                offer("Jetzt senden") { send() }
+                say("Deine Antwort: $answer. Wird gesendet.") {
+                    listen(Listen.COUNTDOWN, COUNTDOWN_SECONDS)
+                }
             }
             else -> readBack()
         }
@@ -481,6 +524,7 @@ class VoiceActivity : Activity() {
         )
         ready = false
         deadline = 0L
+        lastError = 0
         startTimer = Runnable {
             if (done || mine != step) return@Runnable
             releaseTone()
@@ -702,7 +746,8 @@ class VoiceActivity : Activity() {
             }
         }
         if (last.isEmpty()) {
-            log(applicationContext, "Nichts verstanden (${stepName(kind)})" + if (ready) "" else ", Mikrofon war nicht bereit")
+            val code = if (lastError != 0) ", Code $lastError" else ""
+            log(applicationContext, "Nichts verstanden (${stepName(kind)})" + (if (ready) "" else ", Mikrofon war nicht bereit") + code)
         } else if (kind != Listen.DICTATE) {
             // Nur die Anzahl, nie den Inhalt.
             log(applicationContext, "Kein Befehl erkannt (${stepName(kind)}), Woerter: ${last.trim().split(" ").size}")
@@ -712,7 +757,14 @@ class VoiceActivity : Activity() {
             Listen.COUNTDOWN -> if (VoiceWords.classify(last) == VoiceCommand.EDIT) prompt() else send()
             // Bei "sofort senden" nie ein halbes Ergebnis verschicken.
             Listen.DICTATE -> if (last.isNotEmpty() && settings.send != "direct") dictated(last) else abort()
-            Listen.ASK, Listen.CONFIRM -> abort()
+            Listen.ASK -> abort()
+            Listen.CONFIRM -> if (!askedAgain) {
+                askedAgain = true
+                status("$answer\nSenden? Sag „Ja“ oder tippe auf „Senden“.")
+                say("Senden? Ja oder nein.") { listen(Listen.CONFIRM, confirmSeconds()) }
+            } else {
+                abort()
+            }
         }
     }
 
@@ -740,6 +792,7 @@ class VoiceActivity : Activity() {
     private fun failed(kind: Listen, mine: Int, seconds: Int, error: Int) {
         val used = if (onDevice) "auf dem Handy" else "online"
         val otherAvailable = onDevice || onDeviceAvailable()
+        lastError = error
         when {
             error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> {
                 log(applicationContext, "Mikrofon nicht erlaubt")
