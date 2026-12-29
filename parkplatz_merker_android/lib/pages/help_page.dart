@@ -125,6 +125,17 @@ const _sections = <_Section>[
         '2. „Benachrichtigungszugriff“ erlauben (so erkennt die App die Nachrichten).\n'
         '3. „Über anderen Apps einblenden“ erlauben (für die Karte).\n'
         '4. Google Maps öffnen und „Testnachricht“ tippen. Stell dafür z. B. die Anzeigedauer höher.',
+    'Fahransicht: Läuft der Fahrmodus im Auto, zeigt der Startbildschirm der App statt des Parkplatzes '
+        'große Knöpfe (Google Maps, deine Apps beim Einsteigen, „Testnachricht“) und die letzten '
+        'Nachrichten – hochkant untereinander, quer in zwei Spalten. Antippen liest eine Nachricht '
+        'vor. Die Liste wird nicht gespeichert und nach der Fahrt geleert.',
+    '„Parkplatz anzeigen“ zeigt kurz die normale Ansicht („Zurück“ führt wieder zur Fahransicht). '
+        '„Für diese Fahrt aus“ schaltet den Fahrmodus bis zum Aussteigen ab; oben kannst du ihn '
+        'mit „Wieder an“ erneut einschalten.',
+    'Ohne Auto ausprobieren: Einstellungen → „Fahrmodus“ → „Fahrmodus testen“. Dann gilt der '
+        'Fahrmodus auch ohne Transmitter und bei ausgeschaltetem Schalter, echte Nachrichten werden '
+        'vorgelesen. Es werden keine Apps geöffnet und keine Lautstärke geändert. Beenden mit '
+        '„Test beenden“; spätestens nach 2 Stunden endet der Test von selbst.',
     'Stufen: „komplett vorlesen“ (Absender und Text), „nur Absender“, „nur Ton“ oder „stumm“. '
         'Du stellst sie je App ein, für Gruppenchats getrennt. Eine Regel für einen Absender '
         '(Name genau wie in der Nachricht) geht vor.',

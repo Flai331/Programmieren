@@ -10,6 +10,11 @@ object CarSession {
         Config.sessionActive = true
         Config.sessionSince = now
         EventLog.info(ctx, "Im Auto: Sitzung beginnt")
+        // Echte Fahrt übernimmt: Pause und Test gelten nicht mehr, Liste beginnt leer.
+        Config.drivePaused = false
+        if (DriveMode.isTesting()) DriveMode.setTesting(ctx, false)
+        Config.driveTestUntil = 0L
+        DriveMode.clearMessages()
         VolumeProfile.apply(ctx)
         AppLauncher.launchAll(ctx)
     }
@@ -34,6 +39,7 @@ object CarSession {
     fun end(ctx: Context) {
         if (!Config.sessionActive) return
         Config.sessionActive = false
+        Config.drivePaused = false
         EventLog.info(ctx, "Im Auto: Sitzung endet")
         if (Config.closeOnGone) AppLauncher.closeAll(ctx)
         VolumeProfile.restore(ctx)

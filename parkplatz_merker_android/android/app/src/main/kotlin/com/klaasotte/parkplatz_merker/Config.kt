@@ -165,6 +165,16 @@ object Config {
         get() = prefs().getBoolean("sessionActive", false)
         set(value) = prefs().edit().putBoolean("sessionActive", value).apply()
 
+    /** Fahrmodus für diese Fahrt ausgeschaltet (gilt bis Sitzungsbeginn bzw. -ende). */
+    var drivePaused: Boolean
+        get() = prefs().getBoolean("drivePaused", false)
+        set(value) = prefs().edit().putBoolean("drivePaused", value).apply()
+
+    /** Fahrmodus-Test läuft bis zu diesem Zeitpunkt (ms, 0 = aus). */
+    var driveTestUntil: Long
+        get() = prefs().getLong("driveTestUntil", 0L)
+        set(value) = prefs().edit().putLong("driveTestUntil", value).apply()
+
     var sessionSince: Long
         get() = prefs().getLong("sessionSince", 0L)
         set(value) = prefs().edit().putLong("sessionSince", value).apply()

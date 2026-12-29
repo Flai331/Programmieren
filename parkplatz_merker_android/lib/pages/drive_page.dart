@@ -28,6 +28,7 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
   Map<String, String> _labels = {};
   Map<String, dynamic> _status = {};
   double? _seconds;
+  bool _testing = false;
 
   @override
   void initState() {
@@ -45,7 +46,26 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Zurück aus den System-Einstellungen → Berechtigungen neu prüfen.
-    if (state == AppLifecycleState.resumed) _loadStatus();
+    if (state == AppLifecycleState.resumed) {
+      _loadStatus();
+      _loadTesting();
+    }
+  }
+
+  Future<void> _loadTesting() async {
+    final drive = await NativeBridge.driveState();
+    if (!mounted) return;
+    setState(() => _testing = drive['testing'] == true);
+  }
+
+  Future<void> _toggleTesting() async {
+    final start = !_testing;
+    await NativeBridge.driveTestMode(start);
+    await _loadTesting();
+    if (!mounted || !start || !_testing) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      content: Text('Test läuft – der Startbildschirm zeigt jetzt die Fahransicht.'),
+    ));
   }
 
   Future<void> _load() async {
@@ -57,6 +77,7 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
       _apps = apps;
     });
     await _loadStatus();
+    await _loadTesting();
     final all = await NativeBridge.listApps();
     if (!mounted) return;
     setState(() {
@@ -155,6 +176,26 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
         subtitle: const Text('Startet, wenn dein Transmitter erkannt ist'),
         value: config['enabled'] == true,
         onChanged: (v) => _change((c) => c['enabled'] = v),
+      ),
+      const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16),
+        child: Text('Im Auto wird der Startbildschirm der App zur Fahransicht.'),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: FilledButton.icon(
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(64)),
+          onPressed: _toggleTesting,
+          icon: Icon(_testing ? Icons.stop : Icons.play_arrow),
+          label: Text(_testing ? 'Test beenden' : 'Fahrmodus testen'),
+        ),
+      ),
+      const Padding(
+        padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
+        child: Text(
+          'Echte Nachrichten werden dann auch ohne Auto vorgelesen. '
+          'Endet spätestens nach 2 Stunden.',
+        ),
       ),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),

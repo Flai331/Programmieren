@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../controller.dart';
+import '../native.dart';
+import 'drive_view.dart';
 import 'enter_spot_page.dart';
 import 'headphones_page.dart';
 import 'help_page.dart';
@@ -20,15 +24,24 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   bool _locating = false;
   SetupState? _setup;
 
+  /// Zustand des Fahrmodus (siehe [NativeBridge.driveState]).
+  Map<String, dynamic> _drive = {};
+  Timer? _driveTimer;
+
+  /// „Parkplatz anzeigen“ in der Fahransicht gewählt.
+  bool _showParking = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _checkSetup();
+    _startDrivePolling();
   }
 
   @override
   void dispose() {
+    _driveTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -39,9 +52,92 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       controller.resumedRefresh();
       _checkSetup();
+      setState(() => _showParking = false);
+      _startDrivePolling();
     } else if (state == AppLifecycleState.paused) {
+      _driveTimer?.cancel();
       controller.pausedRefresh();
     }
+  }
+
+  void _startDrivePolling() {
+    _driveTimer?.cancel();
+    _loadDrive();
+    _driveTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+      // Nicht abfragen, solange eine andere Seite darüber liegt.
+      if (ModalRoute.of(context)?.isCurrent ?? true) _loadDrive();
+    });
+  }
+
+  Future<void> _loadDrive() async {
+    final drive = await NativeBridge.driveState();
+    if (!mounted) return;
+    final active = drive['active'] == true;
+    // Ohne Fahrmodus nur bei Änderungen neu zeichnen; mit ihm läuft die Uhr mit.
+    final changed = active != (_drive['active'] == true) ||
+        drive['paused'] != _drive['paused'] ||
+        drive['session'] != _drive['session'];
+    if (!active && !changed) return;
+    setState(() {
+      _drive = drive;
+      if (!active) _showParking = false;
+    });
+  }
+
+  Future<void> _setPaused(bool paused) async {
+    await NativeBridge.drivePause(paused);
+    await _loadDrive();
+  }
+
+  Future<void> _stopTest() async {
+    await NativeBridge.driveTestMode(false);
+    await _loadDrive();
+  }
+
+  void _snack(String text) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _driveTest() async {
+    final result = await NativeBridge.driveTest();
+    await _loadDrive();
+    if (!mounted) return;
+    if (result == 'off') {
+      _snack('WhatsApp ist ausgeschaltet – deshalb passiert nichts.');
+    } else if (result == 'mute') {
+      _snack('Die Testnachricht ist stumm gestellt – deshalb passiert nichts.');
+    }
+  }
+
+  Future<void> _openApp(String package, String label) async {
+    if (await NativeBridge.openApp(package)) return;
+    if (mounted) _snack('$label lässt sich nicht öffnen.');
+  }
+
+  Widget _driveView(AppController controller) {
+    final apps = ((controller.config['launchApps'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((a) => (package: '${a['package']}', label: '${a['label']}'))
+        .where((a) => a.package != DriveView.mapsPackage)
+        .toList();
+    final messages = ((_drive['messages'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((m) => Map<String, dynamic>.from(m))
+        .toList();
+    return DriveView(
+      testing: _drive['testing'] == true,
+      apps: apps,
+      messages: messages,
+      onOpenApp: _openApp,
+      onTest: _driveTest,
+      onEnd: _drive['testing'] == true ? _stopTest : () => _setPaused(true),
+      onShowParking: () => setState(() => _showParking = true),
+      onSpeak: (index) => NativeBridge.driveSpeak(
+        index,
+        time: (messages[index]['time'] as num?)?.toInt(),
+      ),
+    );
   }
 
   Future<void> _checkSetup() async {
@@ -53,6 +149,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     await Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const SettingsPage()));
     _checkSetup();
+    _loadDrive();
   }
 
   Future<void> _parkHere() async {
@@ -71,8 +168,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final latest = controller.latest;
     final setup = _setup;
     final theme = Theme.of(context);
+    final driveActive = _drive['active'] == true;
 
-    return Scaffold(
+    if (driveActive && !_showParking) return _driveView(controller);
+
+    final page = Scaffold(
       appBar: AppBar(
         title: const Text('Parkplatz-Merker'),
         actions: [
@@ -107,6 +207,18 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (_drive['paused'] == true && _drive['session'] == true)
+              Card(
+                color: theme.colorScheme.secondaryContainer,
+                child: ListTile(
+                  leading: const Icon(Icons.record_voice_over_outlined),
+                  title: const Text('Fahrmodus für diese Fahrt aus'),
+                  trailing: TextButton(
+                    onPressed: () => _setPaused(false),
+                    child: const Text('Wieder an'),
+                  ),
+                ),
+              ),
             if (setup != null && !setup.essentialsOk)
               Card(
                 color: theme.colorScheme.errorContainer,
@@ -203,6 +315,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           ),
         ),
       ),
+    );
+
+    // „Zurück“ führt aus der Parkplatz-Ansicht wieder in die Fahransicht.
+    return PopScope(
+      canPop: !(driveActive && _showParking),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _showParking = false);
+      },
+      child: page,
     );
   }
 }

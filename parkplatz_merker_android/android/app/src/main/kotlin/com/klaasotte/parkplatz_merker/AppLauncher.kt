@@ -143,6 +143,20 @@ object AppLauncher {
         return null
     }
 
+    /** Öffnet eine App aus der sichtbaren App heraus. false = nicht möglich. */
+    fun open(ctx: Context, pkg: String): Boolean {
+        if (pkg.isEmpty()) return false
+        val intent = launchIntent(ctx, pkg) ?: return false
+        intent.addFlags((Intent.FLAG_ACTIVITY_NEW_TASK) or (Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
+        return try {
+            ctx.startActivity(intent)
+            true
+        } catch (e: Exception) {
+            EventLog.info(ctx, "App-Start Fehler: ${e.message}")
+            false
+        }
+    }
+
     private fun launchOne(ctx: Context, pkg: String, label: String, closeActionIdx: Int, closeActionTitle: String, fromForeground: Boolean, notifId: Int) {
         if (pkg.isEmpty()) return
         val intent = launchIntent(ctx, pkg) ?: return
