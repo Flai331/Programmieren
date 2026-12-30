@@ -11,8 +11,10 @@ import 'animations.dart';
 import 'calendar.dart';
 import 'device_calendar.dart';
 import 'free_sessions.dart';
+import 'plan_data.dart';
 import 'plan_edit.dart';
 import 'run_log.dart';
+import 'stretching.dart';
 import 'weights.dart';
 import 'videos.dart';
 import 'diary.dart';
@@ -60,15 +62,18 @@ final DateTime defaultPlanStart = DateTime.utc(2026, 10, 1);
 /// Tag 1 des Plans. Der Plan läuft der Reihe nach; das Datum dient nur noch als
 /// Zähler für Kalender und Tagebuch. „Plan ab heute neu starten“ setzt es neu.
 DateTime planStart = defaultPlanStart;
-const int planDays = 56; // zwei Blöcke à 4 Wochen
+const int planDays = 28; // 4 Wochen à 7 Plätze: A, B, C, Pause, D, Pause, Pause
 const weekdays = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const weekdaysLong = [
   'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'
 ];
 const weekFocus = [
-  'Grundlagen aufbauen', 'Bergsprints (kurz)', 'Grundlagen ausbauen', 'Intervalle (kurz)',
-  'Umfang steigern', 'Bergsprints (5×)', 'Intervalle (5×400 m)', 'Entlastung',
+  'Einstieg', 'Kurzer Lauf wird länger', 'Etwas mehr', 'Leichte Woche + Tests',
 ];
+
+/// TimerConfig.workLabel für Übungen mit Seitenwechsel: ungerade Runden links.
+const sideLabel = 'Seite';
+String sideName(int round) => round.isOdd ? 'Linke Seite' : 'Rechte Seite';
 
 class TimerConfig {
   /// Sekunden aktiv. 0 = manuell (Satz/Lauf selbst beenden, dann Pause).
@@ -119,160 +124,23 @@ class Session {
       {this.hint, this.isRest = false});
 }
 
-const upperBody = Session('Oberkörper (Erhalt)', Icons.fitness_center, 35, [
-  Exercise('Aufwärmen', '5 Min. Rudern locker, Schultern mobilisieren',
-      TimerConfig(work: 300, workLabel: 'Aufwärmen'), 60),
-  Exercise('Dips (gewichtet)',
-      '3 × 6–8 mit Zusatzgewicht (Gürtel oder KH zwischen den Füßen), 2–3 Wdh. im Tank',
-      TimerConfig(rest: 120, rounds: 3), 120),
-  Exercise('Klimmzüge (gewichtet)',
-      '3 × 5–6 mit Zusatzgewicht (Gürtel oder KH zwischen den Füßen), 2–3 Wdh. im Tank',
-      TimerConfig(rest: 150, rounds: 3), 120),
-  Exercise('Toes to Bar', '2 × 10–12', TimerConfig(rest: 90, rounds: 2), 90),
-  Exercise('Liegestütze', '2 Sätze: 40 breit, 20 eng',
-      TimerConfig(rest: 60, rounds: 2, workLabel: 'Satz')),
-], hint: 'Nur Erhalt: Gewicht halten, nicht steigern. Das reicht, um den Oberkörper '
-    'zu behalten – die Kraft und Energie gehören den Beinen und dem Laufen.');
+/// Wochen (ab 0), in denen Klaas nur 3 Einheiten schafft: B und der Kraftteil
+/// von C werden dann eine Einheit, der Platz von C wird zur Pause.
+final Set<int> shortWeeks = {};
 
-const legA = Session('Beine A – Kraft', Icons.fitness_center, 60, [
-  Exercise('Aufwärmen', '8 Min. Rudern + Glute Bridges, Ausfallschritte',
-      TimerConfig(work: 480, workLabel: 'Aufwärmen'), 60),
-  Exercise('Kniebeuge (Langhantel)', '4 × 5, 2 Wdh. im Tank lassen',
-      TimerConfig(rest: 150, rounds: 4), 180),
-  Exercise('Rumänisches Kreuzheben', '3 × 8', TimerConfig(rest: 120, rounds: 3), 150),
-  Exercise('Bulgarian Split Squat', '3 × 8 pro Bein',
-      TimerConfig(rest: 90, rounds: 3), 120),
-  Exercise('Wadenheben einbeinig halten',
-      '5 × 45 Sek. pro Bein, abwechselnd. Schmerz max. 3/10',
-      TimerConfig(work: 45, rest: 30, rounds: 10, workLabel: 'Halten'), 60),
-  Exercise('Copenhagen Plank', '3 × 20 Sek. pro Seite, abwechselnd',
-      TimerConfig(work: 20, rest: 20, rounds: 6, workLabel: 'Halten')),
-]);
-
-const legB = Session('Beine B – Stabilität', Icons.accessibility_new, 50, [
-  Exercise('Aufwärmen', '8 Min. Rudern + Mobilisation',
-      TimerConfig(work: 480, workLabel: 'Aufwärmen'), 60),
-  Exercise('Hip Thrust', '3 × 8', TimerConfig(rest: 90, rounds: 3), 120),
-  Exercise('Einbeiniges Kreuzheben (KH)', '3 × 8 pro Bein',
-      TimerConfig(rest: 90, rounds: 3), 90),
-  Exercise('Monster Walks mit Band', '3 × 15 Schritte pro Richtung',
-      TimerConfig(rest: 45, rounds: 3), 60),
-  Exercise('Tibialis Raises', '2 × 15', TimerConfig(rest: 45, rounds: 2), 90),
-  Exercise('Finisher', '3 Runden locker: 20 m Schlitten + 250 m Rudern',
-      TimerConfig(rest: 60, rounds: 3, workLabel: 'Runde')),
-]);
-
-// Grundlagenausdauer: der Kern des Plans, locker im Plaudertempo.
-const _baseHint = 'Plaudertempo: du kannst in ganzen Sätzen sprechen. Lieber zu langsam als zu schnell. '
-    'Mindestens 8 km – das ist die Grundlage.';
-const baseRuns = [
-  Session('Grundlagenlauf', Icons.directions_run, 55,
-      [Exercise('Locker laufen', '8 km im Plaudertempo')], hint: _baseHint),
-  Session('Grundlagenlauf', Icons.directions_run, 55,
-      [Exercise('Locker laufen', '8 km im Plaudertempo')], hint: _baseHint),
-  Session('Grundlagenlauf', Icons.directions_run, 60,
-      [Exercise('Locker laufen', '9 km im Plaudertempo')], hint: _baseHint),
-  Session('Grundlagenlauf', Icons.directions_run, 60,
-      [Exercise('Locker laufen', '9 km im Plaudertempo')], hint: _baseHint),
-  // Block 2 (Woche 5–8)
-  Session('Grundlagenlauf', Icons.directions_run, 60,
-      [Exercise('Locker laufen', '9 km im Plaudertempo')], hint: _baseHint),
-  Session('Grundlagenlauf', Icons.directions_run, 65,
-      [Exercise('Locker laufen', '10 km im Plaudertempo')], hint: _baseHint),
-  Session('Grundlagenlauf', Icons.directions_run, 65,
-      [Exercise('Locker laufen', '10 km im Plaudertempo')], hint: _baseHint),
-  Session('Grundlagenlauf', Icons.directions_run, 55,
-      [Exercise('Locker laufen', '8 km im Plaudertempo')], hint: _baseHint),
-];
-
-// Eine kurze, lockere Tempo-Einheit pro Woche: nur ein Reiz zur Abwechslung.
-const qualityRuns = [
-  Session('Lauf: Steigerungen', Icons.directions_run, 45, [
-    Exercise('Locker laufen', '6 km im Plaudertempo'),
-    Exercise('Steigerungen',
-        '6 × 20 Sek.: langsam anlaufen, auf ca. 80 % steigern, 60 Sek. traben',
-        TimerConfig(work: 20, rest: 60, rounds: 6, workLabel: 'Steigerung')),
-  ]),
-  Session('Lauf: Bergsprints', Icons.terrain, 45, [
-    Exercise('Einlaufen', '3 km locker'),
-    Exercise('Bergsprints', '4 × 10 Sek. bergauf (80–90 %), zurückgehen als Pause',
-        TimerConfig(work: 10, rest: 80, rounds: 4, workLabel: 'Sprint')),
-    Exercise('Locker laufen', '3 km'),
-  ], hint: 'Achillessehne über 3/10? Dann flache Steigerungen statt Bergsprints. '
-      'Mindestens 4 Tage nach schwerem Beintraining – der Plan hält den Abstand ein.'),
-  Session('Lauf: Steigerungen', Icons.directions_run, 50, [
-    Exercise('Locker laufen', '7 km im Plaudertempo'),
-    Exercise('Steigerungen',
-        '6 × 20 Sek.: langsam anlaufen, auf ca. 80 % steigern, 60 Sek. traben',
-        TimerConfig(work: 20, rest: 60, rounds: 6, workLabel: 'Steigerung')),
-  ]),
-  Session('Lauf: Intervalle', Icons.speed, 45, [
-    Exercise('Einlaufen', '3 km locker'),
-    Exercise('Intervalle',
-        '4 × 400 m schnell, 90 Sek. traben. Die letzte so schnell wie die erste.',
-        TimerConfig(rest: 90, rounds: 4, workLabel: '400 m')),
-    Exercise('Auslaufen', '2 km locker'),
-  ], hint: 'Mindestens 4 Tage nach schwerem Beintraining – der Plan hält den Abstand ein.'),
-  // Block 2 (Woche 5–8)
-  Session('Lauf: Steigerungen', Icons.directions_run, 50, [
-    Exercise('Locker laufen', '7 km im Plaudertempo'),
-    Exercise('Steigerungen',
-        '6 × 20 Sek.: langsam anlaufen, auf ca. 80 % steigern, 60 Sek. traben',
-        TimerConfig(work: 20, rest: 60, rounds: 6, workLabel: 'Steigerung')),
-  ]),
-  Session('Lauf: Bergsprints', Icons.terrain, 50, [
-    Exercise('Einlaufen', '3 km locker'),
-    Exercise('Bergsprints', '5 × 10 Sek. bergauf (80–90 %), zurückgehen als Pause',
-        TimerConfig(work: 10, rest: 80, rounds: 5, workLabel: 'Sprint')),
-    Exercise('Locker laufen', '3 km'),
-  ], hint: 'Achillessehne über 3/10? Dann flache Steigerungen statt Bergsprints. '
-      'Mindestens 4 Tage nach schwerem Beintraining – der Plan hält den Abstand ein.'),
-  Session('Lauf: Intervalle', Icons.speed, 45, [
-    Exercise('Einlaufen', '3 km locker'),
-    Exercise('Intervalle',
-        '5 × 400 m schnell, 90 Sek. traben. Die letzte so schnell wie die erste.',
-        TimerConfig(rest: 90, rounds: 5, workLabel: '400 m')),
-    Exercise('Auslaufen', '2 km locker'),
-  ], hint: 'Mindestens 4 Tage nach schwerem Beintraining – der Plan hält den Abstand ein.'),
-  Session('Lauf: Steigerungen', Icons.directions_run, 40, [
-    Exercise('Locker laufen', '5 km im Plaudertempo'),
-    Exercise('Steigerungen',
-        '6 × 20 Sek.: langsam anlaufen, auf ca. 80 % steigern, 60 Sek. traben',
-        TimerConfig(work: 20, rest: 60, rounds: 6, workLabel: 'Steigerung')),
-  ], hint: 'Entlastungswoche: bewusst locker bleiben, der Körper nimmt die Reize jetzt auf.'),
-];
-
-const _longHint = 'Nur steigern, wenn das Knie in der Woche davor ruhig war.';
-const longRuns = [
-  Session('Langer Lauf', Icons.route, 55,
-      [Exercise('Locker laufen', '9 km im Plaudertempo')], hint: _longHint),
-  Session('Langer Lauf', Icons.route, 60,
-      [Exercise('Locker laufen', '10 km im Plaudertempo')], hint: _longHint),
-  Session('Langer Lauf', Icons.route, 60,
-      [Exercise('Locker laufen', '10 km im Plaudertempo')], hint: _longHint),
-  Session('Langer Lauf', Icons.route, 65,
-      [Exercise('Locker laufen', '11 km im Plaudertempo')], hint: _longHint),
-  // Block 2 (Woche 5–8)
-  Session('Langer Lauf', Icons.route, 65,
-      [Exercise('Locker laufen', '11 km im Plaudertempo')], hint: _longHint),
-  Session('Langer Lauf', Icons.route, 70,
-      [Exercise('Locker laufen', '12 km im Plaudertempo')], hint: _longHint),
-  Session('Langer Lauf', Icons.route, 70,
-      [Exercise('Locker laufen', '12 km im Plaudertempo')], hint: _longHint),
-  Session('Langer Lauf', Icons.route, 65,
-      [Exercise('Locker laufen', '10 km im Plaudertempo')],
-      hint: 'Entlastungswoche: bewusst locker, kein Tempo.'),
-];
-
-const restDay = Session('Ruhetag', Icons.self_improvement, 15, [
-  Exercise('Blackroll (optional)', 'Hüfte, Oberschenkel, Waden'),
-], hint: 'Puffer: Fällt eine Einheit wegen Schicht aus, hier nachholen.', isRest: true);
-
-// Reihenfolge ab Donnerstag (siehe templateKeyFor); bearbeitete Bausteine
-// aus dem Plan-Editor haben Vorrang.
-Session sessionFor(int day) {
+Session _template(int day) {
   final key = templateKeyFor(day);
   return planOverrides[key] ?? defaultTemplate(key);
+}
+
+// Reihenfolge siehe templateKeyFor; bearbeitete Bausteine aus dem
+// Plan-Editor haben Vorrang.
+Session sessionFor(int day) {
+  if (shortWeeks.contains(day ~/ 7)) {
+    if (day % 7 == slotB) return combineBC(_template(day), _template(day - slotB + slotC));
+    if (day % 7 == slotC) return restDay;
+  }
+  return _template(day);
 }
 
 DateTime dateOf(int day) => planStart.add(Duration(days: day));
@@ -341,11 +209,13 @@ void keepScreenOn(bool on) {
 String fmt(int s) => '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
 
 const rules = [
-  'Schmerz beim Training bis 3 von 10 ist okay. Ist es am nächsten Morgen schlimmer, Belastung reduzieren.',
-  'Achillessehne nicht stark dehnen.',
-  'Woche 1: Gewichte bei den Beinen bewusst leicht wählen.',
-  'Locker = du kannst dich unterhalten. Zügig = nur einzelne Wörter. Schnell = fast Vollgas, aber gleichmäßig.',
-  'Der Plan läuft der Reihe nach, ohne feste Termine: Verpasst du eine Einheit, machst du einfach die nächste offene – nichts wird nachgeholt oder gestapelt.',
+  'Reihenfolge: möglichst ein Tag Pause zwischen zwei Läufen. Nach C kommt am besten B oder Pause.',
+  'Nur 3 Einheiten in der Woche: Tippe bei der Woche auf „3 Einheiten“. Dann werden B und der Kraftteil von C zusammengelegt.',
+  'Kampfsport oder Bouldern ersetzt B.',
+  'Meldet sich das Knie, geh den Rest. Steigere nur, wenn die Woche davor ruhig war.',
+  'Achillessehne: Waden nicht kräftig dehnen, Kniebeugen nur so tief wie schmerzfrei.',
+  'Wird es beim Training stärker oder ist es am nächsten Morgen schlimmer, nimm eine Stufe raus.',
+  'Der Plan läuft der Reihe nach, ohne feste Termine: Verpasst du eine Einheit, machst du einfach die nächste offene.',
 ];
 
 // ---------------------------------------------------------------------------
@@ -356,13 +226,16 @@ class Store {
   final SharedPreferences p;
   Store(this.p) {
     loadPlanOverrides(p);
+    shortWeeks
+      ..clear()
+      ..addAll([...?p.getStringList('short_weeks')].map(int.tryParse).whereType<int>());
     planStart = parseIsoDate(p.getString('plan_start')) ?? defaultPlanStart;
   }
 
   /// Version der Wochenreihenfolge. Ändert sich die Reihenfolge, passen die
   /// gespeicherten Haken nicht mehr zu den Einheiten: Dann startet der Plan
   /// einmalig ab heute neu (Verlauf bleibt als früherer Durchgang).
-  static const planLayout = 2;
+  static const planLayout = 3;
 
   Future<void> migrateLayout() async {
     if ((p.getInt('plan_layout') ?? 1) >= planLayout) return;
@@ -379,7 +252,10 @@ class Store {
     await weights.archive(1000 * gen);
     await runs.archive(1000 * gen);
     await diary.archive(1000 * gen);
-    for (var d = 0; d < planDays; d++) {
+    shortWeeks.clear();
+    await p.remove('short_weeks');
+    // Frühere Pläne waren bis zu 56 Tage lang: auch deren Haken löschen.
+    for (var d = 0; d < 100; d++) {
       await p.remove('done_$d');
       await p.remove('doneOn_$d');
       for (var i = 0; i < 40; i++) {
@@ -389,6 +265,23 @@ class Store {
     await p.setString('plan_start', isoDate(from));
     planStart = from;
   }
+
+  /// Woche [w] auf 3 oder 4 Einheiten stellen. Geht nur, solange B und C offen
+  /// sind; sonst false.
+  Future<bool> setShortWeek(int w, bool v) async {
+    final b = w * 7 + slotB, c = w * 7 + slotC;
+    if (done(b) || done(c)) return false;
+    v ? shortWeeks.add(w) : shortWeeks.remove(w);
+    await p.setStringList('short_weeks', [for (final x in shortWeeks) '$x']);
+    // Übungs-Haken passen nicht mehr zur Liste.
+    for (var i = 0; i < 40; i++) {
+      await p.remove('ex_${b}_$i');
+      await p.remove('ex_${c}_$i');
+    }
+    return true;
+  }
+
+  StretchLog get stretching => StretchLog(p);
   bool done(int d) => p.getBool('done_$d') ?? false;
   DateTime? doneOn(int d) => parseIsoDate(p.getString('doneOn_$d'));
   Future<void> setDone(int d, bool v, {DateTime? on}) async {
@@ -512,11 +405,22 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() {});
   }
 
+  Future<void> _setShort(int w, bool v) async {
+    final ok = await widget.store.setShortWeek(w, v);
+    if (!mounted) return;
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Geht nur, solange B und C in dieser Woche noch offen sind.')));
+    }
+    setState(() {});
+  }
+
   void _showRules() {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
         title: const Text('Regeln'),
+        scrollable: true,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -607,6 +511,7 @@ class _HomeScreenState extends State<HomeScreen> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
         children: [
           _TodayCard(plan: plan, store: widget.store, onOpen: _open),
+          StretchCard(log: widget.store.stretching, onChanged: () => setState(() {})),
           ...todayFree,
           const SizedBox(height: 12),
           Text('$doneCount von ${trainingDays.length} Einheiten erledigt',
@@ -639,12 +544,25 @@ class _HomeScreenState extends State<HomeScreen> {
           for (var w = 0; w < planDays ~/ 7; w++) ...[
             Padding(
               padding: const EdgeInsets.only(top: 24, bottom: 4),
-              child: Text('Woche ${w + 1}: ${weekFocus[w]}',
-                  style: Theme.of(context).textTheme.titleMedium),
+              child: Row(children: [
+                Expanded(
+                  child: Text('Woche ${w + 1}: ${weekFocus[w]}',
+                      style: Theme.of(context).textTheme.titleMedium),
+                ),
+                FilterChip(
+                  label: const Text('3 Einheiten'),
+                  tooltip: 'B und C zusammenlegen',
+                  visualDensity: VisualDensity.compact,
+                  selected: shortWeeks.contains(w),
+                  onSelected: (v) => _setShort(w, v),
+                ),
+              ]),
             ),
             for (var d = w * 7; d < w * 7 + 7; d++) ...[
               ...takeFree((f) => f.date.isBefore(plan[d].date)),
-              _DayTile(
+              // Mehrere Pausen hintereinander: nur eine zeigen.
+              if (!(sessionFor(d).isRest && d % 7 < 6 && sessionFor(d + 1).isRest))
+                _DayTile(
                 day: plan[d],
                 isToday: plan[d].slot == nextSlot,
                 done: widget.store.done(d),
@@ -1016,8 +934,12 @@ class _SessionScreenState extends State<SessionScreen> {
 
   Future<void> _weight(Exercise e) async {
     final pd = widget.store.schedule()[widget.day];
-    if (await showWeightDialog(context, widget.store.weights, e.name, widget.day,
-            date: pd.date) &&
+    final log = widget.store.weights;
+    final changed = isEmom(e)
+        ? await showEmomDialog(context, log, e, widget.day, date: pd.date)
+        : await showWeightDialog(context, log, e.name, widget.day,
+            date: pd.date, planned: plannedKg(e));
+    if (changed &&
         mounted) {
       setState(() {});
     }
@@ -1139,11 +1061,8 @@ class _SessionScreenState extends State<SessionScreen> {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final elapsed = sw.elapsed.inSeconds;
-    final week = widget.day ~/ 7;
-    final slot = widget.day % 7;
     final hints = [
       if (s.hint != null) s.hint!,
-      if (week == 0 && (slot == 2 || slot == 4)) 'Woche 1: Gewichte bewusst leicht wählen.',
     ];
 
     return Scaffold(
@@ -1267,6 +1186,9 @@ class _SessionScreenState extends State<SessionScreen> {
                         children: [
                           Text(s.exercises[i].detail),
                           WeightInfo(
+                            addLabel: isEmom(s.exercises[i])
+                                ? 'Sätze eintragen'
+                                : 'Gewicht eintragen',
                             last: widget.store.weights
                                 .lastBefore(s.exercises[i].name, widget.day),
                             today:
@@ -1477,11 +1399,14 @@ class _TimerScreenState extends State<TimerScreen> {
       Phase.ready => (cs.surface, cs.onSurface),
     };
 
+    final sides = c.workLabel == sideLabel;
     final roundText = c.rounds > 1 ? ' $round/${c.rounds}' : '';
     final status = switch (phase) {
       Phase.ready => 'Bereit',
-      Phase.work => '${c.workLabel}$roundText',
-      Phase.rest => 'Pause – gleich ${c.workLabel} ${round + 1}',
+      Phase.work => sides ? '${sideName(round)}$roundText' : '${c.workLabel}$roundText',
+      Phase.rest => sides
+          ? 'Wechsel – gleich ${sideName(round + 1)}'
+          : 'Pause – gleich ${c.workLabel} ${round + 1}',
       Phase.done => 'Fertig!',
     };
     final big = switch (phase) {

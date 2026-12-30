@@ -5,66 +5,55 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'animations.dart';
 import 'main.dart';
+import 'plan_data.dart';
 
 // Plan bearbeiten: Der Plan besteht aus Bausteinen (Vorlagen), die an
 // mehreren Tagen vorkommen. Änderungen an einem Baustein gelten für alle
 // Tage mit diesem Baustein und werden als JSON gespeichert ('tpl_<key>').
 
 final templateKeys = [
-  'legA', 'upper', 'legB',
-  for (var w = 0; w < planDays ~/ 7; w++) 'base$w',
-  for (var w = 0; w < planDays ~/ 7; w++) 'quality$w',
-  for (var w = 0; w < planDays ~/ 7; w++) 'long$w',
+  for (var w = 0; w < planDays ~/ 7; w++) 'runA$w',
+  'upperB', 'upperBLight',
+  for (var w = 0; w < planDays ~/ 7; w++) 'legsC$w',
+  for (var w = 0; w < planDays ~/ 7; w++) 'runD$w',
   'rest',
 ];
 
-/// Welcher Baustein liegt an Plan-Tag [day]? Reihenfolge je Woche:
-/// Grundlagenlauf, Qualität (Steigerungen/Bergsprints/Intervalle), Beine A,
-/// Ruhetag, Beine B, Oberkörper, Langer Lauf. Die Qualitätseinheit liegt damit
-/// immer 4 Einheiten nach Beine B (und 6 nach Beine A) – auch ohne Ruhetag.
+/// Plätze von B und C in der Woche (für Wochen mit 3 Einheiten).
+const slotB = 1, slotC = 2;
+
+/// Welcher Baustein liegt an Plan-Tag [day]? Reihenfolge je Woche: A, B, C,
+/// Pause, D, Pause, Pause. So liegt zwischen zwei Läufen immer etwas anderes.
 String templateKeyFor(int day) {
   final week = day ~/ 7;
-  switch (day % 7) {
-    case 0:
-      return 'base$week';
-    case 1:
-      return 'quality$week';
-    case 2:
-      return 'legA';
-    case 3:
-      return 'rest';
-    case 4:
-      return 'legB';
-    case 5:
-      return 'upper';
-    default:
-      return 'long$week';
-  }
+  return switch (day % 7) {
+    0 => 'runA$week',
+    slotB => week == 3 ? 'upperBLight' : 'upperB',
+    slotC => 'legsC$week',
+    4 => 'runD$week',
+    _ => 'rest',
+  };
 }
 
+int _week(String key) => int.parse(key.substring(key.length - 1));
+
 Session defaultTemplate(String key) {
-  if (key.startsWith('base')) return baseRuns[int.parse(key.substring(4))];
-  if (key.startsWith('quality')) return qualityRuns[int.parse(key.substring(7))];
-  if (key.startsWith('long')) return longRuns[int.parse(key.substring(4))];
+  if (key.startsWith('runA')) return unitA[_week(key)];
+  if (key.startsWith('legsC')) return unitC[_week(key)];
+  if (key.startsWith('runD')) return unitD[_week(key)];
   return switch (key) {
-    'legA' => legA,
-    'upper' => upperBody,
-    'legB' => legB,
+    'upperB' => unitB,
+    'upperBLight' => unitBLight,
     _ => restDay,
   };
 }
 
-String templateLabel(String key) {
-  if (key.startsWith('base')) return 'Grundlagenlauf Woche ${int.parse(key.substring(4)) + 1}';
-  if (key.startsWith('quality')) return 'Lauf Woche ${int.parse(key.substring(7)) + 1}';
-  if (key.startsWith('long')) return 'Langer Lauf Woche ${int.parse(key.substring(4)) + 1}';
-  return switch (key) {
-    'legA' => 'Beine A',
-    'upper' => 'Oberkörper',
-    'legB' => 'Beine B',
-    _ => 'Ruhetag',
-  };
-}
+String templateLabel(String key) => switch (key) {
+      'upperB' => 'Woche 1 bis 3',
+      'upperBLight' => 'Woche 4 (leicht)',
+      'rest' => 'Pause',
+      _ => 'Woche ${_week(key) + 1}',
+    };
 
 /// Geänderte Bausteine (geladen beim Start, siehe [loadPlanOverrides]).
 final Map<String, Session> planOverrides = {};

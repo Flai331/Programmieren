@@ -68,7 +68,7 @@ class ExerciseAnim {
 
 final _pullBar = Prop.line(o(28, 10), o(72, 10));
 
-final Map<String, ExerciseAnim> exerciseAnims = {
+final Map<String, ExerciseAnim> _baseAnims = {
   'Kniebeuge (Langhantel)': ExerciseAnim(
     pose(head: o(50, 18), neck: o(50, 27), hip: o(50, 55), elbow: o(43, 33), hand: o(47, 26),
         knee: o(51, 74), ankle: o(50, 93), toe: o(57, 93), bar: o(48, 26)),
@@ -188,6 +188,134 @@ final Map<String, ExerciseAnim> exerciseAnims = {
     pose(head: o(23, 84), neck: o(30, 87), hip: o(58, 89), elbow: o(39, 83), hand: o(30, 93),
         knee: o(72, 91), ankle: o(86, 92), toe: o(88, 93)),
     cue: 'Körper gerade wie ein Brett, Brust fast bis zum Boden.',
+  ),
+};
+
+ExerciseAnim _recue(ExerciseAnim a, String cue) => ExerciseAnim(a.start, a.end,
+    cue: cue, props: a.props, plate: a.plate, dumbbells: a.dumbbells, band: a.band,
+    frontView: a.frontView);
+
+final Map<String, ExerciseAnim> exerciseAnims = {
+  ..._baseAnims,
+  'EMOM Klimmzüge': _recue(_baseAnims['Klimmzüge (gewichtet)']!,
+      'Ohne Schwung, Kinn über die Stange, kontrolliert runter.'),
+  'EMOM Ring-Dips': _recue(_baseAnims['Dips (gewichtet)']!,
+      'Ringe nah am Körper, oben ruhig halten, kontrolliert runter.'),
+  'Wadenheben beidbeinig': ExerciseAnim(
+    pose(head: o(50, 18), neck: o(50, 27), hip: o(50, 55), elbow: o(60, 37), hand: o(70, 34),
+        knee: o(50, 74), ankle: o(50, 93), toe: o(57, 93)),
+    pose(head: o(50, 13), neck: o(50, 22), hip: o(50, 50), elbow: o(60, 33), hand: o(70, 33),
+        knee: o(50, 69), ankle: o(51, 88), toe: o(57, 93), toeB: o(56, 93)),
+    props: [Prop.line(o(72, 5), o(72, 95))],
+    cue: 'Beide Füße, langsam hoch und noch langsamer runter.',
+  ),
+  'Glute Bridge': ExerciseAnim(
+    pose(head: o(15, 88), neck: o(24, 90), hip: o(50, 90), elbow: o(36, 92), hand: o(48, 93),
+        knee: o(63, 74), ankle: o(69, 93), toe: o(76, 93)),
+    pose(head: o(15, 88), neck: o(24, 90), hip: o(48, 75), elbow: o(36, 92), hand: o(48, 93),
+        knee: o(66, 71), ankle: o(69, 93), toe: o(76, 93)),
+    cue: 'Fersen in den Boden, Po anspannen, oben kurz halten. Kein Hohlkreuz.',
+  ),
+  'Dead Bug': ExerciseAnim(
+    pose(head: o(21, 88), neck: o(30, 90), hip: o(57, 90), elbow: o(30, 76), hand: o(30, 63),
+        knee: o(57, 71), ankle: o(75, 71), toe: o(77, 65)),
+    pose(head: o(21, 88), neck: o(30, 90), hip: o(57, 90), elbow: o(18, 82), hand: o(6, 80),
+        knee: o(57, 71), ankle: o(75, 71), toe: o(77, 65),
+        elbowB: o(28.5, 76), handB: o(28.5, 63),
+        kneeB: o(75, 86), ankleB: o(93, 85), toeB: o(95, 79)),
+    cue: 'Unterer Rücken bleibt am Boden. Arm und Gegenbein langsam ablegen.',
+  ),
+  'Seitstütz': ExerciseAnim(
+    pose(head: o(14, 74), neck: o(22, 78), hip: o(48, 90), elbow: o(22, 93), hand: o(34, 93),
+        knee: o(67, 91), ankle: o(85, 92), toe: o(90, 90),
+        elbowB: o(34, 80), handB: o(45, 87)),
+    pose(head: o(14, 69), neck: o(22, 73), hip: o(49, 80), elbow: o(22, 92), hand: o(34, 93),
+        knee: o(67, 86), ankle: o(85, 92), toe: o(90, 90),
+        elbowB: o(34, 72), handB: o(46, 77)),
+    cue: 'Hüfte hoch, gerade Linie von Schulter bis Fuß, ruhig atmen.',
+  ),
+  'Hüftbeuger dehnen': ExerciseAnim(
+    pose(head: o(42, 34), neck: o(42, 43), hip: o(42, 71), elbow: o(50, 54), hand: o(58, 65),
+        knee: o(62, 73), ankle: o(64, 93), toe: o(71, 93),
+        elbowB: o(37, 56), handB: o(41, 67), kneeB: o(34, 92), ankleB: o(17, 92), toeB: o(12, 93)),
+    pose(head: o(52, 35), neck: o(52, 44), hip: o(52, 72), elbow: o(60, 55), hand: o(66, 66),
+        knee: o(70, 74), ankle: o(64, 93), toe: o(71, 93),
+        elbowB: o(47, 57), handB: o(51, 68), kneeB: o(34, 92), ankleB: o(17, 92), toeB: o(12, 93)),
+    cue: 'Po anspannen und das Becken langsam nach vorn schieben.',
+  ),
+  'Hintere Oberschenkel dehnen': ExerciseAnim(
+    pose(head: o(40, 18), neck: o(40, 27), hip: o(40, 55), elbow: o(46, 40), hand: o(52, 52),
+        knee: o(58, 61), ankle: o(76, 67), toe: o(80, 61),
+        kneeB: o(40, 74), ankleB: o(40, 93), toeB: o(47, 93)),
+    pose(head: o(66, 31), neck: o(59, 36), hip: o(38, 55), elbow: o(63, 49), hand: o(69, 60),
+        knee: o(57, 61), ankle: o(76, 67), toe: o(80, 61),
+        kneeB: o(39, 74), ankleB: o(40, 93), toeB: o(47, 93)),
+    props: [Prop.rect(const Rect.fromLTWH(70, 71, 22, 24))],
+    cue: 'Rücken lang lassen, aus der Hüfte beugen, Fuß bleibt locker.',
+  ),
+  'Adduktoren dehnen': ExerciseAnim(
+    pose(head: o(50, 25), neck: o(50, 34), hip: o(50, 62), elbow: o(39, 45), hand: o(45, 57),
+        knee: o(38, 77), ankle: o(24, 93), toe: o(18, 93),
+        elbowB: o(61, 45), handB: o(55, 57), kneeB: o(62, 77), ankleB: o(76, 93), toeB: o(82, 93)),
+    pose(head: o(37, 31), neck: o(38, 40), hip: o(40, 68), elbow: o(27, 50), hand: o(31, 63),
+        knee: o(24, 74), ankle: o(24, 93), toe: o(18, 93),
+        elbowB: o(49, 51), handB: o(45, 63), kneeB: o(58, 80), ankleB: o(76, 93), toeB: o(82, 93)),
+    frontView: true,
+    cue: 'Ein Bein bleibt gestreckt, Fuß flach am Boden, Rücken aufrecht.',
+  ),
+  'Latissimus dehnen': ExerciseAnim(
+    pose(head: o(50, 18), neck: o(50, 27), hip: o(50, 55), elbow: o(63, 32), hand: o(76, 34),
+        knee: o(51, 74), ankle: o(50, 93), toe: o(57, 93)),
+    pose(head: o(54, 38), neck: o(53, 47), hip: o(29, 58), elbow: o(65, 41), hand: o(76, 34),
+        knee: o(41, 75), ankle: o(50, 93), toe: o(57, 93)),
+    props: [Prop.line(o(77, 5), o(77, 95))],
+    cue: 'Hüfte nach hinten sinken lassen, Arm lang ziehen.',
+  ),
+  'Brust dehnen': ExerciseAnim(
+    pose(head: o(49, 18), neck: o(48, 27), hip: o(48, 55), elbow: o(38, 32), hand: o(37, 19),
+        knee: o(56, 73), ankle: o(60, 93), toe: o(67, 93),
+        elbowB: o(50, 41), handB: o(52, 53), kneeB: o(45, 74), ankleB: o(40, 93), toeB: o(47, 93)),
+    pose(head: o(59, 18), neck: o(57, 27), hip: o(56, 55), elbow: o(41, 32), hand: o(38, 19),
+        knee: o(64, 73), ankle: o(60, 93), toe: o(67, 93),
+        elbowB: o(59, 41), handB: o(61, 53), kneeB: o(50, 74), ankleB: o(40, 92), toeB: o(47, 93)),
+    props: [Prop.line(o(34, 5), o(34, 95))],
+    cue: 'Unterarm bleibt am Rahmen, Schulter tief, Körper nach vorn.',
+  ),
+  'Beinschwingen': ExerciseAnim(
+    pose(head: o(50, 18), neck: o(50, 27), hip: o(50, 55), elbow: o(43, 39), hand: o(40, 51),
+        knee: o(37, 69), ankle: o(21, 79), toe: o(17, 85),
+        elbowB: o(58, 38), handB: o(65, 48), kneeB: o(50, 74), ankleB: o(50, 93), toeB: o(57, 93)),
+    pose(head: o(50, 18), neck: o(50, 27), hip: o(50, 55), elbow: o(58, 38), hand: o(65, 48),
+        knee: o(66, 66), ankle: o(82, 75), toe: o(87, 70),
+        elbowB: o(43, 39), handB: o(40, 51), kneeB: o(50, 74), ankleB: o(50, 93), toeB: o(57, 93)),
+    cue: 'Locker aus der Hüfte schwingen, Oberkörper bleibt ruhig.',
+  ),
+  'Hüftkreisen': ExerciseAnim(
+    pose(head: o(52, 18), neck: o(52, 27), hip: o(52, 55), elbow: o(41, 38), hand: o(47, 51),
+        knee: o(47, 63), ankle: o(47, 82), toe: o(45, 87),
+        elbowB: o(63, 38), handB: o(57, 51), kneeB: o(56, 74), ankleB: o(56, 93), toeB: o(61, 93)),
+    pose(head: o(52, 18), neck: o(52, 27), hip: o(52, 55), elbow: o(41, 38), hand: o(47, 51),
+        knee: o(34, 60), ankle: o(31, 79), toe: o(26, 83),
+        elbowB: o(63, 38), handB: o(57, 51), kneeB: o(56, 74), ankleB: o(56, 93), toeB: o(61, 93)),
+    frontView: true,
+    cue: 'Knie anheben, nach außen öffnen und im Kreis zurückführen.',
+  ),
+  'Brustwirbelsäule drehen': ExerciseAnim(
+    pose(head: o(23, 62), neck: o(32, 65), hip: o(60, 66), elbow: o(38, 78), hand: o(48, 86),
+        knee: o(60, 92), ankle: o(78, 92), toe: o(83, 93),
+        elbowB: o(31, 79), handB: o(31, 93)),
+    pose(head: o(23, 58), neck: o(32, 63), hip: o(60, 66), elbow: o(35, 49), hand: o(37, 36),
+        knee: o(60, 92), ankle: o(78, 92), toe: o(83, 93),
+        elbowB: o(31, 79), handB: o(31, 93)),
+    cue: 'Nur der obere Rücken dreht, das Becken bleibt ruhig.',
+  ),
+  'Arme an der Wand hochschieben': ExerciseAnim(
+    pose(head: o(39, 21), neck: o(38, 30), hip: o(38, 58), elbow: o(43, 42), hand: o(40, 29),
+        knee: o(47, 75), ankle: o(48, 93), toe: o(55, 93)),
+    pose(head: o(39, 21), neck: o(38, 30), hip: o(38, 58), elbow: o(41, 16), hand: o(38, 4),
+        knee: o(47, 75), ankle: o(48, 93), toe: o(55, 93)),
+    props: [Prop.line(o(34, 2), o(34, 95))],
+    cue: 'Rippen unten lassen, Rücken bleibt an der Wand.',
   ),
 };
 

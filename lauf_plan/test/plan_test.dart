@@ -11,50 +11,83 @@ import 'package:lauf_plan/device_calendar.dart';
 import 'package:lauf_plan/diary.dart';
 import 'package:lauf_plan/free_sessions.dart';
 import 'package:lauf_plan/main.dart';
+import 'package:lauf_plan/plan_data.dart';
 import 'package:lauf_plan/plan_edit.dart';
+import 'package:lauf_plan/stretching.dart';
 import 'package:lauf_plan/videos.dart';
 import 'package:lauf_plan/weights.dart';
 import 'package:lauf_plan/run_log.dart';
 
+/// Hohes Testfenster, damit lange Listen ganz aufgebaut werden.
+void tallView(WidgetTester tester) {
+  tester.view.physicalSize = const Size(800, 2400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
 void main() {
   setUp(() {
     planOverrides.clear();
+    shortWeeks.clear();
     planStart = defaultPlanStart;
   });
 
   test('Plan startet am Donnerstag, 1.10.2026', () {
     expect(planStart.weekday, DateTime.thursday);
     expect(dateLabel(dateOf(0)), 'Do, 1.10.');
-    expect(dateLabel(dateOf(planDays - 1)), 'Mi, 25.11.');
+    expect(dateLabel(dateOf(planDays - 1)), 'Mi, 28.10.');
   });
 
-  test('Jeder der 56 Tage hat eine Einheit, nur Slot 3 jeder Woche ist Ruhetag', () {
+  test('Jede Woche: A, B, C, Pause, D, Pause, Pause', () {
     for (var d = 0; d < planDays; d++) {
       final s = sessionFor(d);
       expect(s.exercises, isNotEmpty);
-      expect(s.isRest, d % 7 == 3);
+      expect(s.isRest, const {3, 5, 6}.contains(d % 7));
+    }
+    expect([for (final d in [0, 1, 2, 4]) sessionFor(d).title.substring(0, 2)],
+        ['A:', 'B:', 'C:', 'D:']);
+  });
+
+  test('Inhalte wie im vereinbarten Plan', () {
+    String km(int day) =>
+        RegExp(r'^([\d,]+) km').firstMatch(sessionFor(day)
+            .exercises.firstWhere((e) => e.name == 'Locker laufen').detail)!.group(1)!;
+    expect([for (var w = 0; w < 4; w++) '${km(w * 7)}/${km(w * 7 + 2)}/${km(w * 7 + 4)}'],
+        ['5/3/5', '5/4/5', '5,5/4/5,5', '4/3/4']);
+    for (final (w, kg) in const [(0, 40.0), (1, 45.0), (2, 50.0), (3, 40.0)]) {
+      final ex = sessionFor(w * 7 + 2).exercises;
+      final squat = ex.firstWhere((e) => e.name == 'Kniebeuge (Langhantel)');
+      final rdl = ex.firstWhere((e) => e.name == 'Rumänisches Kreuzheben');
+      expect([plannedKg(squat), plannedKg(rdl)], [kg, kg]);
+      expect([squat.timer!.rounds, rdl.timer!.rounds], [4, 3]);
+    }
+    for (final (day, sets) in const [(1, 10), (8, 10), (15, 10), (22, 5)]) {
+      final emoms = sessionFor(day).exercises.where(isEmom).toList();
+      expect([for (final e in emoms) e.name], ['EMOM Klimmzüge', 'EMOM Ring-Dips']);
+      expect([for (final e in emoms) emomReps(e)], [7, 8]);
+      for (final e in emoms) {
+        expect([e.timer!.work, e.timer!.rest, e.timer!.rounds], [60, 0, sets]);
+      }
+      expect(emoms.first.restAfter, 240); // isoliert, dazwischen Pause
+    }
+    bool tests(int day) => sessionFor(day).exercises.any((e) => e.name.startsWith('Test:'));
+    expect([for (final d in [4, 11, 18, 25]) tests(d)], [false, false, false, true]);
+  });
+
+  test('Jede Übung außer Lauf, Aufwärmen und Test hat eine Strichfigur', () {
+    for (var d = 0; d < planDays; d++) {
+      if (sessionFor(d).isRest) continue;
+      for (final e in sessionFor(d).exercises) {
+        if (e.name == 'Locker laufen' || e.name == 'Aufwärmen' || e.name.startsWith('Test:')) {
+          continue;
+        }
+        expect(animFor(e), isNotNull, reason: e.name);
+      }
     }
   });
 
-  test('Jede Animation gehört zu einer Übung im Plan', () {
-    final names = {
-      for (var d = 0; d < planDays; d++)
-        for (final e in sessionFor(d).exercises) e.name
-    };
-    for (final name in exerciseAnims.keys) {
-      expect(names, contains(name));
-    }
-  });
-
-  test('Erklärvideos gibt es genau für die Bein-Übungen', () {
-    final legNames = {
-      for (final e in [...legA.exercises, ...legB.exercises]) e.name
-    };
-    for (final name in exerciseVideos.keys) {
-      expect(legNames, contains(name));
-    }
-    for (final e in [...legA.exercises, ...legB.exercises]) {
-      if (e.name == 'Aufwärmen') continue;
+  test('Erklärvideos für alle Kraftübungen aus Einheit C', () {
+    for (final e in unitC.first.exercises.skip(1)) {
       expect(exerciseVideos, contains(e.name));
     }
     expect(videoUri('Hip Thrust').toString(),
@@ -63,19 +96,130 @@ void main() {
         'https://youtube.com/shorts/3p30KbEgJbo');
   });
 
-  test('Wechselpausen: in Kraft-Einheiten zwischen allen Übungen, nie nach der letzten', () {
-    for (final session in [upperBody, legA, legB]) {
+  test('Wechselpausen: in B und C zwischen allen Übungen, nie nach der letzten', () {
+    for (final session in [unitB, unitBLight, ...unitC]) {
       final ex = session.exercises;
       for (var i = 0; i < ex.length - 1; i++) {
         expect(ex[i].restAfter, inInclusiveRange(30, 300), reason: ex[i].name);
       }
       expect(ex.last.restAfter, 0, reason: ex.last.name);
     }
-    for (final run in [...baseRuns, ...qualityRuns, ...longRuns, restDay]) {
-      for (final e in run.exercises) {
-        expect(e.restAfter, 0);
+  });
+
+  group('Woche mit 3 Einheiten', () {
+    test('B und Kraftteil von C zusammen, ohne kurzen Lauf', () async {
+      SharedPreferences.setMockInitialValues({'ex_1_0': true, 'done_8': true});
+      final prefs = await SharedPreferences.getInstance();
+      final store = Store(prefs);
+      expect(await store.setShortWeek(0, true), isTrue);
+      final names = sessionFor(1).exercises.map((e) => e.name).toList();
+      expect(names, containsAllInOrder(['EMOM Klimmzüge', 'EMOM Ring-Dips',
+          'Kniebeuge (Langhantel)', 'Seitstütz', 'Dehnen Oberkörper']));
+      expect(names, isNot(contains('Locker laufen')));
+      expect(sessionFor(1).minutes, lessThanOrEqualTo(120));
+      expect(sessionFor(2).isRest, isTrue);
+      expect(store.exDone(1, 0), isFalse);
+      final squat = sessionFor(1).exercises.firstWhere((e) => e.name.startsWith('Kniebeuge'));
+      expect(tracksWeight(1, squat), isTrue);
+      // Andere Wochen unverändert, bleibt nach App-Neustart gespeichert.
+      expect(sessionFor(9).isRest, isFalse);
+      shortWeeks.clear();
+      Store(prefs);
+      expect(shortWeeks, {0});
+      // B in Woche 2 ist erledigt: nicht mehr umstellbar.
+      expect(await store.setShortWeek(1, true), isFalse);
+      expect(shortWeeks, {0});
+      expect(await store.setShortWeek(0, false), isTrue);
+      expect(sessionFor(2).title, startsWith('C:'));
+    });
+
+    testWidgets('Umschalten auf der Startseite', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final store = Store(await SharedPreferences.getInstance());
+      await tester.pumpWidget(TrainingApp(store: store));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('3 Einheiten').first, 200,
+          scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(find.text('3 Einheiten').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('3 Einheiten').first);
+      await tester.pumpAndSettle();
+      expect(shortWeeks, {0});
+      expect(find.text('B + C: Oberkörper + Beine'), findsOneWidget);
+    });
+  });
+
+  group('Tägliches Dehnen', () {
+    test('Haken pro Tag', () async {
+      SharedPreferences.setMockInitialValues({});
+      final log = StretchLog(await SharedPreferences.getInstance());
+      final t = DateTime.utc(2027, 1, 5);
+      await log.set(t, true);
+      await log.set(DateTime.utc(2027, 1, 3), true);
+      await log.set(DateTime.utc(2026, 12, 29), true);
+      expect(log.countLast(7, t), 2);
+      await log.set(t, false);
+      expect(log.done(t), isFalse);
+    });
+
+    test('Dauer ca. 10 bis 13 Minuten, 2 × 30 Sek. je Seite', () {
+      final steps = stretchSteps(dailyStretches);
+      expect(steps.length, 5 * 4);
+      final secs = steps.fold<int>(0, (s, x) => s + x.prepare + x.exercise.timer!.work);
+      expect(secs, inInclusiveRange(600, 780));
+    });
+
+    testWidgets('Geführter Timer läuft allein bis zum Ende durch', (tester) async {
+      tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (_) async => null);
+      await tester.pumpWidget(const MaterialApp(home: StretchScreen()));
+      expect(find.text('Gleich: Linke Seite'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 10));
+      expect(find.text('Linke Seite'), findsOneWidget);
+      expect(find.text('0:30'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 30));
+      expect(find.text('Gleich: Rechte Seite'), findsOneWidget);
+      for (var i = 0; i < 800; i++) {
+        await tester.pump(const Duration(seconds: 1));
       }
+      expect(find.text('Fertig gedehnt!'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+
+  testWidgets('EMOM: jede Minute ein Satz, ohne Tippen bis zum Ende', (tester) async {
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (_) async => null);
+    await tester.pumpWidget(MaterialApp(home: TimerScreen(exercise: unitBLight.exercises[1])));
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    expect(find.text('Minute 1/5'), findsOneWidget);
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(seconds: 1));
     }
+    expect(find.text('Minute 2/5'), findsOneWidget);
+    for (var i = 0; i < 240; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(find.text('Fertig!'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('EMOM: saubere Sätze eintragen', (tester) async {
+    tallView(tester);
+    SharedPreferences.setMockInitialValues({});
+    final store = Store(await SharedPreferences.getInstance());
+    await tester.pumpWidget(MaterialApp(home: SessionScreen(day: 1, store: store)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sätze eintragen').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Ein Satz weniger'));
+    await tester.tap(find.byTooltip('Ein Satz weniger'));
+    await tester.pump();
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+    expect(find.text('Heute: 8 von 10 Sätzen sauber mit 7'), findsOneWidget);
+    expect(buildReport(store), contains('8 von 10 Sätzen sauber mit 7'));
   });
 
   testWidgets('Pausen-Timer zählt runter und zeigt die nächste Übung', (tester) async {
@@ -83,7 +227,7 @@ void main() {
     tester.binding.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, (_) async => null);
     await tester.pumpWidget(MaterialApp(
-        home: RestScreen(seconds: 5, next: legA.exercises[1])));
+        home: RestScreen(seconds: 5, next: unitC.first.exercises[1])));
     expect(find.text('Kniebeuge (Langhantel)'), findsOneWidget);
     expect(find.text('0:05'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
@@ -193,8 +337,8 @@ void main() {
     test('Plan-Einheit als Termin', () {
       final d = PlanDay(2, dateOf(2), dateOf(2));
       final e = planEvent(d, const ExportChoice(7 * 60, false));
-      expect(e.title, legA.title);
-      expect(e.minutes, legA.minutes);
+      expect(e.title, unitC.first.title);
+      expect(e.minutes, unitC.first.minutes);
       expect(e.uid, 'laufplan-tag-2@klaas.de');
       expect(e.description, contains('Kniebeuge (Langhantel): 4 × 5'));
     });
@@ -380,70 +524,25 @@ void main() {
     expect(picked, start);
   });
 
-  test('Plan-Schwerpunkt: Beine + Grundlagenausdauer, Oberkörper nur 1× pro Woche', () {
-    for (var w = 0; w < planDays ~/ 7; w++) {
-      final keys = [for (var i = 0; i < 7; i++) templateKeyFor(w * 7 + i)];
-      expect(keys.where((k) => k == 'upper').length, 1);
-      expect(keys.where((k) => k == 'legA' || k == 'legB').length, 2);
-      expect(keys.where((k) => k.startsWith('base') || k.startsWith('long')).length, 2);
-      expect(keys.where((k) => k.startsWith('quality')).length, 1); // Intervalle/Berg nur 1×
-    }
-    // Bergsprints/Intervalle liegen nie 1–3 Einheiten nach Beine A/B (Ruhetag zählt nicht).
-    for (var d = 0; d < planDays; d++) {
-      final q = sessionFor(d).title;
-      if (q != 'Lauf: Bergsprints' && q != 'Lauf: Intervalle') continue;
-      final training = [
-        for (var x = d - 1; x > d - 7 && x >= 0; x--)
-          if (!sessionFor(x).isRest) templateKeyFor(x)
-      ];
-      for (var i = 0; i < 3 && i < training.length; i++) {
-        expect(training[i], isNot(anyOf('legA', 'legB')), reason: 'Tag $d, $i Einheiten davor');
-      }
-    }
-    // Grundlagenläufe nie unter 8 km, lange Läufe nie kürzer als die Grundlage.
-    for (var w = 0; w < baseRuns.length; w++) {
-      int km(Session s) =>
-          int.parse(RegExp(r'(\d+) km').firstMatch(s.exercises.first.detail)!.group(1)!);
-      expect(km(baseRuns[w]), greaterThanOrEqualTo(8), reason: 'Woche ${w + 1}');
-      expect(km(longRuns[w]), greaterThanOrEqualTo(km(baseRuns[w])), reason: 'Woche ${w + 1}');
-    }
-    final bergsprints = qualityRuns[1].exercises.firstWhere((e) => e.name == 'Bergsprints');
-    expect(bergsprints.timer!.rounds, 4);
-  });
-
-  test('Oberkörper: gewichtete Dips und Klimmzüge statt EMOM', () {
-    final names = upperBody.exercises.map((e) => e.name).toList();
-    expect(names, containsAll(['Dips (gewichtet)', 'Klimmzüge (gewichtet)']));
-    expect(names.where((n) => n.contains('EMOM')), isEmpty);
-    for (final n in ['Dips (gewichtet)', 'Klimmzüge (gewichtet)']) {
-      final e = upperBody.exercises.firstWhere((x) => x.name == n);
-      expect(e.timer!.rounds, 3);
-      expect(e.timer!.work, 0); // manuelle Sätze mit Pausen-Countdown
-      expect(exerciseAnims, contains(n));
-    }
-  });
-
   group('Plan bearbeiten', () {
     test('Bausteine passen zur bisherigen Reihenfolge', () {
-      expect(templateKeyFor(0), 'base0');
-      expect(templateKeyFor(1), 'quality0');
-      expect(templateKeyFor(2), 'legA');
-      expect(templateKeyFor(3), 'rest');
-      expect(templateKeyFor(4), 'legB');
-      expect(templateKeyFor(5), 'upper');
-      expect(templateKeyFor(13), 'long1');
-      expect(templateKeyFor(8), 'quality1');
-      expect(sessionFor(8).title, 'Lauf: Bergsprints');
+      expect([for (var d = 0; d < 7; d++) templateKeyFor(d)],
+          ['runA0', 'upperB', 'legsC0', 'rest', 'runD0', 'rest', 'rest']);
+      expect(templateKeyFor(22), 'upperBLight');
+      expect(templateKeyFor(25), 'runD3');
+      for (var d = 0; d < planDays; d++) {
+        expect(templateKeys, contains(templateKeyFor(d)));
+      }
     });
 
     test('JSON hin und zurück', () {
-      final j = jsonDecode(jsonEncode(sessionToJson(legA)));
-      final back = sessionFromJson(j, legA)!;
-      expect(back.title, legA.title);
-      expect(back.minutes, legA.minutes);
-      expect(back.exercises.length, legA.exercises.length);
-      for (var i = 0; i < legA.exercises.length; i++) {
-        final a = legA.exercises[i], b = back.exercises[i];
+      final j = jsonDecode(jsonEncode(sessionToJson(unitC.first)));
+      final back = sessionFromJson(j, unitC.first)!;
+      expect(back.title, unitC.first.title);
+      expect(back.minutes, unitC.first.minutes);
+      expect(back.exercises.length, unitC.first.exercises.length);
+      for (var i = 0; i < unitC.first.exercises.length; i++) {
+        final a = unitC.first.exercises[i], b = back.exercises[i];
         expect(b.name, a.name);
         expect(b.detail, a.detail);
         expect(b.restAfter, a.restAfter);
@@ -455,31 +554,31 @@ void main() {
     });
 
     test('Speichern gilt für alle Tage des Bausteins, Zurücksetzen stellt her', () async {
-      SharedPreferences.setMockInitialValues({'ex_5_0': true, 'ex_12_2': true, 'done_19': true, 'ex_19_0': true});
+      SharedPreferences.setMockInitialValues({'ex_1_0': true, 'ex_8_2': true, 'done_15': true, 'ex_15_0': true});
       final prefs = await SharedPreferences.getInstance();
       final store = Store(prefs);
-      final changed = Session('Oberkörper neu', upperBody.icon, 50, [
+      final changed = Session('Oberkörper neu', unitB.icon, 50, [
         const Exercise('Bankdrücken', '4 × 6', TimerConfig(rest: 150, rounds: 4), 120),
-        ...upperBody.exercises,
+        ...unitB.exercises,
       ]);
-      await saveTemplate(store, 'upper', changed);
-      for (final d in [5, 12, 19, 26, 33, 40, 47, 54]) {
+      await saveTemplate(store, 'upperB', changed);
+      for (final d in [1, 8, 15]) {
         expect(sessionFor(d).title, 'Oberkörper neu', reason: 'Tag $d');
         expect(sessionFor(d).exercises.first.name, 'Bankdrücken');
       }
-      expect(sessionFor(2).title, legA.title);
+      expect(sessionFor(22).title, unitBLight.title);
       // Übungs-Haken offener Tage zurückgesetzt, erledigte bleiben.
-      expect(store.exDone(5, 0), isFalse);
-      expect(store.exDone(12, 2), isFalse);
-      expect(store.exDone(19, 0), isTrue);
+      expect(store.exDone(1, 0), isFalse);
+      expect(store.exDone(8, 2), isFalse);
+      expect(store.exDone(15, 0), isTrue);
       // Nach Neustart (neuer Store) weiterhin geändert.
       planOverrides.clear();
       Store(prefs);
-      expect(sessionFor(5).exercises.first.name, 'Bankdrücken');
-      expect(sessionFor(5).exercises.first.timer!.rounds, 4);
-      await saveTemplate(store, 'upper', null);
-      expect(sessionFor(5).title, upperBody.title);
-      expect(prefs.getString('tpl_upper'), isNull);
+      expect(sessionFor(1).exercises.first.name, 'Bankdrücken');
+      expect(sessionFor(1).exercises.first.timer!.rounds, 4);
+      await saveTemplate(store, 'upperB', null);
+      expect(sessionFor(1).title, unitB.title);
+      expect(prefs.getString('tpl_upperB'), isNull);
     });
 
     test('Eigene Strichfigur und eigenes Video', () {
@@ -498,6 +597,7 @@ void main() {
     });
 
     testWidgets('Editor: Baustein öffnen, Übung anlegen, speichern', (tester) async {
+    tallView(tester);
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final store = Store(prefs);
@@ -507,14 +607,14 @@ void main() {
             onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(
-                    builder: (_) => SessionEditorScreen(store: store, templateKey: 'legB'))),
+                    builder: (_) => SessionEditorScreen(store: store, templateKey: 'legsC0'))),
             child: const Text('öffnen'),
           ),
         ),
       ));
       await tester.tap(find.text('öffnen'));
       await tester.pumpAndSettle();
-      expect(find.text('Hip Thrust'), findsOneWidget);
+      expect(find.text('Glute Bridge'), findsOneWidget);
       await tester.tap(find.widgetWithText(FloatingActionButton, 'Übung'));
       await tester.pumpAndSettle();
       await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Nordic Curl');
@@ -522,9 +622,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Speichern'));
       await tester.pumpAndSettle();
-      expect(sessionFor(4).exercises.last.name, 'Nordic Curl');
-      expect(sessionFor(4).exercises.last.timer!.rounds, 3);
-      expect(prefs.getString('tpl_legB'), contains('Nordic Curl'));
+      expect(sessionFor(2).exercises.last.name, 'Nordic Curl');
+      expect(sessionFor(2).exercises.last.timer!.rounds, 3);
+      expect(prefs.getString('tpl_legsC0'), contains('Nordic Curl'));
     });
   });
 
@@ -563,14 +663,18 @@ void main() {
     });
 
     test('Nur bei Kraft-Einheiten, nicht beim Aufwärmen', () {
-      expect(tracksWeight(2, legA.exercises[1]), isTrue);
-      expect(tracksWeight(2, legA.exercises[0]), isFalse); // Aufwärmen
-      expect(tracksWeight(1, qualityRuns[0].exercises[0]), isFalse);
-      expect(tracksWeight(0, baseRuns[0].exercises[0]), isFalse);
-      expect(tracksWeight(5, upperBody.exercises[1]), isTrue);
+      Exercise ex(int day, String name) =>
+          sessionFor(day).exercises.firstWhere((e) => e.name == name);
+      expect(tracksWeight(2, ex(2, 'Kniebeuge (Langhantel)')), isTrue);
+      expect(tracksWeight(2, ex(2, 'Locker laufen')), isFalse);
+      expect(tracksWeight(2, ex(2, 'Dead Bug')), isFalse);
+      expect(tracksWeight(1, ex(1, 'Aufwärmen')), isFalse);
+      expect(tracksWeight(1, ex(1, 'EMOM Klimmzüge')), isTrue);
+      expect(tracksWeight(0, ex(0, 'Hüftbeuger dehnen')), isFalse);
     });
 
     testWidgets('Einheit zeigt „Letztes Mal“ und Eingabe', (tester) async {
+    tallView(tester);
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final store = Store(prefs);
@@ -580,13 +684,13 @@ void main() {
       expect(find.textContaining('Letztes Mal: 60 kg · 4×5'), findsOneWidget);
       await tester.tap(find.text('Gewicht eintragen').first);
       await tester.pumpAndSettle();
-      // Vorbelegt mit dem letzten Gewicht, +2,5 kg.
+      // Vorbelegt mit dem Gewicht laut Plan (45 kg in Woche 2), +2,5 kg.
       await tester.tap(find.byTooltip('2,5 kg mehr'));
       await tester.pump();
       await tester.tap(find.text('Speichern'));
       await tester.pumpAndSettle();
-      expect(store.weights.forDay('Kniebeuge (Langhantel)', 9)!.kg, 62.5);
-      expect(find.textContaining('Heute: 62,5 kg'), findsOneWidget);
+      expect(store.weights.forDay('Kniebeuge (Langhantel)', 9)!.kg, 47.5);
+      expect(find.textContaining('Heute: 47,5 kg'), findsOneWidget);
     });
   });
 
@@ -622,13 +726,15 @@ void main() {
     });
 
     test('Nur bei Lauf-Einheiten, Wiederholungszeiten bei Intervallen/Tempo', () {
-      expect(tracksRun(0, baseRuns[0].exercises[0]), isTrue);
-      expect(tracksRun(1, qualityRuns[0].exercises[0]), isTrue);
-      expect(tracksRun(6, longRuns[0].exercises[0]), isTrue);
-      expect(tracksRun(2, legA.exercises[1]), isFalse);
-      final intervals = qualityRuns[3].exercises.firstWhere((e) => e.name == 'Intervalle');
+      for (final d in [0, 2, 4]) {
+        final ex = sessionFor(d).exercises;
+        expect(tracksRun(d, ex.first), isTrue);
+        expect(ex.skip(1).where((e) => tracksRun(d, e)), isEmpty);
+      }
+      expect(sessionFor(1).exercises.where((e) => tracksRun(1, e)), isEmpty);
+      const intervals = Exercise('Intervalle', '4 × 400 m', TimerConfig(rest: 90, rounds: 4));
       expect(hasSplits(intervals), isTrue);
-      expect(hasSplits(qualityRuns[0].exercises[0]), isFalse); // Locker laufen
+      expect(hasSplits(unitA.first.exercises.first), isFalse); // Locker laufen
     });
 
     testWidgets('Lauf-Einheit: eintragen und Tempo sehen', (tester) async {
@@ -636,7 +742,7 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final store = Store(prefs);
       await store.runs.set('Locker laufen', RunEntry(5, dateOf(5), km: 8, secs: 48 * 60));
-      await tester.pumpWidget(MaterialApp(home: SessionScreen(day: 13, store: store)));
+      await tester.pumpWidget(MaterialApp(home: SessionScreen(day: 11, store: store)));
       await tester.pumpAndSettle();
       expect(find.textContaining('Letztes Mal: 8 km in 48:00 · 6:00 /km'), findsOneWidget);
       await tester.tap(find.text('Strecke / Zeit eintragen'));
@@ -647,7 +753,7 @@ void main() {
       expect(find.text('Tempo: 5:45 /km'), findsOneWidget);
       await tester.tap(find.text('Speichern'));
       await tester.pumpAndSettle();
-      expect(store.runs.forDay('Locker laufen', 13)!.secs, 51 * 60 + 45);
+      expect(store.runs.forDay('Locker laufen', 11)!.secs, 51 * 60 + 45);
       expect(find.textContaining('Heute: 9 km in 51:45'), findsOneWidget);
     });
   });
@@ -664,8 +770,8 @@ void main() {
     await tester.pumpWidget(TrainingApp(store: Store(prefs)));
     await tester.pumpAndSettle();
     expect(find.text('Laufplan'), findsOneWidget);
-    expect(find.text('Woche 1: Grundlagen aufbauen'), findsOneWidget);
-    expect(find.text('Nächste Einheit · 1 von 48'), findsOneWidget);
+    expect(find.text('Woche 1: Einstieg'), findsOneWidget);
+    expect(find.text('Nächste Einheit · 1 von 16'), findsOneWidget);
     expect(find.byType(Card), findsWidgets);
   });
 
@@ -676,7 +782,7 @@ void main() {
       await tester.pumpWidget(MaterialApp(home: HomeScreen(store: store)));
       await tester.pumpAndSettle();
       // Tag 0 erledigt, auch wenn Wochen vergangen sind: Tag 1 ist die nächste.
-      expect(find.text('Nächste Einheit · 2 von 48'), findsOneWidget);
+      expect(find.text('Nächste Einheit · 2 von 16'), findsOneWidget);
       expect(find.textContaining('Verschoben'), findsNothing);
     });
 
@@ -749,8 +855,8 @@ void main() {
       await store.weights.set('Dips (gewichtet)', WeightEntry(9, dateOf(9), 12.5));
       await store.runs.set('Locker laufen', RunEntry(5, dateOf(5), km: 8, secs: 48 * 60));
       final report = buildReport(store, today: dateOf(10));
-      expect(report, contains('Erledigt: 1 von 48'));
-      expect(report, contains('Grundlagenlauf'));
+      expect(report, contains('Erledigt: 1 von 16'));
+      expect(report, contains('A: Lauf + Dehnen'));
       expect(report, contains('Befinden 3/5 (okay)'));
       expect(report, contains('Puls Ø 130'));
       expect(report, contains('Dips (gewichtet): '));
@@ -793,9 +899,10 @@ void main() {
   });
 
   testWidgets('Animation lässt sich zeichnen', (tester) async {
+    tallView(tester);
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
-        body: Column(children: [
+        body: Wrap(children: [
           for (final a in exerciseAnims.values) ExerciseAnimation(anim: a, size: 40),
         ]),
       ),

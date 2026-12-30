@@ -400,11 +400,16 @@ String buildReport(Store store, {DateTime? today}) {
   final doneDays = training.where(store.done).toList();
   b.writeln('# Laufplan – Trainingsprotokoll');
   b.writeln('Stand: ${dateLabel(now)}${now.year} · Plan gestartet ${dateLabel(planStart)}${planStart.year} (der Reihe nach, ohne feste Termine)');
-  b.writeln('Schwerpunkt: Grundlagenausdauer + Beine, Intervalle/Bergsprints 1×/Woche kurz, '
-      'Oberkörper nur Erhalt 1×/Woche.');
+  b.writeln('Plan: 4 Wochen mit A Lauf + Dehnen, B Oberkörper-EMOM + Zirkel, '
+      'C kurzer Lauf + Beine/Rumpf, D Lauf + Beweglichkeit. Vorrang: Laufen und Beweglichkeit.');
   b.writeln();
   b.writeln('## Überblick');
   b.writeln('- Erledigt: ${doneDays.length} von ${training.length} Trainingseinheiten');
+  if (shortWeeks.isNotEmpty) {
+    b.writeln('- Wochen mit 3 Einheiten (B + C zusammen): '
+        '${([for (final w in shortWeeks) w + 1]..sort()).join(', ')}');
+  }
+  b.writeln('- Tägliches Dehnen: ${store.stretching.countLast(28, now)} der letzten 28 Tage');
   final entries = diary.all();
   final feelings = [for (final e in entries) if (e.feeling != null) e.feeling!];
   if (feelings.isNotEmpty) {
@@ -444,11 +449,11 @@ String buildReport(Store store, {DateTime? today}) {
 
   final wlog = store.weights;
   if (wlog.names.isNotEmpty) {
-    b.writeln('## Gewichte (Zusatzgewicht), älteste zuerst');
+    b.writeln('## Gewichte und saubere EMOM-Sätze, älteste zuerst');
     for (final name in wlog.names) {
       final h = wlog.history(name).reversed.toList();
-      b.writeln('- $name: ${h.map((w) => '${dateLabel(w.date)} ${_kgNum(w.kg)}'
-          '${w.note.isEmpty ? '' : ' (${w.note})'}').join(' → ')}');
+      b.writeln('- $name: ${h.map((w) => '${dateLabel(w.date)} ${w.kg == 0 && w.note.isNotEmpty ? w.note : '${_kgNum(w.kg)}'
+          '${w.note.isEmpty ? '' : ' (${w.note})'}'}').join(' → ')}');
     }
     b.writeln();
   }

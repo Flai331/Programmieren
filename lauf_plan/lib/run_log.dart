@@ -119,11 +119,11 @@ class RunLog {
   }
 }
 
-/// Alle Abschnitte der Lauf-Bausteine (Läufe je Woche, lange Läufe).
-bool tracksRun(int day, Exercise e) {
-  final k = templateKeyFor(day);
-  return k.startsWith('base') || k.startsWith('quality') || k.startsWith('long');
-}
+final _runName = RegExp('lauf|intervall|sprint|steigerung', caseSensitive: false);
+
+/// Laufabschnitte, erkannt am Namen („Locker laufen“, „Einlaufen“, „Intervalle“ …),
+/// weil eine Einheit Lauf, Kraft und Dehnen mischt.
+bool tracksRun(int day, Exercise e) => templateKeyFor(day) != 'rest' && _runName.hasMatch(e.name);
 
 /// Wiederholungen mit eigener Zeit: manuell beendete Runden (400 m, Tempo-km).
 bool hasSplits(Exercise e) => e.timer != null && e.timer!.work == 0 && e.timer!.rounds > 1;
