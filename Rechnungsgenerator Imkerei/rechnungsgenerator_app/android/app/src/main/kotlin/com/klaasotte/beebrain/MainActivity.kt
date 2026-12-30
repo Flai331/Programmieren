@@ -366,6 +366,43 @@ class MainActivity : FlutterActivity() {
     /** Die wartende Dart-Seite, solange das Diktat-Fenster offen ist. */
     private var offenesDiktat: MethodChannel.Result? = null
 
+    /** Stand die App still, während ein fremdes Fenster offen war? */
+    private var fensterStand = false
+
+    /**
+     * Der zweite Weg, einen Wächter wieder loszuwerden.
+     *
+     * `onActivityResult` ist der erste — aber er kommt nicht immer: Räumt
+     * Android die Aufgabe ab, während der Wähler offen ist, oder geht das
+     * Ergebnis unterwegs verloren, bliebe `offeneAuswahl` für immer
+     * stehen. Dann meldet jeder weitere Versuch „Der Dateiwähler ist
+     * schon auf", obwohl nichts offen ist, und der Bildschirm ist tot,
+     * bis die App ganz neu startet.
+     *
+     * Darum: Sind wir wieder da und hat niemand geantwortet, ist das
+     * Fenster zu und es kam nichts. Das zählt wie Abbrechen.
+     */
+    override fun onStop() {
+        super.onStop()
+        if (offeneAuswahl != null || offenesDiktat != null) fensterStand = true
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (!fensterStand) return
+        fensterStand = false
+        offeneAuswahl?.let {
+            offeneAuswahl = null
+            it.success(emptyList<Map<String, Any?>>())
+        }
+        // Beim Diktat heißt null „nichts verstanden" — dasselbe wie ein
+        // Abbruch, und die Dart-Seite lässt das Feld, wie es war.
+        offenesDiktat?.let {
+            offenesDiktat = null
+            it.success(null)
+        }
+    }
+
     /**
      * Die Antwort des Dateiwählers.
      *
