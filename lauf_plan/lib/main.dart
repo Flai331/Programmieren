@@ -16,6 +16,7 @@ import 'plan_edit.dart';
 import 'run_log.dart';
 import 'stretching.dart';
 import 'weights.dart';
+import 'update.dart';
 import 'videos.dart';
 import 'diary.dart';
 
@@ -352,7 +353,43 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+  UpdateInfo? update;
+  DateTime? lastUpdateCheck;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _checkUpdate();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _checkUpdate();
+  }
+
+  /// Still prüfen, höchstens alle 6 Stunden (nach Fehlern beim nächsten Öffnen).
+  Future<void> _checkUpdate() async {
+    final last = lastUpdateCheck;
+    if (last != null && DateTime.now().difference(last).inHours < 6) return;
+    final info = await checkForUpdate();
+    if (info == null || !mounted) return;
+    lastUpdateCheck = DateTime.now();
+    setState(() => update = info);
+  }
+
+  Future<void> _searchUpdate() async {
+    final info = await searchUpdate(context);
+    if (info != null && mounted) setState(() => update = info);
+  }
+
   Future<void> _open(int day) async {
     await Navigator.push(context,
         MaterialPageRoute(builder: (_) => SessionScreen(day: day, store: widget.store)));
@@ -433,6 +470,12 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         actions: [
+          TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+                _searchUpdate();
+              },
+              child: const Text('Nach Update suchen')),
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))
         ],
       ),
@@ -503,13 +546,14 @@ class _HomeScreenState extends State<HomeScreen> {
               }),
           IconButton(
               icon: const Icon(Icons.info_outline),
-              tooltip: 'Regeln',
+              tooltip: 'Regeln und Update',
               onPressed: _showRules),
         ],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
         children: [
+          if (update?.available ?? false) UpdateCard(info: update!),
           _TodayCard(plan: plan, store: widget.store, onOpen: _open),
           StretchCard(log: widget.store.stretching, onChanged: () => setState(() {})),
           ...todayFree,

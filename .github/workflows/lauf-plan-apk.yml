@@ -61,6 +61,11 @@ jobs:
             # Kalender-Berechtigungen fuer "Alle Einheiten in den Kalender" (MainActivity.kt)
             sed -i '0,/<application/s##<uses-permission android:name="android.permission.READ_CALENDAR"/>\n    <uses-permission android:name="android.permission.WRITE_CALENDAR"/>\n    <application#' android/app/src/main/AndroidManifest.xml
             grep -q WRITE_CALENDAR android/app/src/main/AndroidManifest.xml
+            # Update in der App (Updater.kt): Internet, Installieren, Rueckmeldung
+            sed -i '0,/<application/s##<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n    <application#' android/app/src/main/AndroidManifest.xml
+            sed -i 's#</application>#    <receiver android:name=".UpdateReceiver" android:exported="false"/>\n    </application>#' android/app/src/main/AndroidManifest.xml
+            grep -q REQUEST_INSTALL_PACKAGES android/app/src/main/AndroidManifest.xml
+            grep -q UpdateReceiver android/app/src/main/AndroidManifest.xml
             # Eigene MainActivity.kt muss erhalten bleiben (Kalender-Kanal)
             grep -q lauf_plan/calendar android/app/src/main/kotlin/de/klaas/lauf_plan/MainActivity.kt
           fi
@@ -142,6 +147,7 @@ jobs:
             sleep 20
             adb logcat -d > /tmp/logcat.txt
             grep -E -A12 "Unhandled Exception|FATAL EXCEPTION|LAUFPLAN STARTFEHLER" /tmp/logcat.txt | head -80 || true
+            grep LaufplanUpdate /tmp/logcat.txt
             adb shell pidof de.klaas.lauf_plan
             ! grep -qE "Unhandled Exception|FATAL EXCEPTION|LAUFPLAN STARTFEHLER" /tmp/logcat.txt
 
@@ -158,10 +164,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk Laufplan.apk
+          # Fuer die Update-Pruefung in der App; "Was ist neu" steht in neu.txt.
+          jq -n --argjson code ${{ github.run_number }} --rawfile notes neu.txt \
+            '{code: $code, notes: $notes}' > version.json
           if gh release view lauf-plan > /dev/null 2>&1; then
             gh release upload lauf-plan Laufplan.apk --clobber
+            gh release upload lauf-plan version.json --clobber
           else
-            gh release create lauf-plan Laufplan.apk --target "${{ github.sha }}" \
+            gh release create lauf-plan Laufplan.apk version.json --target "${{ github.sha }}" \
               --title "Laufplan" \
               --notes "4-Wochen-Trainingsplan (Laufen + Gym). Automatisch gebaut. APK herunterladen und auf dem Handy installieren."
           fi

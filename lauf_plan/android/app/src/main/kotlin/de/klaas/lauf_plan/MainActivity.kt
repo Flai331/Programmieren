@@ -22,6 +22,25 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lauf_plan/update")
+            .setMethodCallHandler { call, result ->
+                try {
+                    when (call.method) {
+                        "installed" -> result.success(Updater.installedCode(this))
+                        "check" -> Updater.check(this) { result.success(it) }
+                        "start" -> Updater.start(this) { result.success(it) }
+                        "progress" -> result.success(Updater.progress)
+                        "installError" -> result.success(Updater.takeInstallError())
+                        "permission" -> {
+                            Updater.openInstallPermission(this)
+                            result.success(null)
+                        }
+                        else -> result.notImplemented()
+                    }
+                } catch (e: Exception) {
+                    result.error("update", e.message, null)
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lauf_plan/calendar")
             .setMethodCallHandler { call, result ->
                 try {

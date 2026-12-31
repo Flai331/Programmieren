@@ -14,6 +14,7 @@ import 'package:lauf_plan/main.dart';
 import 'package:lauf_plan/plan_data.dart';
 import 'package:lauf_plan/plan_edit.dart';
 import 'package:lauf_plan/stretching.dart';
+import 'package:lauf_plan/update.dart';
 import 'package:lauf_plan/videos.dart';
 import 'package:lauf_plan/weights.dart';
 import 'package:lauf_plan/run_log.dart';
@@ -183,6 +184,77 @@ void main() {
         await tester.pump(const Duration(seconds: 1));
       }
       expect(find.text('Fertig gedehnt!'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+
+  group('Update in der App', () {
+    void mock(WidgetTester t, Future<Object?> Function(MethodCall) f) {
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(updateChannel, f);
+      addTearDown(
+          () => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(updateChannel, null));
+    }
+
+    test('Versionsvergleich', () {
+      expect(UpdateInfo.parse(7, '{"code":8,"notes":"Neu\\n"}')!.available, isTrue);
+      expect(UpdateInfo.parse(7, '{"code":8,"notes":"Neu\\n"}')!.notes, 'Neu');
+      expect(UpdateInfo.parse(8, '{"code":8}')!.available, isFalse);
+      expect(UpdateInfo.parse(8, '<html>'), isNull);
+      expect(UpdateInfo.parse(8, null), isNull);
+    });
+
+    Future<void> home(WidgetTester t) async {
+      SharedPreferences.setMockInitialValues({});
+      await t.pumpWidget(TrainingApp(store: Store(await SharedPreferences.getInstance())));
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('Karte nur bei neuer Version', (tester) async {
+      var server = 8;
+      mock(tester, (c) async => switch (c.method) {
+            'installed' => 8,
+            'check' => '{"code":$server,"notes":"Neuer Block"}',
+            _ => null,
+          });
+      await home(tester);
+      expect(find.text('Neue Version verfügbar'), findsNothing);
+      server = 9;
+      await tester.tap(find.byTooltip('Regeln und Update'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Nach Update suchen'));
+      await tester.pumpAndSettle();
+      expect(find.text('Neue Version verfügbar'), findsOneWidget);
+      expect(find.textContaining('Neuer Block'), findsOneWidget);
+    });
+
+    testWidgets('Erlaubnis fehlt, dann Installer-Fehler mit Ausweg', (tester) async {
+      final calls = <String>[];
+      var start = 'permission' as String?;
+      mock(tester, (c) async {
+        calls.add(c.method);
+        return switch (c.method) {
+          'start' => start,
+          'progress' => -1,
+          'installError' => 'Abgebrochen',
+          _ => null,
+        };
+      });
+      await tester.pumpWidget(const MaterialApp(
+          home: Scaffold(body: UpdateCard(info: UpdateInfo(8, 9, '')))));
+      await tester.tap(find.text('Aktualisieren'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.textContaining('Erlaube dem Laufplan'), findsOneWidget);
+      expect(calls, contains('permission'));
+      start = null;
+      await tester.tap(find.text('Aktualisieren'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.textContaining('Bestätige jetzt'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump();
+      expect(find.textContaining('Nicht installiert: Abgebrochen'), findsOneWidget);
+      expect(find.text('Im Browser laden'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
   });
