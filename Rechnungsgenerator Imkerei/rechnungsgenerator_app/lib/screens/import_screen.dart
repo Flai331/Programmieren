@@ -17,7 +17,13 @@ import '../utils/feedback_service.dart';
 /// einen Dialog – und file_picker ließ sich mit der hier verwendeten
 /// Android-Gradle-Fassung nicht übersetzen.
 class ImportScreen extends StatefulWidget {
-  const ImportScreen({super.key});
+  /// Eine Vorlage, die der Imker außerhalb der App angetippt hat.
+  ///
+  /// Sie steht beim Aufbau im Feld und ist geprüft — übernommen wird
+  /// sie erst auf seinen Knopfdruck, wie eine von Hand ausgesuchte.
+  final String? startText;
+
+  const ImportScreen({super.key, this.startText});
 
   @override
   State<ImportScreen> createState() => _ImportScreenState();
@@ -39,6 +45,11 @@ class _ImportScreenState extends State<ImportScreen> {
   void initState() {
     super.initState();
     FeedbackService.logScreenLoad('Daten übernehmen');
+    final mitgebracht = widget.startText;
+    if (mitgebracht != null) {
+      _input.text = mitgebracht;
+      _check();
+    }
   }
 
   @override

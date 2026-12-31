@@ -262,6 +262,24 @@ class BackupService {
   /// Eine Sicherungsdatei lesen und prüfen — ohne etwas zu ändern.
   ///
   /// Wirft [BackupException] mit dem Satz, der dem Imker gezeigt wird.
+  /// Trägt der Text das Kennzeichen einer BeeBrain-Sicherung?
+  ///
+  /// Nur das Kennzeichen, nicht den ganzen Aufbau: Eine Sicherung aus
+  /// einer neueren Fassung **ist** eine Sicherung, auch wenn [read] sie
+  /// zurückweist. Wer eine Datei zuordnet, soll sie hierher schicken —
+  /// dann liest der Imker den Satz, der zu seiner Datei passt, statt
+  /// „das ist keine Vorlage".
+  static bool hasMarker(String text) {
+    try {
+      return _traegtKennzeichen(jsonDecode(text));
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static bool _traegtKennzeichen(Object? wurzel) =>
+      wurzel is Map && wurzel['app'] == appMarker;
+
   BackupInfo read(String text) {
     final Object? wurzel;
     try {
@@ -269,11 +287,14 @@ class BackupService {
     } on FormatException {
       throw const BackupException(_keineSicherung);
     }
-    if (wurzel is! Map || wurzel['app'] != appMarker) {
+    if (!_traegtKennzeichen(wurzel)) {
       throw const BackupException(_keineSicherung);
     }
+    // Festgehalten, weil die Prüfung oben in einer eigenen Funktion
+    // steht: Dart sieht ihr nicht an, dass sie den Typ schon klärt.
+    final karte = wurzel as Map;
 
-    final format = _zahl(wurzel['format']);
+    final format = _zahl(karte['format']);
     if (format > formatVersion) {
       throw BackupException(
           'Diese Sicherung ist in einer neueren Fassung geschrieben '
@@ -281,7 +302,7 @@ class BackupService {
           'aktualisieren, dann zurücklesen.');
     }
 
-    final schema = _zahl(wurzel['schema']);
+    final schema = _zahl(karte['schema']);
     if (schema > DatabaseService.schemaVersion) {
       throw BackupException(
           'Diese Sicherung kommt aus einer neueren Fassung von BeeBrain '
@@ -291,7 +312,7 @@ class BackupService {
           'niemand.');
     }
 
-    final rohe = wurzel['tables'];
+    final rohe = karte['tables'];
     if (rohe is! Map) throw const BackupException(_keineSicherung);
     final tabellen = <String, List<Map<String, Object?>>>{};
     for (final eintrag in rohe.entries) {
@@ -318,7 +339,7 @@ class BackupService {
 
     // Die Prüfsumme ist Pflicht: Eine Datei ohne sie hat BeeBrain nicht
     // geschrieben, und was dann darin steht, weiß niemand.
-    final erwartet = wurzel['checksum'];
+    final erwartet = karte['checksum'];
     if (erwartet is! String || erwartet.isEmpty) {
       throw const BackupException(_keineSicherung);
     }
@@ -331,8 +352,8 @@ class BackupService {
 
     return BackupInfo(
       schemaVersion: schema,
-      buildNumber: _zahl(wurzel['build']),
-      createdAt: DateTime.tryParse('${wurzel['created']}'),
+      buildNumber: _zahl(karte['build']),
+      createdAt: DateTime.tryParse('${karte['created']}'),
       tables: tabellen,
     );
   }

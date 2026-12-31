@@ -33,6 +33,7 @@ export 'bucket_scan_service.dart';
 export 'code_scan_service.dart';
 export 'nfc_service.dart';
 export 'import_service.dart';
+export 'opened_document_service.dart';
 export 'update_service.dart';
 export 'name_list_service.dart';
 export 'personalization_service.dart';

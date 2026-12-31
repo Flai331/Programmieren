@@ -35,8 +35,10 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
 
         // Vor allem anderen: Kam der Start von einem Schnellknopf, muss der
-        // Tipp liegen, bevor die Dart-Seite danach fragt.
+        // Tipp liegen, bevor die Dart-Seite danach fragt. Dasselbe gilt
+        // für eine Datei, die der Imker außerhalb angetippt hat.
         merkeTipp(intent)
+        OpenedDocument.merke(this, intent)
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, KANAL)
             .setMethodCallHandler { aufruf, antwort ->
@@ -80,6 +82,14 @@ class MainActivity : FlutterActivity() {
                             offeneAuswahl = antwort
                         }
                     }
+                    else -> antwort.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, OpenedDocument.KANAL)
+            .setMethodCallHandler { aufruf, antwort ->
+                when (aufruf.method) {
+                    "take" -> antwort.success(OpenedDocument.abholen())
                     else -> antwort.notImplemented()
                 }
             }
@@ -264,6 +274,7 @@ class MainActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         merkeTipp(intent)
+        OpenedDocument.merke(this, intent)
     }
 
     /**

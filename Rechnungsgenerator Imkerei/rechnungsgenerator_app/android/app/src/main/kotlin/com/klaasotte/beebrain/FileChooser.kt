@@ -59,34 +59,43 @@ object FileChooser {
             daten?.data?.let { uris.add(it) }
         }
 
+        val gewaehlt = ArrayList<Map<String, Any?>>()
+        for (uri in uris) gewaehlt.add(kopiere(activity, uri) ?: continue)
+        return gewaehlt
+    }
+
+    /**
+     * Eine einzelne Datei in den Zwischenordner holen.
+     *
+     * Hier und nicht zweimal: „Öffnen mit" bringt eine Datei auf
+     * demselben Weg herein wie der Wähler, und was dort ankommt, muss
+     * genauso aussehen — sonst behandelt Dart die beiden verschieden.
+     *
+     * `null` heißt: Die Datei war nicht lesbar.
+     */
+    fun kopiere(activity: Activity, uri: Uri): Map<String, Any?>? {
         val ordner = File(activity.cacheDir, "auswahl")
         ordner.mkdirs()
-        val gewaehlt = ArrayList<Map<String, Any?>>()
-        for (uri in uris) {
-            val name = anzeigeName(activity.contentResolver, uri)
-            val ziel = File(ordner, "${System.nanoTime()}_${sicher(name)}")
-            try {
-                val quelle = activity.contentResolver.openInputStream(uri)
-                    ?: continue
-                quelle.use { herein ->
-                    ziel.outputStream().use { herein.copyTo(it) }
-                }
-            } catch (fehler: Exception) {
-                ziel.delete()
-                continue
+        val name = anzeigeName(activity.contentResolver, uri)
+        val ziel = File(ordner, "${System.nanoTime()}_${sicher(name)}")
+        try {
+            val quelle = activity.contentResolver.openInputStream(uri)
+                ?: return null
+            quelle.use { herein ->
+                ziel.outputStream().use { herein.copyTo(it) }
             }
-            gewaehlt.add(
-                mapOf(
-                    "path" to ziel.absolutePath,
-                    "name" to name,
-                    "mime" to activity.contentResolver.getType(uri),
-                    // Die Größe der Kopie, nicht die gemeldete: Was auf der
-                    // Platte liegt, ist die Zahl, die stimmt.
-                    "size" to ziel.length()
-                )
-            )
+        } catch (fehler: Exception) {
+            ziel.delete()
+            return null
         }
-        return gewaehlt
+        return mapOf(
+            "path" to ziel.absolutePath,
+            "name" to name,
+            "mime" to activity.contentResolver.getType(uri),
+            // Die Größe der Kopie, nicht die gemeldete: Was auf der
+            // Platte liegt, ist die Zahl, die stimmt.
+            "size" to ziel.length()
+        )
     }
 
     /**

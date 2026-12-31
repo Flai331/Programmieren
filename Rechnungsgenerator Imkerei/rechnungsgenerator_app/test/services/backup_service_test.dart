@@ -500,4 +500,22 @@ void main() {
       expect(andere, isNot(eine));
     });
   });
+
+  group('das Kennzeichen (Build 141)', () {
+    test('trägt der Text das Kennzeichen, ist es true', () {
+      expect(BackupService.hasMarker('{"app":"BeeBrain"}'), isTrue);
+    });
+
+    test('ein anderes Kennzeichen ist false', () {
+      expect(BackupService.hasMarker('{"app":"Anderes"}'), isFalse);
+    });
+
+    test('kaputtes JSON ist false und wirft nicht', () {
+      expect(BackupService.hasMarker('{"app":"BeeBrain"'), isFalse);
+    });
+
+    test('eine JSON-Liste ist false', () {
+      expect(BackupService.hasMarker('["BeeBrain"]'), isFalse);
+    });
+  });
 }

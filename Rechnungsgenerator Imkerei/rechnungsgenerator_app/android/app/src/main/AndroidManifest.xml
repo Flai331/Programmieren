@@ -73,6 +73,27 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- „Öffnen mit" für Sicherungen und die Vorlage aus dem
+                 Rechnungsgenerator. Beide sind JSON, und beim Antippen
+                 aus der Dateien-App kennt Android nur den Dateityp,
+                 nicht den Namen: Ein engerer Filter ginge bei den
+                 eigenen Sicherungen auch nicht mehr. Was die Datei
+                 wirklich ist, entscheidet BeeBrain beim Lesen. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="content"/>
+                <data android:scheme="file"/>
+                <data android:mimeType="application/json"/>
+            </intent-filter>
+            <!-- Aus einer Mail oder einem Chat kommt die Datei als
+                 Weitergabe statt als Ansicht. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="application/json"/>
+            </intent-filter>
         </activity>
         <!-- Gibt dem System-Installer Lesezugriff auf das geladene Paket.
              Seit Android 7 wirft ein file://-Verweis an eine fremde App

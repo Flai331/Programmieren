@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/models.dart';
 import '../services/guided_test_service.dart';
 import '../services/home_widget_service.dart';
+import '../services/opened_document_service.dart';
 import '../services/personalization_service.dart';
 import '../utils/app_utils.dart';
 import '../utils/feedback_service.dart';
@@ -68,7 +69,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     GuidedTestService.instance.setHost(this);
     // Kam der Start von einem Schnellknopf auf dem Startbildschirm, wartet
     // dort ein Tipp. Erst nach dem ersten Bild, damit der Navigator steht.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _widgetTipp());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _widgetTipp();
+      _geoeffneteDatei();
+    });
   }
 
   @override
@@ -82,7 +86,60 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Lief die App schon, kommt sie vom Schnellknopf nur nach vorn – ohne
     // diese Stelle bliebe der Tipp liegen.
-    if (state == AppLifecycleState.resumed) _widgetTipp();
+    if (state == AppLifecycleState.resumed) {
+      _widgetTipp();
+      // Dasselbe für eine Datei aus „Öffnen mit": Lief die App schon,
+      // kommt sie nur nach vorn, und die Datei bliebe sonst liegen.
+      _geoeffneteDatei();
+    }
+  }
+
+  /// Wird gerade eine von außen angetippte Datei behandelt?
+  bool _dateiLaeuft = false;
+
+  /// Eine Datei einlösen, die der Imker außerhalb von BeeBrain angetippt
+  /// hat.
+  ///
+  /// Eingespielt wird hier nichts: Die Datei geht auf den Bildschirm, der
+  /// zu ihr gehört, und dort entscheidet der Imker — bei einer Sicherung
+  /// nach derselben Rückfrage wie sonst auch.
+  Future<void> _geoeffneteDatei() async {
+    if (_dateiLaeuft) return;
+    const dienst = OpenedDocumentService();
+    final datei = await dienst.take();
+    if (datei == null || !mounted) return;
+    final text = await dienst.readText(datei);
+    if (!mounted) return;
+    if (text == null) {
+      _sagen('„${datei.name}" war nicht lesbar.');
+      return;
+    }
+    _dateiLaeuft = true;
+    try {
+      switch (OpenedDocumentService.kindOf(text)) {
+        case OpenedKind.backup:
+          FeedbackService.logUserAction('Sicherung von außen geöffnet');
+          await Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => BackupScreen(startText: text)));
+        case OpenedKind.template:
+          FeedbackService.logUserAction('Vorlage von außen geöffnet');
+          await Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => ImportScreen(startText: text)));
+        case OpenedKind.unknown:
+          // Kein Bildschirm: Keiner von beiden könnte etwas damit
+          // anfangen, und einer, der nur eine Fehlermeldung zeigt, ist
+          // ein Umweg.
+          _sagen('„${datei.name}" ist weder eine BeeBrain-Sicherung noch '
+              'eine Vorlage aus dem Rechnungsgenerator.');
+      }
+    } finally {
+      _dateiLaeuft = false;
+    }
+  }
+
+  void _sagen(String satz) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(satz)));
   }
 
   /// Läuft gerade eine Schnellrechnung aus dem Widget?

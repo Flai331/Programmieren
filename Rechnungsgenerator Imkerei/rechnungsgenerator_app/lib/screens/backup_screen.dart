@@ -20,7 +20,14 @@ import '../utils/feedback_service.dart';
 /// Bildschirm — ein Knopf, der mehr verspricht als er hält, ist schlimmer
 /// als ein fehlender.
 class BackupScreen extends StatefulWidget {
-  const BackupScreen({super.key});
+  /// Eine Sicherung, die der Imker außerhalb der App angetippt hat.
+  ///
+  /// Sie wird beim Aufbau gelesen und zur Rückfrage gebracht — aber
+  /// **nicht** eingespielt. Das bleibt sein Ja, wie beim Aussuchen von
+  /// Hand: Zurücklesen überschreibt alles.
+  final String? startText;
+
+  const BackupScreen({super.key, this.startText});
 
   @override
   State<BackupScreen> createState() => _BackupScreenState();
@@ -44,6 +51,13 @@ class _BackupScreenState extends State<BackupScreen> {
     super.initState();
     FeedbackService.logScreenLoad('Sicherung');
     _bestandLaden();
+    final mitgebracht = widget.startText;
+    // Erst nach dem ersten Bild: Die Rückfrage braucht einen Navigator,
+    // und der steht in initState noch nicht.
+    if (mitgebracht != null) {
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => _ausText(mitgebracht));
+    }
   }
 
   Future<void> _bestandLaden() async {
@@ -92,20 +106,35 @@ class _BackupScreenState extends State<BackupScreen> {
       _erfolg = null;
     });
 
-    final BackupInfo sicherung;
+    final String text;
     try {
       final dateien = await const FilePicking().pick();
       // Abbrechen liefert eine leere Liste. Das ist keine Meldung wert.
       if (dateien.isEmpty) return;
-      final text = await File(dateien.first.path).readAsString();
-      sicherung = _dienst.read(text);
+      text = await File(dateien.first.path).readAsString();
     } on FileInputException catch (e) {
       setState(() => _fehler = e.message);
       return;
+    } catch (e) {
+      setState(() => _fehler = 'Die Datei war nicht lesbar: $e');
+      return;
+    }
+    if (!mounted) return;
+    await _ausText(text);
+  }
+
+  /// Von hier an ist der Weg derselbe, egal woher der Text kam: aus dem
+  /// Wähler oder aus einer Datei, die der Imker außerhalb angetippt hat.
+  Future<void> _ausText(String text) async {
+    final BackupInfo sicherung;
+    try {
+      sicherung = _dienst.read(text);
     } on BackupException catch (e) {
+      if (!mounted) return;
       setState(() => _fehler = e.message);
       return;
     } catch (e) {
+      if (!mounted) return;
       setState(() => _fehler = 'Die Datei war nicht lesbar: $e');
       return;
     }

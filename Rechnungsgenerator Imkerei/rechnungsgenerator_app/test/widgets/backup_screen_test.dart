@@ -262,4 +262,56 @@ void main() {
     final voelker = await tester.runAsync(() => db.query('hives'));
     expect(voelker, hasLength(3), reason: 'nichts angerührt');
   });
+
+  group('Sicherung von außen (Build 141)', () {
+    /// Der Bildschirm, wie er aufgeht, wenn der Imker eine Datei öffnet.
+    Future<void> oeffnenMit(WidgetTester tester, String? startText) async {
+      await tester.pumpWidget(
+          MaterialApp(home: BackupScreen(startText: startText)));
+    }
+
+    testWidgets('eine angetippte Sicherung zeigt die Rückfrage, ohne '
+        'einzuspielen', (tester) async {
+      final db = await tester.runAsync(seede) as Database;
+      final text = await tester.runAsync(const BackupService().export) as String;
+      // Der Bestand weicht ab: Wäre die Sicherung schon eingespielt, stünden
+      // die Völker wieder da.
+      await tester.runAsync(() => db.delete('hives'));
+
+      await oeffnenMit(tester, text);
+      await wartenAuf(tester, find.text('Bestand ersetzen?'),
+          warum: 'die Rückfrage zur angetippten Sicherung');
+
+      expect(find.text('Ersetzen'), findsOneWidget);
+      final voelker = await tester.runAsync(() => db.query('hives'));
+      expect(voelker, isEmpty,
+          reason: 'Solange der Imker nicht Ja gesagt hat, wird nichts '
+              'eingespielt.');
+      expect(find.textContaining('Zeilen eingespielt'), findsNothing);
+    });
+
+    testWidgets('ein Text, der keine Sicherung ist, bringt die Meldung',
+        (tester) async {
+      await tester.runAsync(seede);
+
+      await oeffnenMit(tester, 'irgendein Text');
+      await wartenAuf(tester,
+          find.text('Diese Datei ist keine BeeBrain-Sicherung.'),
+          warum: 'der Satz über die fremde Datei');
+
+      expect(find.text('Bestand ersetzen?'), findsNothing);
+    });
+
+    testWidgets('ohne startText erscheint keine Rückfrage', (tester) async {
+      await tester.runAsync(seede);
+
+      await oeffnenMit(tester, null);
+      await wartenAuf(tester, find.textContaining('Jetzt in der App:'),
+          warum: 'der gezählte Bestand');
+      await zeitVergehen(tester);
+
+      expect(find.text('Bestand ersetzen?'), findsNothing);
+      expect(find.textContaining('keine BeeBrain-Sicherung'), findsNothing);
+    });
+  });
 }
